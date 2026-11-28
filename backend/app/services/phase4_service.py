@@ -61,6 +61,23 @@ DEFAULT_PHASE4_CONFIG: dict[str, Any] = {
         "no_rule_advantage": True,
     },
     "chance_controls": {"enabled": True, "purchasable_tickets": False, "chip_multiplier": True},
+    # OKEYX ELITE (VIP 1-30): yalnız gerçek para alışverişi puan kazandırır.
+    # Ücretsiz ödüller ve oyun içi altın puan vermez; oyun kuralına avantaj yok.
+    "elite": {
+        "enabled": True,
+        "points_per_try": 10,
+        "thresholds": [0, 1000, 3000, 6000, 10000, 16000, 25000, 40000, 60000, 85000,
+                       115000, 150000, 195000, 250000, 320000, 400000, 500000, 620000, 760000, 920000,
+                       1100000, 1320000, 1580000, 1880000, 2250000, 2700000, 3250000, 3900000, 4700000, 5700000],
+        "tiers": [
+            {"name": "Bronze", "from": 1, "to": 5},
+            {"name": "Silver", "from": 6, "to": 10},
+            {"name": "Gold", "from": 11, "to": 15},
+            {"name": "Platinum", "from": 16, "to": 20},
+            {"name": "Diamond", "from": 21, "to": 25},
+            {"name": "Legend", "from": 26, "to": 30},
+        ],
+    },
     "billing_products": [
         {"sku":"okeyx.gold.50000","kind":"consumable","title":"750.000 Altın","coins":750000,"diamonds":0,"slot_vouchers":{},"price_hint":"₺39,90","value_label":"BAŞLANGIÇ","first_purchase":False},
         {"sku":"okeyx.gold.180000","kind":"consumable","title":"2.000.000 Altın","coins":2000000,"diamonds":0,"slot_vouchers":{},"price_hint":"₺79,90","value_label":"POPÜLER","first_purchase":False},
@@ -242,6 +259,10 @@ class Phase4Service:
             cfg.setdefault("chance_controls",deepcopy(DEFAULT_PHASE4_CONFIG.get("chance_controls",{})))
             cfg["living_schema_version"]=2
             cfg["version"]=max(5,int(cfg.get("version",1))+1)
+        if int(cfg.get("elite_schema_version", 0)) < 1:
+            cfg["elite"]=deepcopy(DEFAULT_PHASE4_CONFIG["elite"])
+            cfg["elite_schema_version"]=1
+            cfg["version"]=int(cfg.get("version",1))+1
         root.setdefault("receipts", {})
         root.setdefault("refund_events", [])
         root.setdefault("rng_events", [])
@@ -317,6 +338,19 @@ class Phase4Service:
     def _recompute_vip(self, a: dict[str, Any]) -> int:
         vip = a.setdefault("vip", {"level": 0, "lifetime_spend_minor": 0, "claimed_daily": None, "claimed_levels": []})
         spend = max(0, int(vip.get("lifetime_spend_minor", 0)))
+        elite = self._global()["config"].get("elite") or {}
+        if elite.get("enabled"):
+            # Gerçekte ödenen tutar (kuruş) → Elite puanı. Hiç alışveriş yoksa 0.
+            points = int(spend * float(elite.get("points_per_try", 10)) / 100)
+            th = [int(x) for x in elite.get("thresholds", [])][:30]
+            level = 0
+            if spend > 0:
+                for i, need in enumerate(th):
+                    if points >= need:
+                        level = i + 1
+            vip["elite_points"] = points
+            vip["level"] = level
+            return level
         thresholds = self._global()["config"].get("vip", {}).get("thresholds", [])
         level = 0
         for row in thresholds:
@@ -325,7 +359,39 @@ class Phase4Service:
         vip["level"] = min(level, int(self._global()["config"].get("vip", {}).get("max_level", 200)))
         return vip["level"]
 
+    def _elite_view(self, a: dict[str, Any], elite: dict[str, Any]) -> dict[str, Any]:
+        vip = a["vip"]
+        self._recompute_vip(a)
+        level = int(vip.get("level", 0))
+        points = int(vip.get("elite_points", 0))
+        th = [int(x) for x in elite.get("thresholds", [])][:30]
+        cur = th[level - 1] if 1 <= level <= len(th) else 0
+        nxt = th[level] if level < len(th) else None
+        tier = next((t["name"] for t in elite.get("tiers", []) if int(t["from"]) <= max(1, level) <= int(t["to"])), "")
+        return {
+            "system": "elite",
+            "level": level,
+            "max_level": len(th),
+            "elite_points": points,
+            "points_per_try": float(elite.get("points_per_try", 10)),
+            "tier": tier if level > 0 else "",
+            "current_threshold_points": cur,
+            "next_threshold_points": nxt,
+            "points_to_next": (nxt - points) if nxt is not None else 0,
+            "progress": 1.0 if nxt is None else max(0.0, min(1.0, (points - cur) / max(1, nxt - cur))) if level > 0 else 0.0,
+            "lifetime_spend_minor": int(vip.get("lifetime_spend_minor", 0)),
+            "badge": f"ELITE VIP {level}" if level > 0 else "",
+            "name_color": "gold" if level >= 11 else "mint",
+            "frame_tier": min(5, level // 5),
+            "tiers": deepcopy(elite.get("tiers", [])),
+            "no_rule_advantage": True,
+            "daily_claimed": vip.get("claimed_daily") == _day_key(),
+        }
+
     def _vip_view(self, a: dict[str, Any]) -> dict[str, Any]:
+        elite = self._global()["config"].get("elite") or {}
+        if elite.get("enabled"):
+            return self._elite_view(a, elite)
         vip = a["vip"]
         thresholds = self._global()["config"]["vip"]["thresholds"]
         level = int(vip["level"])
@@ -969,6 +1035,24 @@ class Phase4Service:
             before=self.store.economy();after=self.store.update_economy(patch if isinstance(patch,dict) else {})
             self._audit(actor,"economy_update",before=before,after=after)
             self.store._save();return {"ok":True,"economy":after}
+
+    def staff_set_elite(self,actor,patch):
+        self.require_staff(actor,"economy")
+        patch=patch if isinstance(patch,dict) else {}
+        with self.store._lock:
+            elite=self._global()["config"].setdefault("elite",deepcopy(DEFAULT_PHASE4_CONFIG["elite"]))
+            before=deepcopy(elite)
+            if "points_per_try" in patch:
+                elite["points_per_try"]=max(0.0,min(1000.0,float(patch["points_per_try"])))
+            if "thresholds" in patch:
+                th=[int(x) for x in patch["thresholds"]][:30]
+                if len(th)!=30 or th[0]!=0 or any(b<=a for a,b in zip(th,th[1:])):raise ValueError("elite_thresholds_invalid")
+                elite["thresholds"]=th
+            if "enabled" in patch:elite["enabled"]=bool(patch["enabled"])
+            self._audit(actor,"elite_update",before=before,after=deepcopy(elite))
+            for acc in self.store._data.get("accounts",{}).values():
+                if isinstance(acc.get("vip"),dict):self._recompute_vip(acc)
+            self.store._save();return {"ok":True,"elite":deepcopy(elite)}
 
     def staff_reward_config(self,actor,patch):
         self.require_staff(actor,"rtp")

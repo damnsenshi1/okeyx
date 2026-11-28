@@ -296,10 +296,16 @@ class _SlotDialogState extends State<SlotDialog> {
     });
   }
 
-  Future<void> _landReels(List<List<String>> target) async {
+  static const Map<String, String> _symbolNames = {
+    'cherry': 'Kiraz', 'bar': 'Bar', 'star': 'Yıldız', 'crown': 'Taç', 'okey': 'Okey', 'diamond': 'Elmas', 'seven': 'Yedi',
+  };
+
+  Future<void> _landReels(List<List<String>> target, {bool suspense = false}) async {
+    // Gerçek slot hissi: makaralar soldan sağa, belirgin aralıklarla durur;
+    // kazanç ihtimali varsa son makara biraz daha uzun döner.
     for (var col = 0; col < 5; col++) {
       if (!mounted) return;
-      await Future<void>.delayed(Duration(milliseconds: col == 0 ? 45 : 78));
+      await Future<void>.delayed(Duration(milliseconds: col == 0 ? 120 : (suspense && col == 4 ? 650 : 300)));
       if (!mounted) return;
       setState(() {
         for (var row = 0; row < 3; row++) {
@@ -311,6 +317,49 @@ class _SlotDialogState extends State<SlotDialog> {
       if (widget.vibrationEnabled && col == 4) unawaited(HapticFeedback.selectionClick());
     }
     _reelMotionTimer?.cancel();
+  }
+
+  /// "Çizgi 3: 4 × Taç → ×12" gibi, neyin neden kazandırdığını yazar.
+  String _winsExplained(List<Map<String, dynamic>> wins) {
+    if (wins.isEmpty) return '';
+    final parts = wins.map((w) {
+      final sym = _symbolNames['${w['symbol']}'] ?? '${w['symbol']}';
+      final m = (w['multiplier'] as num?)?.toDouble() ?? 0;
+      return 'Çizgi ${_int(w['line'])}: ${_int(w['count'])} × $sym → ×${_decimal(m)}';
+    }).join('  •  ');
+    return '\n$parts';
+  }
+
+  Future<void> _showPaytable() async {
+    final tiers = _list(widget.config['payout_tiers']).map(_map).toList()
+      ..sort((a, b) => ((b['multiplier'] as num?) ?? 0).compareTo((a['multiplier'] as num?) ?? 0));
+    await showDialog<void>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('Ödeme tablosu'),
+        content: SizedBox(
+          width: 420,
+          child: SingleChildScrollView(
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Text('Kazanç, aktif çizgide soldan başlayıp art arda gelen aynı taşlarla olur. Kat, toplam oyun miktarı üzerindendir. RTP: %${_decimal(((widget.config['active_rtp_percent'] ?? widget.config['rtp_percent']) as num?)?.toDouble() ?? 0)}', style: const TextStyle(fontSize: 12, color: OkeyXColors.muted)),
+              const SizedBox(height: 10),
+              for (final t in tiers)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 3),
+                  child: Row(children: [
+                    Expanded(child: Text('${t['label'] ?? ''}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800))),
+                    Text('×${_decimal(((t['multiplier']) as num?)?.toDouble() ?? 0)}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: OkeyXColors.gold)),
+                    const SizedBox(width: 12),
+                    SizedBox(width: 78, child: Text('%${t['probability_percent']}', textAlign: TextAlign.right, style: const TextStyle(fontSize: 11.5, color: OkeyXColors.muted))),
+                  ]),
+                ),
+              if (tiers.isEmpty) const Text('Tablo yüklenemedi.'),
+            ]),
+          ),
+        ),
+        actions: [TextButton(onPressed: () => Navigator.pop(c), child: const Text('KAPAT'))],
+      ),
+    );
   }
 
   int get _totalBet => _bet * _activeLines.length;
@@ -338,8 +387,12 @@ class _SlotDialogState extends State<SlotDialog> {
       _message = 'Makaralar dönüyor…';
     });
     _startReelMotion();
+    final spinStarted = DateTime.now();
     try {
       final out = await widget.api.playSideGame('slot', wager: _bet, useVoucher: _useVoucher, activeLines: _activeLines.toList()..sort());
+      // Sunucu çok hızlı cevap verse de makaralar en az 1,4 sn döner.
+      final spun = DateTime.now().difference(spinStarted).inMilliseconds;
+      if (spun < 1400) await Future<void>.delayed(Duration(milliseconds: 1400 - spun));
       if (!mounted) return;
       if (out['ok'] != true) {
         _reelMotionTimer?.cancel();
@@ -351,7 +404,7 @@ class _SlotDialogState extends State<SlotDialog> {
       }
 
       final targetGrid = _list(out['grid']).map((r) => _list(r).map((x) => '$x').toList()).toList();
-      await _landReels(targetGrid);
+      await _landReels(targetGrid, suspense: _list(out['wins']).any((w) => _int(_map(w)['count']) >= 4));
       if (!mounted) return;
 
       final payout = _int(out['payout_coins']);
@@ -376,7 +429,7 @@ class _SlotDialogState extends State<SlotDialog> {
           'push' => 'Oyun miktarın geri geldi.',
           'partial' => '${_compact(payout)} altın geri döndü.',
           _ => 'Bu tur ödül çıkmadı.',
-        } + (diamonds > 0 ? '  •  +$diamonds ELMAS' : '');
+        } + (diamonds > 0 ? '  •  +$diamonds ELMAS' : '') + _winsExplained(_wins);
       });
       if (mult >= 2 && payout > 0) _startWinCount(payout, resultClass);
       if (resultClass == 'win' || resultClass == 'big' || resultClass == 'mega' || resultClass == 'jackpot') {
@@ -492,7 +545,17 @@ class _SlotDialogState extends State<SlotDialog> {
             const SizedBox(width: 5),
             const Text('OKEYX ŞANSLI TAŞLAR', style: TextStyle(fontSize: 8, fontWeight: FontWeight.w900, color: OkeyXColors.gold, letterSpacing: .8)),
             const Spacer(),
-            Text(winLines.isEmpty ? '${_activeLines.length}/9 ÇİZGİ AKTİF' : 'KAZANAN ÇİZGİ: ${winLines.join(', ')}', style: TextStyle(fontSize: 6.5, color: winLines.isEmpty ? Colors.white38 : OkeyXColors.mint, fontWeight: FontWeight.w900)),
+            Text(winLines.isEmpty ? '${_activeLines.length}/9 ÇİZGİ AKTİF' : 'KAZANAN ÇİZGİ: ${winLines.join(', ')}', style: TextStyle(fontSize: 9, color: winLines.isEmpty ? Colors.white54 : OkeyXColors.mint, fontWeight: FontWeight.w900)),
+            const SizedBox(width: 6),
+            InkWell(
+              onTap: _spinning ? null : () => unawaited(_showPaytable()),
+              borderRadius: BorderRadius.circular(8),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(borderRadius: BorderRadius.circular(8), border: Border.all(color: OkeyXColors.gold.withValues(alpha: .6))),
+                child: const Text('ÖDEME TABLOSU', style: TextStyle(fontSize: 9, fontWeight: FontWeight.w900, color: OkeyXColors.gold)),
+              ),
+            ),
           ]),
           const SizedBox(height: 6),
           Expanded(
@@ -574,7 +637,7 @@ class _SlotDialogState extends State<SlotDialog> {
             width: double.infinity,
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
             decoration: BoxDecoration(color: _wins.isEmpty ? Colors.black26 : OkeyXColors.gold.withValues(alpha: .10), borderRadius: BorderRadius.circular(11), border: Border.all(color: _wins.isEmpty ? Colors.white10 : OkeyXColors.gold.withValues(alpha: .35))),
-            child: Text(_message, textAlign: TextAlign.center, style: TextStyle(fontSize: 8, fontWeight: FontWeight.w900, color: _wins.isEmpty ? Colors.white60 : OkeyXColors.gold)),
+            child: Text(_message, textAlign: TextAlign.center, maxLines: 3, style: TextStyle(fontSize: 11, height: 1.3, fontWeight: FontWeight.w900, color: _wins.isEmpty ? Colors.white70 : OkeyXColors.gold)),
           ),
         ],
       ),

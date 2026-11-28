@@ -295,6 +295,14 @@ def staff_reward_config(body:StaffRewardConfigIn,x_account_token:str|None=Header
     try:return _svc().staff_reward_config(body.actor_id,body.config)
     except PermissionError as e:raise HTTPException(403,str(e))
 
+@router.post("/phase4/staff/elite")
+def staff_elite(body:StaffRewardConfigIn,x_account_token:str|None=Header(None)):
+    """OkeyX Elite: puan oranı (1 TL başına) ve 30 seviye eşiği."""
+    _require(body.actor_id,x_account_token)
+    try:return _svc().staff_set_elite(body.actor_id,body.config)
+    except PermissionError as e:raise HTTPException(403,str(e))
+    except ValueError as e:raise HTTPException(400,str(e))
+
 @router.post("/phase4/staff/sanction")
 def staff_sanction(body:StaffSanctionIn,x_account_token:str|None=Header(None)):
     _require(body.actor_id,x_account_token)

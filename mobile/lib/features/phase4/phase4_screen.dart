@@ -169,11 +169,13 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
           const SizedBox(width: 11),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('VIP $level • OKEY PASS', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w900)),
+              Text(vip['system'] == 'elite' ? 'ELITE VIP $level • OKEY PASS' : 'VIP $level • OKEY PASS', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w900)),
               const SizedBox(height: 5),
               ClipRRect(borderRadius: BorderRadius.circular(99), child: LinearProgressIndicator(value: progress.clamp(0.0, 1.0).toDouble(), minHeight: 6, backgroundColor: Colors.white10, valueColor: const AlwaysStoppedAnimation(OkeyXColors.mint))),
               const SizedBox(height: 5),
-              Text('Sonraki VIP: ${_moneyMinor(_int(vip['next_threshold_minor']))} • Okey Pass ${_int(pass['level'])}/${_int(pass['max_level'])}', style: const TextStyle(fontSize: 7.5, color: Colors.white60)),
+              Text(vip['system'] == 'elite'
+                  ? (_int(vip['level']) >= _int(vip['max_level']) && _int(vip['max_level']) > 0 ? 'OKEYX ELITE • en üst seviye • Okey Pass ${_int(pass['level'])}/${_int(pass['max_level'])}' : 'OKEYX ELITE • sonraki seviyeye ${_compact(_int(vip['points_to_next']))} puan • Okey Pass ${_int(pass['level'])}/${_int(pass['max_level'])}')
+                  : 'Sonraki VIP: ${_moneyMinor(_int(vip['next_threshold_minor']))} • Okey Pass ${_int(pass['level'])}/${_int(pass['max_level'])}', style: const TextStyle(fontSize: 7.5, color: Colors.white60)),
             ]),
           ),
           const SizedBox(width: 10),
@@ -484,13 +486,17 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
           const SizedBox(width: 14),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
-              Text('VIP $level', style: TextStyle(fontSize: 17, color: accent, fontWeight: FontWeight.w900)),
+              Text(vip['system'] == 'elite' ? 'ELITE VIP $level' : 'VIP $level', style: TextStyle(fontSize: 17, color: accent, fontWeight: FontWeight.w900)),
               const SizedBox(width: 7),
-              _Badge(_vipTierName(level)),
+              _Badge(vip['system'] == 'elite' ? ('${vip['tier'] ?? ''}'.isEmpty ? 'ÜYE DEĞİL' : '${vip['tier']}'.toUpperCase()) : _vipTierName(level)),
             ]),
-            const Text('Seviyen toplam doğrulanmış alışverişine göre kalıcı olarak yükselir. VIP, oyun kurallarında avantaj sağlamaz.', style: TextStyle(fontSize: 8, color: Colors.white60)),
+            Text(vip['system'] == 'elite'
+                ? 'OkeyX Elite puanı yalnız gerçek alışverişten gelir: 1 TL = ${_int(vip['points_per_try'])} puan. Şu an ${_compact(_int(vip['elite_points']))} puan. Ücretsiz ödüller puan vermez, Elite oyun kurallarında avantaj sağlamaz.'
+                : 'Seviyen toplam doğrulanmış alışverişine göre kalıcı olarak yükselir. VIP, oyun kurallarında avantaj sağlamaz.', style: const TextStyle(fontSize: 8, color: Colors.white60)),
             const SizedBox(height: 7),
-            Text('Ek çark +${_int(vip['extra_wheel'])} • Ek görev +${_int(vip['extra_tasks'])} • Profil çerçevesi ${_int(vip['frame_tier'])}. kademe', style: const TextStyle(fontSize: 8, color: OkeyXColors.mint, fontWeight: FontWeight.w900)),
+            Text(vip['system'] == 'elite'
+                ? 'Kademe: Bronze 1-5 • Silver 6-10 • Gold 11-15 • Platinum 16-20 • Diamond 21-25 • Legend 26-30'
+                : 'Ek çark +${_int(vip['extra_wheel'])} • Ek görev +${_int(vip['extra_tasks'])} • Profil çerçevesi ${_int(vip['frame_tier'])}. kademe', style: const TextStyle(fontSize: 8, color: OkeyXColors.mint, fontWeight: FontWeight.w900)),
           ])),
           const SizedBox(width: 10),
           FilledButton.icon(

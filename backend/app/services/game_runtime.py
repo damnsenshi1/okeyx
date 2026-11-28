@@ -1380,6 +1380,11 @@ class Room:
                                 continue
                         if found:break
                     if found:left_useful_tile_id=lt.id;left_useful_reason='İŞİNE YARAR'
+                    # Bu taşla el bitiyorsa en güçlü uyarı.
+                    try:
+                        if duz_finish_options(rules,list(viewer_p.hand)+[lt]):left_useful_tile_id=lt.id;left_useful_reason='AL VE BİTİR!'
+                    except Exception:
+                        pass
         if s.assisted and s.started and s.phase=='draw' and s.current_seat==viewer and s.variant!='duz':
             left=(viewer-1)%4
             if s.discard_piles[left]:

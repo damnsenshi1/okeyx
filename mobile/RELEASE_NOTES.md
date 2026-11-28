@@ -1,3 +1,10 @@
+OKEYX 20.10.3
+
+• İşler taşlar yine eskisi gibi: taşın oyuğundaki nokta kırmızı yanar (yeşil hâle kaldırıldı).
+• Slot: makaralar en az 1,4 sn döner ve tek tek durur; kazanınca hangi çizgide kaç taşın kaç kat ödediği yazılır; ÖDEME TABLOSU düğmesi her desenin katını ve olasılığını gösterir.
+• Klasik Okey (yardımlı): soldaki taşla el bitiyorsa "AL VE BİTİR!" diye parlar.
+• OKEYX ELITE (VIP 1-30): puan yalnız gerçek alışverişten (1 TL = 10 puan, moderasyondan değişir); Bronze, Silver, Gold, Platinum, Diamond, Legend kademeleri. Oyun kuralına avantaj yok.
+
 OKEYX 20.10.2 — Şans salonu
 
 • Moderasyon › RTP: her oyun için kesin (matematik) RTP, gerçek oyun motoruyla simülasyon, kazanma sıklığı ve gerçek oyuncu sonuçları yan yana görünür.
