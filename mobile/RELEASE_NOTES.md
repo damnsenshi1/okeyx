@@ -1,3 +1,7 @@
+OKEYX 20.10.6
+
+• Operasyon Merkezi › RTP / ETKİNLİK: sürgülerin altında KESİN RTP RAPORU tablosu (ayar • kesin matematik • simülasyon • gerçek oyunlar).
+
 OKEYX 20.10.5
 
 • Oyuncu kartları her zaman aynı yükseklikte: açan oyuncunun "AÇTI / ÇİFT" etiketi kartı uzatmaz, açmayanın kartında o satır boş durur.

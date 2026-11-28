@@ -110,6 +110,8 @@ class _StaffConsoleDialogState extends State<StaffConsoleDialog>{
         rtp('Sirk Işıkları', circus, (v) => setState(() => circus = v)),
         rtp('Kasa Kulesi', tower, (v) => setState(() => tower = v)),
         rtp('Okey Drop', drop, (v) => setState(() => drop = v)),
+        const SizedBox(height: 8),
+        _rtpLabPanel(),
         const SizedBox(height: 5),
         TextField(controller: eventTitle, decoration: const InputDecoration(labelText: 'RTP değişikliği / etkinlik adı', isDense: true)),
         const SizedBox(height: 6),
@@ -195,6 +197,53 @@ class _StaffConsoleDialogState extends State<StaffConsoleDialog>{
   });
 
   Widget _eventSetting(String title,String value,Widget slider)=>Container(padding:const EdgeInsets.fromLTRB(8,6,8,2),decoration:BoxDecoration(color:Colors.black26,borderRadius:BorderRadius.circular(10),border:Border.all(color:Colors.white10)),child:Column(children:[Row(children:[Expanded(child:Text(title,style:const TextStyle(fontSize:5.8,color:Colors.white38,fontWeight:FontWeight.w900))),Text(value,style:const TextStyle(fontSize:7,color:OkeyXColors.gold,fontWeight:FontWeight.w900))]),SizedBox(height:24,child:slider)]));
+  // Kesin RTP raporu: matematik, gerçek oyun motoruyla simülasyon ve gerçek oyunlar.
+  Future<Map<String, dynamic>>? _labFuture;
+  Widget _rtpLabPanel() {
+    _labFuture ??= widget.api.staffMarket();
+    return FutureBuilder<Map<String, dynamic>>(
+      future: _labFuture,
+      builder: (context, snapData) {
+        if (snapData.connectionState != ConnectionState.done) {
+          return const Padding(padding: EdgeInsets.all(8), child: Text('Kesin RTP hesaplanıyor…', style: TextStyle(fontSize: 11, color: Colors.white54)));
+        }
+        final lab = _map(_map(snapData.data)['rtp_lab']);
+        if (lab.isEmpty) return const SizedBox.shrink();
+        Widget cell(String t, {Color color = Colors.white70, bool bold = false}) => Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 4),
+              child: Text(t, style: TextStyle(fontSize: 11, color: color, fontWeight: bold ? FontWeight.w900 : FontWeight.w700)),
+            );
+        String pct(dynamic v) => v == null ? '—' : '%$v';
+        return Container(
+          padding: const EdgeInsets.all(8),
+          decoration: BoxDecoration(color: const Color(0x22000000), borderRadius: BorderRadius.circular(12), border: Border.all(color: OkeyXColors.mint.withValues(alpha: .25))),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              const Text('KESİN RTP RAPORU', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: OkeyXColors.mint)),
+              const Spacer(),
+              TextButton(onPressed: () => setState(() => _labFuture = widget.api.staffMarket()), child: const Text('YENİDEN HESAPLA')),
+            ]),
+            Table(
+              columnWidths: const {0: FlexColumnWidth(1.6)},
+              children: [
+                TableRow(children: [cell('OYUN', bold: true), cell('AYAR', bold: true), cell('KESİN', bold: true), cell('SİMÜLASYON', bold: true), cell('GERÇEK', bold: true)]),
+                for (final e in lab.entries)
+                  TableRow(children: [
+                    cell('${_map(e.value)['title'] ?? e.key}'),
+                    cell(pct(_map(e.value)['configured_rtp']), color: OkeyXColors.gold),
+                    cell(pct(_map(e.value)['exact_rtp']), color: OkeyXColors.mint),
+                    cell(_map(e.value)['simulated_rtp'] == null ? '—' : '%${_map(e.value)['simulated_rtp']} ±${_map(e.value)['simulated_ci95']}'),
+                    cell(_map(e.value)['realized_rtp'] == null ? 'veri yok' : '%${_map(e.value)['realized_rtp']} (${_map(e.value)['realized_rounds']})'),
+                  ]),
+              ],
+            ),
+            const Text('KESİN: oyunun matematiksel beklenen ödemesi. SİMÜLASYON: gerçek oyun motoru 6000 kez oynatıldı. GERÇEK: son 2000 oyuncu oyunu. Sirk bir beceri oyunudur; gerçek oran oyuncuların zamanlamasına göre değişir ve kendini ayara doğru düzeltir.', style: TextStyle(fontSize: 10, color: Colors.white54, height: 1.3)),
+          ]),
+        );
+      },
+    );
+  }
+
   Widget rtp(String n,double v,ValueChanged<double>f)=>Row(children:[SizedBox(width:100,child:Text(n,style:const TextStyle(fontSize:7))),Expanded(child:Slider(value:v.clamp(85.0,97.0).toDouble(),min:85,max:97,divisions:24,onChanged:f)),SizedBox(width:45,child:Text('%${v.toStringAsFixed(1)}',style:const TextStyle(fontSize:7,color:OkeyXColors.gold)))]);
   Future<void>applyRtp()=>run(()async{await widget.api.staffRtp('slot',slot,title:eventTitle.text);await widget.api.staffRtp('horse',horse,title:eventTitle.text);await widget.api.staffRtp('circus',circus,title:eventTitle.text);await widget.api.staffRtp('drop',drop,title:eventTitle.text);await widget.api.staffRtp('tower',tower,title:eventTitle.text);toast('Yeni RTP sürümü yayınlandı.');await load();});
   Widget audit(){final rows=_list(snap['audit']).map(_map).toList().reversed.take(80);return ListView(children:[for(final r in rows)Container(margin:const EdgeInsets.only(bottom:4),padding:const EdgeInsets.all(7),decoration:BoxDecoration(color:Colors.white.withValues(alpha:.025),borderRadius:BorderRadius.circular(9)),child:Row(children:[SizedBox(width:100,child:Text('${r['action']}',style:const TextStyle(fontSize:7,fontWeight:FontWeight.w900))),Expanded(child:Text('${r['actor']??'-'} • ${r['player_id']??r['game']??''}',style:const TextStyle(fontSize:6.8,color:Colors.white54))),Text('${r['created_at']??''}',style:const TextStyle(fontSize:5.5,color:Colors.white30))]))]);}
