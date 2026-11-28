@@ -1,0 +1,45 @@
+import asyncio
+from app.api import game as G
+from app.api.game import ROOMS, ROOM_META, _settle_if_finished
+from app.services.game_runtime import Room
+
+
+def _room(turbo, mult, scores):
+    rid = f'pay-{turbo}-{mult}'
+    r = Room(seed=7, random_starter=False)
+    r.state.turbo = turbo
+    r.state.multiplier = mult
+    r.state.entry_fee = 1000
+    r.state.match_finished = True
+    r.state.total_scores = scores
+    r.state.round_breakdown = {s: {'remaining_points': 0} for s in range(4)}
+    ROOMS[rid] = r
+    m = G._ensure_meta(rid)
+    m['player_ids'] = {}
+    return rid
+
+
+def _deltas(rid):
+    st = ROOM_META[rid]['settlement']
+    return {row['seat']: row['gross_delta'] for row in st['rankings']}, st
+
+
+def test_turbo_uses_finishing_multiplier():
+    for mult in (5, 10, 15):
+        rid = _room(True, mult, {0: -101, 1: 20, 2: 10, 3: 80})
+        _settle_if_finished(rid)
+        d, st = _deltas(rid)
+        assert st['multiplier'] == mult
+        assert d[0] == int(1000 * (mult + 2.5))
+        assert d[2] == 2500   # 10 puan -> 2., sabit telafi
+        assert d[1] == -1000 * mult and d[3] == -1000 * mult
+
+
+def test_pair_opener_with_40_left_ranks_last():
+    # 40 kalan çift açan = 80 puan; 10 ve 20 kalanların arkasında.
+    rid = _room(False, 1, {0: -101, 1: 20, 2: 10, 3: 80})
+    _settle_if_finished(rid)
+    order = [row['seat'] for row in ROOM_META[rid]['settlement']['rankings']]
+    assert order == [0, 2, 1, 3]
+    d, _ = _deltas(rid)
+    assert d[0] == 3000 and d[1] == d[2] == d[3] == -1000

@@ -960,13 +960,41 @@ class Room:
             interest=self.opponent_interest.get((nt.color.value if nt.color else 'x',int(nt.number or 0)),0)
             return interest*12
 
+        # Orta/zor bot elindeki TAMAMLANMIŞ perleri ve çiftleri bozmaz: önce
+        # hiçbir kombinasyona girmeyen "boş" taşları atar.
+        in_meld:set[str]=set();in_pair:set[str]=set()
+        if p.bot_level!='easy':
+            try:
+                for g in (find_series_groups(rules,p.hand,0,None,max(0,len(p.hand)-1)) or []):
+                    in_meld.update(t.id for t in g)
+            except Exception:
+                pass
+            try:
+                for g in find_pairs(rules,p.hand) or []:
+                    in_pair.update(t.id for t in g)
+            except Exception:
+                pass
+        pair_plan=(not p.opened and len(in_pair)>=8) or p.opening_mode=='pairs'
+        def structure(t:Tile)->int:
+            if t.id in in_meld:return 60
+            if t.id in in_pair:return 45 if pair_plan else 18
+            return 0
+        def feeds_next(t:Tile)->int:
+            # Zor bot, sağındaki oyuncunun açtığı perlere işlenecek taşı vermez.
+            if p.bot_level!='hard':return 0
+            nxt=self.state.player((seat+1)%4)
+            if not nxt.opened:return 0
+            return 25 if any(m.meld_type!=MeldType.PAIR and rules.can_layoff(m,t)[0] for m in self.state.melds) else 0
         def cost(t:Tile):
-            # Düşük skor = daha rahat atılabilir. Aynı anda per/çift potansiyeli,
-            # Turbo yıldızı ve rakip ilgisini hesaba kat.
+            # Düşük skor = daha rahat atılabilir. Perler/çiftler, per/çift
+            # potansiyeli, Turbo yıldızı, rakibe yarama ve rakip ilgisi.
+            # Eşitlikte: açtıysa büyük sayıyı (ceza azalsın), açmadıysa
+            # açılış puanına az katkı veren küçük sayıyı önce atar.
+            n=int(rules._norm(t).number or 0)
             return (
                 1 if self._is_turbo_star(t) else 0,
-                self._tile_synergy(p.hand,t)+danger(t),
-                -int(rules._norm(t).number or 0),
+                structure(t)+self._tile_synergy(p.hand,t)+danger(t)+feeds_next(t),
+                -n if p.opened else n,
             )
 
         if p.bot_level=='easy':
@@ -1087,7 +1115,9 @@ class Room:
                 r=self.service.open_pairs(seat,manual) if manual else self.auto_open_pairs(seat)
             elif kind=='add_pairs':r=self.auto_add_pairs(seat)
             elif kind=='auto_layoff':r=self.service.auto_layoff(seat)
-            elif kind=='layoff':r=self.service.layoff(seat,payload.get('tile_id',''),payload.get('meld_id',''))
+            elif kind=='layoff':
+                sw=payload.get('swap')
+                r=self.service.layoff(seat,payload.get('tile_id',''),payload.get('meld_id',''),payload.get('side'),None if sw is None else bool(sw))
             elif kind=='layoff_pair':r=self.service.layoff_pair(seat,payload.get('tile_id',''))
             elif kind=='undo_layoff':r=self.service.undo_last_layoff(seat)
             elif kind=='undo_opening':r=self.service.undo_last_opening(seat)

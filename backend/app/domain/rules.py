@@ -137,9 +137,23 @@ class Rules101:
             score+=r.score
         return ValidationResult(True, score, meld_type=MeldType.PAIR)
 
-    def can_layoff(self, meld: Meld, tile: Tile)->tuple[bool,list[Tile]]:
+    def can_layoff(self, meld: Meld, tile: Tile, side: str|None=None)->tuple[bool,list[Tile]]:
         # Try every insertion position; server returns canonical order.
-        for i in range(len(meld.tiles)+1):
+        # side='start'/'end': oyuncu taşı (özellikle okeyi) perin hangi ucuna
+        # bıraktıysa önce o uç denenir ve okey orada kalır.
+        positions=list(range(len(meld.tiles)+1))
+        if side=='start':positions=[0]+[i for i in positions if i!=0]
+        elif side=='end' or (side is None and self._is_joker(tile)):positions=list(reversed(positions))
+        if meld.meld_type==MeldType.RUN and self.ordered_run(meld.tiles):
+            # Masadaki seri sabittir: okeyin temsil ettiği yer değişmez, yeni
+            # taş yalnız baştan ya da sondan eklenir.
+            for i in positions:
+                if i not in (0,len(meld.tiles)):continue
+                candidate=meld.tiles[:i]+[tile]+meld.tiles[i:]
+                if self.ordered_run(candidate) and self.validate_run(candidate).valid:
+                    return True,candidate
+            return False,meld.tiles
+        for i in positions:
             candidate=meld.tiles[:i]+[tile]+meld.tiles[i:]
             if meld.meld_type==MeldType.RUN:
                 r=self.validate_run(candidate)
@@ -151,6 +165,19 @@ class Rules101:
                 return True,self.canonical_meld_order(candidate,meld.meld_type)
         return False,meld.tiles
 
+
+    def ordered_run(self, tiles: Sequence[Tile])->bool:
+        """Taşlar verilen sırada ardışık bir seri mi (okeyler boşlukları
+        doldurur, 13'ten sonra 1 gelmez)?"""
+        arr=list(tiles)
+        natural=[(k,t) for k,t in enumerate(arr) if not self._is_joker(t)]
+        if not natural:return False
+        colors={self._norm(t).color for _,t in natural}
+        if len(colors)!=1:return False
+        k0,t0=natural[0]
+        start=int(self._norm(t0).number or 0)-k0
+        if start<1 or start+len(arr)-1>13:return False
+        return all(int(self._norm(t).number or 0)==start+k for k,t in natural)
 
     def canonical_meld_order(self, tiles: Sequence[Tile], meld_type: MeldType)->list[Tile]:
         """Canonical visual/logic order for a valid meld."""
@@ -164,6 +191,10 @@ class Rules101:
         jokers=[t for t in arr if self._is_joker(t)]
         nums={int(self._norm(t).number or 0):t for t in natural}
         L=len(arr)
+        # Oyuncunun dizdiği sıra zaten geçerli bir seriyse (okey başta ya da
+        # sonda) aynen korunur; okey kendiliğinden öbür uca taşınmaz.
+        if jokers and natural and self.ordered_run(arr):
+            return arr
         candidates=[]
         for start in range(1, 15-L):
             seq=list(range(start,start+L))

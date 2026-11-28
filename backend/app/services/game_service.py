@@ -411,7 +411,7 @@ class GameService:
         p.last_layoff=None
         return ActionResult(True,'pair_processed',{'tile_ids':[tile.id,mate.id]})
 
-    def layoff(self,seat:int,tile_id:str,meld_id:str)->ActionResult:
+    def layoff(self,seat:int,tile_id:str,meld_id:str,side:str|None=None,swap:bool|None=None)->ActionResult:
         self._assert_turn(seat)
         p=self.state.player(seat)
         if not p.opened:return ActionResult(False,'must_open_first')
@@ -421,12 +421,17 @@ class GameService:
         if p.pending_left_tile_id and p.pending_left_tile_id!=tile_id:
             return ActionResult(False,'must_use_left_tile')
         if meld.meld_type==MeldType.PAIR:return self.layoff_pair(seat,tile_id)
-        # Önce masadaki gerçek okeyi bu taşla değiştirip okeyi alma ihtimalini dene.
-        if any(self.rules._is_joker(x) for x in meld.tiles):
-            swap=self.replace_table_okey(seat,tile_id,meld_id)
-            if swap.ok:return swap
-        ok,newtiles=self.rules.can_layoff(meld,tile)
-        if not ok:return ActionResult(False,'illegal_layoff')
+        has_okey=any(self.rules._is_joker(x) for x in meld.tiles)
+        # Taş okeyin TAM üstüne bırakıldıysa (swap=True) okey alınır.
+        if swap and has_okey:
+            return self.replace_table_okey(seat,tile_id,meld_id)
+        ok,newtiles=self.rules.can_layoff(meld,tile,side if side in ('start','end') else None)
+        if not ok:
+            # Taş pere başka türlü giremiyorsa tek yol okeyle değiştirmektir.
+            if has_okey and swap is not False:
+                r=self.replace_table_okey(seat,tile_id,meld_id)
+                if r.ok:return r
+            return ActionResult(False,'illegal_layoff')
         # Normal işleme için de kullanıcının mevcut masa sırasını mümkün olduğunca koru.
         # can_layoff sonucu valid sırayı verir.
         self._begin_table_transaction(p)
@@ -461,10 +466,9 @@ class GameService:
                     count+=1;progress=True;break
                 for meld in self.state.melds:
                     if meld.meld_type==MeldType.PAIR:continue
-                    if any(self.rules._is_joker(x) for x in meld.tiles):
-                        swap=self.replace_table_okey(seat,tile.id,meld.id)
-                        if swap.ok:
-                            count+=1;progress=True;break
+                    # Otomatik İŞLE masadaki okeyi asla kendiliğinden almaz;
+                    # okey almak oyuncunun bilinçli hamlesidir (taşı okeyin
+                    # üstüne bırakır).
                     ok,newtiles=self.rules.can_layoff(meld,tile)
                     if ok:
                         self._begin_table_transaction(p)

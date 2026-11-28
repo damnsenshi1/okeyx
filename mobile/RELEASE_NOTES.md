@@ -1,3 +1,22 @@
+OKEYX 20.9.0 — Masa hataları paketi
+
+• Elle işleme: taşı ya da okeyi perin istediğin ucuna sürükle, orada kalır. Masadaki okeyi almak için gerçek taşı okeyin TAM üstüne bırak; okey artık kendiliğinden alınmaz.
+• HEPSİNİ İŞLE masadaki okeyi hiçbir zaman otomatik almaz.
+• Masadaki seride okeyin yeri sabit: yanına taş işlenince okey yer değiştirmez.
+• Çift açarken ıstakadaki dizilimin kullanılır: okeyi hangi taşın yanına koyduysan onunla çift olur.
+• HAZIRIM her oyuncunun ekranında anında görünür; koltuk değişince isimler hemen güncellenir. Bağlı ve hazır olmayan oyuncu varken oyun başlamaz.
+• Davet penceresi davetten sonra kapanmaz; art arda birden çok arkadaş davet edebilirsin.
+• Uygulamayı kapatıp açınca ya da arka plandan dönünce süren maçına otomatik girersin.
+• Hediyeler: bir oyuncunun hediyesi başka oyuncunun hediyesi yüzünden kaybolmuyor; herkes aynı hediyeyi görür.
+• "Şu kadar açtı" yazısı 2 saniyede kesin kaybolur.
+• Oyuncu kartları: seviye rozeti ve altın görünür; taşan seri yazısı ve "21 taş" kalktı. Profil kartında altın, kayıp, en iyi seri.
+• Açılan seriler/çiftler: oyuncu başlıkları satır yerine küçük rozet; alan kaydırmadan sığar, taşlar daha az küçülür.
+• Sıralama gerçek el puanına göre (çift x2, açmayan 202, cezalar dahil).
+• Altın: Turbo'da 1. (çarpan + 2,5) kat, 2. sabit 2,5 kat alır, 3-4. çarpan kadar kaybeder. Normal masada kazanan diğer üç oyuncunun masa ücretini alır.
+• Klasik Okey: yardımlı masada SERİ DİZ / ÇİFT DİZ çalışır.
+• Botlar elindeki perleri ve çiftleri bozmaz, hep en büyük taşı atmaz; zor bot rakibe işlenecek taşı vermez.
+• Masa düğmeleri daha büyük; HEPSİNİ İŞLE yeşil.
+
 OKEYX 20.8.5
 
 • Yeni logo: Kahvehane klasiği (ıstakada 1–okey–13 ve çay bardağı). Uygulama simgesi, açılış ekranı, giriş ve ana sayfa logosu değişti.

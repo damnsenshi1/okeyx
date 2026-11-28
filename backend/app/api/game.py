@@ -683,38 +683,35 @@ def _settle_if_finished(room_id:str):
     def remaining(seat:int)->int:
         return int(room.state.round_breakdown.get(seat,{}).get('remaining_points',room.state.round_breakdown.get(seat,{}).get('rack',0)))
 
-    # Tek elde direkt elde kalan puana göre; çok elde toplam puan, eşitlikte son elde kalan.
+    # Sıralama her zaman gerçek el/maç puanına göre: çift açanın x2'si,
+    # açmayanın 202'si ve +101 cezalar dahil. Eşitlikte elde kalan az olan önde.
     def rank_key(seat:int):
-        if room.state.max_rounds==1:
-            return (remaining(seat),seat)
         return (int(scores.get(seat,0)),remaining(seat),seat)
 
     ordered=sorted(range(4),key=rank_key)
     rank_by_seat={seat:i+1 for i,seat in enumerate(ordered)}
 
-    # TEK ekonomi. Standartta mevcut dengeli 1.75x / 0.25x / -1x / -1x
-    # yapısı korunur. Turbo'da kullanıcı beklentisine göre çarpan gerçek ödül
-    # tablosuna yansır: ör. x10 => 1. sıra 10.5x, 2. sıra 2.5x; 3/4 bu iki
-    # kazancı sıfır-toplam olacak şekilde eşit paylaşır.
+    # Ekonomi (kullanıcı kararı):
+    # • Turbo: x = oyunun BİTTİĞİ andaki turbo çarpanı (sunucu belirler).
+    #   1. masa ücretinin (X + 2.5) katını alır (x5 → 7.5x, x10 → 12.5x),
+    #   2. telafi olarak sabit 2.5 katını alır, 3. ve 4. X katını kaybeder.
+    # • Standart: kazanan diğer üç oyuncunun masa ücretini alır, onlar
+    #   masa ücretini kaybeder.
     if room.state.turbo:
-        first_win=int(round(stake*(x+0.5)))
-        second_win=int(round(stake*(x*0.25)))
-        loss_pool=first_win+second_win
-        third_loss=loss_pool//2
-        fourth_loss=loss_pool-third_loss
+        loss=int(stake*x)
+        first_win=int(round(stake*(x+2.5)))
+        second_win=int(round(stake*2.5))
         solo_deltas={
             ordered[0]: first_win,
             ordered[1]: second_win,
-            ordered[2]: -third_loss,
-            ordered[3]: -fourth_loss,
+            ordered[2]: -loss,
+            ordered[3]: -loss,
         }
     else:
         same_loss=int(stake)
-        second_win=int(round(stake*0.25))
-        first_win=max(0,(same_loss*2)-second_win)
         solo_deltas={
-            ordered[0]: first_win,
-            ordered[1]: second_win,
+            ordered[0]: 3*same_loss,
+            ordered[1]: -same_loss,
             ordered[2]: -same_loss,
             ordered[3]: -same_loss,
         }
@@ -728,7 +725,7 @@ def _settle_if_finished(room_id:str):
         result_kind='paired'
     else:
         deltas=solo_deltas
-        winning_seats={ordered[0],ordered[1]}
+        winning_seats={ordered[0],ordered[1]} if room.state.turbo else {ordered[0]}
         winner_ids=[pid for seat,pid in m['player_ids'].items() if seat in winning_seats]
         result_kind='solo'
 
@@ -740,11 +737,21 @@ def _settle_if_finished(room_id:str):
     gross_total=sum(gross_deltas.values())
     net_total=sum(net_deltas.values())
 
-    if gross_total!=0 or net_total+house_fee!=0:
+    # Turbo ödülü kullanıcı kararıyla sıfır toplamlı değildir; standart ve
+    # eşli masalar sıfır toplamlı kalmalı.
+    zero_sum_required=not (room.state.turbo and room.state.team_mode!='paired')
+    if (zero_sum_required and gross_total!=0) or net_total+house_fee!=gross_total:
         m['settlement']={'status':'blocked','error':'economy_invariant','gross_total':gross_total,'net_total':net_total,'house_fee':house_fee}
         m['settled']=True
         return
 
+    # Turbo çarpanı x10'un üstüne çıkabilir (x15 vb.): kaybedenin bakiyesi
+    # yetmezse elindeki kadar düşülür, ödeme bloke edilmez.
+    if room.state.turbo and room.state.team_mode!='paired':
+        for seat,pid in m['player_ids'].items():
+            acc=STORE.get(pid);d=int(net_deltas.get(seat,0))
+            if acc and d<0 and int(acc.get('chips',0))<(-d):
+                net_deltas[seat]=-int(acc.get('chips',0));gross_deltas[seat]=net_deltas[seat]
     # All-or-nothing preflight before any wallet mutation.
     for seat,pid in m['player_ids'].items():
         delta=int(net_deltas.get(seat,0))
@@ -838,7 +845,7 @@ def _moderate_chat_text(value:str)->str:
 def _append_chat(room_id:str,seat:int,kind:str,value:str,to_seat:int|None=None)->dict:
     room=ROOMS[room_id];m=_ensure_meta(room_id)
     p=room.state.player(seat)
-    target=room.state.player(to_seat) if to_seat is not None and to_seat in room.state.players else None
+    target=room.state.player(to_seat) if to_seat is not None and 0<=int(to_seat)<4 else None
     event={'id':uuid.uuid4().hex[:10],'seat':seat,'player_id':m.get('player_ids',{}).get(seat),'name':p.name,'kind':kind,'value':value[:120],'to_seat':to_seat,'to_name':target.name if target else None,'created_at':int(_now())}
     if kind=='gift':
         reactions=m.setdefault('reactions',[])
@@ -1171,7 +1178,11 @@ async def _execute_action(room_id:str,body:ActionIn):
                 if dedupe_key:m['dedupe'][dedupe_key]=response
                 return response
             not_ready=[seat for seat in m.get('player_ids',{}) if seat!=owner and seat not in m.setdefault('ready_seats',set())]
-            if not_ready and not bool((body.payload or {}).get('force')):
+            # Bağlı ve HAZIRIM demeyen oyuncu varken oyun başlamaz. "Yine de
+            # başlat" yalnız bağlantısı kopmuş (basamayacak) oyuncular içindir.
+            if bool((body.payload or {}).get('force')):
+                not_ready=[seat for seat in not_ready if m.get('connected',{}).get(seat,False)]
+            if not_ready:
                 response={'ok':False,'code':'players_not_ready','payload':{'seats':not_ready},'request_id':body.request_id,'state':_state(room_id,body.seat)}
                 if dedupe_key:m['dedupe'][dedupe_key]=response
                 return response

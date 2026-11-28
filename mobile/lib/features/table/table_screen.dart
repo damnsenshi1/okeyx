@@ -411,8 +411,8 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
                 ]),
               ),
               // Seri ve çift alanları (ıstaka genişliğinde, ıstakaya kadar)
-              Positioned(left: f.x(214), top: f.y(60), width: f.x(386), height: f.y(188), child: RepaintBoundary(child: _seriZone(f))),
-              Positioned(left: f.x(608), top: f.y(60), width: f.x(156), height: f.y(188), child: RepaintBoundary(child: _ciftZone(f))),
+              Positioned(left: f.x(214), top: f.y(60), width: f.x(386), height: f.y(180), child: RepaintBoundary(child: _seriZone(f))),
+              Positioned(left: f.x(608), top: f.y(60), width: f.x(156), height: f.y(180), child: RepaintBoundary(child: _ciftZone(f))),
               // Deste ve gösterge
               Positioned(left: f.x(770), top: f.y(64), width: f.x(46), child: _deckColumn(f)),
               // Turn guidance is conveyed by the active stock/discard hit target;
@@ -427,9 +427,9 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
               if (started)
                 Positioned(
                   left: f.x(214),
-                  top: f.y(254),
+                  top: f.y(245),
                   width: f.x(572),
-                  height: f.y(38),
+                  height: f.y(47),
                   child: AnimatedSwitcher(
                     duration: const Duration(milliseconds: 180),
                     child: KeyedSubtree(
@@ -447,7 +447,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
                 bottom: f.y(6),
                 width: f.x(86),
                 height: f.y(76),
-                child: _tallButton('ÇİFT', 'DİZ', Icons.copy_all_rounded, (started && _assisted && !_isDuz) ? () => _sortRackLocal(false) : null, f),
+                child: _tallButton('ÇİFT', 'DİZ', Icons.copy_all_rounded, (started && _assisted) ? () => _sortRackLocal(false) : null, f),
               ),
               // Sağ sütun: mikrofon + emoji ve SERİ DİZ
               Positioned(
@@ -464,7 +464,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
                 bottom: f.y(6),
                 width: f.x(86),
                 height: f.y(76),
-                child: _tallButton('SERİ', 'DİZ', Icons.view_week_rounded, (started && _assisted && !_isDuz) ? () => _sortRackLocal(true) : null, f),
+                child: _tallButton('SERİ', 'DİZ', Icons.view_week_rounded, (started && _assisted) ? () => _sortRackLocal(true) : null, f),
               ),
               ..._chatBubbleWidgets(f),
             ],
@@ -654,23 +654,51 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     );
   }
 
+  /// Perlerin önünde duran küçük oyuncu rozeti (avatar + puan).
+  Widget _ownerBadge(int seat, String text, double tw) {
+    final p = _playerAtSeat(seat);
+    final h = tw * 1.42 + 7;
+    return Container(
+      height: h,
+      padding: const EdgeInsets.symmetric(horizontal: 3),
+      decoration: BoxDecoration(color: const Color(0x38000000), borderRadius: BorderRadius.circular(8), border: Border.all(color: seat == _viewerSeat ? OkeyXColors.mint.withValues(alpha: .55) : const Color(0x33FFE3A0))),
+      child: Column(mainAxisAlignment: MainAxisAlignment.center, mainAxisSize: MainAxisSize.min, children: [
+        _miniSeatAvatar(p.isEmpty ? {'name': 'Oyuncu', 'seat': seat} : p, math.min(18.0, h * .5)),
+        const SizedBox(height: 2),
+        Text(text, maxLines: 1, style: const TextStyle(fontSize: 8.5, fontWeight: FontWeight.w900, color: Color(0xFFFFE3A0), height: 1)),
+      ]),
+    );
+  }
+
   Widget _meldChip(Map<String, dynamic> meld, double tw) {
     final owner = _integer(meld['owner_seat']);
     final tiles = _list(meld['tiles']).map(_map).toList();
     final meldKey = '${meld['id'] ?? tiles.map((t) => t['id']).join('-')}';
     final meldId = '${meld['id'] ?? ''}';
-    return DragTarget<String>(
+    return Builder(builder: (targetContext) => DragTarget<String>(
       onWillAcceptWithDetails: (d) => meldId.isNotEmpty && !d.data.startsWith('__') && _myTurn && !_busy && _viewer['opened'] == true && '${_state['phase']}' == 'discard',
       onAcceptWithDetails: (d) {
         if (_vibrationEnabled) unawaited(HapticFeedback.selectionClick());
-        unawaited(_act('layoff', {'tile_id': d.data, 'meld_id': meldId}));
+        // Taş perin hangi ucuna / hangi taşın üstüne bırakıldı?
+        // • Sol yarı → başa, sağ yarı → sona (okey de orada kalır).
+        // • Masadaki okeyin TAM üstüne bırakılan gerçek taş → okeyi alır.
+        final payload = <String, dynamic>{'tile_id': d.data, 'meld_id': meldId};
+        final box = targetContext.findRenderObject();
+        if (box is RenderBox && box.hasSize && tiles.isNotEmpty) {
+          final local = box.globalToLocal(d.offset + Offset(tw * .5, tw * .7));
+          payload['side'] = local.dx < box.size.width / 2 ? 'start' : 'end';
+          final idx = ((local.dx - 4) / (tw + 1.5)).floor().clamp(0, tiles.length - 1);
+          final dragged = _serverHand.firstWhere((t) => '${t['id']}' == d.data, orElse: () => const <String, dynamic>{});
+          if (tiles[idx]['joker'] == true && dragged['joker'] != true) payload['swap'] = true;
+        }
+        unawaited(_act('layoff', payload));
       },
       builder: (context, cand, _) => AnimatedContainer(
         duration: const Duration(milliseconds: 120),
         decoration: cand.isNotEmpty ? BoxDecoration(borderRadius: BorderRadius.circular(9), boxShadow: const [BoxShadow(color: Color(0xAAFFD45A), blurRadius: 14, spreadRadius: 1)]) : null,
         child: _meldChipBody(meld, tiles, owner, meldKey, tw),
       ),
-    );
+    ));
   }
 
   Widget _meldChipBody(Map<String, dynamic> meld, List<Map<String, dynamic>> tiles, int owner, String meldKey, double tw) {
@@ -705,34 +733,39 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       final o = _integer(m['owner_seat']);
       if (!owners.contains(o)) owners.add(o);
     }
-    // Tüm perler kaydırmadan sığsın: gerekiyorsa taş boyunu küçült.
-    var tw = f.s(23).clamp(16.0, 32.0).toDouble();
-    final zoneW = f.x(386) - 22, zoneH = f.y(188) - 34;
+    // Tüm perler kaydırmadan sığsın. Oyuncu başlıkları ayrı satır yerine
+    // perlerin önünde küçük bir rozet: alan çok daha verimli kullanılır ve
+    // her yeni açılışta taşlar eskisi kadar küçülmez.
+    var tw = f.s(27).clamp(18.0, 36.0).toDouble();
+    final zoneW = f.x(386) - 22, zoneH = f.y(180) - 30;
     double need(double t) {
-      var h = 0.0;
+      var rowW = 0.0, rows = 1;
       for (final o in owners) {
-        var rowW = 0.0, rows = 1;
+        final items = <double>[t * 1.42 + 22];
         for (final m in melds.where((m) => _integer(m['owner_seat']) == o)) {
-          final w = _list(m['tiles']).length * (t + 1.5) + 7 + 7;
+          items.add(_list(m['tiles']).length * (t + 1.5) + 7 + 7);
+        }
+        for (final w in items) {
           if (rowW > 0 && rowW + w > zoneW) { rows++; rowW = 0; }
           rowW += w;
         }
-        h += 23 + rows * (t * 1.42 + 7 + 6);
       }
-      return h;
+      return rows * (t * 1.42 + 7 + 6);
     }
-    while (tw > 13 && need(tw) > zoneH) { tw -= 1; }
+    while (tw > 14 && need(tw) > zoneH) { tw -= .5; }
     final children = <Widget>[];
+    final inline = <Widget>[];
     for (final o in owners) {
       final p = _playerAtSeat(o);
       final pairsMode = '${p['opening_mode']}' == 'pairs';
-      children.add(_ownerHeader(o, pairsMode ? 'İŞLEDİ' : '${_integer(p['opening_score'])}'));
-      children.add(Wrap(spacing: 7, runSpacing: 6, children: [
-        for (final m in melds.where((m) => _integer(m['owner_seat']) == o)) _meldChip(m, tw),
-      ]));
+      inline.add(_ownerBadge(o, pairsMode ? 'İŞLEDİ' : '${_integer(p['opening_score'])}', tw));
+      for (final m in melds.where((m) => _integer(m['owner_seat']) == o)) {
+        inline.add(_meldChip(m, tw));
+      }
     }
+    if (inline.isNotEmpty) children.add(Wrap(spacing: 7, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: inline));
     final started = _state['started'] == true;
-    if (started && !_isDuz && _viewer['opened'] != true && !owners.contains(_viewerSeat)) {
+    if (started && !_isDuz && _viewer['opened'] != true && owners.isEmpty) {
       children.add(_ownerHeader(_viewerSeat, 'HENÜZ AÇMADIN', dim: true));
     }
     return _zoneShell(
@@ -753,30 +786,33 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       final o = _integer(m['owner_seat']);
       if (!owners.contains(o)) owners.add(o);
     }
-    var tw = f.s(20).clamp(14.0, 28.0).toDouble();
-    final zoneW = f.x(156) - 20, zoneH = f.y(188) - 34;
+    var tw = f.s(24).clamp(16.0, 32.0).toDouble();
+    final zoneW = f.x(156) - 20, zoneH = f.y(180) - 30;
     double need(double t) {
-      var h = 0.0;
+      var rowW = 0.0, rows = 1;
       for (final o in owners) {
-        final n = melds.where((m) => _integer(m['owner_seat']) == o).length;
-        final per = math.max(1, (zoneW / (2 * (t + 1.5) + 7 + 6)).floor());
-        h += 23 + (n / per).ceil() * (t * 1.42 + 7 + 6);
+        final items = <double>[t * 1.42 + 22];
+        for (var i = 0; i < melds.where((m) => _integer(m['owner_seat']) == o).length; i++) {
+          items.add(2 * (t + 1.5) + 7 + 6);
+        }
+        for (final w in items) {
+          if (rowW > 0 && rowW + w > zoneW) { rows++; rowW = 0; }
+          rowW += w;
+        }
       }
-      return h;
+      return rows * (t * 1.42 + 7 + 6);
     }
-    while (tw > 12 && need(tw) > zoneH) { tw -= 1; }
+    while (tw > 12 && need(tw) > zoneH) { tw -= .5; }
     return _zoneShell(
       label: 'ÇİFT ALANI',
       gold: true,
       child: owners.isEmpty
           ? _zoneEmpty(_isDuz ? 'Klasik Okey' : 'Çift açanlar\nburada görünür')
           : SingleChildScrollView(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              child: Wrap(spacing: 6, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
                 for (final o in owners) ...[
-                  _ownerHeader(o, '${melds.where((m) => _integer(m['owner_seat']) == o).length} ÇİFT'),
-                  Wrap(spacing: 6, runSpacing: 6, children: [
-                    for (final m in melds.where((m) => _integer(m['owner_seat']) == o)) _meldChip(m, tw),
-                  ]),
+                  _ownerBadge(o, '${melds.where((m) => _integer(m['owner_seat']) == o).length}Ç', tw),
+                  for (final m in melds.where((m) => _integer(m['owner_seat']) == o)) _meldChip(m, tw),
                 ],
               ]),
             ),
@@ -933,6 +969,28 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     );
   }
 
+  Widget _levelPill(int level) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(colors: [Color(0xFF3A2A8C), Color(0xFF241A5E)]),
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(color: const Color(0x667C8CFF)),
+        ),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          const Icon(Icons.star_rounded, size: 10, color: Color(0xFFFFD45A)),
+          const SizedBox(width: 2),
+          Text('$level', style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w900, color: Colors.white, height: 1.1)),
+        ]),
+      );
+
+  Widget _coinPill(int chips) => Row(mainAxisSize: MainAxisSize.min, children: [
+        Container(width: 10, height: 10, decoration: const BoxDecoration(shape: BoxShape.circle, gradient: RadialGradient(colors: [Color(0xFFFFE89A), Color(0xFFD99A1E)]))),
+        const SizedBox(width: 3),
+        Text(_compactMoney(chips), style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w900, color: Color(0xFFFFE3A0), height: 1.1)),
+      ]);
+
+  Widget _streakPill(int streak) => _seatTag('🔥$streak', gold: true);
+
   Widget _opponent(Map<String, dynamic> player, double av, _Frame f, {required int side}) {
     if (player.isEmpty) return const SizedBox.shrink();
     final seat = _integer(player['seat']);
@@ -951,7 +1009,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
         shadows: const [BoxShadow(color: Color(0x66000000), blurRadius: 10, offset: Offset(0, 4))],
         child: side == 0
             // Karşıdaki oyuncu: tek satır, seri alanının üstüne binmesin.
-            ? Row(mainAxisSize: MainAxisSize.min, children: [
+            ? FittedBox(fit: BoxFit.scaleDown, child: Row(mainAxisSize: MainAxisSize.min, children: [
                 // İsim her zaman görünür: önce isim, sonra küçük etiketler (LV üstte yok, yer açmak için).
                 ConstrainedBox(
                   constraints: const BoxConstraints(minWidth: 40, maxWidth: 110),
@@ -959,10 +1017,14 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
                 ),
                 if (vip > 0) ...[const SizedBox(width: 3), const Icon(Icons.workspace_premium_rounded, size: 11, color: OkeyXColors.gold)],
                 if (_state['team_mode'] == 'paired') ...[const SizedBox(width: 5), _seatTag('EŞİN', mint: true)],
-                if (opened) ...[const SizedBox(width: 5), _seatTag(pairs ? 'ÇİFT ${_integer(player['opening_pairs'])}' : 'AÇTI ${_integer(player['opening_score'])}', gold: !pairs, mint: pairs)]
-                else if (_state['started'] == true && hand > 0) ...[const SizedBox(width: 5), Text('$hand taş', style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w700, color: OkeyXColors.dim))],
+                const SizedBox(width: 6),
+                _levelPill(_integer(player['level'])),
+                const SizedBox(width: 5),
+                _coinPill(_integer(player['chips'])),
+                if (opened) ...[const SizedBox(width: 5), _seatTag(pairs ? 'ÇİFT ${_integer(player['opening_pairs'])}' : 'AÇTI ${_integer(player['opening_score'])}', gold: !pairs, mint: pairs)],
+                if (streak >= 2) ...[const SizedBox(width: 4), _streakPill(streak)],
                 if (nearFinish) ...[const SizedBox(width: 4), _seatTag('SON TAŞ', danger: true)],
-              ])
+              ]))
             : Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: side == 1 ? CrossAxisAlignment.end : CrossAxisAlignment.start,
@@ -971,13 +1033,21 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
               Flexible(child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: vip > 0 ? const Color(0xFFFFE3A0) : OkeyXColors.cream))),
               if (vip > 0) ...[const SizedBox(width: 4), const Icon(Icons.workspace_premium_rounded, size: 12, color: OkeyXColors.gold)],
             ]),
-            const SizedBox(height: 3),
-            Wrap(spacing: 5, runSpacing: 3, crossAxisAlignment: WrapCrossAlignment.center, children: [
-              Text('LV ${_integer(player['level'])}', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: OkeyXColors.muted)),
-              if (opened) _seatTag(pairs ? 'ÇİFT ${_integer(player['opening_pairs'])}' : 'AÇTI ${_integer(player['opening_score'])}', gold: !pairs, mint: pairs)
-              else if (_state['started'] == true && hand > 0) Text('$hand taş', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: OkeyXColors.dim)),
-              if (nearFinish) _seatTag('SON TAŞ', danger: true),
-            ]),
+            const SizedBox(height: 4),
+            // Seviye ve altın her zaman aynı düzende; taş sayısı gösterilmez.
+            FittedBox(fit: BoxFit.scaleDown, alignment: side == 1 ? Alignment.centerRight : Alignment.centerLeft, child: Row(mainAxisSize: MainAxisSize.min, children: [
+              _levelPill(_integer(player['level'])),
+              const SizedBox(width: 5),
+              _coinPill(_integer(player['chips'])),
+            ])),
+            if (opened || nearFinish || streak >= 2) ...[
+              const SizedBox(height: 4),
+              FittedBox(fit: BoxFit.scaleDown, alignment: side == 1 ? Alignment.centerRight : Alignment.centerLeft, child: Row(mainAxisSize: MainAxisSize.min, children: [
+                if (opened) _seatTag(pairs ? 'ÇİFT ${_integer(player['opening_pairs'])}' : 'AÇTI ${_integer(player['opening_score'])}', gold: !pairs, mint: pairs),
+                if (streak >= 2) ...[const SizedBox(width: 4), _streakPill(streak)],
+                if (nearFinish) ...[const SizedBox(width: 4), _seatTag('SON TAŞ', danger: true)],
+              ])),
+            ],
           ],
         ),
       ),
@@ -993,14 +1063,6 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     );
     return Stack(clipBehavior: Clip.none, children: [
       row,
-      if (streak >= 2)
-        Positioned(
-          left: side == 1 ? null : 0,
-          right: side == 1 ? 0 : null,
-          top: side == 0 ? null : -14,
-          bottom: side == 0 ? -14 : null,
-          child: _seatTag('SERİ ×$streak', gold: true),
-        ),
       if (_penaltyBadges[seat] != null)
         Positioned(
           left: side == 1 ? null : av * .7,
@@ -1417,7 +1479,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     if (kind != 'pairs' && _actions['open_series'] == true) {
       await _openSeriesRespectingRack();
     } else if (kind != 'series' && _actions['open_pairs'] == true) {
-      await _act('open_pairs');
+      await _openPairsRespectingRack();
     } else {
       _tableNotice('Taş alındı. Taşları dizip SERİ AÇ’a bas.');
     }
@@ -1425,16 +1487,18 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
 
   // ───────────── Açılış çubuğu ve aksiyonlar ─────────────
 
-  Widget _barButton(String label, IconData icon, bool enabled, VoidCallback action, {bool primary = false}) => Padding(
-        padding: const EdgeInsets.only(left: 5),
+  // Masa düğmeleri parmakla rahat basılsın: daha yüksek, daha büyük yazı;
+  // basılabilir olan düğme renkli, basılamayan sönük.
+  Widget _barButton(String label, IconData icon, bool enabled, VoidCallback action, {bool primary = false, bool green = false}) => Padding(
+        padding: const EdgeInsets.only(left: 6),
         child: OkxButton(
           label: label,
           icon: icon,
-          height: 30,
-          fontSize: 10.5,
-          padding: const EdgeInsets.symmetric(horizontal: 10),
-          radius: 10,
-          style: primary ? OkxButtonStyle.brass : OkxButtonStyle.ghost,
+          height: 38,
+          fontSize: 12.5,
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          radius: 12,
+          style: green && enabled ? OkxButtonStyle.green : primary || enabled ? OkxButtonStyle.brass : OkxButtonStyle.ghost,
           onTap: enabled && !_busy ? action : null,
         ),
       );
@@ -1580,7 +1644,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
           buttons.add(_barButton('GERİ TOPLA', Icons.restore_rounded, true, () => _act(_actions['undo_opening'] == true ? 'undo_opening' : 'undo_layoff')));
         }
         if (opened || _actions['auto_layoff'] == true) {
-          buttons.add(_barButton('İŞLE', Icons.call_merge_rounded, _actions['auto_layoff'] == true, () => _act('auto_layoff')));
+          buttons.add(_barButton('HEPSİNİ İŞLE', Icons.call_merge_rounded, _actions['auto_layoff'] == true, () => _act('auto_layoff'), green: true));
         }
         // Pair-opening is a distinct 101 lane: once a player opens pairs,
         // do not offer a misleading series-opening action.
@@ -1596,7 +1660,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
           addMode ? 'ÇİFT EKLE' : 'ÇİFT AÇ $pairs/$pairThreshold',
           Icons.copy_all_rounded,
           addMode ? _actions['add_pairs'] == true : _actions['open_pairs'] == true,
-          () => _act(addMode ? 'add_pairs' : 'open_pairs'),
+          () => addMode ? _act('add_pairs') : _openPairsRespectingRack(),
         ));
       }
     } else if (_myTurn && phase == 'draw') {
@@ -1639,9 +1703,9 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       final available = constraints.maxWidth;
       final meterWidth = (available * (buttons.isEmpty ? .56 : .42)).clamp(150.0, 300.0).toDouble();
       return SizedBox(
-        height: f.y(36),
+        height: constraints.maxHeight.isFinite ? constraints.maxHeight : f.y(44),
         child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
-          SizedBox(width: meterWidth, child: meter),
+          SizedBox(width: meterWidth, height: f.y(36), child: meter),
           const SizedBox(width: 5),
           Expanded(
             child: buttons.isEmpty
@@ -2209,9 +2273,10 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     final chatId = chat.isEmpty ? '' : '${_map(chat.last)['id']}';
     final reactionId = reactions.isEmpty ? '' : '${_map(reactions.last)['id']}';
     final settlement = _map(value['settlement']);
-    final playerPulse=players.map((p)=>'${p['seat']}:${p['afk_bot']}:${p['hand_count']}:${p['chips']}:${_map(p['public_stats'])['current_streak']}').join('|');
+    // Hazır, isim, bağlantı, bot ve kozmetik değişiklikleri de ekranı yenilemeli.
+    final playerPulse=players.map((p)=>'${p['seat']}:${p['afk_bot']}:${p['hand_count']}:${p['chips']}:${_map(p['public_stats'])['current_streak']}:${p['ready']}:${p['name']}:${p['player_id']}:${p['connected']}:${p['empty']}:${p['explicit_bot']}:${p['bot']}:${p['avatar_url']}:${p['level']}:${_map(p['loadout']).values.join(',')}').join('|');
     final canak = _map(value['canak']);
-    return '${value['viewer_chips']}:${canak['pot']}:${_map(canak['last'])['at']}:${value['phase']}:${value['current_seat']}:${value['turn_no']}:${value['stock_count']}:${value['multiplier']}:${value['intro_until_ms']}:${lastEvent['seq'] ?? 0}:$chatId:$reactionId:$hand:$melds:$discards:${value['viewer_afk_bot']}:$playerPulse:${settlement['status'] ?? ''}:${_list(settlement['rankings']).length}';
+    return '${value['state_version']}:${value['owner_seat']}:${value['viewer_seat']}:${value['viewer_chips']}:${canak['pot']}:${_map(canak['last'])['at']}:${value['phase']}:${value['current_seat']}:${value['turn_no']}:${value['stock_count']}:${value['multiplier']}:${value['intro_until_ms']}:${lastEvent['seq'] ?? 0}:$chatId:$reactionId:$hand:$melds:$discards:${value['viewer_afk_bot']}:$playerPulse:${settlement['status'] ?? ''}:${_list(settlement['rankings']).length}';
   }
 
   Future<void> _start() async {
@@ -2408,18 +2473,20 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
         _seenReactionId = '${reactionRows.last['id'] ?? ''}';
         _lastQueuedGiftId = _seenReactionId ?? '';
       }
+      for (final r in reactionRows) {
+        _markGift('${r['id'] ?? ''}');
+      }
     } else if (reactionRows.isNotEmpty) {
       // Aynı anda birden çok hediye gelebilir: hepsi sırayla oynar, kaybolmaz.
-      final ids = reactionRows.map((r) => '${r['id'] ?? ''}').toList();
-      final seenAt = ids.lastIndexOf(_lastQueuedGiftId);
-      final fresh = seenAt >= 0 ? reactionRows.sublist(seenAt + 1) : reactionRows.sublist(math.max(0, reactionRows.length - 3));
-      for (final r in fresh) {
+      var added = false;
+      for (final r in reactionRows) {
         final id = '${r['id'] ?? ''}';
-        if (id.isEmpty || id == _seenReactionId) continue;
+        if (!_markGift(id)) continue;
         _giftQueue.add(r);
         _lastQueuedGiftId = id;
+        added = true;
       }
-      if (fresh.isNotEmpty) Future<void>.microtask(_pumpGiftQueue);
+      if (added) Future<void>.microtask(_pumpGiftQueue);
     }
     for(final next in _list(value['players']).map(_map)){
       final seat=_integer(next['seat']);
@@ -2492,6 +2559,11 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
         _openingSplashSeat = _integer(lastEvent['seat']);
         _openingSplashMode = mode;
         _openingSplashValue = _integer(data['value']);
+        // Arkasından hemen başka hamle (taş atma vb.) gelse de yazı kesin silinir.
+        final splashKey = _openingSplashKey;
+        Future<void>.delayed(const Duration(milliseconds: 2200), () {
+          if (mounted && _openingSplashKey == splashKey) setState(() => _openingSplashKey = null);
+        });
         unawaited(GameAudio.sfx(
           mode == 'pairs' ? 'pair_open' : 'series_open',
           enabled: _soundEnabled,
@@ -2618,6 +2690,15 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
 
   final List<Map<String, dynamic>> _giftQueue = <Map<String, dynamic>>[];
   String _lastQueuedGiftId = '';
+  // Oynatılan/kuyruğa alınan her hediye ayrı ayrı izlenir: tek bir "son id"
+  // işaretçisi, araya giren başka oyuncunun hediyesini atlatıyordu.
+  final Set<String> _seenGiftIds = <String>{};
+  bool _markGift(String id) {
+    if (id.isEmpty || _seenGiftIds.contains(id)) return false;
+    _seenGiftIds.add(id);
+    if (_seenGiftIds.length > 200) _seenGiftIds.remove(_seenGiftIds.first);
+    return true;
+  }
   bool _giftPlaying = false;
 
   /// Hediye kuyruğu: biri bitmeden diğeri başlamaz (büyükler 2,9 sn, diğerleri 1,1 sn).
@@ -3077,6 +3158,44 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       total += _bestOrderedMeldScore(ids, byId);
     }
     return total;
+  }
+
+  /// Istakada yan yana duran çiftler (okey hangi taşın yanındaysa onunla
+  /// eşleşir). Çift açarken sunucuya TAM bu dizilim gönderilir.
+  List<List<String>> _rackPairs() {
+    final byId = <String, Map<String, dynamic>>{for (final t in _serverHand) '${t['id']}': t};
+    final out = <List<String>>[];
+    for (var row = 0; row < _rackRows; row++) {
+      final start = row * _rackCols;
+      var col = 0;
+      while (col < _rackCols - 1) {
+        final aId = _rackSlots[start + col];
+        final bId = _rackSlots[start + col + 1];
+        final a = aId == null ? null : byId[aId];
+        final b = bId == null ? null : byId[bId];
+        if (a != null && b != null && !(a['joker'] == true && b['joker'] == true)) {
+          final same = (a['joker'] == true || b['joker'] == true) ||
+              (_integer(a['n']) == _integer(b['n']) && '${a['c']}' == '${b['c']}');
+          if (same) { out.add([aId!, bId!]); col += 2; continue; }
+        }
+        col++;
+      }
+    }
+    return out;
+  }
+
+  Future<void> _openPairsRespectingRack() async {
+    final need = math.max(1, _integer(_state['min_opening_pairs'], fallback: 5));
+    final pairs = _rackPairs();
+    Map<String, dynamic>? out;
+    if (pairs.length >= need) {
+      out = await _act('open_pairs', <String, dynamic>{'pairs': pairs});
+      if (out?['ok'] == true) return;
+      // Dizilim geçersizse (ör. soldan alınan taş çiftlerde yok) yardımlı
+      // modda sunucunun doğru planını dene; yardımsızda oyuncu kendisi dizer.
+      if (!_assisted) return;
+    }
+    await _act('open_pairs');
   }
 
   int _localRackPairCount() {
@@ -5240,7 +5359,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
           }
           // Kendi hediyen de diğer oyuncularınkiyle aynı sıradan oynar:
           // sunucudan geri geldiğinde ikinci kez oynamaz, başkasınınkiyle çakışmaz.
-          if (id.isNotEmpty && id != _lastQueuedGiftId && !_giftQueue.any((r) => '${r['id']}' == id)) {
+          if (_markGift(id)) {
             _giftQueue.add(event);
             _lastQueuedGiftId = id;
             _pumpGiftQueue();
@@ -5283,6 +5402,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     // Eski sunucu 'ready' alanını göndermez: o durumda herkes hazır sayılır.
     final readySupported = _list(_state['players']).map(_map).any((p) => p.containsKey('ready'));
     final notReadyCount = !readySupported ? 0 : _list(_state['players']).map(_map).where((p) => p['ready'] != true && p['bot'] != true && '${p['player_id'] ?? ''}'.isNotEmpty).length;
+    final offlineNotReady = !readySupported ? 0 : _list(_state['players']).map(_map).where((p) => p['ready'] != true && p['bot'] != true && '${p['player_id'] ?? ''}'.isNotEmpty && p['connected'] != true).length;
     final myReady = !readySupported || _viewer['ready'] == true;
     final tableReady = occupiedCount == 4 && notReadyCount == 0;
     final humanCount = _integer(
@@ -5419,9 +5539,9 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
                                   const SizedBox(width:6),
                                   Expanded(flex:7,child:FilledButton.icon(
                                     style:FilledButton.styleFrom(backgroundColor:current<required?const Color(0xFF9A6A2F):tableReady?const Color(0xFF8A5A1C):const Color(0xFF231665),foregroundColor:Colors.white,shadowColor:tableReady?OkeyXColors.gold:Colors.transparent,elevation:tableReady?14:2,padding:EdgeInsets.symmetric(vertical:shortViewport?9:11),side:BorderSide(color:tableReady?OkeyXColors.gold.withValues(alpha:.75):Colors.white12,width:tableReady?1.4:1)),
-                                    onPressed:_busy?null:(current<required?_leaveForStore:(isHost?(tableReady?()=>_startMatchFromWaiting(required,current):(emptyCount==0&&notReadyCount>0?()=>unawaited(_forceStart(notReadyCount)):null)):(readySupported?()=>unawaited(_toggleReady(!myReady)):null))),
+                                    onPressed:_busy?null:(current<required?_leaveForStore:(isHost?(tableReady?()=>_startMatchFromWaiting(required,current):(emptyCount==0&&notReadyCount>0&&offlineNotReady==notReadyCount?()=>unawaited(_forceStart(notReadyCount)):null)):(readySupported?()=>unawaited(_toggleReady(!myReady)):null))),
                                     icon:Icon(current<required?Icons.shopping_bag_rounded:(isHost?(tableReady?Icons.play_arrow_rounded:Icons.hourglass_bottom_rounded):(myReady?Icons.check_circle_rounded:Icons.front_hand_rounded)),size:16),
-                                    label:FittedBox(child:Text(current<required?'ALTIN AL':isHost?(tableReady?'OYUNU BAŞLAT':emptyCount>0?'$emptyCount KOLTUK BOŞ':'$notReadyCount HAZIR DEĞİL • BAŞLAT'):(!readySupported?'MASA SAHİBİ BAŞLATACAK':myReady?'HAZIRIM ✓ (İPTAL)':'HAZIRIM'),style:const TextStyle(fontWeight:FontWeight.w900))),
+                                    label:FittedBox(child:Text(current<required?'ALTIN AL':isHost?(tableReady?'OYUNU BAŞLAT':emptyCount>0?'$emptyCount KOLTUK BOŞ':offlineNotReady==notReadyCount?'$notReadyCount BAĞLANTISIZ • BAŞLAT':'$notReadyCount HAZIR BEKLENİYOR'):(!readySupported?'MASA SAHİBİ BAŞLATACAK':myReady?'HAZIRIM ✓ (İPTAL)':'HAZIRIM'),style:const TextStyle(fontWeight:FontWeight.w900))),
                                   )),
                                 ]),
                               ] else ...[
@@ -5983,10 +6103,13 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     try {
       final friends = await _api.friends();
       if (!mounted) return;
+      // Pencere açık kalır: art arda birden fazla arkadaş davet edilebilir.
+      final invited = <String>{};
+      final sending = <String>{};
       await showDialog<void>(
         context: context,
         barrierColor: const Color(0xB800070C),
-        builder: (dialogContext) {
+        builder: (dialogContext) => StatefulBuilder(builder: (dialogContext, setDialog) {
           final size = MediaQuery.sizeOf(dialogContext);
           return Dialog(
             backgroundColor: const Color(0xFF160F3C),
@@ -6031,13 +6154,18 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
                               Text(inGame ? 'Masada' : (online ? 'Çevrimiçi' : 'Çevrimdışı'), style: TextStyle(fontSize: 9, color: online ? OkeyXColors.mint : Colors.white38)),
                             ])),
                             FilledButton.tonal(
-                              onPressed: id.isEmpty || !online || inGame ? null : () async {
-                                final out = await _api.inviteFriend(id);
+                              onPressed: id.isEmpty || !online || inGame || invited.contains(id) || sending.contains(id) ? null : () async {
+                                setDialog(() => sending.add(id));
+                                Map<String, dynamic> out = const {};
+                                try { out = await _api.inviteFriend(id); } catch (_) {}
                                 if (!mounted) return;
-                                Navigator.pop(dialogContext);
-                                _tableNotice(out['ok'] == true ? '$name masaya davet edildi.' : 'Davet gönderilemedi: ${out['code'] ?? 'hata'}');
+                                setDialog(() {
+                                  sending.remove(id);
+                                  if (out['ok'] == true) invited.add(id);
+                                });
+                                _tableNotice(out['ok'] == true ? '$name masaya davet edildi.' : 'Davet gönderilemedi: ${_friendlyCode('${out['code'] ?? 'hata'}')}');
                               },
-                              child: Text(inGame ? 'MASADA' : (online ? 'DAVET ET' : 'ÇEVRİMDIŞI'), style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w900)),
+                              child: Text(invited.contains(id) ? 'DAVET EDİLDİ ✓' : sending.contains(id) ? 'GÖNDERİLİYOR…' : inGame ? 'MASADA' : (online ? 'DAVET ET' : 'ÇEVRİMDIŞI'), style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w900)),
                             ),
                           ]),
                         );
@@ -6047,7 +6175,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
               ),
             ),
           );
-        },
+        }),
       );
     } catch (error) {
       if (mounted) setState(() => _error = _friendlyCode('$error'));
@@ -8118,6 +8246,14 @@ class _PlayerCardBodyState extends State<_PlayerCardBody> {
             const SizedBox(height: 4),
             Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontFamily: OkeyXFonts.serif, fontSize: 20, fontWeight: FontWeight.w700, color: OkeyXColors.cream)),
             const SizedBox(height: 5),
+            Row(mainAxisSize: MainAxisSize.min, children: [
+              Container(width: 13, height: 13, decoration: const BoxDecoration(shape: BoxShape.circle, gradient: RadialGradient(colors: [Color(0xFFFFE89A), Color(0xFFD99A1E)]))),
+              const SizedBox(width: 5),
+              Text(t._compactMoney(_i(p['chips'])), style: const TextStyle(fontFamily: OkeyXFonts.number, fontSize: 14, color: Color(0xFFFFE3A0))),
+              const SizedBox(width: 4),
+              const Text('altın', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800, color: OkeyXColors.muted)),
+            ]),
+            const SizedBox(height: 5),
             Wrap(spacing: 5, runSpacing: 4, children: [
               _chip('LV ${_i(p['level'])}', gold: true),
               if (_i(p['vip_level']) > 0) _chip('VIP ${_i(p['vip_level'])}'),
@@ -8138,6 +8274,14 @@ class _PlayerCardBodyState extends State<_PlayerCardBody> {
         _stat('ORAN', '%$rate'),
         const SizedBox(width: 6),
         _stat('HEDİYE', okxFormat(giftCount)),
+      ]),
+      const SizedBox(height: 6),
+      Row(children: [
+        _stat('KAYIP', okxFormat(_i(stats['losses']))),
+        const SizedBox(width: 6),
+        _stat('EN İYİ SERİ', okxFormat(_i(stats['best_streak']))),
+        const SizedBox(width: 6),
+        _stat('ŞU AN', _i(stats['current_streak']) > 0 ? '🔥${_i(stats['current_streak'])}' : '—'),
       ]),
       if (gifts.isNotEmpty) ...[
         const SizedBox(height: 8),

@@ -53,7 +53,7 @@ class HomeShell extends StatefulWidget {
   State<HomeShell> createState() => _HomeShellState();
 }
 
-class _HomeShellState extends State<HomeShell> {
+class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   final AdService _interstitialAds = AdService();
   late PlayerProfile _profile = widget.bundle.profile;
   late UserPreferences _preferences = widget.bundle.preferences;
@@ -124,6 +124,7 @@ class _HomeShellState extends State<HomeShell> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _api = LobbyApiClient(_profile);
     CrashReporter.playerId = _profile.userId;
     _account = <String,dynamic>{
@@ -180,6 +181,7 @@ class _HomeShellState extends State<HomeShell> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _roomTimer?.cancel();
     _updateTimer?.cancel();
     _socialTimer?.cancel();
@@ -570,6 +572,7 @@ class _HomeShellState extends State<HomeShell> {
         _loading = false;
         _message = '';
       });
+      _autoResumeTable();
       Future<void>.delayed(const Duration(milliseconds: 120), () {
         if (mounted) unawaited(_loadSecondaryHub());
       });
@@ -581,6 +584,41 @@ class _HomeShellState extends State<HomeShell> {
         _message = 'Oyun sunucusuna bağlanılamadı • tekrar dene';
       });
     }
+  }
+
+  // Uygulama kapanıp açıldığında ya da arka plandan dönüldüğünde, süren bir
+  // maç varsa oyuncu doğrudan masasına geri girer.
+  bool _tableOpen = false;
+  bool _autoResuming = false;
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed || _tableOpen || !mounted) return;
+    unawaited(() async {
+      try {
+        final s = await _api.reconnect();
+        if (!mounted) return;
+        _resumeSession = s;
+        _autoResumeTable();
+      } catch (_) {}
+    }());
+  }
+
+  void _autoResumeTable() {
+    final s = _resumeSession;
+    if (s == null || _tableOpen || _autoResuming || !mounted) return;
+    final st = s.state;
+    final phase = '${st['phase'] ?? ''}';
+    final live = st['match_finished'] != true && phase != 'finished';
+    if (!live) return;
+    _autoResuming = true;
+    Future<void>.delayed(const Duration(milliseconds: 350), () async {
+      try {
+        if (mounted && !_tableOpen) await _openTable(s);
+      } finally {
+        _autoResuming = false;
+      }
+    });
   }
 
   Future<void> _loadSecondaryHub() async {
@@ -3549,7 +3587,9 @@ class _HomeShellState extends State<HomeShell> {
     Telemetry.track('live_table_opened');
     await GameAudio.stopLobby();
     if (!mounted) return;
+    _tableOpen = true;
     final tableResult = await Navigator.of(context).push<String>(MaterialPageRoute<String>(builder: (_) => TableScreen(profile: _profile, preferences: _preferences, initialSession: session, onClose: () async {}, onPreferencesChanged: (next) { if (mounted) setState(() => _preferences = next); unawaited(widget.repository.savePreferences(next)); widget.onBundleChanged(PlayerBundle(_profile, next)); })));
+    _tableOpen = false;
     if (mounted) {
       if (tableResult == 'store') setState(() => _selected = 6);
       unawaited(GameAudio.startLobby(enabled: _preferences.musicEnabled));
