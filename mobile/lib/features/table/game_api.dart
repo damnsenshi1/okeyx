@@ -285,7 +285,7 @@ class GameApiClient {
   }
 
 
-  Future<Map<String, dynamic>> manageRoom({required String action, int? targetSeat, String? roomName, int? turnSeconds, bool? turbo, String? variant, String? teamMode, int? entryFee, int? rounds, bool? assisted, bool? chatEnabled, bool? giftsEnabled, bool? autoRematch, String? botLevel}) async {
+  Future<Map<String, dynamic>> manageRoom({required String action, int? targetSeat, String? roomName, int? turnSeconds, bool? turbo, String? variant, String? teamMode, int? entryFee, int? rounds, bool? assisted, bool? chatEnabled, bool? giftsEnabled, bool? autoRematch, String? botLevel, String? password}) async {
     final id = roomId;
     final token = reconnectToken;
     if (id == null || token == null) throw const GameApiException('game_session_missing');
@@ -298,6 +298,7 @@ class GameApiClient {
       'turn_seconds': turnSeconds,
       'turbo':turbo,'variant':variant,'team_mode':teamMode,'entry_fee':entryFee,'rounds':rounds,'assisted':assisted,
       'chat_enabled':chatEnabled,'gifts_enabled':giftsEnabled,'auto_rematch':autoRematch,'bot_level':botLevel,
+      if (password != null) 'password': password,
     });
   }
 

@@ -6209,6 +6209,9 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     var rounds=_integer(_state['max_rounds'],fallback:3).clamp(1,3);
     var entry=_integer(_state['entry_fee'],fallback:5000).clamp(1000,1000000);
     const fees=<int>[1000,5000,10000,25000,50000,100000,250000,500000];
+    final wasLocked=_state['locked']==true;
+    var lockOn=wasLocked;
+    final pass=TextEditingController();
     try{
       final save=await showDialog<bool>(context:context,builder:(dialogContext)=>StatefulBuilder(builder:(context,setLocal)=>AlertDialog(
         backgroundColor:const Color(0xFF172B22),
@@ -6216,6 +6219,8 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
         content:SizedBox(width:430,child:SingleChildScrollView(padding:const EdgeInsets.only(top:12),child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[
           // Üstte boşluk: kayan etiket ('Masa adı') kırpılmasın.
           TextField(controller:name,maxLength:28,decoration:const InputDecoration(labelText:'Masa adı',counterText:'',prefixIcon:Icon(Icons.edit_rounded,size:18))),
+          SwitchListTile(contentPadding:EdgeInsets.zero,dense:true,title:const Text('Şifreli masa'),subtitle:Text(lockOn?(wasLocked?'Şifre var • değiştirmek için yenisini yaz':'Yeni şifre belirle'):'Herkes katılabilir'),value:lockOn,onChanged:(v)=>setLocal(()=>lockOn=v)),
+          if(lockOn) TextField(controller:pass,maxLength:24,obscureText:true,decoration:InputDecoration(labelText:wasLocked?'Yeni şifre (boş bırakırsan aynı kalır)':'Masa şifresi (en az 3)',counterText:'',prefixIcon:const Icon(Icons.lock_rounded,size:18))),
           const SizedBox(height:6),
           Row(children:[const Text('Hamle süresi'),const Spacer(),Text('$seconds sn',style:const TextStyle(fontWeight:FontWeight.w900))]),
           Slider(value:seconds.toDouble(),min:15,max:90,divisions:15,label:'$seconds sn',onChanged:(v)=>setLocal(()=>seconds=v.round())),
@@ -6236,11 +6241,16 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
         actions:[TextButton(onPressed:()=>Navigator.pop(dialogContext,false),child:const Text('VAZGEÇ')),FilledButton(onPressed:()=>Navigator.pop(dialogContext,true),child:const Text('KAYDET'))],
       )));
       if(save==true){
-        final out=await _api.manageRoom(action:'settings',roomName:name.text,turnSeconds:seconds,turbo:turbo,variant:variant,teamMode:teamMode,entryFee:entry,rounds:rounds,assisted:assisted,chatEnabled:chatEnabled,giftsEnabled:giftsEnabled,autoRematch:autoRematch);
+        // Şifre: kapatıldıysa kaldır, yeni yazıldıysa değiştir, aksi hâlde dokunma.
+        String? password;
+        if(!lockOn&&wasLocked){password='';}
+        else if(lockOn&&pass.text.trim().isNotEmpty){password=pass.text.trim();}
+        else if(lockOn&&!wasLocked){if(mounted)setState(()=>_error='Şifreli masa için en az 3 karakterlik şifre yaz.');return;}
+        final out=await _api.manageRoom(action:'settings',roomName:name.text,turnSeconds:seconds,turbo:turbo,variant:variant,teamMode:teamMode,entryFee:entry,rounds:rounds,assisted:assisted,chatEnabled:chatEnabled,giftsEnabled:giftsEnabled,autoRematch:autoRematch,password:password);
         if(out['ok']!=true){if(mounted)setState(()=>_error=_friendlyCode('${out['code'] ?? 'settings_failed'}'));return;}
         final state=_map(out['state']);if(state.isNotEmpty)_receiveState(state);
       }
-    }catch(error){if(mounted)setState(()=>_error=_friendlyCode('$error'));}finally{name.dispose();}
+    }catch(error){if(mounted)setState(()=>_error=_friendlyCode('$error'));}finally{name.dispose();pass.dispose();}
   }
 
 
@@ -7165,6 +7175,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       'host_only': 'Bu işlemi yalnızca masa sahibi yapabilir.',
       'empty_seats': 'Başlatmak için 4 koltuğun da dolu olması gerekiyor.',
       'players_not_ready': 'Herkes HAZIRIM demeden masa başlatılamaz.',
+      'bad_room_password': 'Masa şifresi 3-24 karakter olmalı.',
       'seat_has_player': 'Bu koltukta zaten bir oyuncu var.',
       'invalid_seat': 'Bu koltuk seçilemiyor.',
       'room_player_insufficient_balance': 'Masadaki bir oyuncunun bakiyesi bu masa için yetersiz.',
@@ -8260,8 +8271,9 @@ class _PlayerCardBodyState extends State<_PlayerCardBody> {
             const SizedBox(height: 5),
             Wrap(spacing: 5, runSpacing: 4, children: [
               _chip('LV ${_i(p['level'])}', gold: true),
-              if (_i(p['vip_level']) > 0) _chip('VIP ${_i(p['vip_level'])}'),
-              if (tier.isNotEmpty) _chip(tier.toUpperCase()),
+              if (_i(p['vip_level']) > 0) _chip('ELITE VIP ${_i(p['vip_level'])}', gold: true),
+              _chip('101 • ${('${stats['league_101'] ?? ''}'.trim().isEmpty ? (tier.isEmpty ? 'BRONZ' : tier) : '${stats['league_101']}').toUpperCase()}'),
+              _chip('KLASİK • ${('${stats['league_duz'] ?? ''}'.trim().isEmpty ? 'BRONZ' : '${stats['league_duz']}').toUpperCase()}'),
               if (city.isNotEmpty) _chip(city.toUpperCase()),
               if (isBot) _chip('BOT'),
             ]),

@@ -95,6 +95,8 @@ class ManageRoomIn(BaseModel):
     gifts_enabled:bool|None=None
     auto_rematch:bool|None=None
     bot_level:str|None=None
+    # None: değişmez; "": şifre kaldırılır; metin: yeni şifre (3-24 karakter).
+    password:str|None=None
 
 SOCKETS:dict[str,dict[int,list[WebSocket]]]={}
 # Sunucu her açılışta yeni kimlik alır; istemci yeniden başlatmayı anlayıp
@@ -344,6 +346,8 @@ def _state(room_id:str,viewer:int)->dict:
                 'current_streak':int(stats.get('current_streak',0) or 0),
                 'city':str(league.get('city','Denizli') or 'Denizli'),
                 'tier':str(league.get('tier','Bronz') or 'Bronz'),
+                'league_101':str(((acc.get('mode_leagues') or {}).get('okey101') or {}).get('tier','Bronz')),
+                'league_duz':str(((acc.get('mode_leagues') or {}).get('duz') or {}).get('tier','Bronz')),
             }
             p['gifts_received']=list(acc.get('gifts_received',[])[:8])
         elif p['bot']:
@@ -370,6 +374,7 @@ def _state(room_id:str,viewer:int)->dict:
     # The room owner's selected table cloth is authoritative for every client,
     # so cosmetics render consistently instead of each device choosing locally.
     state['owner_seat']=int(m.get('owner_seat',0) or 0)
+    state['locked']=bool(m.get('password_hash'))
     state['chat_enabled']=bool(m.get('chat_enabled',True));state['gifts_enabled']=bool(m.get('gifts_enabled',True));state['auto_rematch']=bool(m.get('auto_rematch',False))
     viewer_pid=m.get('player_ids',{}).get(viewer)
     viewer_account=STORE.get(viewer_pid) if viewer_pid else None
@@ -788,7 +793,9 @@ def _settle_if_finished(room_id:str):
         xp_multiplier=1.0
     STORE.settle_match(
         participants,winner_ids[0] if winner_ids else None,0,room.state.max_rounds,
-        {'scores':scores,'winner_ids':winner_ids,'paired':room.state.team_mode=='paired','finish_flags':finish_flags,'variant':room.state.variant,'turbo':bool(room.state.turbo),'game_type':('duz' if room.state.variant=='duz' else 'okey101')},
+        {'scores':scores,'winner_ids':winner_ids,'paired':room.state.team_mode=='paired','finish_flags':finish_flags,'variant':room.state.variant,'turbo':bool(room.state.turbo),'game_type':('duz' if room.state.variant=='duz' else 'okey101'),
+         # Lig puanı: en az 2 gerçek oyuncu, şifresiz/özel olmayan masa.
+         'ranked':bool(len([1 for pp in participants if pp.get('id')])>=2 and not m.get('password_hash') and not m.get('invited_player_ids'))},
         xp_multiplier=xp_multiplier,
     )
     canak_add=max(0,int(round(house_fee*0.02)))
@@ -1338,6 +1345,12 @@ async def manage_room(room_id:str,body:ManageRoomIn):
         if body.chat_enabled is not None:m['chat_enabled']=bool(body.chat_enabled)
         if body.gifts_enabled is not None:m['gifts_enabled']=bool(body.gifts_enabled)
         if body.auto_rematch is not None:m['auto_rematch']=bool(body.auto_rematch)
+        if body.password is not None:
+            pw=body.password.strip()
+            if not pw:m['password_hash']=None
+            else:
+                if len(pw)<3 or len(pw)>24:return {'ok':False,'code':'bad_room_password'}
+                m['password_hash']=hashlib.sha256(pw.encode('utf-8')).hexdigest()
         r.recalculate_turbo()
         _touch(room_id)
         await _broadcast(room_id)

@@ -297,8 +297,9 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
                       SizedBox(
                         height: 29,
                         child: FilledButton(
-                          onPressed: _busy || sku.isEmpty ? null : () => _purchase(sku, consumable),
-                          child: Text(isWelcome ? "VIP 1'İ AÇ • $price" : 'FIRSATI AL • $price', style: const TextStyle(fontSize: 7.1, fontWeight: FontWeight.w900)),
+                          // Google Play ürünü gelmediyse (ödeme henüz bağlı değil) satın alma kapalı.
+                          onPressed: _busy || sku.isEmpty || play == null ? null : () => _purchase(sku, consumable),
+                          child: Text(play == null ? 'YAKINDA' : (isWelcome ? "VIP 1'İ AÇ • $price" : 'FIRSATI AL • $price'), style: const TextStyle(fontSize: 7.1, fontWeight: FontWeight.w900)),
                         ),
                       ),
                     ]),
@@ -353,7 +354,7 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
         const SizedBox(height: 4),
         Text(_grantText(product), style: const TextStyle(fontSize: 7.5, color: Colors.white54)),
         const SizedBox(height: 9),
-        SizedBox(width: double.infinity, child: FilledButton(onPressed: _busy ? null : () => _purchase(sku, consumable), child: Text(price, style: const TextStyle(fontSize: 8, fontWeight: FontWeight.w900)))),
+        SizedBox(width: double.infinity, child: FilledButton(onPressed: _busy || play == null ? null : () => _purchase(sku, consumable), child: Text(play == null ? 'YAKINDA' : price, style: const TextStyle(fontSize: 8, fontWeight: FontWeight.w900)))),
       ]),
     );
   }

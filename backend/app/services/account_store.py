@@ -477,6 +477,7 @@ class AccountStore:
                 'equipped':_owned_equipped(a),
                 'stats':{k:stats.get(k,0) for k in ('games','wins','losses','best_streak','current_streak')},
                 'league':{'city':league.get('city','Denizli'),'tier':league.get('tier','Bronz')},
+                'mode_leagues':{k:{'tier':v.get('tier','Bronz'),'points':int(v.get('points',0) or 0)} for k,v in (a.get('mode_leagues') or {}).items()},
                 'gifts_received':list((a.get('gifts_received') or [])[:8]),
             }
 
@@ -486,7 +487,7 @@ class AccountStore:
         return {
             'id':a['id'],'public_id':a.get('public_id') or _public_id(a['id']),'is_guest':bool(a.get('is_guest',False)),'name':a['name'],'avatar_url':a.get('avatar_url'),'level':a['level'],'xp':a['xp'],
             'stats':a['stats'],'stats_by_mode':deepcopy(a.get('stats_by_mode',{})),'achievements':a['achievements'][-8:],
-            'league':deepcopy(a.get('league',{})),'club_id':a.get('club_id'),'last_seen':float(a.get('last_seen',0) or 0),
+            'league':deepcopy(a.get('league',{})),'mode_leagues':deepcopy(a.get('mode_leagues',{})),'club_id':a.get('club_id'),'last_seen':float(a.get('last_seen',0) or 0),
             'gifts_received':deepcopy([x for x in a.get('gifts_received',[]) if bool(x.get('persistent',False))][:12]),
         }
 
@@ -837,6 +838,16 @@ class AccountStore:
                 league=a.setdefault('league',{'week':_week_key(),'points':0,'city':'Denizli','tier':'Bronz'})
                 if league.get('week')!=_week_key():league.update({'week':_week_key(),'points':0,'tier':'Bronz'})
                 league['points']=int(league.get('points',0))+(30 if won else 8);league['tier']=_league_tier(league['points'])
+                # Klasik Okey ve 101 Okey için AYRI lig: yalnız doğrulanmış
+                # rekabetçi maçlar (en az 2 gerçek oyuncu, bot/özel masa değil).
+                if (finish_meta or {}).get('ranked'):
+                    mode='duz' if (finish_meta or {}).get('game_type')=='duz' else 'okey101'
+                    ml=a.setdefault('mode_leagues',{}).setdefault(mode,{'week':_week_key(),'points':0,'tier':'Bronz','games':0,'wins':0,'season_points':0})
+                    if ml.get('week')!=_week_key():ml.update({'week':_week_key(),'points':0,'tier':'Bronz'})
+                    gain=30 if won else 8
+                    ml['points']=int(ml.get('points',0))+gain;ml['season_points']=int(ml.get('season_points',0))+gain
+                    ml['games']=int(ml.get('games',0))+1;ml['wins']=int(ml.get('wins',0))+(1 if won else 0)
+                    ml['tier']=_league_tier(ml['points'])
                 monthly=a.setdefault('monthly',{'month':_month_key(),'points':0})
                 if monthly.get('month')!=_month_key():monthly.update({'month':_month_key(),'points':0})
                 monthly['points']=int(monthly.get('points',0))+(30 if won else 8)

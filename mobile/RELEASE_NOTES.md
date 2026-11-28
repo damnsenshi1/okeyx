@@ -1,3 +1,9 @@
+OKEYX 20.10.1
+
+• Özel masa: masa sahibi bekleme odasında masa şifresini koyabilir, değiştirebilir, kaldırabilir (Ayarlar).
+• Klasik Okey ve 101 Okey ligleri ayrıldı; yalnız en az 2 gerçek oyunculu, şifresiz masalar lig puanı verir. Oyuncu kartında iki lig ayrı görünür.
+• Mağaza: gerçek para ile satın alma, Google Play ödemesi bağlanana kadar "YAKINDA" ve kapalı.
+
 OKEYX 20.10.0 — Yeni tasarım (1. aşama)
 
 • Yeni tasarım sistemi bütün ekranlarda: siyaha yakın zemin, neon yeşil ana eylemler, altın para/ödül vurguları, zümrüt kartlar.
