@@ -309,6 +309,15 @@ def staff_sanction(body:StaffSanctionIn,x_account_token:str|None=Header(None)):
     try:return _svc().staff_sanction(body.actor_id,body.player_id,body.sanction_type,body.duration_minutes,body.reason)
     except PermissionError:raise HTTPException(403,"staff_permission_denied")
 
+class StaffDeleteIn(BaseModel):
+    actor_id:str;player_id:str;reason:str=""
+
+@router.post("/phase4/staff/delete-account")
+def staff_delete_account(body:StaffDeleteIn,x_account_token:str|None=Header(None)):
+    _require(body.actor_id,x_account_token)
+    try:return _svc().staff_delete_account(body.actor_id,body.player_id,body.reason)
+    except PermissionError:raise HTTPException(403,"staff_permission_denied")
+
 @router.post("/phase4/staff/wallet")
 def staff_wallet(body:StaffWalletIn,x_account_token:str|None=Header(None)):
     _require(body.actor_id,x_account_token)

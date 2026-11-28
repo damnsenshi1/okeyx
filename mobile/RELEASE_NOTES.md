@@ -1,3 +1,7 @@
+OKEYX 20.10.7
+
+• Operasyon Merkezi › Oyuncular: oyuncunun ⋮ menüsünde "Hesabı kalıcı sil" (yalnız sahip yetkisi, onay ister, denetim kaydına yazılır; yetkili hesaplar ve kendi hesabın silinemez).
+
 OKEYX 20.10.6
 
 • Operasyon Merkezi › RTP / ETKİNLİK: sürgülerin altında KESİN RTP RAPORU tablosu (ayar • kesin matematik • simülasyon • gerçek oyunlar).

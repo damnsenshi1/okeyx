@@ -956,6 +956,20 @@ class Phase4Service:
             if x.get("ends_at") and int(x["ends_at"])<=now:x["active"]=False;continue
             active.append(deepcopy(x))
         return {"banned":any(x.get("type")=="ban" for x in active),"muted":any(x.get("type")=="mute" for x in active),"chat_locked":any(x.get("type")=="chat_lock" for x in active),"gift_locked":any(x.get("type")=="gift_lock" for x in active),"invite_locked":any(x.get("type")=="invite_lock" for x in active),"rows":active}
+    def staff_delete_account(self,actor,pid,reason=""):
+        """Yönetici bir oyuncu hesabını kalıcı siler (yalnız sahip yetkisi).
+        Satın alma makbuzları ve denetim kayıtları ayrı tutulur, silinmez."""
+        self.require_staff(actor,"staff")
+        if pid==actor:return {"ok":False,"code":"cannot_delete_self"}
+        if self._staff_role(pid):return {"ok":False,"code":"cannot_delete_staff"}
+        a=self.store._data.get("accounts",{}).get(pid)
+        if not a:return {"ok":False,"code":"user_not_found"}
+        snapshot={"name":a.get("name"),"public_id":a.get("public_id"),"chips":int(a.get("chips",0) or 0),"diamonds":int(a.get("diamonds",0) or 0),"level":int(a.get("level",1) or 1)}
+        ok=self.store.purge_account(pid)
+        self._audit(actor,"account_delete",player_id=pid,reason=str(reason or "")[:160],before=snapshot)
+        self.store._save()
+        return {"ok":bool(ok),"deleted":pid}
+
     def staff_sanction(self,actor,pid,typ,duration_minutes=0,reason=""):
         self.require_staff(actor,"moderate")
         if pid==actor:return {"ok":False,"code":"cannot_sanction_self"}

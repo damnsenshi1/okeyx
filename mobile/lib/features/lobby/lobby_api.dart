@@ -624,6 +624,7 @@ class LobbyApiClient {
 
   Future<Map<String,dynamic>> staffSnapshot() async { await ensureBootstrap(); return _get('/api/phase4/staff/${profile.userId}/snapshot',headers:_authHeaders); }
   Future<List<Map<String,dynamic>>> staffPlayers(String q) async { await ensureBootstrap(); final x=await _get('/api/phase4/staff/${profile.userId}/players',query:{'q':q},headers:_authHeaders); return _list(x['players']).map(_map).toList(); }
+  Future<Map<String,dynamic>> staffDeleteAccount(String playerId,{String reason=''}) async { await ensureBootstrap(); return _post('/api/phase4/staff/delete-account',{'actor_id':profile.userId,'player_id':playerId,'reason':reason},headers:_authHeaders); }
   Future<Map<String,dynamic>> staffSanction(String id,String type,{int durationMinutes=0,String reason=''}) async { await ensureBootstrap(); return _post('/api/phase4/staff/sanction',{'actor_id':profile.userId,'player_id':id,'sanction_type':type,'duration_minutes':durationMinutes,'reason':reason},headers:_authHeaders); }
   Future<Map<String,dynamic>> staffWallet(String id,String currency,int amount,String reason) async { await ensureBootstrap(); return _post('/api/phase4/staff/wallet',{'actor_id':profile.userId,'player_id':id,'currency':currency,'amount':amount,'reason':reason},headers:_authHeaders); }
   Future<Map<String,dynamic>> staffRtp(String game,double percent,{String title=''}) async { await ensureBootstrap(); return _post('/api/phase4/staff/rtp',{'actor_id':profile.userId,'game':game,'percent':percent,'event_title':title},headers:_authHeaders); }
