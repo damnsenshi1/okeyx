@@ -1,3 +1,7 @@
+OKEYX 20.9.1
+
+• HEPSİNİ İŞLE masadaki okeyi yine otomatik alır; okey eline geçer, nereye koyacağına sen karar verirsin (ör. sarı 3-4-5'in soluna okey, sonra sarı 1).
+
 OKEYX 20.9.0 — Masa hataları paketi
 
 • Elle işleme: taşı ya da okeyi perin istediğin ucuna sürükle, orada kalır. Masadaki okeyi almak için gerçek taşı okeyin TAM üstüne bırak; okey artık kendiliğinden alınmaz.

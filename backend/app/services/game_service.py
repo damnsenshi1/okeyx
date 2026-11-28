@@ -466,9 +466,13 @@ class GameService:
                     count+=1;progress=True;break
                 for meld in self.state.melds:
                     if meld.meld_type==MeldType.PAIR:continue
-                    # Otomatik İŞLE masadaki okeyi asla kendiliğinden almaz;
-                    # okey almak oyuncunun bilinçli hamlesidir (taşı okeyin
-                    # üstüne bırakır).
+                    # HEPSİNİ İŞLE masadaki okeyi alabileceği taşla değiştirip
+                    # okeyi ele alır (kullanıcı kararı). Alınan okey kendiliğinden
+                    # bir yere işlenmez; elde kalır.
+                    if any(self.rules._is_joker(x) for x in meld.tiles):
+                        swap=self.replace_table_okey(seat,tile.id,meld.id)
+                        if swap.ok:
+                            count+=1;progress=True;break
                     ok,newtiles=self.rules.can_layoff(meld,tile)
                     if ok:
                         self._begin_table_transaction(p)
