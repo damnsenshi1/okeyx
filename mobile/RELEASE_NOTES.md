@@ -1,3 +1,10 @@
+OKEYX 20.10.4
+
+• Profil: ELITE VIP, 101 LİGİ ve KLASİK LİGİ ayrı kutularda görünür.
+• Masa: seriyle açtıktan sonra gereksiz "SERİ AÇ" düğmesi gizlendi.
+• Maç sonu: TEKRAR OYNA yazısı kesilmiyor.
+• Mağaza: Elite VIP 0'da "ilk alışverişinle ELITE VIP 1 açılır" yazar.
+
 OKEYX 20.10.3
 
 • İşler taşlar yine eskisi gibi: taşın oyuğundaki nokta kırmızı yanar (yeşil hâle kaldırıldı).

@@ -174,7 +174,7 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
               ClipRRect(borderRadius: BorderRadius.circular(99), child: LinearProgressIndicator(value: progress.clamp(0.0, 1.0).toDouble(), minHeight: 6, backgroundColor: Colors.white10, valueColor: const AlwaysStoppedAnimation(OkeyXColors.mint))),
               const SizedBox(height: 5),
               Text(vip['system'] == 'elite'
-                  ? (_int(vip['level']) >= _int(vip['max_level']) && _int(vip['max_level']) > 0 ? 'OKEYX ELITE • en üst seviye • Okey Pass ${_int(pass['level'])}/${_int(pass['max_level'])}' : 'OKEYX ELITE • sonraki seviyeye ${_compact(_int(vip['points_to_next']))} puan • Okey Pass ${_int(pass['level'])}/${_int(pass['max_level'])}')
+                  ? (_int(vip['level']) == 0 ? 'OKEYX ELITE • ilk alışverişinle ELITE VIP 1 açılır • Okey Pass ${_int(pass['level'])}/${_int(pass['max_level'])}' : _int(vip['level']) >= _int(vip['max_level']) && _int(vip['max_level']) > 0 ? 'OKEYX ELITE • en üst seviye • Okey Pass ${_int(pass['level'])}/${_int(pass['max_level'])}' : 'OKEYX ELITE • sonraki seviyeye ${_compact(_int(vip['points_to_next']))} puan • Okey Pass ${_int(pass['level'])}/${_int(pass['max_level'])}')
                   : 'Sonraki VIP: ${_moneyMinor(_int(vip['next_threshold_minor']))} • Okey Pass ${_int(pass['level'])}/${_int(pass['max_level'])}', style: const TextStyle(fontSize: 7.5, color: Colors.white60)),
             ]),
           ),

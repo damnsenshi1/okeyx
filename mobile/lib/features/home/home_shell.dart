@@ -4134,6 +4134,10 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
           nextLevelXp: _integer(_account['next_level_xp'], fallback: 0),
           gamesPlayed: _integer(_stats['games'], fallback: _profile.gamesPlayed),
           wins: _integer(_stats['wins'], fallback: _profile.wins),
+          eliteLevel: _integer(_map(_phase4Hub['vip'])['level']),
+          eliteTier: '${_map(_phase4Hub['vip'])['tier'] ?? ''}',
+          league101: '${_map(_map(_account['mode_leagues'])['okey101'])['tier'] ?? 'Bronz'}',
+          leagueDuz: '${_map(_map(_account['mode_leagues'])['duz'])['tier'] ?? 'Bronz'}',
           onProfileChanged: (profile) {
             setState(() => _profile = profile);
             _api.dispose();

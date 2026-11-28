@@ -1652,7 +1652,8 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
         }
         // Pair-opening is a distinct 101 lane: once a player opens pairs,
         // do not offer a misleading series-opening action.
-        if (!pairOpened) {
+        // Seriyle açtıktan sonra SERİ AÇ düğmesi gösterilmez (işleme aşaması).
+        if (!pairOpened && !opened) {
           final canOpenSeries = _actions['open_series'] == true;
           final seriesLabel = canOpenSeries ? 'SERİ AÇ' : score < threshold ? 'SERİ AÇ −${threshold - score}' : 'DİZİMİ DÜZENLE';
           buttons.add(_barButton(seriesLabel, Icons.layers_rounded, canOpenSeries, () => unawaited(_openSeriesRespectingRack()), primary: true));
@@ -7464,7 +7465,7 @@ class _RoundResultDialogState extends State<_RoundResultDialog> {
                             OkxButton.ghost(label: 'MENÜ', icon: Icons.home_rounded, height: 42, onTap: () => Navigator.of(context).pop('menu')),
                             OkxButton.ghost(label: 'PAYLAŞ', icon: _sharing ? Icons.hourglass_top_rounded : Icons.ios_share_rounded, height: 42, onTap: _sharing ? null : () => unawaited(_shareResult())),
                             OkxButton(
-                              label: widget.matchFinished ? (widget.backToWaiting ? 'BEKLEME ODASI ($_left)' : 'TEKRAR OYNA ($_left)') : 'SONRAKİ EL ($_left)',
+                              label: widget.matchFinished ? (widget.backToWaiting ? 'BEKLEME ODASI $_left' : 'TEKRAR OYNA $_left') : 'SONRAKİ EL $_left',
                               icon: Icons.replay_rounded,
                               height: 42,
                               style: widget.matchFinished ? OkxButtonStyle.green : OkxButtonStyle.brass,
@@ -7586,7 +7587,7 @@ class _RoundResultDialogState extends State<_RoundResultDialog> {
             const SizedBox(width: 7),
             Expanded(flex: 3, child: OkxButton.ghost(label: 'PAYLAŞ', icon: _sharing ? Icons.hourglass_top_rounded : Icons.ios_share_rounded, height: 44, onTap: _sharing ? null : () => unawaited(_shareResult()))),
             const SizedBox(width: 7),
-            Expanded(flex: 4, child: OkxButton(label: widget.matchFinished ? (widget.backToWaiting ? 'BEKLEME ODASI ($_left)' : 'TEKRAR OYNA ($_left)') : 'SONRAKİ EL ($_left)', icon: Icons.replay_rounded, height: 44, style: widget.matchFinished ? OkxButtonStyle.green : OkxButtonStyle.brass, onTap: () => Navigator.of(context).pop(widget.matchFinished ? 'rematch' : 'next'))),
+            Expanded(flex: 4, child: OkxButton(label: widget.matchFinished ? (widget.backToWaiting ? 'BEKLEME ODASI $_left' : 'TEKRAR OYNA $_left') : 'SONRAKİ EL $_left', icon: Icons.replay_rounded, height: 44, style: widget.matchFinished ? OkxButtonStyle.green : OkxButtonStyle.brass, onTap: () => Navigator.of(context).pop(widget.matchFinished ? 'rematch' : 'next'))),
           ]),
         ]),
       )),

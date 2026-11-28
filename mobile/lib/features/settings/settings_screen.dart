@@ -35,8 +35,17 @@ class SettingsScreen extends StatefulWidget {
   final int? nextLevelXp;
   final int? gamesPlayed;
   final int? wins;
+  // Profilde ayrı gösterilir: OkeyX Elite VIP ve iki ayrı lig.
+  final int eliteLevel;
+  final String eliteTier;
+  final String league101;
+  final String leagueDuz;
 
   const SettingsScreen({
+    this.eliteLevel = 0,
+    this.eliteTier = '',
+    this.league101 = 'Bronz',
+    this.leagueDuz = 'Bronz',
     this.level,
     this.xp,
     this.levelXpStart,
@@ -480,7 +489,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   spacing: 8,
                   runSpacing: 8,
                   children: [
-                    _profileMiniStat('RATING', '${_profile.rating}', Icons.military_tech_rounded),
+                    _profileMiniStat('ELITE VIP', widget.eliteLevel > 0 ? '${widget.eliteLevel} • ${widget.eliteTier}' : 'YOK', Icons.workspace_premium_rounded),
+                    _profileMiniStat('101 LİGİ', widget.league101, Icons.military_tech_rounded),
+                    _profileMiniStat('KLASİK LİGİ', widget.leagueDuz, Icons.shield_rounded),
                     _profileMiniStat('OYUN', okxFormat(_games), Icons.casino_rounded),
                     _profileMiniStat('GALİBİYET', okxFormat(_wins), Icons.emoji_events_rounded),
                     _profileMiniStat('ORAN', '%$winRate', Icons.trending_up_rounded),
