@@ -373,7 +373,7 @@ def circus_finish(a: dict[str, Any], cfg: dict[str, Any], cid: str, challenges: 
     stop = ((now - row["start"]) // max(1, row["speed"])) % row["count"]
     target = row["target"]
     dist = min((stop - target) % row["count"], (target - stop) % row["count"])
-    scale = float(cfg.get("rtp_percent", 90)) / 90.0
+    scale = float(cfg.get("rtp_percent", 90)) / 90.0 * float(cfg.get("skill_correction", 1.0) or 1.0)
     if dist == 0:
         grade = "perfect"
         mult = float(cfg.get("exact_multiplier", 2.55)) * scale

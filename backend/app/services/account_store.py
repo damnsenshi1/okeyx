@@ -823,10 +823,10 @@ class AccountStore:
                 if won:
                     a['stats']['wins']+=1;a['stats']['current_streak']+=1;a['stats']['best_streak']=max(a['stats']['best_streak'],a['stats']['current_streak'])
                     self._advance_metric(a,'wins',1)
-                    a['salon_chips']=int(a.get('salon_chips',20000))+10000
+                    a['salon_chips']=int(a.get('salon_chips',20000))+25000
                 else:
                     a['stats']['losses']+=1;a['stats']['current_streak']=0
-                    a['salon_chips']=int(a.get('salon_chips',20000))+2000
+                    a['salon_chips']=int(a.get('salon_chips',20000))+7500
                 try:
                     from .tournament import record_result
                     record_result(self,_week_key(),pid,a.get('name','Oyuncu'),won)

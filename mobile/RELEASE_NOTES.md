@@ -1,3 +1,12 @@
+OKEYX 20.10.2 — Şans salonu
+
+• Moderasyon › RTP: her oyun için kesin (matematik) RTP, gerçek oyun motoruyla simülasyon, kazanma sıklığı ve gerçek oyuncu sonuçları yan yana görünür.
+• Slot, Okey Drop, At Yarışı ve Kasa Kulesi ayarlanan RTP'yi tam olarak veriyor (testle doğrulandı).
+• Sirk Işıkları (beceri oyunu): oyuncuların gerçekleşen ortalaması ayarlı RTP'den saparsa ödeme yavaşça kendini düzeltir.
+• Gerçekleşen RTP raporunda Sirk bahisleri iki kez sayılıyordu; düzeltildi.
+• Salon jetonu daha hızlı birikir: maç kazanınca 25.000, kaybedince 7.500.
+• Taş dağıtımının adil olduğu 3000 dağıtımlık testle kanıtlandı (hiçbir koltuk kayırılmıyor).
+
 OKEYX 20.10.1
 
 • Özel masa: masa sahibi bekleme odasında masa şifresini koyabilir, değiştirebilir, kaldırabilir (Ayarlar).

@@ -289,6 +289,7 @@ class _StaffMarketTabState extends State<StaffMarketTab> {
             Text('%${(_rtp[e.key] ?? 90).toStringAsFixed(1)}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: OkeyXColors.gold)),
           ]),
           Text(_realLine(_m(real[e.key])), style: const TextStyle(fontSize: 12, color: Colors.white60)),
+          _labLine(_m(_m(_data['rtp_lab'])[e.key])),
           Slider(value: (_rtp[e.key] ?? 90).clamp(lo, hi), min: lo, max: hi, divisions: ((hi - lo) * 2).round(), onChanged: (v) => setState(() => _rtp[e.key] = v)),
           Align(
             alignment: Alignment.centerRight,
@@ -307,6 +308,29 @@ class _StaffMarketTabState extends State<StaffMarketTab> {
           ),
         ])),
     ]);
+  }
+
+  /// Kesin RTP raporu: matematik (kesin), simülasyon (gerçek motor), beceri üst sınırı.
+  Widget _labLine(Map<String, dynamic> lab) {
+    if (lab.isEmpty) return const SizedBox.shrink();
+    final exact = lab['exact_rtp'];
+    final sim = lab['simulated_rtp'];
+    final ci = lab['simulated_ci95'];
+    final skill = lab['skill_max_rtp'];
+    final hit = lab['hit_rate'];
+    final per = _m(lab['per_choice']);
+    final rows = <String>[
+      if (exact != null) 'Kesin (matematik): %$exact',
+      if (sim != null) 'Simülasyon: %$sim ±$ci • ${_i(lab['simulated_rounds'])} oyun',
+      if (hit != null) 'Kazanma sıklığı: %$hit',
+      if (skill != null) 'Beceri üst sınırı: %$skill',
+      if (per.isNotEmpty) 'Seçime göre: ${per.entries.map((e) => '${e.key}→%${e.value}').join('  ')}',
+      if ('${lab['note'] ?? ''}'.isNotEmpty) '${lab['note']}',
+    ];
+    return Padding(
+      padding: const EdgeInsets.only(top: 4),
+      child: Text(rows.join('\n'), style: const TextStyle(fontSize: 11.5, height: 1.35, color: OkeyXColors.mint)),
+    );
   }
 
   String _realLine(Map<String, dynamic> r) {

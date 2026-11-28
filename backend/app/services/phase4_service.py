@@ -794,7 +794,17 @@ class Phase4Service:
                 elif game=="horse":out=race(a,cfg,int(wager or 500),int(choice or 1))
                 elif game=="circus":
                     ch=self._global().setdefault("circus_challenges",{})
-                    if action=="finish":out=circus_finish(a,cfg,str(challenge_id or ""),ch)
+                    if action=="finish":
+                        # Beceri oyunu: oyuncuların gerçekleşen ortalaması ayarlı
+                        # RTP'den saparsa ödeme katsayısı kendini düzeltir.
+                        # Düzeltme yavaş (her 50 oyunda bir, en fazla %5) ve sınırlı.
+                        real=self.realized_rtp().get("circus") or {}
+                        rounds=int(real.get("rounds",0) or 0)
+                        if rounds>=200 and real.get("realized_percent") and rounds%50==0:
+                            prev=float(cfg.get("skill_correction",1.0) or 1.0)
+                            ratio=float(cfg.get("rtp_percent",90))/max(1.0,float(real["realized_percent"]))
+                            cfg["skill_correction"]=round(max(.6,min(1.25,prev*max(.95,min(1.05,ratio)))),4)
+                        out=circus_finish(a,cfg,str(challenge_id or ""),ch)
                     else:
                         out=circus_start(a,cfg,int(wager or 500),ch);self.store._save();out["wallet"]={"coins":a["chips"],"diamonds":a["diamonds"],"slot_vouchers":deepcopy(a["slot_vouchers"])};return out
                 elif game=="drop":out=play_drop(a,cfg,int(wager or 500))
@@ -910,7 +920,11 @@ class Phase4Service:
         out={}
         for ev in self._global().get("rng_events",[]):
             row=out.setdefault(ev.get("game","?"),{"rounds":0,"wagered":0,"paid":0})
-            row["rounds"]+=1;row["wagered"]+=int(ev.get("wager_coins",0) or 0);row["paid"]+=int(ev.get("payout_coins",0) or 0)+int(ev.get("event_bonus_coins",0) or 0)
+            action=str((ev.get("outcome") or {}).get("action") or "")
+            # Çok adımlı oyunlarda bahis yalnız başlangıçta sayılır (Sirk'in
+            # bitiş kaydı da bahsi taşıyordu; iki kez sayılıp RTP yarıya düşüyordu).
+            if action not in ("finish","choose","cashout"):row["rounds"]+=1;row["wagered"]+=int(ev.get("wager_coins",0) or 0)
+            row["paid"]+=int(ev.get("payout_coins",0) or 0)+int(ev.get("event_bonus_coins",0) or 0)
         for row in out.values():row["realized_percent"]=round(100.0*row["paid"]/row["wagered"],2) if row["wagered"]>0 else None
         return out
     def staff_market(self,actor):
@@ -920,6 +934,8 @@ class Phase4Service:
             games={k:{"title":v.get("title",k),"rtp_percent":float(v.get("rtp_percent",90))} for k,v in cfg.get("side_games",{}).items() if "rtp_percent" in v}
             return {"ok":True,"cosmetics":deepcopy(cfg.get("cosmetics",[])),"products":deepcopy(cfg.get("billing_products",[])),"offers":deepcopy(cfg.get("offers",[])),
                     "economy":self.store.economy(),"side_games":games,"realized_rtp":self.realized_rtp(),"rtp_bounds":[RTP_MIN,RTP_MAX],
+                    # Kesin RTP raporu: ayar • matematik • simülasyon • gerçek oyunlar.
+                    "rtp_lab":__import__("app.services.rtp_lab",fromlist=["report"]).report(cfg.get("side_games",{}),self.realized_rtp(),6000),
                     "audit":deepcopy(list(reversed(self._global().get("admin_audit",[])[-80:])))}
     def staff_update_cosmetic(self,actor,item_id,patch):
         self.require_staff(actor,"economy")
