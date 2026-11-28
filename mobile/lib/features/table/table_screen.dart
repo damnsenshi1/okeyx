@@ -1044,14 +1044,18 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
               const SizedBox(width: 5),
               _coinPill(_integer(player['chips'])),
             ])),
-            if (opened || nearFinish || streak >= 2) ...[
-              const SizedBox(height: 4),
-              FittedBox(fit: BoxFit.scaleDown, alignment: side == 1 ? Alignment.centerRight : Alignment.centerLeft, child: Row(mainAxisSize: MainAxisSize.min, children: [
-                if (opened) _seatTag(pairs ? 'ÇİFT ${_integer(player['opening_pairs'])}' : 'AÇTI ${_integer(player['opening_score'])}', gold: !pairs, mint: pairs),
-                if (streak >= 2) ...[const SizedBox(width: 4), _streakPill(streak)],
-                if (nearFinish) ...[const SizedBox(width: 4), _seatTag('SON TAŞ', danger: true)],
-              ])),
-            ],
+            // Üçüncü satır her kartta var (açmayanda boş): bütün kartlar aynı yükseklikte.
+            const SizedBox(height: 4),
+            SizedBox(
+              height: 17,
+              child: (opened || nearFinish || streak >= 2)
+                  ? FittedBox(fit: BoxFit.scaleDown, alignment: side == 1 ? Alignment.centerRight : Alignment.centerLeft, child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      if (opened) _seatTag(pairs ? 'ÇİFT ${_integer(player['opening_pairs'])}' : 'AÇTI ${_integer(player['opening_score'])}', gold: !pairs, mint: pairs),
+                      if (streak >= 2) ...[const SizedBox(width: 4), _streakPill(streak)],
+                      if (nearFinish) ...[const SizedBox(width: 4), _seatTag('SON TAŞ', danger: true)],
+                    ]))
+                  : const SizedBox.shrink(),
+            ),
           ],
         ),
       ),

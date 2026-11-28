@@ -1,3 +1,7 @@
+OKEYX 20.10.5
+
+• Oyuncu kartları her zaman aynı yükseklikte: açan oyuncunun "AÇTI / ÇİFT" etiketi kartı uzatmaz, açmayanın kartında o satır boş durur.
+
 OKEYX 20.10.4
 
 • Profil: ELITE VIP, 101 LİGİ ve KLASİK LİGİ ayrı kutularda görünür.
