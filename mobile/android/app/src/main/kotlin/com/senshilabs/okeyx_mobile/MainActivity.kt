@@ -33,6 +33,33 @@ class MainActivity : FlutterActivity() {
             // Uygulama içi güncelleme: önbellek klasörü, kurulum izni ve APK kurulumu.
             when (call.method) {
                 "cacheDir" -> { result.success(cacheDir.absolutePath); return@setMethodCallHandler }
+                "vibrate" -> {
+                    // Gerçek titreşim motoru: sistemin "dokunma titreşimi" ayarı
+                    // kapalı olsa da oyun uyarıları titreşsin.
+                    try {
+                        val ms = (call.argument<Int>("ms") ?: 30).toLong().coerceIn(5L, 1000L)
+                        val amp = call.argument<Int>("amp") ?: -1
+                        val vib: android.os.Vibrator? = if (android.os.Build.VERSION.SDK_INT >= 31) {
+                            (getSystemService(android.os.VibratorManager::class.java))?.defaultVibrator
+                        } else {
+                            @Suppress("DEPRECATION")
+                            getSystemService(VIBRATOR_SERVICE) as? android.os.Vibrator
+                        }
+                        if (vib != null && vib.hasVibrator()) {
+                            if (android.os.Build.VERSION.SDK_INT >= 26) {
+                                val a = if (amp in 1..255) amp else android.os.VibrationEffect.DEFAULT_AMPLITUDE
+                                vib.vibrate(android.os.VibrationEffect.createOneShot(ms, a))
+                            } else {
+                                @Suppress("DEPRECATION")
+                                vib.vibrate(ms)
+                            }
+                            result.success(true)
+                        } else {
+                            result.success(false)
+                        }
+                    } catch (e: Exception) { result.success(false) }
+                    return@setMethodCallHandler
+                }
                 "showNotification" -> {
                     // Oyun açıkken gelen anlık bildirim: Android bunu kendisi göstermez.
                     OkxNotifyWorker.ensureChannel(applicationContext)

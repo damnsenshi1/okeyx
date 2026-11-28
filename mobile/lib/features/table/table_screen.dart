@@ -9,6 +9,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../core/buzz.dart';
 import '../../core/app_theme.dart';
 import '../../core/game_audio.dart';
 import '../../core/live_features.dart';
@@ -200,7 +201,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       if (introLeft > 0 && introLeft != _lastIntroCountdown) {
         _lastIntroCountdown = introLeft;
         unawaited(GameAudio.sfx('countdown', enabled: _soundEnabled, volume: .58));
-        if (_vibrationEnabled && introLeft <= 3) unawaited(HapticFeedback.selectionClick());
+        if (_vibrationEnabled && introLeft <= 3) unawaited(Buzz.light());
       } else if (introLeft == 0) {
         _lastIntroCountdown = -1;
       }
@@ -212,7 +213,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
         final cue = ++_turnCueSeq;
         if (mounted) setState(() => _showTurnCue = true);
         unawaited(GameAudio.sfx('turn', enabled: _soundEnabled, volume: 1));
-        if (_vibrationEnabled) unawaited(HapticFeedback.heavyImpact());
+        if (_vibrationEnabled) unawaited(Buzz.heavy());
         Future<void>.delayed(const Duration(milliseconds: 2200), () {
           if (mounted && cue == _turnCueSeq) setState(() => _showTurnCue = false);
         });
@@ -221,7 +222,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
         _lastWarningSecond = left;
         unawaited(GameAudio.sfx('warning', enabled: _soundEnabled, volume: .56));
         if (_vibrationEnabled) {
-          unawaited(HapticFeedback.mediumImpact());
+          unawaited(Buzz.medium());
         }
       } else if (!_myTurn || left > 5) {
         _lastWarningSecond = -1;
@@ -307,7 +308,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       setState(() => _voiceMicOn = next);
       try { await LobbyApiClient(widget.profile).setVoice(enabled: next); } catch (_) {}
       if (talk == null) _tableNotice(next ? 'Mikrofon açık. Herkes seni duyuyor.' : 'Mikrofon kapalı. Masayı dinlemeye devam ediyorsun.');
-      if (_vibrationEnabled) unawaited(HapticFeedback.selectionClick());
+      if (_vibrationEnabled) unawaited(Buzz.light());
     } catch (_) {
       if (mounted) _tableNotice('Mikrofon izni verilmedi veya sesli sohbet başlatılamadı.');
     } finally {
@@ -678,7 +679,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     return Builder(builder: (targetContext) => DragTarget<String>(
       onWillAcceptWithDetails: (d) => meldId.isNotEmpty && !d.data.startsWith('__') && _myTurn && !_busy && _viewer['opened'] == true && '${_state['phase']}' == 'discard',
       onAcceptWithDetails: (d) {
-        if (_vibrationEnabled) unawaited(HapticFeedback.selectionClick());
+        if (_vibrationEnabled) unawaited(Buzz.light());
         // Taş perin hangi ucuna / hangi taşın üstüne bırakıldı?
         // • Sol yarı → başa, sağ yarı → sona (okey de orada kalır).
         // • Masadaki okeyin TAM üstüne bırakılan gerçek taş → okeyi alır.
@@ -1002,10 +1003,13 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     final hand = _integer(player['hand_count']);
     final nearFinish = hand > 0 && hand <= 1 && opened;
     final plate = ConstrainedBox(
-      constraints: BoxConstraints(maxWidth: side == 1 ? f.s(78).clamp(66.0, 94.0).toDouble() : side == 0 ? f.s(250).clamp(180.0, 300.0).toDouble() : f.s(118).clamp(92.0, 170.0).toDouble(), minWidth: side == 1 ? f.s(64).clamp(58.0, 78.0).toDouble() : f.s(84).clamp(70.0, 130.0).toDouble()),
+      // Sol ve sağ oyuncu kartı aynı boyda: yazılar aynı büyüklükte görünür.
+      constraints: side == 0
+          ? BoxConstraints(maxWidth: f.s(250).clamp(180.0, 300.0).toDouble(), minWidth: f.s(84).clamp(70.0, 110.0).toDouble())
+          : BoxConstraints.tightFor(width: f.s(100).clamp(86.0, 118.0).toDouble()),
       child: OkxLeather(
         radius: 12,
-        padding: const EdgeInsets.fromLTRB(10, 5, 10, 6),
+        padding: side == 0 ? const EdgeInsets.fromLTRB(10, 5, 10, 6) : const EdgeInsets.fromLTRB(8, 5, 8, 6),
         shadows: const [BoxShadow(color: Color(0x66000000), blurRadius: 10, offset: Offset(0, 4))],
         child: side == 0
             // Karşıdaki oyuncu: tek satır, seri alanının üstüne binmesin.
@@ -1180,7 +1184,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
         onTap: onTap == null
             ? null
             : () {
-                if (_vibrationEnabled) unawaited(HapticFeedback.selectionClick());
+                if (_vibrationEnabled) unawaited(Buzz.light());
                 onTap();
               },
         child: Opacity(
@@ -2460,7 +2464,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       _canakSeenAt = canakAt;
       _canakBreak = canakLast;
       unawaited(GameAudio.sfx('coin_shower', enabled: _soundEnabled));
-      if (_vibrationEnabled) unawaited(HapticFeedback.heavyImpact());
+      if (_vibrationEnabled) unawaited(Buzz.heavy());
       Future<void>.delayed(const Duration(milliseconds: 3400), () {
         if (mounted) setState(() => _canakBreak = null);
       });
@@ -2590,12 +2594,12 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
           _eventType != 'discard') {
         unawaited(
           _eventType == 'one_tile' || _eventType == 'opened'
-              ? HapticFeedback.mediumImpact()
+              ? Buzz.medium()
               : _eventType == 'rule_penalty' ||
                       _eventType == 'useful_discard' ||
                       _eventType == 'okey_discard'
-                  ? HapticFeedback.heavyImpact()
-                  : HapticFeedback.selectionClick(),
+                  ? Buzz.heavy()
+                  : Buzz.light(),
         );
       }
       Future<void>.delayed(
@@ -2656,7 +2660,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       final cue = ++_turnCueSeq;
       if (mounted) setState(() => _showTurnCue = true);
       unawaited(GameAudio.sfx('turn', enabled: _soundEnabled, volume: .92));
-      if (_vibrationEnabled) unawaited(HapticFeedback.heavyImpact());
+      if (_vibrationEnabled) unawaited(Buzz.heavy());
       Future<void>.delayed(const Duration(milliseconds: 2200), () {
         if (!mounted || cue != _turnCueSeq) return;
         setState(() => _showTurnCue = false);
@@ -2806,7 +2810,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       unawaited(Future<void>.delayed(Duration(milliseconds: giftDef?.style == 'big' ? 0 : 760), () => GameAudio.sfx(sound, enabled: _soundEnabled, volume: sound == 'gift_slipper' ? .95 : .8)));
       if (_vibrationEnabled) {
         final heavy = sound == 'gift_slipper' || sound == 'gift_fish' || giftDef?.style == 'big';
-        unawaited(heavy ? HapticFeedback.heavyImpact() : HapticFeedback.mediumImpact());
+        unawaited(heavy ? Buzz.heavy() : Buzz.medium());
       }
       Future<void>.delayed(const Duration(milliseconds: 2700), () {
         if (!mounted || _giftEventId != chatId) return;
@@ -2825,7 +2829,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     } else {
       if(kind=='voice'){
         unawaited(GameAudio.voiceLine('${newest['value'] ?? ''}',enabled:_soundEnabled));
-        if(_vibrationEnabled)unawaited(HapticFeedback.selectionClick());
+        if(_vibrationEnabled)unawaited(Buzz.light());
       }else{
         unawaited(GameAudio.sfx('chat', enabled: _soundEnabled, volume: .522));
       }
@@ -2916,13 +2920,13 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     } else {
       _error = '';
     }
-    if (_vibrationEnabled) unawaited(HapticFeedback.lightImpact());
+    if (_vibrationEnabled) unawaited(Buzz.light());
     try {
       return await _api.action(kind, payload);
     } catch (error) {
       if (mounted) {
         setState(() => _error = _friendlyCode('$error'));
-        if (_vibrationEnabled) unawaited(HapticFeedback.heavyImpact());
+        if (_vibrationEnabled) unawaited(Buzz.heavy());
       }
       return null;
     } finally {
@@ -3338,7 +3342,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       }
     });
     unawaited(GameAudio.sfx('rack_slide', enabled: _soundEnabled, volume: .76));
-    if (_vibrationEnabled) unawaited(HapticFeedback.mediumImpact());
+    if (_vibrationEnabled) unawaited(Buzz.medium());
   }
 
   int _relativeSeat(int offset) => (_viewerSeat + offset) % 4;
@@ -3787,7 +3791,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       if (out['ok'] == true) {
         final next = _integer(out['sender_chips'], fallback: wallet - amount);
         setState(() => _state = {..._state, 'viewer_chips': next});
-        if (_vibrationEnabled) unawaited(HapticFeedback.mediumImpact());
+        if (_vibrationEnabled) unawaited(Buzz.medium());
         unawaited(GameAudio.sfx('reward', enabled: _soundEnabled, volume: .56));
         _tableNotice('$name kullanıcısına ${_compactMoney(amount)} altın gönderildi.');
       } else {
@@ -4241,7 +4245,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       onDragStarted: () {
         setState(() { _draggingRackId = id; _rackHoverSlot = slot; _rackHoverInsertAfter = false; });
         unawaited(GameAudio.sfx('tile_pick', enabled: _soundEnabled, volume: .62));
-        if (_vibrationEnabled) unawaited(HapticFeedback.selectionClick());
+        if (_vibrationEnabled) unawaited(Buzz.light());
       },
       onDragUpdate: (details) {
         final target = _nearestRackSlot(details.globalPosition);
@@ -4262,7 +4266,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
             _longPressRackGroupDelta = Offset.zero;
             _longPressRackGroupMoved = false;
           });
-          if (_vibrationEnabled) unawaited(HapticFeedback.selectionClick());
+          if (_vibrationEnabled) unawaited(Buzz.light());
         },
         onLongPressMoveUpdate: (details) {
           final start = _longPressStartGlobal;
@@ -4273,7 +4277,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
             _longPressRackGroupDelta = delta;
             if (delta.distance >= 10) _longPressRackGroupMoved = true;
           });
-          if (firstMove && _vibrationEnabled) unawaited(HapticFeedback.lightImpact());
+          if (firstMove && _vibrationEnabled) unawaited(Buzz.light());
         },
         onLongPressEnd: (details) {
           final group = List<String>.from(_longPressRackGroupIds);
@@ -4301,7 +4305,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
               });
             }
             unawaited(GameAudio.sfx('tile_pick', enabled: _soundEnabled, volume: .7));
-            if (_vibrationEnabled) unawaited(HapticFeedback.selectionClick());
+            if (_vibrationEnabled) unawaited(Buzz.light());
           }
         },
         child: tile,
@@ -4335,7 +4339,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     // İşler taş uyarısı: masadaki bir pere eklenebilen taşı atmak 101'de ceza yazar.
     final penaltyIds = _list(_state['penalty_tile_ids']).map((e) => '$e').toSet();
     if (penaltyIds.contains(id)) {
-      if (_vibrationEnabled) unawaited(HapticFeedback.heavyImpact());
+      if (_vibrationEnabled) unawaited(Buzz.heavy());
       unawaited(GameAudio.sfx('warning', enabled: _soundEnabled, volume: .8));
       final go = await _confirmUsefulDiscard();
       if (go != true || !mounted || !_canDiscardTile(id)) return;
@@ -4420,7 +4424,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       Future<void>.delayed(const Duration(milliseconds: 135), () { if (mounted && _rackDropPulseId == draggedId) setState(() => _rackDropPulseId = null); });
     }
     unawaited(GameAudio.sfx('tile_drop', enabled: _soundEnabled, volume: .86));
-    if (_vibrationEnabled) unawaited(HapticFeedback.selectionClick());
+    if (_vibrationEnabled) unawaited(Buzz.light());
   }
 
   void _insertRackTileAtSlot(
@@ -4707,7 +4711,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       _drawRevealText = '';
     });
     unawaited(GameAudio.sfx('hot_draw', enabled: _soundEnabled, volume: .58));
-    if (hot && _vibrationEnabled) unawaited(HapticFeedback.mediumImpact());
+    if (hot && _vibrationEnabled) unawaited(Buzz.medium());
     Future<void>.delayed(const Duration(milliseconds: 620), () {
       if (!mounted || _drawRevealSeq != seq) return;
       setState(() {
@@ -4769,7 +4773,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     });
     unawaited(GameAudio.sfx('rack_slide', enabled: _soundEnabled, volume: .80));
     if (_vibrationEnabled) {
-      unawaited(HapticFeedback.selectionClick());
+      unawaited(Buzz.light());
     }
   }
 
@@ -5150,9 +5154,9 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
           Row(children:[const Icon(Icons.toys_rounded,color:OkeyXColors.gold),const SizedBox(width:8),const Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('MASA ALTI OYUNCAKLARI',style:TextStyle(fontSize:13,fontWeight:FontWeight.w900)),Text('Sadece sende görünür; gerçek ıstaka ve oyun akışı değişmez.',style:TextStyle(fontSize:9,color:Colors.white54))])),IconButton(onPressed:()=>Navigator.pop(dialogContext),icon:const Icon(Icons.close_rounded))]),
           const SizedBox(height:8),
           Expanded(child:Row(children:[
-            Expanded(child:_fidgetChoice(Icons.blur_circular_rounded,'TESPİH ÇEK','tespih',selected,taps,(){selected='tespih';taps++;setLocal((){});unawaited(GameAudio.sfx('fidget_bead',enabled:_soundEnabled,volume:.68));if(_vibrationEnabled)unawaited(HapticFeedback.selectionClick());})),
+            Expanded(child:_fidgetChoice(Icons.blur_circular_rounded,'TESPİH ÇEK','tespih',selected,taps,(){selected='tespih';taps++;setLocal((){});unawaited(GameAudio.sfx('fidget_bead',enabled:_soundEnabled,volume:.68));if(_vibrationEnabled)unawaited(Buzz.light());})),
             const SizedBox(width:10),
-            Expanded(child:_fidgetChoice(Icons.monetization_on_rounded,'ÇİP ÇEVİR','chip',selected,taps,(){selected='chip';taps++;setLocal((){});unawaited(GameAudio.sfx('coin_flip',enabled:_soundEnabled,volume:.72));if(_vibrationEnabled)unawaited(HapticFeedback.lightImpact());})),
+            Expanded(child:_fidgetChoice(Icons.monetization_on_rounded,'ÇİP ÇEVİR','chip',selected,taps,(){selected='chip';taps++;setLocal((){});unawaited(GameAudio.sfx('coin_flip',enabled:_soundEnabled,volume:.72));if(_vibrationEnabled)unawaited(Buzz.light());})),
           ])),
         ]))),
       )),
@@ -5364,7 +5368,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
             _lastQueuedGiftId = id;
             _pumpGiftQueue();
           }
-          if (_vibrationEnabled) unawaited(HapticFeedback.selectionClick());
+          if (_vibrationEnabled) unawaited(Buzz.light());
           return true;
         } else {
           final chat = _list(_state['chat']).map(_map).where((e) => '${e['kind']}' != 'gift').toList();
@@ -5375,7 +5379,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
         }
         _handleChatEvent(event);
       }
-      if (_vibrationEnabled) unawaited(HapticFeedback.selectionClick());
+      if (_vibrationEnabled) unawaited(Buzz.light());
       return true;
     } catch (error) {
       if ('$error'.contains('gift_cooldown')) {
@@ -5741,7 +5745,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       final out = await _api.setReady(ready);
       if (out['ok'] == true) {
         unawaited(GameAudio.sfx(ready ? 'reward' : 'ui_tap', enabled: _soundEnabled, volume: .7));
-        if (_vibrationEnabled) unawaited(HapticFeedback.mediumImpact());
+        if (_vibrationEnabled) unawaited(Buzz.medium());
         if (mounted) setState(() {});
       } else {
         _tableNotice(out['code'] == 'waiting_only' ? 'Oyun başladı, hazır durumu artık gerekmiyor.' : 'Hazır durumu gönderilemedi (${out['code'] ?? 'hata'}).');
@@ -5760,7 +5764,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       final out = await _api.changeSeat(seat);
       if (out['ok'] == true) {
         unawaited(GameAudio.sfx('tile_drop', enabled: _soundEnabled, volume: .7));
-        if (_vibrationEnabled) unawaited(HapticFeedback.selectionClick());
+        if (_vibrationEnabled) unawaited(Buzz.light());
         _tableNotice('${seat + 1}. koltuğa geçtin.');
       } else {
         _tableNotice(out['code'] == 'seat_not_free' ? 'Bu koltuk az önce doldu.' : 'Koltuk değiştirilemedi.');
@@ -5878,7 +5882,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       final out = await _api.manageRoom(action: 'add_bot', targetSeat: seat, botLevel: level);
       final st = _map(out['state']);
       if (st.isNotEmpty && mounted) setState(() => _state = st);
-      if (_vibrationEnabled) unawaited(HapticFeedback.mediumImpact());
+      if (_vibrationEnabled) unawaited(Buzz.medium());
     } catch (e) {
       if (mounted) setState(() => _error = _friendlyCode('$e'));
     } finally {
@@ -5954,7 +5958,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
         final st = _map(out['state']);
         if (st.isNotEmpty && mounted) setState(() => _state = st);
       }
-      if (_vibrationEnabled) unawaited(HapticFeedback.mediumImpact());
+      if (_vibrationEnabled) unawaited(Buzz.medium());
       _tableNotice('${emptySeats.length} koltuk ${choice == 'hard' ? 'zor' : choice == 'easy' ? 'kolay' : 'normal'} botla doldu • OYUNU BAŞLAT düğmesine sen bas.');
     } catch (e) {
       if (mounted) setState(() => _error = _friendlyCode('$e'));
@@ -6521,7 +6525,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       Future<void>.delayed(const Duration(milliseconds:180),()=>unawaited(GameAudio.sfx('glass_break',enabled:_soundEnabled,volume:.74)));
     }
     if (_vibrationEnabled) {
-      unawaited(HapticFeedback.heavyImpact());
+      unawaited(Buzz.heavy());
     }
     final wait = widget.preferences.reducedMotionEnabled || widget.preferences.dataSaverEnabled
         ? const Duration(milliseconds: 80)

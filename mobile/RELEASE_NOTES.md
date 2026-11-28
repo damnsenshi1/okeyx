@@ -5,6 +5,8 @@ OKEYX 20.10.0 — Yeni tasarım (1. aşama)
 • Masa: zümrüt çuha, ceviz kenar.
 • Taşlar daha canlı ve okunur renklerde; işine yarayan taş neon yeşil parlar.
 • Düğmeler yeni renklerde: ana eylem neon yeşil, ikincil altın.
+• Titreşim artık telefonun titreşim motorunu doğrudan kullanır: "dokunma titreşimi" kapalı telefonlarda da sıra uyarısı, süre uyarısı ve hediyeler titreşir.
+• Sol ve sağ oyuncu kartları aynı boyda ve dengeli.
 
 OKEYX 20.9.1
 
