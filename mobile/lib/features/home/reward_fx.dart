@@ -189,7 +189,7 @@ class _RimPainter extends CustomPainter {
     final rect = Rect.fromCircle(center: c, radius: r);
     // Kalın metalik altın halka (3D his için iki tonlu).
     canvas.drawCircle(c, r, Paint()..shader = const SweepGradient(colors: [Color(0xFFFFE9A0), Color(0xFFB47A1E), Color(0xFFFFF4C4), Color(0xFF8A5A14), Color(0xFFFFE9A0)]).createShader(rect));
-    canvas.drawCircle(c, r * .93, Paint()..color = const Color(0xFF2A1450));
+    canvas.drawCircle(c, r * .93, Paint()..color = const Color(0xFF203C2F));
     // Ampuller
     const n = 20;
     for (var i = 0; i < n; i++) {
@@ -217,7 +217,7 @@ class WheelFacePainter extends CustomPainter {
     [Color(0xFF3A8EE0), Color(0xFF1B4A8E)],
     [Color(0xFFF0B53A), Color(0xFFA36A10)],
     [Color(0xFF35C49A), Color(0xFF147258)],
-    [Color(0xFF9A63E0), Color(0xFF52238E)],
+    [Color(0xFF7EC59A), Color(0xFF3E735A)],
     [Color(0xFFF07A3A), Color(0xFFA33E10)],
     [Color(0xFF35B4D6), Color(0xFF14637A)],
     [Color(0xFFE05ACB), Color(0xFF8A1B78)],

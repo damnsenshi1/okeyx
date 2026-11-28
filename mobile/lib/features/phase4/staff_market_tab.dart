@@ -101,9 +101,9 @@ class _StaffMarketTabState extends State<StaffMarketTab> {
           color: on ? null : const Color(0x22FFFFFF),
         ),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
-          Icon(icon, size: 15, color: on ? const Color(0xFF1A0F3D) : Colors.white70),
+          Icon(icon, size: 15, color: on ? const Color(0xFF182D23) : Colors.white70),
           const SizedBox(width: 6),
-          Text(label, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w900, color: on ? const Color(0xFF1A0F3D) : Colors.white70)),
+          Text(label, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w900, color: on ? const Color(0xFF182D23) : Colors.white70)),
         ]),
       ),
     );
@@ -366,8 +366,8 @@ class _StaffMarketTabState extends State<StaffMarketTab> {
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(14),
-          gradient: const LinearGradient(colors: [Color(0xCC2A1F6E), Color(0xCC15204F)]),
-          border: Border.all(color: const Color(0x40B79CFF)),
+          gradient: const LinearGradient(colors: [Color(0xCC2D5442), Color(0xCC15204F)]),
+          border: Border.all(color: const Color(0x40BBE0CA)),
         ),
         child: child,
       );

@@ -1,3 +1,11 @@
+OKEYX 20.10.0 — Yeni tasarım (1. aşama)
+
+• Yeni tasarım sistemi bütün ekranlarda: siyaha yakın zemin, neon yeşil ana eylemler, altın para/ödül vurguları, zümrüt kartlar.
+• Yeni yazı tipleri: başlıklarda Fraunces, metinde Nunito.
+• Masa: zümrüt çuha, ceviz kenar.
+• Taşlar daha canlı ve okunur renklerde; işine yarayan taş neon yeşil parlar.
+• Düğmeler yeni renklerde: ana eylem neon yeşil, ikincil altın.
+
 OKEYX 20.9.1
 
 • HEPSİNİ İŞLE masadaki okeyi yine otomatik alır; okey eline geçer, nereye koyacağına sen karar verirsin (ör. sarı 3-4-5'in soluna okey, sonra sarı 1).

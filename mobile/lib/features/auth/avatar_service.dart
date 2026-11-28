@@ -33,9 +33,9 @@ class AvatarService {
       uiSettings: [
         AndroidUiSettings(
           toolbarTitle: 'Profil fotoğrafını kırp',
-          toolbarColor: const Color(0xFF160F3C),
+          toolbarColor: const Color(0xFF182D23),
           toolbarWidgetColor: Colors.white,
-          backgroundColor: const Color(0xFF0E0927),
+          backgroundColor: const Color(0xFF0F1D16),
           activeControlsWidgetColor: const Color(0xFF54E2BE),
           lockAspectRatio: true,
           hideBottomControls: false,

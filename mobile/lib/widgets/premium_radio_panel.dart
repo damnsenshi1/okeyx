@@ -99,7 +99,7 @@ class _PremiumRadioPanelState extends State<PremiumRadioPanel> {
     final id = station.id.toLowerCase();
     if (id.contains('kral')) return const Color(0xFFFFB23E);
     if (id.contains('power')) return const Color(0xFF65C7FF);
-    if (id.contains('metro')) return const Color(0xFF9A8CFF);
+    if (id.contains('metro')) return const Color(0xFFB0DBC1);
     if (id.contains('fenomen')) return const Color(0xFFFF6D78);
     return OkeyXColors.mint;
   }
@@ -136,7 +136,7 @@ class _PremiumRadioPanelState extends State<PremiumRadioPanel> {
         gradient: const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFF181044), Color(0xFF100A2E), Color(0xFF0D0822)],
+          colors: [Color(0xFF1B3227), Color(0xFF12211A), Color(0xFF0E1914)],
         ),
         border: Border.all(color: accent.withValues(alpha: .42)),
         boxShadow: const [BoxShadow(color: Color(0xB3000000), blurRadius: 36, offset: Offset(0, 15))],
@@ -173,7 +173,7 @@ class _PremiumRadioPanelState extends State<PremiumRadioPanel> {
             padding: EdgeInsets.symmetric(horizontal: short ? 10 : 14, vertical: short ? 8 : 10),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(19),
-              gradient: LinearGradient(colors: [accent.withValues(alpha: .22), const Color(0xEE150E37), const Color(0xF20E0927)]),
+              gradient: LinearGradient(colors: [accent.withValues(alpha: .22), const Color(0xEE162920), const Color(0xF20F1D16)]),
               border: Border.all(color: accent.withValues(alpha: .45)),
               boxShadow: [BoxShadow(color: accent.withValues(alpha: .11), blurRadius: 20)],
             ),

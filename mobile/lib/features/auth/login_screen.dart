@@ -326,7 +326,7 @@ class _LoginScreenState extends State<LoginScreen> {
   }) {
     final dark = style == OkxButtonStyle.brass;
     final google = style == OkxButtonStyle.green;
-    final fg = google ? const Color(0xFF1F1F3A) : (dark ? okxTextDark : OkeyXColors.cream);
+    final fg = google ? const Color(0xFF1D3529) : (dark ? okxTextDark : OkeyXColors.cream);
     return Opacity(
       opacity: onTap == null ? .55 : 1,
       child: GestureDetector(
@@ -337,7 +337,7 @@ class _LoginScreenState extends State<LoginScreen> {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(14),
             gradient: dark ? brassGradient : null,
-            color: google ? Colors.white : (dark ? null : const Color(0xA6311F7A)),
+            color: google ? Colors.white : (dark ? null : const Color(0xA636634D)),
             border: dark || google ? null : Border.all(color: OkeyXColors.line2, width: 1.3),
             boxShadow: [
               if (dark) const BoxShadow(color: Color(0xFFA8480A), offset: Offset(0, 3)),
@@ -482,7 +482,7 @@ class _PulseHaloState extends State<_PulseHalo> with SingleTickerProviderStateMi
             Container(
               width: widget.size * (.78 + .12 * t),
               height: widget.size * (.78 + .12 * t),
-              decoration: BoxDecoration(shape: BoxShape.circle, gradient: RadialGradient(colors: [const Color(0xFFFF4D8D).withValues(alpha: .38 + .12 * t), const Color(0xFF7B2FF7).withValues(alpha: .18), const Color(0x00000000)], stops: const [0, .55, 1])),
+              decoration: BoxDecoration(shape: BoxShape.circle, gradient: RadialGradient(colors: [const Color(0xFFFF4D8D).withValues(alpha: .38 + .12 * t), const Color(0xFF6ABC95).withValues(alpha: .18), const Color(0x00000000)], stops: const [0, .55, 1])),
             ),
             Transform.translate(offset: Offset(0, -4 * t), child: child),
           ]);

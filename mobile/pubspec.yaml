@@ -1,7 +1,7 @@
 name: okeyx_mobile
 description: OkeyX mobile-only 101 Okey client
 publish_to: none
-version: 20.9.1+291
+version: 20.10.0+300
 environment:
   sdk: '>=3.10.0 <4.0.0'
 dependencies:
@@ -36,6 +36,29 @@ flutter:
     - assets/ui/
     - assets/music/
   fonts:
+    - family: Nunito
+      fonts:
+        - asset: assets/fonts/Nunito-500.ttf
+          weight: 500
+        - asset: assets/fonts/Nunito-600.ttf
+          weight: 600
+        - asset: assets/fonts/Nunito-700.ttf
+          weight: 700
+        - asset: assets/fonts/Nunito-800.ttf
+          weight: 800
+        - asset: assets/fonts/Nunito-900.ttf
+          weight: 900
+    - family: NunitoBlack
+      fonts:
+        - asset: assets/fonts/NunitoBlack.ttf
+    - family: Fraunces
+      fonts:
+        - asset: assets/fonts/Fraunces-600.ttf
+          weight: 600
+        - asset: assets/fonts/Fraunces-700.ttf
+          weight: 700
+        - asset: assets/fonts/Fraunces-800.ttf
+          weight: 800
     - family: Lora
       fonts:
         - asset: assets/fonts/Lora-SemiBold.ttf

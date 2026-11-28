@@ -37,7 +37,7 @@ class OkxOnboarding {
       context: context,
       barrierDismissible: false,
       barrierLabel: 'Hoş geldin',
-      barrierColor: const Color(0xF0070420),
+      barrierColor: const Color(0xF00C1611),
       transitionDuration: const Duration(milliseconds: 380),
       transitionBuilder: (context, a, _, child) => Opacity(opacity: a.value, child: Transform.scale(scale: .92 + .08 * Curves.easeOutBack.transform(a.value), child: child)),
       pageBuilder: (context, _, __) => PopScope(canPop: false, child: _OnboardingFlow(name: name, sound: sound)),
@@ -58,7 +58,7 @@ class _Slide {
 const _slides = [
   _Slide('🀄', '101 Okey ve Klasik Okey', 'Katlamalı, katlamasız, turbo, yardımlı ya da yardımsız: masanı istediğin kurallarla kur ya da tek dokunuşla hızlı maça gir.', [Color(0xFF0BA37F), Color(0xFF0E7FA8)]),
   _Slide('🎁', 'Ödüller her gün seni bekliyor', 'Günlük ödül, şans çarkı, sandıklar, etkinlikler ve masa çanağı. Okeyle ya da çiftten biten çanağı kırar!', [Color(0xFFFF8A3D), Color(0xFFFF3D6E)]),
-  _Slide('👥', 'Arkadaşlarınla oyna', 'Arkadaşlarını masana davet et, sesli konuş, sohbet et, hediye at. Domates, terlik, çay… hepsi animasyonlu.', [Color(0xFF7B2FF7), Color(0xFFC0269E)]),
+  _Slide('👥', 'Arkadaşlarınla oyna', 'Arkadaşlarını masana davet et, sesli konuş, sohbet et, hediye at. Domates, terlik, çay… hepsi animasyonlu.', [Color(0xFF6ABC95), Color(0xFFC0269E)]),
 ];
 
 class _OnboardingFlow extends StatefulWidget {
@@ -183,7 +183,7 @@ class _OnboardingFlowState extends State<_OnboardingFlow> with TickerProviderSta
         margin: const EdgeInsets.symmetric(horizontal: 6),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(28),
-          gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF2A1B6E), Color(0xFF6A1B9A), Color(0xFFB8336A)]),
+          gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF2C5240), Color(0xFF387D5C), Color(0xFFB8336A)]),
           border: Border.all(color: const Color(0x88FFD45A), width: 1.5),
           boxShadow: const [BoxShadow(color: Color(0x88FFB834), blurRadius: 40, spreadRadius: -6)],
         ),

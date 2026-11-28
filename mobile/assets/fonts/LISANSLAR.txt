@@ -1,2 +1,6 @@
 Lora, Montserrat ve Archivo Black yazı tipleri SIL Open Font License 1.1 ile dağıtılır.
 Lora (c) The Lora Project Authors (Cyreal). Tam metin: OFL-Montserrat.txt ile aynı lisans.
+
+Nunito (Nunito-*.ttf, NunitoBlack.ttf) — Copyright 2014 The Nunito Project Authors (https://github.com/googlefonts/nunito). SIL Open Font License 1.1.
+Fraunces (Fraunces-*.ttf) — Copyright 2020 The Fraunces Project Authors (https://github.com/undercasetype/Fraunces). SIL Open Font License 1.1.
+Statik ağırlıklar Google Fonts deposundaki değişken yazı tiplerinden fontTools ile üretilmiştir.

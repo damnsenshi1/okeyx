@@ -202,9 +202,9 @@ class _UpdateDialogState extends State<_UpdateDialog> {
           padding: const EdgeInsets.fromLTRB(24, 20, 24, 18),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(26),
-            gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF2A1B6E), Color(0xFF0E3A6B), Color(0xFF0B5E57)]),
+            gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF2C5240), Color(0xFF0E3A6B), Color(0xFF0B5E57)]),
             border: Border.all(color: const Color(0x66FFFFFF)),
-            boxShadow: const [BoxShadow(color: Color(0x997C4DFF), blurRadius: 40, spreadRadius: -6), BoxShadow(color: Color(0xAA000000), blurRadius: 30, offset: Offset(0, 14))],
+            boxShadow: const [BoxShadow(color: Color(0x9984C89F), blurRadius: 40, spreadRadius: -6), BoxShadow(color: Color(0xAA000000), blurRadius: 30, offset: Offset(0, 14))],
           ),
           // Butonlar her zaman görünür: yalnızca sürüm notları kayar.
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [

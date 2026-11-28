@@ -97,6 +97,8 @@ class TileWidget extends StatelessWidget {
                       blurRadius: lifted ? h * .30 : h * .08,
                       offset: Offset(0, lifted ? h * .22 : h * .05),
                     ),
+                    // İşine yarayan taş: neon yeşil hâle.
+                    if (tile.useful && !tile.faceDown) const BoxShadow(color: Color(0xB33DFF9A), blurRadius: 9, spreadRadius: 1.2),
                   ],
                 ),
                 child: body,
@@ -141,7 +143,7 @@ class TileWidget extends StatelessWidget {
                         ),
                         Positioned(
                           top: faceH * (bigNumber ? .70 : .66),
-                          child: _EngravedDot(size: (faceW * (tile.useful ? .26 : .20)).clamp(3.5, 13.0).toDouble(), color: tile.useful ? const Color(0xFFFF2436) : color, glow: tile.useful),
+                          child: _EngravedDot(size: (faceW * (tile.useful ? .26 : .20)).clamp(3.5, 13.0).toDouble(), color: tile.useful ? const Color(0xFF1FCB76) : color, glow: tile.useful),
                         ),
                       ]),
               ),
@@ -233,7 +235,7 @@ class _EngravedDot extends StatelessWidget {
           ),
           boxShadow: [
             const BoxShadow(color: Color(0xE6FFFFFF), offset: Offset(0, .9)),
-            if (glow) const BoxShadow(color: Color(0xCCFF2436), blurRadius: 6, spreadRadius: .5),
+            if (glow) const BoxShadow(color: Color(0xCC3DFF9A), blurRadius: 7, spreadRadius: .8),
           ],
         ),
       );
