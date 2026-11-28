@@ -10,6 +10,8 @@ import 'package:okeyx_mobile/widgets/tile_widget.dart';
 Future<void> _loadFonts() async {
   for (final f in const [
     ('ArchivoBlack', 'assets/fonts/ArchivoBlack-Regular.ttf'),
+    ('NunitoBlack', 'assets/fonts/NunitoBlack.ttf'),
+    ('Nunito', 'assets/fonts/Nunito-900.ttf'),
     ('Montserrat', 'assets/fonts/Montserrat-Black.ttf'),
   ]) {
     final loader = FontLoader(f.$1)..addFont(rootBundle.load(f.$2));
