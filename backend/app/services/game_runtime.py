@@ -746,13 +746,10 @@ class Room:
                 base=0
                 note.append('Eşi bitirdi: el puanı yok')
             elif elden_finish:
-                # Tek elde açıp bitirme: rakip elindeki taşların değerini yazar
-                # (×2, okeyle bitişte ×4); elindeki okey 101 ve katlanmaz.
-                base=natural;okey_points=jokers*101
-                note.append('Tek elde bitiş: elindeki taşlar')
-                if jokers:note.append(f'elde {jokers} okey: {okey_points} (katlanmaz)')
-                if joker_finish:note.append('okey bitişi x2')
-                note.append('elden bitiş x2')
+                # Tek elde bitiş (oyun kuralı): rakipler elindeki taşlardan
+                # bağımsız +404 yazar, okeyle bitişte +808.
+                base=202
+                note.append('Tek elde bitiş: 808' if joker_finish else 'Tek elde bitiş: 404')
             else:
                 if not p.opened:
                     base=202;note.append('El açmadı: 202')

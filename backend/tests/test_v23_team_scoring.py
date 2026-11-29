@@ -90,14 +90,14 @@ def test_pair_opener_leftovers_doubled_regardless_of_finish():
     assert room2.state.round_breakdown[1]['base'] == 32       # çift açan: x2 (bitiş biçimi katlamaz)
 
 
-def test_single_hand_finish_opponents_write_hand_value_doubled():
+def test_single_hand_finish_is_404():
     room, safe, n = _setup('solo')
     for seat in (1, 2, 3):
         room.state.player(seat).opened = False
     room._finish_by_player(0, Tile('fin', safe, 3), elden_finish=True)
     b = room.state.round_breakdown
     assert room.state.round_scores[0] == -404 * room.state.multiplier
-    assert b[1]['base'] == (n + n + 1) * 2
+    assert room.state.round_scores[1] == 404 * room.state.multiplier
 
 
 def test_user_rule_normal_and_okey_finish():
@@ -123,3 +123,14 @@ def test_user_rule_normal_and_okey_finish():
     assert room2.state.round_scores[0] == -404 * room2.state.multiplier
     assert b2[1]['base'] == n2 + n2 + 1
     assert b2[2]['base'] == 404
+
+
+def test_single_hand_okey_finish_is_808():
+    room, safe, n = _setup('solo')
+    for seat in (1, 2, 3):
+        room.state.player(seat).opened = False
+    j = room.state.joker
+    room._finish_by_player(0, Tile('okey-fin', j.joker_color, j.joker_number), elden_finish=True)
+    m = room.state.multiplier
+    assert room.state.round_scores[0] == -808 * m
+    assert all(room.state.round_scores[s] == 808 * m for s in (1, 2, 3))
