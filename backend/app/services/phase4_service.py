@@ -521,6 +521,8 @@ class Phase4Service:
             rows.append({"id": f"auto-evening-{_day_key(stamp)}", "title": "AKŞAM ŞENLİĞİ", "description": "20:00–23:00 arası 1,5 kat XP ve küçük bir hediye.",
                          "kind": "evening", "starts_at": to_utc(ev_start), "ends_at": to_utc(ev_end), "enabled": True, "auto": True,
                          "config": {"xp_multiplier": 1.5, "reward_coins": 5_000, "side_game_bonus_percent": 5}})
+        for r in rows:
+            r.setdefault("subtitle", r.get("description", ""))
         return rows
 
     def _active_events(self, now: int | None = None) -> list[dict[str, Any]]:
