@@ -84,6 +84,9 @@ a 10 logcat -c
 
 rec(){ adb shell screenrecord --bit-rate 6000000 --time-limit 175 "/sdcard/tur_$1.mp4" 2>>"$OUT/adb_hata.txt" & echo $! > "$OUT/.rec.pid"; }
 rec 1
+# Android'in sistem izin pencereleri (bildirim vb.) turu kilitlemesin: önceden ver.
+a 10 shell pm grant $APP android.permission.POST_NOTIFICATIONS
+a 10 shell pm grant $APP android.permission.RECORD_AUDIO
 log "uygulama başlatılıyor"
 # Emülatörün yazılım GPU'sunda Impeller çok yavaş: test için Skia ile aç
 # (yalnız bu turda; telefondaki uygulama varsayılan çiziciyi kullanır).
