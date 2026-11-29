@@ -86,6 +86,22 @@ def simulate(game: str, cfg: dict[str, Any], rounds: int = 20000) -> dict[str, A
             payouts += p; wagers += w
         res = _stats(payouts, wagers)
         res["per_choice"] = per
+    elif game == "scratch":
+        for _ in range(rounds):
+            out = ce.play_scratch(_wallet(), cfg, bet)
+            payouts.append(float(out["payout_coins"])); wagers.append(float(bet))
+        res = _stats(payouts, wagers)
+    elif game == "guess":
+        per = {}
+        for mode, picks in (("color", ce.GUESS_COLORS), ("parity", ["odd", "even"]), ("highlow", ["low", "high"])):
+            p = []; w = []
+            for i in range(rounds // 3):
+                out = ce.play_guess(_wallet(), cfg, bet, mode, picks[i % len(picks)])
+                p.append(float(out["payout_coins"])); w.append(float(bet))
+            per[mode] = _stats(p, w)["measured_rtp"]
+            payouts += p; wagers += w
+        res = _stats(payouts, wagers)
+        res["per_choice"] = per
     elif game == "circus":
         # Beceri oyunu: sonuç oyuncunun zamanlamasına bağlı. Rastgele basan
         # oyuncu için beklenen getiri analitik hesaplanır.
@@ -130,6 +146,13 @@ def analytic(game: str, cfg: dict[str, Any]) -> dict[str, Any]:
         mults = ce.tower_multipliers(cfg)
         per = {str(k): round(((2 / 3) ** k) * mults[k - 1] * 100.0, 2) for k in range(1, len(mults) + 1)}
         return {"exact_rtp": round(sum(per.values()) / max(1, len(per)), 2), "per_choice": per}
+    if game == "scratch":
+        rows = ce.scratch_probabilities(cfg)
+        return {"exact_rtp": round(sum(r["multiplier"] * r["probability"] for r in rows) * 100.0, 2)}
+    if game == "guess":
+        m = ce.guess_catalog(cfg)["multipliers"]
+        per = {k: round(ce.guess_odds(k) * v * 100.0, 2) for k, v in m.items()}
+        return {"exact_rtp": round(sum(per.values()) / len(per), 2), "per_choice": per}
     if game == "circus":
         n = max(1, int(cfg.get("lamp_count", 12)))
         scale = float(cfg.get("rtp_percent", 90)) / 90.0

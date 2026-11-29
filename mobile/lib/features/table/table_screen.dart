@@ -4110,7 +4110,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
                     Container(padding:const EdgeInsets.all(2.5),decoration:BoxDecoration(shape:BoxShape.circle,border:Border.all(color:accent,width:2.4),boxShadow:[BoxShadow(color:accent.withValues(alpha:.32),blurRadius:14)]),child:_playerAvatar(player,radius:27)),
                     const SizedBox(width:11),
                     Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-                      Row(children:[Flexible(child:Text(name,maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:17,fontWeight:FontWeight.w900))),if(_integer(player['vip_level'])>0)...[const SizedBox(width:6),_miniProfileBadge('VIP ${_integer(player['vip_level'])}',OkeyXColors.gold)]]),
+                      Row(children:[Flexible(child:Text(name,maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:17,fontWeight:FontWeight.w900))),if(_integer(player['vip_level'])>0)...[const SizedBox(width:6),_miniProfileBadge('VIP ${_integer(player['vip_level'])}',OkeyXColors.gold)],if(player['elite']==true)...[const SizedBox(width:6),_miniProfileBadge('ELITE',const Color(0xFFB48CFF))]]),
                       Text('$title • LV ${_integer(player['level'])}',style:TextStyle(fontSize:9,color:accent,fontWeight:FontWeight.w800)),
                       Text('${stats['tier'] ?? 'Başlangıç'} • ${stats['city'] ?? 'Konum gizli'}',style:TextStyle(fontSize:9,color:Colors.white.withValues(alpha:.45))),
                     ])),
@@ -8850,7 +8850,8 @@ class _PlayerCardBodyState extends State<_PlayerCardBody> {
             const SizedBox(height: 5),
             Wrap(spacing: 5, runSpacing: 4, children: [
               _chip('LV ${_i(p['level'])}', gold: true),
-              if (_i(p['vip_level']) > 0) _chip('ELITE VIP ${_i(p['vip_level'])}', gold: true),
+              if (_i(p['vip_level']) > 0) _chip('VIP ${_i(p['vip_level'])}', gold: true),
+              if (p['elite'] == true) _chip('ELITE', gold: true),
               _chip('101 • ${('${stats['league_101'] ?? ''}'.trim().isEmpty ? (tier.isEmpty ? 'BRONZ' : tier) : '${stats['league_101']}').toUpperCase()}'),
               _chip('KLASİK • ${('${stats['league_duz'] ?? ''}'.trim().isEmpty ? 'BRONZ' : '${stats['league_duz']}').toUpperCase()}'),
               if (city.isNotEmpty) _chip(city.toUpperCase()),

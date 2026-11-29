@@ -37,6 +37,8 @@ import '../tutorial/tutorial_screen.dart';
 import '../tournament/tournament_screen.dart';
 import '../phase4/phase4_screen.dart';
 import '../phase4/chance_hall.dart';
+import '../fun/fun_village_screen.dart';
+import '../fun/daily_hub_widgets.dart';
 import '../phase4/staff_console.dart';
 import '../phase4/ad_service.dart';
 import '../settings/settings_screen.dart';
@@ -592,6 +594,12 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     if (roomId.isEmpty) return;
     unawaited(Navigator.of(context).push<void>(MaterialPageRoute(
       builder: (_) => YanciTableScreen(api: _api, roomId: roomId, soundEnabled: _preferences.soundEnabled, vibrationEnabled: _preferences.vibrationEnabled),
+    )));
+  }
+
+  void _openFunVillage() {
+    unawaited(Navigator.of(context).push<void>(MaterialPageRoute(
+      builder: (_) => FunVillageScreen(api: _api, soundEnabled: _preferences.soundEnabled, friends: _friends, onWalletChanged: () => unawaited(_refreshEconomy())),
     )));
   }
 
@@ -1927,7 +1935,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         ],
       'Etkinlikler' => <(IconData, String, String, String, Color, VoidCallback)>[
           (Icons.local_fire_department_rounded, 'Günlük Etkinlik', _liveEvents.isEmpty ? 'Yeni etkinlikler yakında' : '${_liveEvents.length} etkinlik aktif', _liveEvents.isEmpty ? 'BUGÜN' : 'YENİ', const Color(0xFFC65174), () => setState(() => _selected = 2)),
-          (Icons.task_alt_rounded, 'Mini Görevler', 'Günlük ve haftalık', 'ÖDÜL', const Color(0xFF388C77), () => setState(() => _selected = 2)),
+          (Icons.redeem_rounded, 'Günlük Sandık', 'Görevleri bitir, sandığı aç', 'ÖDÜL', const Color(0xFF388C77), () => setState(() => _selected = 2)),
           (Icons.emoji_events_rounded, 'Lig Arenası', '${_map(_account['league'])['tier'] ?? 'Bronz'} ligi', 'CANLI', const Color(0xFFB77C25), () => setState(() => _selected = 2)),
           (Icons.shield_rounded, 'Kulüp Etkinliği', 'Takımınla ilerle', 'SOSYAL', const Color(0xFF5768B8), () => setState(() => _selected = 4)),
         ],
@@ -1935,7 +1943,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
           (Icons.card_giftcard_rounded, 'Günlük Ödül', dailyReady ? 'Ödülün hazır' : _dailyResetText, dailyReady ? 'HAZIR' : 'ALINDI', const Color(0xFFC7962F), () => unawaited(_claimDaily())),
           (Icons.donut_large_rounded, 'Günlük Çark', wheelReady ? '$wheelUsed/$wheelLimit • dönüş hazır' : _dailyResetText, wheelReady ? 'HAZIR' : 'KULLANILDI', const Color(0xFFE47837), () { if (wheelReady) unawaited(_spinWheel()); }),
           (Icons.inventory_2_rounded, 'Şans Sandığı', '$chestOpened/$chestLimit bugün • $chestKeys anahtar', chestReady ? 'HAZIR' : (chestOpened >= chestLimit ? 'TAMAM' : 'KAPALI'), const Color(0xFF31946B), () { if (chestReady) unawaited(_openChest()); }),
-          (Icons.storefront_rounded, 'Kozmetik Mağazası', 'Taş • ıstaka • efekt', 'YENİ', const Color(0xFF62B98F), () => setState(() => _selected = 6)),
+          (Icons.pets_rounded, 'Eğlence Köyü', 'Evcil dost • çiftlik', 'YENİ', const Color(0xFF62B98F), _openFunVillage),
         ],
       'Sosyal' => <(IconData, String, String, String, Color, VoidCallback)>[
           (Icons.visibility_rounded, 'Yancı Koltuğu', 'Canlı masayı destekle', 'CANLI', const Color(0xFFA56A2D), _openYanciCenter),
@@ -1945,7 +1953,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
           (_preferences.radioEnabled ? Icons.graphic_eq_rounded : Icons.radio_rounded, 'OkeyX Radyo', _preferences.radioEnabled ? 'Canlı yayın çalıyor' : '6 canlı istasyon', _preferences.radioEnabled ? 'AÇIK' : 'CANLI', const Color(0xFF2D83AA), () => unawaited(_showRadioMenu())),
         ],
       _ => <(IconData, String, String, String, Color, VoidCallback)>[
-          (Icons.visibility_rounded, 'Yancı Koltuğu', 'Canlı masaya katıl', 'CANLI', const Color(0xFF9A682F), _openYanciCenter),
+          (Icons.pets_rounded, 'Eğlence Köyü', 'Kedi • köpek • çiftlik', 'YENİ', const Color(0xFF9A682F), _openFunVillage),
           (Icons.auto_awesome_rounded, 'Oyun Merkezi', 'Hipodrom • Şanslı Taşlar', '5 OYUN', const Color(0xFF57B487), () => setState(() => _selected = 5)),
           (Icons.local_fire_department_rounded, 'Günlük Etkinlik', _liveEvents.isEmpty ? 'Bugünün görevleri' : '${_liveEvents.length} etkinlik aktif', _liveEvents.isEmpty ? 'BUGÜN' : 'YENİ', const Color(0xFFB94F6C), () => setState(() => _selected = 2)),
           (Icons.redeem_rounded, 'Çark & Sandık', wheelReady || chestReady ? 'Ödülün hazır' : _dailyResetText, wheelReady || chestReady ? 'HAZIR' : 'KAPALI', const Color(0xFF298A6B), () => setState(() => _gameCategory = 'Ödüller')),
@@ -2526,6 +2534,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
               spacing: 9,
               runSpacing: 9,
               children: [
+                DailyChestCard(api: _api, soundEnabled: _preferences.soundEnabled, width: compact ? 300 : 330, onClaimed: () => unawaited(_refreshEconomy())),
                 _rewardPanel(),
                 _wheelPanel(),
                 _chestPanel(),
@@ -3277,13 +3286,12 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       );
     }
     final members = _list(club['member_profiles']).map(_map).toList();
-    final tasks = _list(club['tasks']).map(_map).toList();
     final chat = _list(club['chat']).map(_map).toList();
     return _panel(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [Expanded(child: Text('${club['name']}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14))), Text('${members.length}/50 üye', style: const TextStyle(fontSize: 8, color: Colors.white54)), const SizedBox(width: 6), TextButton(onPressed: _leaveClub, child: const Text('AYRIL'))]),
-        const Text('Kulüp görevleri', style: TextStyle(fontSize: 9, color: OkeyXColors.gold, fontWeight: FontWeight.w900)),
-        for (final t in tasks) Padding(padding: const EdgeInsets.only(top: 4), child: Text('${t['title']} • ${_integer(t['progress'])}/${_integer(t['target'])}${t['complete'] == true ? ' ✓' : ''}', style: const TextStyle(fontSize: 8))),
+        const SizedBox(height: 4),
+        ClubWeekPanel(api: _api, club: club, soundEnabled: _preferences.soundEnabled, onChanged: () { unawaited(_refreshAccountBits()); unawaited(_refreshEconomy()); }),
         const SizedBox(height: 8),
         Row(children: [
           const Expanded(child: Text('Kulüp sohbeti', style: TextStyle(fontSize: 11, color: OkeyXColors.gold, fontWeight: FontWeight.w900))),

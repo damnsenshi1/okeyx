@@ -514,6 +514,7 @@ class AccountStore:
                 'mode_leagues':{k:{'tier':v.get('tier','Bronz'),'points':int(v.get('points',0) or 0)} for k,v in (a.get('mode_leagues') or {}).items()},
                 'gifts_received':list((a.get('gifts_received') or [])[:8]),
                 'gift_badges':gift_badges(a),
+                'elite':int((a.get('elite_member') or {}).get('until',0) or 0)>_now(),
             }
 
     def public(self,player_id:str)->dict|None:
@@ -907,7 +908,8 @@ class AccountStore:
                 except Exception:
                     pass
                 xp_base=350 if won else 120
-                xp=max(1,int(round(xp_base*max(1.0,min(5.0,float(xp_multiplier or 1.0))))))
+                elite_k=1.25 if int((a.get('elite_member') or {}).get('until',0) or 0)>_now() else 1.0
+                xp=max(1,int(round(xp_base*max(1.0,min(5.0,float(xp_multiplier or 1.0)))*elite_k)))
                 a['xp']+=xp;a['stats']['total_xp_earned']+=xp;a['level']=_level_for_xp(a['xp'])
                 league=a.setdefault('league',{'week':_week_key(),'points':0,'city':'Denizli','tier':'Bronz'})
                 if league.get('week')!=_week_key():league.update({'week':_week_key(),'points':0,'tier':'Bronz'})
@@ -938,6 +940,12 @@ class AccountStore:
                 if club_id and club_id in self._data.setdefault('clubs',{}):
                     club=self._data['clubs'][club_id]
                     club['season_points']=int(club.get('season_points',0))+season_delta
+                    # Haftalık kulüp sezonu: üyelerin bu haftaki maçları kulübe puan yazar.
+                    wk=club.setdefault('week_stats',{})
+                    if wk.get('week')!=_week_key():wk.clear();wk.update({'week':_week_key(),'games':0,'wins':0,'points':0,'members':{}})
+                    wk['games']=int(wk.get('games',0))+1;wk['wins']=int(wk.get('wins',0))+(1 if won else 0)
+                    wk['points']=int(wk.get('points',0))+(10 if won else 3)
+                    mm=wk.setdefault('members',{});mm[pid]=int(mm.get(pid,0))+(10 if won else 3)
                 if won:a.setdefault('chests',{'keys':1,'last_free_day':None,'opened':0})['keys']=min(9,int(a['chests'].get('keys',0))+1)
                 hist={'id':uuid.uuid4().hex[:10],'created_at':_now(),'won':won,'rounds':rounds,'finish_meta':deepcopy(finish_meta or {}),'players':[{'id':p.get('id'),'name':p.get('name'),'seat':p.get('seat')} for p in participants]}
                 a.setdefault('match_history',[]).insert(0,hist);a['match_history']=a['match_history'][:50]
@@ -1279,12 +1287,12 @@ class AccountStore:
                 # Görünüm son mesajlarla sınırlı; eskiler /chat/club ile sayfalı gelir.
                 mine['chat']=[({**m,'text':''} if m.get('deleted') else m) for m in (mine.get('chat') or [])[-40:]]
                 mine['member_profiles']=[self.public(pid) for pid in mine.get('members',[]) if self.public(pid)]
-                games=sum(self._data['accounts'][pid]['stats']['games'] for pid in mine.get('members',[]) if pid in self._data['accounts'])
-                wins=sum(self._data['accounts'][pid]['stats']['wins'] for pid in mine.get('members',[]) if pid in self._data['accounts'])
-                mine['tasks']=[{'id':'club_games_20','title':'Kulüpçe 20 oyun oyna','progress':min(games,20),'target':20,'complete':games>=20},{'id':'club_wins_8','title':'Kulüpçe 8 galibiyet al','progress':min(wins,8),'target':8,'complete':wins>=8}]
-                claimed_weeks=a.setdefault('club_rewards',{}).setdefault('claimed_weeks',[])
-                mine['weekly_event']={'id':f'{_week_key()}-club-rally','title':'Kulüp Rallisi','week':_week_key(),'reward_chips':15000,'complete':games>=20 and wins>=8,'claimed':_week_key() in claimed_weeks}
-            listing=[{'id':c['id'],'name':c['name'],'members':len(c.get('members',[])),'season_points':int(c.get('season_points',0))} for c in clubs.values()]
+                mine['tasks']=self._club_tasks(clubs[cid],a)
+                wk=self._club_week(clubs[cid])
+                mine['week']={'id':wk['week'],'games':int(wk.get('games',0)),'wins':int(wk.get('wins',0)),'points':int(wk.get('points',0)),
+                    'top':sorted([{'id':m,'name':(self._data['accounts'].get(m) or {}).get('name','Oyuncu'),'points':int(v)} for m,v in (wk.get('members') or {}).items()],key=lambda x:-x['points'])[:10]}
+                mine['weekly_event']={'id':f'{_week_key()}-club-rally','title':'Kulüp Rallisi','week':_week_key(),'reward_chips':sum(t['reward_chips'] for t in mine['tasks']),'complete':all(t['complete'] for t in mine['tasks']),'claimed':all(t['claimed'] for t in mine['tasks'])}
+            listing=[{'id':c['id'],'name':c['name'],'members':len(c.get('members',[])),'season_points':int(c.get('season_points',0)),'week_points':int(self._club_week(c).get('points',0))} for c in clubs.values()]
             listing.sort(key=lambda x:(-x['season_points'],-x['members'],x['name'].lower()))
             for rank,row in enumerate(listing,1):row['rank']=rank
             mine_rank=next((row['rank'] for row in listing if row['id']==cid),None) if cid else None
@@ -1298,20 +1306,50 @@ class AccountStore:
             return {'club':mine,'clubs':deepcopy(listing[:50]),'tournament':tournament}
 
 
-    def club_claim_weekly(self,player_id:str)->dict:
+    CLUB_TASKS=[
+        ('games_25','Kulüpçe 25 maç oyna','games',25,10_000),
+        ('games_60','Kulüpçe 60 maç oyna','games',60,25_000),
+        ('wins_15','Kulüpçe 15 galibiyet al','wins',15,15_000),
+        ('wins_40','Kulüpçe 40 galibiyet al','wins',40,40_000),
+    ]
+
+    def _club_week(self,club:dict)->dict:
+        wk=club.setdefault('week_stats',{})
+        if wk.get('week')!=_week_key():wk.clear();wk.update({'week':_week_key(),'games':0,'wins':0,'points':0,'members':{}})
+        return wk
+
+    def _club_tasks(self,club:dict,a:dict)->list[dict]:
+        wk=self._club_week(club)
+        claimed=set((a.setdefault('club_rewards',{}).get('claims') or {}).get(_week_key(),[]))
+        out=[]
+        for tid,title,metric,target,reward in self.CLUB_TASKS:
+            prog=int(wk.get(metric,0))
+            out.append({'id':tid,'title':title,'progress':min(prog,target),'target':target,'complete':prog>=target,'claimed':tid in claimed,'reward_chips':reward})
+        return out
+
+    def club_claim_weekly(self,player_id:str,task_id:str|None=None)->dict:
+        """Kulüp haftalık görev sandığı: her üye her görevi haftada bir kez alır.
+        task_id verilmezse tamamlanmış ve alınmamış bütün görevler toplanır.
+        Görevler yalnız BU HAFTA oynanan kulüp maçlarını sayar."""
         with self._lock:
             a=self._data['accounts'].get(player_id)
             if not a:return {'ok':False,'code':'account_not_found'}
             cid=a.get('club_id');club=self._data.setdefault('clubs',{}).get(cid) if cid else None
             if not club:return {'ok':False,'code':'not_in_club'}
-            games=sum(self._data['accounts'][pid]['stats']['games'] for pid in club.get('members',[]) if pid in self._data['accounts'])
-            wins=sum(self._data['accounts'][pid]['stats']['wins'] for pid in club.get('members',[]) if pid in self._data['accounts'])
-            if games<20 or wins<8:return {'ok':False,'code':'club_event_not_complete'}
-            week=_week_key();state=a.setdefault('club_rewards',{});claimed=state.setdefault('claimed_weeks',[])
-            if week in claimed:return {'ok':False,'code':'club_event_already_claimed'}
-            reward=15000;claimed.append(week);state['claimed_weeks']=claimed[-12:];a['chips']=int(a.get('chips',0))+reward;a['stats']['chips_won']=int(a['stats'].get('chips_won',0))+reward
-            self.add_notification(player_id,'Kulüp Rallisi tamamlandı!',f'{reward:,} altın kulüp ödülünü aldın.'.replace(',','.'),'club_reward',{'club_id':cid,'week':week})
-            self._save();return {'ok':True,'reward':reward,'chips':a['chips'],'week':week}
+            tasks=self._club_tasks(club,a)
+            ready=[t for t in tasks if t['complete'] and not t['claimed'] and (task_id is None or t['id']==task_id)]
+            if not ready:
+                if any(t['claimed'] for t in tasks if task_id is None or t['id']==task_id) and all(t['claimed'] or not t['complete'] for t in tasks):
+                    return {'ok':False,'code':'club_event_already_claimed'}
+                return {'ok':False,'code':'club_event_not_complete'}
+            week=_week_key();state=a.setdefault('club_rewards',{});claims=state.setdefault('claims',{})
+            for k in list(claims):
+                if k!=week:claims.pop(k,None)
+            got=claims.setdefault(week,[])
+            reward=sum(t['reward_chips'] for t in ready);got.extend(t['id'] for t in ready)
+            a['chips']=int(a.get('chips',0))+reward;a['stats']['chips_won']=int(a['stats'].get('chips_won',0))+reward
+            self.add_notification(player_id,'Kulüp sandığı açıldı!',f'{reward:,} altın kulüp ödülünü aldın.'.replace(',','.'),'club_reward',{'club_id':cid,'week':week})
+            self._save();return {'ok':True,'reward':reward,'chips':a['chips'],'week':week,'tasks':[t['id'] for t in ready]}
 
     def club_chat(self,player_id:str,text:str)->dict:
         text=_sanitize_social_text(text,160)

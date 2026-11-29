@@ -537,3 +537,116 @@ def tower_cashout(a: dict[str, Any], cfg: dict[str, Any], cid: str, challenges: 
     a["stats"]["chips_won"] = int(a["stats"].get("chips_won", 0)) + payout
     row["used"] = True
     return {"ok": True, "game": "tower", "action": "cashout", "challenge_id": cid, "floor": floor, "multiplier": mult, "payout_coins": payout, "net_coins": payout - int(row["wager"]), "finished": True}
+
+
+# --- KAZI KAZAN ------------------------------------------------------------
+# 9 kutu; aynı simgeden 3 tane çıkarsa o simgenin çarpanı kazanılır. Sonuç
+# kart açılmadan sunucuda belirlenir; istemci yalnız kazıma animasyonunu oynar.
+SCRATCH_TIERS: list[dict[str, Any]] = [
+    {"symbol": "nazar", "multiplier": 1.0, "probability": 0.22},
+    {"symbol": "cay", "multiplier": 2.0, "probability": 0.12},
+    {"symbol": "simit", "multiplier": 3.0, "probability": 0.06},
+    {"symbol": "okey", "multiplier": 10.0, "probability": 0.012},
+    {"symbol": "tac", "multiplier": 50.0, "probability": 0.0012},
+    {"symbol": "elmas", "multiplier": 250.0, "probability": 0.00005},
+]
+SCRATCH_SYMBOLS = [t["symbol"] for t in SCRATCH_TIERS]
+SCRATCH_BASE_RTP = sum(t["multiplier"] * t["probability"] for t in SCRATCH_TIERS)
+
+
+def scratch_probabilities(cfg: dict[str, Any]) -> list[dict[str, Any]]:
+    """RTP ayarı kazanma olasılıklarını orantılı ölçekler (çarpanlar sabit)."""
+    target = max(0.60, min(0.98, float(cfg.get("rtp_percent", 90.0)) / 100.0))
+    k = target / SCRATCH_BASE_RTP
+    return [{**t, "probability": t["probability"] * k} for t in SCRATCH_TIERS]
+
+
+def scratch_catalog(cfg: dict[str, Any]) -> dict[str, Any]:
+    out = deepcopy(cfg)
+    out.setdefault("title", "Kazı Kazan")
+    out["bet_options"] = cfg.get("bet_options") or [500, 1000, 2500, 5000, 10000, 25000, 50000]
+    out["prizes"] = [{"symbol": t["symbol"], "multiplier": t["multiplier"]} for t in SCRATCH_TIERS]
+    return out
+
+
+def _scratch_grid(win: str | None) -> list[str]:
+    cells: list[str] = []
+    if win:
+        cells += [win] * 3
+    # Kaybeden semboller: hiçbiri üçlenmesin (kazanan dahil en fazla 2 + kazanan 3).
+    pool = [s for s in SCRATCH_SYMBOLS if s != win]
+    counts: dict[str, int] = {}
+    while len(cells) < 9:
+        s = pool[secrets.randbelow(len(pool))]
+        if counts.get(s, 0) >= 2:
+            continue
+        counts[s] = counts.get(s, 0) + 1
+        cells.append(s)
+    for i in range(len(cells) - 1, 0, -1):  # karıştır
+        j = secrets.randbelow(i + 1)
+        cells[i], cells[j] = cells[j], cells[i]
+    return cells
+
+
+def play_scratch(a: dict[str, Any], cfg: dict[str, Any], wager: int) -> dict[str, Any]:
+    wager = validate_bet({"bet_options": scratch_catalog(cfg)["bet_options"]}, wager)
+    charge(a, wager)
+    r = secrets.randbelow(10**9) / 10**9
+    acc = 0.0
+    tier = None
+    for t in scratch_probabilities(cfg):
+        acc += t["probability"]
+        if r < acc:
+            tier = t
+            break
+    mult = float(tier["multiplier"]) if tier else 0.0
+    payout = int(round(wager * mult))
+    a["chips"] += payout
+    a["stats"]["chips_won"] = int(a["stats"].get("chips_won", 0)) + payout
+    return {"game": "scratch", "wager": wager, "cells": _scratch_grid(tier["symbol"] if tier else None), "win_symbol": tier["symbol"] if tier else None,
+            "multiplier": mult, "payout_coins": payout, "net_coins": payout - wager, "rtp_percent": round(float(cfg.get("rtp_percent", 90.0)), 2)}
+
+
+# --- OKEY TAŞI TAHMİN ------------------------------------------------------
+# Kapalı bir taş: oyuncu RENK (4 seçenek) ya da TEK/ÇİFT (2 seçenek) ya da
+# YÜKSEK/ALÇAK (1-6 / 8-13; 7 kasanın) tahmin eder. Çarpan = RTP / olasılık:
+# hangi seçeneği seçersen seç beklenen geri ödeme ayarlanan RTP'dir.
+GUESS_COLORS = ["red", "blue", "black", "yellow"]
+
+
+def guess_odds(mode: str) -> float:
+    return {"color": 1 / 4, "parity": 1 / 2, "highlow": 6 / 13}[mode]
+
+
+def guess_catalog(cfg: dict[str, Any]) -> dict[str, Any]:
+    out = deepcopy(cfg)
+    out.setdefault("title", "Taş Tahmin")
+    out["bet_options"] = cfg.get("bet_options") or [500, 1000, 2500, 5000, 10000, 25000, 50000, 100000]
+    rtp = max(0.60, min(0.98, float(cfg.get("rtp_percent", 92.0)) / 100.0))
+    out["multipliers"] = {m: round(rtp / guess_odds(m), 2) for m in ("color", "parity", "highlow")}
+    return out
+
+
+def play_guess(a: dict[str, Any], cfg: dict[str, Any], wager: int, mode: str, pick: str) -> dict[str, Any]:
+    if mode not in ("color", "parity", "highlow"):
+        raise ValueError("guess_mode_invalid")
+    valid = {"color": GUESS_COLORS, "parity": ["odd", "even"], "highlow": ["low", "high"]}[mode]
+    if pick not in valid:
+        raise ValueError("guess_pick_invalid")
+    cat = guess_catalog(cfg)
+    wager = validate_bet({"bet_options": cat["bet_options"]}, wager)
+    charge(a, wager)
+    n = 1 + secrets.randbelow(13)
+    color = GUESS_COLORS[secrets.randbelow(4)]
+    if mode == "color":
+        win = color == pick
+    elif mode == "parity":
+        win = (n % 2 == 1) == (pick == "odd")
+    else:
+        win = (pick == "low" and n <= 6) or (pick == "high" and n >= 8)
+    mult = float(cat["multipliers"][mode]) if win else 0.0
+    payout = int(round(wager * mult))
+    a["chips"] += payout
+    a["stats"]["chips_won"] = int(a["stats"].get("chips_won", 0)) + payout
+    return {"game": "guess", "wager": wager, "tile": {"n": n, "c": color}, "mode": mode, "pick": pick, "win": win, "multiplier": mult,
+            "payout_coins": payout, "net_coins": payout - wager, "rtp_percent": round(float(cfg.get("rtp_percent", 92.0)), 2)}

@@ -11,6 +11,7 @@ from app.services.account_store import AccountStore, _day_key, _now
 from app.services.chance_engine import (
     VOUCHERS, slot_catalog, spin_slot, horse_catalog, race, circus_catalog, circus_start, circus_finish,
     drop_catalog, play_drop, tower_catalog, tower_start, tower_choose, tower_cashout,
+    scratch_catalog, play_scratch, guess_catalog, play_guess,
 )
 
 
@@ -101,6 +102,7 @@ DEFAULT_PHASE4_CONFIG: dict[str, Any] = {
         {"sku":"okeyx.daily.300k","kind":"consumable","title":"Günlük Mini • 300K","coins":300000,"diamonds":0,"slot_vouchers":{},"price_hint":"₺9,99","first_purchase":False,"daily_offer":True},
         {"sku":"okeyx.daily.400k","kind":"consumable","title":"Günlük Plus • 400K","coins":400000,"diamonds":10,"slot_vouchers":{},"price_hint":"₺19,99","first_purchase":False,"daily_offer":True},
         {"sku":"okeyx.daily.1m","kind":"consumable","title":"Günlük Mega • 1M","coins":1000000,"diamonds":20,"slot_vouchers":{},"price_hint":"₺39,99","first_purchase":False,"daily_offer":True},
+        {"sku":"okeyx.elite.month","kind":"consumable","title":"ELITE Üyelik • 30 Gün","coins":0,"diamonds":0,"slot_vouchers":{},"elite_days":30,"price_hint":"₺99,90","value_label":"ELITE","first_purchase":False},
         {"sku":"okeyx.pass.s1","kind":"non_consumable","title":"Okey Pass Premium","coins":0,"diamonds":0,"slot_vouchers":{},"premium_pass":True,"price_hint":"₺149,90","first_purchase":False},
     ],
     "offers": [
@@ -234,6 +236,8 @@ DEFAULT_PHASE4_CONFIG: dict[str, Any] = {
         "circus":{"title":"Sirk Işıkları","bet_options":[500,1000,2500,5000,10000,25000,50000,100000,250000],"rtp_percent":90.0,"lamp_count":12,"speed_ms":185,"exact_multiplier":2.55,"near_multiplier":1.15},
         "drop":{"title":"Okey Drop","bet_options":[500,1000,2500,5000,10000,25000,50000,100000,250000],"rtp_percent":91.0,"max_multiplier":50},
         "tower":{"title":"Kasa Kulesi","bet_options":[1000,2500,5000,10000,25000,50000,100000,250000],"floors":6,"doors_per_floor":3,"rtp_percent":92.0},
+        "scratch":{"title":"Kazı Kazan","bet_options":[500,1000,2500,5000,10000,25000,50000],"rtp_percent":90.0},
+        "guess":{"title":"Taş Tahmin","bet_options":[500,1000,2500,5000,10000,25000,50000,100000],"rtp_percent":92.0},
     },
 }
 
@@ -283,6 +287,18 @@ class Phase4Service:
             for item in DEFAULT_PHASE4_CONFIG.get("cosmetics",[]):
                 if item.get("category")=="music_kit" and str(item.get("id")) not in existing:cfg.setdefault("cosmetics",[]).append(deepcopy(item))
             cfg["kits_schema_version"]=1
+            cfg["version"]=int(cfg.get("version",1))+1
+        if int(cfg.get("salon_games_version", 0)) < 1:
+            for gid in ("scratch","guess"):
+                cfg.setdefault("side_games",{}).setdefault(gid,deepcopy(DEFAULT_PHASE4_CONFIG["side_games"][gid]))
+            cfg["salon_games_version"]=1
+            cfg["version"]=int(cfg.get("version",1))+1
+        if int(cfg.get("elite_member_version", 0)) < 1:
+            skus={str(x.get("sku")) for x in cfg.get("billing_products",[]) if isinstance(x,dict)}
+            for prod in DEFAULT_PHASE4_CONFIG["billing_products"]:
+                if prod.get("sku")=="okeyx.elite.month" and "okeyx.elite.month" not in skus:
+                    cfg.setdefault("billing_products",[]).append(deepcopy(prod))
+            cfg["elite_member_version"]=1
             cfg["version"]=int(cfg.get("version",1))+1
         if int(cfg.get("store_cleanup_version", 0)) < 1:
             # Oyunda görünür etkisi olmayan ürünler (avatar rozetleri, unvanlar)
@@ -402,7 +418,7 @@ class Phase4Service:
         nxt = th[level] if level < len(th) else None
         tier = next((t["name"] for t in elite.get("tiers", []) if int(t["from"]) <= max(1, level) <= int(t["to"])), "")
         return {
-            "system": "elite",
+            "system": "vip",
             "level": level,
             "max_level": len(th),
             "elite_points": points,
@@ -413,7 +429,7 @@ class Phase4Service:
             "points_to_next": (nxt - points) if nxt is not None else 0,
             "progress": 1.0 if nxt is None else max(0.0, min(1.0, (points - cur) / max(1, nxt - cur))) if level > 0 else 0.0,
             "lifetime_spend_minor": int(vip.get("lifetime_spend_minor", 0)),
-            "badge": f"ELITE VIP {level}" if level > 0 else "",
+            "badge": f"VIP {level}" if level > 0 else "",
             "name_color": "gold" if level >= 11 else "mint",
             "frame_tier": min(5, level // 5),
             "tiers": deepcopy(elite.get("tiers", [])),
@@ -478,10 +494,39 @@ class Phase4Service:
             tasks.append({**task, "progress": min(progress, int(task["target"])), "complete": progress >= int(task["target"]), "claimed": task["id"] in p.get("task_claims", [])})
         return {"season_id": p["season_id"], "title": cfg["title"], "points": int(p["points"]), "level": level, "max_level": int(cfg["max_level"]), "level_points": lp, "premium": bool(p.get("premium")), "claimed_free": list(p.get("claimed_free", [])), "claimed_premium": list(p.get("claimed_premium", [])), "free_rewards": cfg.get("free_rewards", {}), "premium_rewards": cfg.get("premium_rewards", {}), "tasks": tasks}
 
+    def _auto_events(self, now: int | None = None) -> list[dict[str, Any]]:
+        """Kendiliğinden dönen etkinlikler (yönetici eklemese de oyun canlı kalsın):
+        hafta sonu 2x XP, Cuma çanak 2x, her akşam 20-23 Akşam Şenliği. Saatler
+        Türkiye saatiyle. Yönetim panelinden `auto_events_enabled=False` ile kapanır."""
+        if not bool(self._global()["config"].get("auto_events_enabled", True)):
+            return []
+        from app.services.account_store import GAME_UTC_OFFSET_SECONDS
+        stamp = int(now or _now())
+        local = stamp + GAME_UTC_OFFSET_SECONDS
+        day0 = local - local % 86_400  # yerel gece yarısı (yerel zaman ekseninde)
+        wd = time.gmtime(local).tm_wday  # 0=Pazartesi
+        to_utc = lambda t: int(t - GAME_UTC_OFFSET_SECONDS)
+        rows: list[dict[str, Any]] = []
+        if wd in (5, 6):
+            sat = day0 - (wd - 5) * 86_400
+            rows.append({"id": f"auto-weekend-{_day_key(to_utc(sat))}", "title": "HAFTA SONU 2X XP", "description": "Hafta sonu boyunca her maçta iki kat XP ve şans salonunda %10 ek kazanç.",
+                         "kind": "weekend", "starts_at": to_utc(sat), "ends_at": to_utc(sat + 2 * 86_400), "enabled": True, "auto": True,
+                         "config": {"xp_multiplier": 2.0, "side_game_bonus_percent": 10, "reward_coins": 20_000, "reward_diamonds": 2}})
+        if wd == 4:
+            rows.append({"id": f"auto-friday-{_day_key(stamp)}", "title": "CUMA ÇANAK 2X", "description": "Bugün okeyle ya da çiftten bitirip çanağı kırana iki katı.",
+                         "kind": "canak", "starts_at": to_utc(day0), "ends_at": to_utc(day0 + 86_400), "enabled": True, "auto": True,
+                         "config": {"canak_multiplier": 2.0, "xp_multiplier": 1.25, "reward_coins": 10_000, "side_game_bonus_percent": 0}})
+        ev_start, ev_end = day0 + 20 * 3600, day0 + 23 * 3600
+        if ev_start <= local < ev_end:
+            rows.append({"id": f"auto-evening-{_day_key(stamp)}", "title": "AKŞAM ŞENLİĞİ", "description": "20:00–23:00 arası 1,5 kat XP ve küçük bir hediye.",
+                         "kind": "evening", "starts_at": to_utc(ev_start), "ends_at": to_utc(ev_end), "enabled": True, "auto": True,
+                         "config": {"xp_multiplier": 1.5, "reward_coins": 5_000, "side_game_bonus_percent": 5}})
+        return rows
+
     def _active_events(self, now: int | None = None) -> list[dict[str, Any]]:
         stamp = int(now or _now())
         return [
-            ev for ev in self._global().get("live_events", [])
+            ev for ev in list(self._global().get("live_events", [])) + self._auto_events(stamp)
             if ev.get("enabled", True)
             and int(ev.get("starts_at", 0) or 0) <= stamp
             and int(ev.get("ends_at", 0) or 0) > stamp
@@ -561,6 +606,7 @@ class Phase4Service:
                 "config_version": int(cfg.get("version", 1)),
                 "wallet": {"salon_chips": int(self._salon_ensure(a)["salon_chips"]), "coins": int(a["chips"]), "diamonds": int(a["diamonds"]), "tickets": int(a["tickets"]), "slot_vouchers":deepcopy(a.get("slot_vouchers",{})), "debt_minor": int(a.get("economy_debt_minor", 0)), "debt_coins":int(a.get("economy_debt_coins",0))},
                 "vip": self._vip_view(a),
+                "elite_member": __import__("app.services.fun_world", fromlist=["FunWorld"]).FunWorld(self.store).elite_view(a),
                 "pass": self._pass_view(a),
                 "billing_products": [({**deepcopy(x),"slot_vouchers":{}} if not bool((cfg.get("chance_controls") or {}).get("purchasable_tickets",False)) else deepcopy(x)) for x in cfg.get("billing_products",[]) if x.get("enabled",True)],
                 "offers": offers,
@@ -579,7 +625,7 @@ class Phase4Service:
                     self._event_player_view(a, ev)
                     for ev in sorted(
                         (
-                            ev for ev in self._global().get("live_events", [])
+                            ev for ev in list(self._global().get("live_events", [])) + self._auto_events()
                             if ev.get("enabled", True)
                             and int(ev.get("ends_at", 0) or 0) > _now()
                         ),
@@ -773,6 +819,10 @@ class Phase4Service:
                     a["inventory"].append(item)
             if grant["premium_pass"]:
                 a["okey_pass"]["premium"] = True
+            if int(product.get("elite_days", 0) or 0) > 0:
+                from app.services.fun_world import FunWorld
+                grant["elite_days"] = int(product["elite_days"])
+                FunWorld(self.store).grant_elite(a, grant["elite_days"])
             vip = a["vip"]
             vip["lifetime_spend_minor"] = int(vip.get("lifetime_spend_minor", 0)) + max(0, int(amount_minor))
             old_level = int(vip.get("level", 0))
@@ -804,6 +854,10 @@ class Phase4Service:
                 _cur=int(a["slot_vouchers"].get(str(_d),0));_take=min(_cur,int(_n));a["slot_vouchers"][str(_d)]=_cur-_take;_claw+=(int(_n)-_take)*int(_d)
             if _claw>0:
                 _take=min(int(a["chips"]),_claw);a["chips"]-= _take;a["economy_debt_coins"]=int(a.get("economy_debt_coins",0))+(_claw-_take)
+            if int(grant.get("elite_days", 0) or 0) > 0:
+                em = a.get("elite_member") or {}
+                if em.get("until"):
+                    em["until"] = max(_now(), int(em["until"]) - int(grant["elite_days"]) * 86_400)
             if grant.get("premium_pass"):
                 other_active = any(x is not r and x.get("player_id") == r["player_id"] and x.get("sku") == r["sku"] and x.get("status") == "verified" for x in self._global()["receipts"].values())
                 if not other_active:
@@ -913,6 +967,8 @@ class Phase4Service:
                 self.store._save(); return {"ok": True, "show_interstitial": False, "reason": "ads_disabled"}
             if vip_level > 0:
                 self.store._save(); return {"ok": True, "show_interstitial": False, "reason": "vip_ad_free"}
+            if int((a.get("elite_member") or {}).get("until", 0) or 0) > _now():
+                self.store._save(); return {"ok": True, "show_interstitial": False, "reason": "elite_ad_free"}
             every = max(1, int(cfg.get("interstitial_every_matches", 3)))
             min_seconds = max(0, int(cfg.get("interstitial_min_seconds", 240)))
             due_by_count = int(ads["match_transitions"]) % every == 0
@@ -999,7 +1055,7 @@ class Phase4Service:
         root=self._global()["config"];controls=root.get("chance_controls") or {}
         if not bool(controls.get("enabled",True)):return {"disabled":True,"cash_or_withdrawal":False,"real_money_prizes":False}
         cfg=deepcopy(root.get("side_games",{}))
-        return {"slot":slot_catalog(cfg.get("slot",{})),"horse":horse_catalog(cfg.get("horse",{})),"circus":circus_catalog(cfg.get("circus",{})),"drop":drop_catalog(cfg.get("drop",{})),"tower":tower_catalog(cfg.get("tower",{})),"cash_or_withdrawal":False,"real_money_prizes":False,"currency":"salon_chips","purchasable_tickets":False,"earned_only":True}
+        return {"slot":slot_catalog(cfg.get("slot",{})),"horse":horse_catalog(cfg.get("horse",{})),"circus":circus_catalog(cfg.get("circus",{})),"drop":drop_catalog(cfg.get("drop",{})),"tower":tower_catalog(cfg.get("tower",{})),"scratch":scratch_catalog(cfg.get("scratch",{})),"guess":guess_catalog(cfg.get("guess",{})),"cash_or_withdrawal":False,"real_money_prizes":False,"currency":"salon_chips","purchasable_tickets":False,"earned_only":True}
 
     def play_side_game(self,player_id:str,game:str,choice:int|None=None,wager:int|None=None,use_voucher:bool=False,action:str|None=None,challenge_id:str|None=None,active_lines:list[int]|None=None)->dict[str,Any]:
         with self.store._lock:
@@ -1048,6 +1104,10 @@ class Phase4Service:
                     elif action=="cashout":out=tower_cashout(a,cfg,str(challenge_id or ""),ch)
                     else:
                         out=tower_start(a,cfg,int(wager or 1000),ch);self.store._save();out["wallet"]={"coins":a["chips"],"diamonds":a["diamonds"],"slot_vouchers":deepcopy(a["slot_vouchers"])};return out
+                elif game=="scratch":out=play_scratch(a,cfg,int(wager or 500))
+                elif game=="guess":
+                    mode,_,pick=str(action or "color:red").partition(":")
+                    out=play_guess(a,cfg,int(wager or 500),mode,pick)
                 else:return {"ok":False,"code":"game_not_supported"}
             except ValueError as e:return {"ok":False,"code":str(e)}
             payout=int(out.get("payout_coins",0))

@@ -542,6 +542,62 @@ class LobbyApiClient {
     return _post('/api/clubs/weekly/claim', {'player_id': profile.userId, 'club_id': ''}, headers: _authHeaders);
   }
 
+  Future<Map<String, dynamic>> claimClubTask(String taskId) async {
+    await ensureBootstrap();
+    return _post('/api/clubs/weekly/claim', {'player_id': profile.userId, 'club_id': '', 'task_id': taskId}, headers: _authHeaders);
+  }
+
+  // ───────── Eğlence Köyü: evcil hayvan, çiftlik, günlük sandık, ELITE ─────────
+  Future<Map<String, dynamic>> funSummary() async {
+    await ensureBootstrap();
+    return _get('/api/fun/${profile.userId}/summary', headers: _authHeaders);
+  }
+
+  Future<Map<String, dynamic>> pets() async {
+    await ensureBootstrap();
+    return _get('/api/fun/${profile.userId}/pets', headers: _authHeaders);
+  }
+
+  Future<Map<String, dynamic>> adoptPet(String kind, String name) async {
+    await ensureBootstrap();
+    return _post('/api/fun/pets/adopt', {'player_id': profile.userId, 'kind': kind, 'name': name}, headers: _authHeaders);
+  }
+
+  Future<Map<String, dynamic>> petAction(String kind, String action) async {
+    await ensureBootstrap();
+    return _post('/api/fun/pets/action', {'player_id': profile.userId, 'kind': kind, 'action': action}, headers: _authHeaders);
+  }
+
+  Future<Map<String, dynamic>> petCollect(String kind) async {
+    await ensureBootstrap();
+    return _post('/api/fun/pets/collect', {'player_id': profile.userId, 'kind': kind}, headers: _authHeaders);
+  }
+
+  Future<Map<String, dynamic>> farm({String ownerId = ''}) async {
+    await ensureBootstrap();
+    return _get('/api/fun/${profile.userId}/farm', query: ownerId.isEmpty ? null : {'owner_id': ownerId}, headers: _authHeaders);
+  }
+
+  Future<Map<String, dynamic>> farmOp(String op, {int? slot, String crop = '', String kind = '', String friendId = ''}) async {
+    await ensureBootstrap();
+    return _post('/api/fun/farm/$op', {'player_id': profile.userId, 'slot': slot, 'crop': crop, 'kind': kind, 'friend_id': friendId}, headers: _authHeaders);
+  }
+
+  Future<Map<String, dynamic>> dailyChest() async {
+    await ensureBootstrap();
+    return _get('/api/fun/${profile.userId}/daily-chest', headers: _authHeaders);
+  }
+
+  Future<Map<String, dynamic>> claimDailyChest() async {
+    await ensureBootstrap();
+    return _post('/api/fun/daily-chest/claim', {'player_id': profile.userId}, headers: _authHeaders);
+  }
+
+  Future<Map<String, dynamic>> claimEliteDaily() async {
+    await ensureBootstrap();
+    return _post('/api/fun/elite/daily', {'player_id': profile.userId}, headers: _authHeaders);
+  }
+
   Future<Map<String, dynamic>> clubChat(String text) async {
     await ensureBootstrap();
     return _post('/api/clubs/chat', {'player_id': profile.userId, 'text': text}, headers: _authHeaders);

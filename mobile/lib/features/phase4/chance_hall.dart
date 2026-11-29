@@ -69,7 +69,7 @@ class ChanceHall extends StatelessWidget {
                   children: [
                     Text('OKEYX ŞANS SALONU', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, letterSpacing: .4)),
                     SizedBox(height: 3),
-                    Text('Şanslı Taşlar • Hipodrom • Sirk • Okey Drop • Kasa Kulesi', style: TextStyle(fontSize: 8, color: Colors.white60, fontWeight: FontWeight.w700)),
+                    Text('Şanslı Taşlar • Hipodrom • Sirk • Okey Drop • Kasa Kulesi • Kazı Kazan • Taş Tahmin', style: TextStyle(fontSize: 8, color: Colors.white60, fontWeight: FontWeight.w700)),
                     Text('Yalnız oynayarak kazandığın SALON JETONU ile oynanır • satın alınamaz • nakit ödül yoktur.', style: TextStyle(fontSize: 7, color: Colors.white38)),
                   ],
                 ),
@@ -151,6 +151,28 @@ class ChanceHall extends StatelessWidget {
                 badge: '6 KAT',
                 onTap: () => _open(context, TowerDialog(api: api, config: _map(games['tower']), wallet: wallet, onRefresh: onRefresh, onOpenStore: onOpenStore, onWalletChanged:onWalletChanged, soundEnabled: soundEnabled, vibrationEnabled: vibrationEnabled)),
               ),
+              if (games['scratch'] != null)
+                _gameTile(
+                  context,
+                  title: 'KAZI KAZAN',
+                  subtitle: 'Parmağınla kazı • 3 aynı simge',
+                  description: 'Gümüş kaplamayı kazı; üç aynı simge çıkarsa ×250\'ye kadar kazanırsın. Kart açılmadan sonucu sunucu belirler.',
+                  icon: Icons.style_rounded,
+                  accent: const Color(0xFFC9CED4),
+                  badge: 'YENİ • x250',
+                  onTap: () => _open(context, ScratchDialog(api: api, config: _map(games['scratch']), wallet: wallet, onRefresh: onRefresh, onOpenStore: onOpenStore, onWalletChanged: onWalletChanged, soundEnabled: soundEnabled)),
+                ),
+              if (games['guess'] != null)
+                _gameTile(
+                  context,
+                  title: 'TAŞ TAHMİN',
+                  subtitle: 'Renk • tek/çift • alçak/yüksek',
+                  description: 'Kapalı okey taşının rengini ya da sayısını tahmin et. Hangisini seçersen seç oranlar şeffaf ve adil.',
+                  icon: Icons.help_center_rounded,
+                  accent: const Color(0xFF8FD3FF),
+                  badge: 'YENİ',
+                  onTap: () => _open(context, GuessDialog(api: api, config: _map(games['guess']), wallet: wallet, onRefresh: onRefresh, onOpenStore: onOpenStore, onWalletChanged: onWalletChanged, soundEnabled: soundEnabled)),
+                ),
             ];
             if (wide) {
               final width = (c.maxWidth - 18) / 3;
@@ -1808,6 +1830,7 @@ String _errorText(String code) => switch (code) {
       'account_banned' => 'Hesabın yönetim tarafından askıya alındı.',
       'slot_voucher_unavailable' => 'Bu tutarda oyun biletin yok.',
       'circus_challenge_expired' => 'Turun süresi doldu.',
+      'guess_pick_invalid' || 'guess_mode_invalid' => 'Geçersiz tahmin.',
       _ => 'Oyun şu anda tamamlanamadı.',
     };
 
@@ -1849,3 +1872,481 @@ Map<String, dynamic> _realWallet(Map<String, dynamic> w) {
 
 Map<String, dynamic> _map(dynamic value) => value is Map ? Map<String, dynamic>.from(value) : <String, dynamic>{};
 List<dynamic> _list(dynamic value) => value is List ? value : const <dynamic>[];
+
+// ───────────────────────── KAZI KAZAN ─────────────────────────
+/// Kart sunucuda belirlenir; oyuncu parmağıyla kazır. 3 aynı simge = o simgenin çarpanı.
+class ScratchDialog extends StatefulWidget {
+  final LobbyApiClient api;
+  final Map<String, dynamic> config;
+  final Map<String, dynamic> wallet;
+  final Future<void> Function() onRefresh;
+  final VoidCallback? onOpenStore;
+  final ValueChanged<Map<String, dynamic>>? onWalletChanged;
+  final bool soundEnabled;
+  const ScratchDialog({super.key, required this.api, required this.config, required this.wallet, required this.onRefresh, this.onOpenStore, this.onWalletChanged, this.soundEnabled = true});
+  @override
+  State<ScratchDialog> createState() => _ScratchDialogState();
+}
+
+class _ScratchDialogState extends State<ScratchDialog> with SingleTickerProviderStateMixin {
+  late List<int> _bets;
+  late int _bet;
+  late Map<String, dynamic> _wallet;
+  Map<String, dynamic>? _card;
+  final List<Offset> _scratch = [];
+  bool _revealed = false;
+  bool _busy = false;
+  int _lastSfx = 0;
+  String _result = 'Kartını al, parmağınla kazı. Üç aynı simge kazandırır.';
+  late final AnimationController _win = AnimationController(vsync: this, duration: const Duration(milliseconds: 1400));
+
+  @override
+  void initState() {
+    super.initState();
+    _bets = _list(widget.config['bet_options']).map(_int).toList();
+    if (_bets.isEmpty) _bets = [500, 1000, 2500, 5000, 10000, 25000, 50000];
+    _bet = _bets.contains(1000) ? 1000 : _bets.first;
+    _wallet = _salonWallet(widget.wallet);
+  }
+
+  @override
+  void dispose() {
+    _win.dispose();
+    super.dispose();
+  }
+
+  Future<void> _buy() async {
+    if (_busy) return;
+    if (_int(_wallet['coins']) < _bet) {
+      await _offerCoins(context, needed: _bet, current: _int(_wallet['coins']), onOpenStore: widget.onOpenStore, closeParent: true);
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _card = null;
+      _scratch.clear();
+      _revealed = false;
+      _result = 'Kart hazırlanıyor…';
+    });
+    final out = await widget.api.playSideGame('scratch', wager: _bet);
+    if (!mounted) return;
+    if (out['ok'] != true) {
+      setState(() {
+        _busy = false;
+        _result = _errorText('${out['code']}');
+      });
+      return;
+    }
+    unawaited(GameAudio.sfx('ui_tap', enabled: widget.soundEnabled, volume: .7));
+    setState(() {
+      _busy = false;
+      _card = out;
+      _wallet = _salonWallet(_map(out['wallet']));
+      _result = 'Kazı! Parmağını kartın üstünde gezdir.';
+    });
+    widget.onWalletChanged?.call(_realWallet(_wallet));
+  }
+
+  void _onScratch(Offset p, Size size) {
+    if (_card == null || _revealed) return;
+    setState(() => _scratch.add(p));
+    final now = DateTime.now().millisecondsSinceEpoch;
+    if (now - _lastSfx > 140) {
+      _lastSfx = now;
+      unawaited(GameAudio.sfx('rack_slide_soft', enabled: widget.soundEnabled, volume: .25));
+    }
+    // Yaklaşık kazınan alan: 3x3 ızgarada kaç hücreye dokunuldu.
+    final cells = <int>{};
+    for (final q in _scratch) {
+      final cx = (q.dx / size.width * 3).floor().clamp(0, 2);
+      final cy = (q.dy / size.height * 3).floor().clamp(0, 2);
+      cells.add(cy * 3 + cx);
+    }
+    if (cells.length >= 9 && _scratch.length > 40) _reveal();
+  }
+
+  void _reveal() {
+    if (_card == null || _revealed) return;
+    final c = _card!;
+    final payout = _int(c['payout_coins']);
+    setState(() {
+      _revealed = true;
+      _result = payout > 0 ? '${_symName('${c['win_symbol']}').toUpperCase()} ×${_decimal(c['multiplier'])}!  +${_compact(payout)} JETON' : 'Bu kart boş çıktı. Bir dahakine!';
+    });
+    if (payout > 0) {
+      unawaited(_win.forward(from: 0));
+      unawaited(GameAudio.sfx(payout >= _bet * 10 ? 'coin_shower' : 'reward', enabled: widget.soundEnabled, volume: .85));
+    } else {
+      unawaited(GameAudio.sfx('lose', enabled: widget.soundEnabled, volume: .5));
+    }
+    unawaited(widget.onRefresh());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cells = _list(_card?['cells']).map((e) => '$e').toList();
+    final win = '${_card?['win_symbol'] ?? ''}';
+    return Dialog(
+      backgroundColor: const Color(0xFF13211A),
+      insetPadding: const EdgeInsets.all(14),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22), side: BorderSide(color: OkeyXColors.gold.withValues(alpha: .35))),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 520, maxHeight: 620),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(14),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Row(children: [
+              const Icon(Icons.style_rounded, color: OkeyXColors.gold),
+              const SizedBox(width: 8),
+              const Expanded(child: Text('KAZI KAZAN', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, letterSpacing: 1))),
+              Text('${_compact(_int(_wallet['coins']))} jeton', style: const TextStyle(fontWeight: FontWeight.w900, color: OkeyXColors.gold)),
+              IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close_rounded)),
+            ]),
+            const SizedBox(height: 8),
+            AspectRatio(
+              aspectRatio: 1,
+              child: LayoutBuilder(builder: (context, c) {
+                final size = Size(c.maxWidth, c.maxHeight);
+                return GestureDetector(
+                  onPanDown: (d) => _onScratch(d.localPosition, size),
+                  onPanUpdate: (d) => _onScratch(d.localPosition, size),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(18),
+                    child: Stack(children: [
+                      Positioned.fill(
+                        child: Container(
+                          decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFFFF4D6), Color(0xFFF2D69A)])),
+                          child: GridView.count(
+                            crossAxisCount: 3,
+                            physics: const NeverScrollableScrollPhysics(),
+                            padding: const EdgeInsets.all(10),
+                            mainAxisSpacing: 8,
+                            crossAxisSpacing: 8,
+                            children: [
+                              for (var i = 0; i < 9; i++)
+                                AnimatedBuilder(
+                                  animation: _win,
+                                  builder: (_, __) {
+                                    final hit = _revealed && i < cells.length && cells[i] == win && win.isNotEmpty;
+                                    final k = hit ? 1 + .12 * math.sin(_win.value * math.pi * 4) * (1 - _win.value) : 1.0;
+                                    return Transform.scale(
+                                      scale: k,
+                                      child: Container(
+                                        decoration: BoxDecoration(
+                                          color: hit ? const Color(0xFFFFE08A) : Colors.white.withValues(alpha: .55),
+                                          borderRadius: BorderRadius.circular(12),
+                                          border: Border.all(color: hit ? const Color(0xFFE2B24A) : const Color(0x33000000), width: hit ? 2.4 : 1),
+                                        ),
+                                        child: CustomPaint(painter: _ScratchSymbolPainter(i < cells.length ? cells[i] : '')),
+                                      ),
+                                    );
+                                  },
+                                ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      if (!_revealed)
+                        Positioned.fill(child: CustomPaint(painter: _ScratchCoverPainter(List.of(_scratch), hasCard: _card != null))),
+                    ]),
+                  ),
+                );
+              }),
+            ),
+            const SizedBox(height: 10),
+            Text(_result, textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w900)),
+            const SizedBox(height: 10),
+            Wrap(spacing: 6, runSpacing: 6, alignment: WrapAlignment.center, children: [
+              for (final b in _bets)
+                ChoiceChip(label: Text(_compact(b)), selected: b == _bet, onSelected: _card != null && !_revealed ? null : (_) => setState(() => _bet = b)),
+            ]),
+            const SizedBox(height: 10),
+            Row(children: [
+              Expanded(child: OutlinedButton(onPressed: _card != null && !_revealed ? _reveal : null, child: const Text('HEPSİNİ AÇ'))),
+              const SizedBox(width: 8),
+              Expanded(child: FilledButton(onPressed: _busy || (_card != null && !_revealed) ? null : () => unawaited(_buy()), child: Text('KART AL • ${_compact(_bet)}'))),
+            ]),
+            const SizedBox(height: 6),
+            Text('Ödüller: ${_list(widget.config['prizes']).map(_map).map((p) => '${_symName('${p['symbol']}')} ×${_decimal(p['multiplier'])}').join(' • ')}', textAlign: TextAlign.center, style: const TextStyle(fontSize: 9, color: Colors.white54)),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+String _symName(String s) => switch (s) { 'nazar' => 'Nazar', 'cay' => 'Çay', 'simit' => 'Simit', 'okey' => 'Okey', 'tac' => 'Taç', 'elmas' => 'Elmas', _ => s };
+
+class _ScratchCoverPainter extends CustomPainter {
+  _ScratchCoverPainter(this.points, {required this.hasCard});
+  final List<Offset> points;
+  final bool hasCard;
+  @override
+  void paint(Canvas canvas, Size s) {
+    canvas.saveLayer(Offset.zero & s, Paint());
+    canvas.drawRect(Offset.zero & s, Paint()..shader = const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFB8BEC6), Color(0xFF8A929C), Color(0xFFC9CED4)]).createShader(Offset.zero & s));
+    final rnd = math.Random(2);
+    for (var i = 0; i < 60; i++) {
+      canvas.drawCircle(Offset(rnd.nextDouble() * s.width, rnd.nextDouble() * s.height), 1.5, Paint()..color = Colors.white.withValues(alpha: .35));
+    }
+    final tp = TextPainter(text: TextSpan(text: hasCard ? 'KAZI!' : 'KART AL', style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w900, color: Color(0x885A6068), letterSpacing: 4)), textDirection: TextDirection.ltr)..layout();
+    tp.paint(canvas, Offset((s.width - tp.width) / 2, (s.height - tp.height) / 2));
+    final eraser = Paint()
+      ..blendMode = BlendMode.clear
+      ..strokeWidth = s.shortestSide * .13
+      ..strokeCap = StrokeCap.round
+      ..style = PaintingStyle.stroke;
+    for (var i = 0; i < points.length; i++) {
+      if (i > 0 && (points[i] - points[i - 1]).distance < s.shortestSide * .2) {
+        canvas.drawLine(points[i - 1], points[i], eraser);
+      } else {
+        canvas.drawCircle(points[i], eraser.strokeWidth / 2, Paint()..blendMode = BlendMode.clear);
+      }
+    }
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant _ScratchCoverPainter old) => old.points.length != points.length || old.hasCard != hasCard;
+}
+
+class _ScratchSymbolPainter extends CustomPainter {
+  _ScratchSymbolPainter(this.sym);
+  final String sym;
+  @override
+  void paint(Canvas canvas, Size s) {
+    if (sym.isEmpty) return;
+    final c = s.center(Offset.zero);
+    final r = s.shortestSide * .32;
+    switch (sym) {
+      case 'nazar':
+        canvas.drawCircle(c, r, Paint()..color = const Color(0xFF1F5FD1));
+        canvas.drawCircle(c, r * .7, Paint()..color = Colors.white);
+        canvas.drawCircle(c, r * .45, Paint()..color = const Color(0xFF59B6FF));
+        canvas.drawCircle(c, r * .22, Paint()..color = const Color(0xFF0A0A12));
+      case 'cay':
+        final g = Path()
+          ..moveTo(c.dx - r * .5, c.dy - r)
+          ..quadraticBezierTo(c.dx - r * .2, c.dy, c.dx - r * .42, c.dy + r * .8)
+          ..lineTo(c.dx + r * .42, c.dy + r * .8)
+          ..quadraticBezierTo(c.dx + r * .2, c.dy, c.dx + r * .5, c.dy - r)
+          ..close();
+        canvas.drawPath(g, Paint()..color = const Color(0xFFC0391B));
+        canvas.drawOval(Rect.fromCenter(center: c + Offset(0, r * .95), width: r * 1.8, height: r * .4), Paint()..color = Colors.white);
+      case 'simit':
+        canvas.drawCircle(c, r * .8, Paint()
+          ..color = const Color(0xFFB8652A)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = r * .5);
+      case 'okey':
+        final rr = RRect.fromRectAndRadius(Rect.fromCenter(center: c, width: r * 1.4, height: r * 1.9), Radius.circular(r * .2));
+        canvas.drawRRect(rr, Paint()..color = const Color(0xFFFFFBF0));
+        canvas.drawRRect(rr, Paint()
+          ..color = const Color(0xFFD8C9A6)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2);
+        canvas.drawCircle(c, r * .38, Paint()..color = const Color(0xFFE5222E));
+      case 'tac':
+        final p = Path()..addPolygon([c + Offset(-r, r * .6), c + Offset(-r, -r * .5), c + Offset(-r * .45, 0), c + Offset(0, -r * .8), c + Offset(r * .45, 0), c + Offset(r, -r * .5), c + Offset(r, r * .6)], true);
+        canvas.drawPath(p, Paint()..color = const Color(0xFFE2B24A));
+      default: // elmas
+        final p = Path()..addPolygon([c + Offset(0, r), c + Offset(-r, -r * .2), c + Offset(-r * .5, -r * .8), c + Offset(r * .5, -r * .8), c + Offset(r, -r * .2)], true);
+        canvas.drawPath(p, Paint()..color = const Color(0xFF7FDCF5));
+        canvas.drawPath(Path()..addPolygon([c + Offset(-r * .5, -r * .8), c + Offset(0, -r * .2), c + Offset(r * .5, -r * .8)], true), Paint()..color = Colors.white.withValues(alpha: .6));
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _ScratchSymbolPainter old) => old.sym != sym;
+}
+
+// ───────────────────────── TAŞ TAHMİN ─────────────────────────
+/// Kapalı okey taşı: RENK, TEK/ÇİFT veya ALÇAK/YÜKSEK tahmin et. Taş döner, açılır.
+class GuessDialog extends StatefulWidget {
+  final LobbyApiClient api;
+  final Map<String, dynamic> config;
+  final Map<String, dynamic> wallet;
+  final Future<void> Function() onRefresh;
+  final VoidCallback? onOpenStore;
+  final ValueChanged<Map<String, dynamic>>? onWalletChanged;
+  final bool soundEnabled;
+  const GuessDialog({super.key, required this.api, required this.config, required this.wallet, required this.onRefresh, this.onOpenStore, this.onWalletChanged, this.soundEnabled = true});
+  @override
+  State<GuessDialog> createState() => _GuessDialogState();
+}
+
+class _GuessDialogState extends State<GuessDialog> with SingleTickerProviderStateMixin {
+  late List<int> _bets;
+  late int _bet;
+  late Map<String, dynamic> _wallet;
+  String _mode = 'color';
+  Map<String, dynamic>? _last;
+  bool _busy = false;
+  String _result = 'Bir tahmin seç: taş açılınca bilirsen kazanırsın.';
+  late final AnimationController _flip = AnimationController(vsync: this, duration: const Duration(milliseconds: 900));
+
+  @override
+  void initState() {
+    super.initState();
+    _bets = _list(widget.config['bet_options']).map(_int).toList();
+    if (_bets.isEmpty) _bets = [500, 1000, 2500, 5000, 10000, 25000, 50000, 100000];
+    _bet = _bets.contains(1000) ? 1000 : _bets.first;
+    _wallet = _salonWallet(widget.wallet);
+  }
+
+  @override
+  void dispose() {
+    _flip.dispose();
+    super.dispose();
+  }
+
+  Future<void> _play(String pick) async {
+    if (_busy) return;
+    if (_int(_wallet['coins']) < _bet) {
+      await _offerCoins(context, needed: _bet, current: _int(_wallet['coins']), onOpenStore: widget.onOpenStore, closeParent: true);
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _result = 'Taş açılıyor…';
+    });
+    _flip.value = 0;
+    unawaited(GameAudio.sfx('tile_pick', enabled: widget.soundEnabled, volume: .7));
+    final out = await widget.api.playSideGame('guess', wager: _bet, action: '$_mode:$pick');
+    if (!mounted) return;
+    if (out['ok'] != true) {
+      setState(() {
+        _busy = false;
+        _result = _errorText('${out['code']}');
+      });
+      return;
+    }
+    setState(() => _last = out);
+    await _flip.forward(from: 0);
+    if (!mounted) return;
+    final win = out['win'] == true;
+    setState(() {
+      _busy = false;
+      _wallet = _salonWallet(_map(out['wallet']));
+      _result = win ? 'BİLDİN! ×${_decimal(out['multiplier'])}  +${_compact(_int(out['payout_coins']))} JETON' : 'Olmadı… taş ${_int(_map(out['tile'])['n'])} çıktı.';
+    });
+    widget.onWalletChanged?.call(_realWallet(_wallet));
+    unawaited(GameAudio.sfx(win ? 'reward' : 'lose', enabled: widget.soundEnabled, volume: win ? .85 : .5));
+    unawaited(widget.onRefresh());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final mults = _map(widget.config['multipliers']);
+    final tile = _map(_last?['tile']);
+    Widget pickBtn(String label, String pick, Color color) => Expanded(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 3),
+            child: FilledButton(
+              style: FilledButton.styleFrom(backgroundColor: color, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(vertical: 12)),
+              onPressed: _busy ? null : () => unawaited(_play(pick)),
+              child: Text(label, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 12)),
+            ),
+          ),
+        );
+    return Dialog(
+      backgroundColor: const Color(0xFF13211A),
+      insetPadding: const EdgeInsets.all(14),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22), side: BorderSide(color: OkeyXColors.gold.withValues(alpha: .35))),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 520),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(14),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Row(children: [
+              const Icon(Icons.help_center_rounded, color: OkeyXColors.gold),
+              const SizedBox(width: 8),
+              const Expanded(child: Text('TAŞ TAHMİN', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, letterSpacing: 1))),
+              Text('${_compact(_int(_wallet['coins']))} jeton', style: const TextStyle(fontWeight: FontWeight.w900, color: OkeyXColors.gold)),
+              IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close_rounded)),
+            ]),
+            const SizedBox(height: 6),
+            SizedBox(
+              height: 170,
+              child: AnimatedBuilder(
+                animation: _flip,
+                builder: (_, __) {
+                  final a = _flip.value * math.pi;
+                  final showFace = a > math.pi / 2 && _last != null;
+                  final lift = math.sin(_flip.value * math.pi) * 20;
+                  return Center(
+                    child: Transform.translate(
+                      offset: Offset(0, -lift),
+                      child: Transform(
+                        alignment: Alignment.center,
+                        transform: Matrix4.identity()
+                          ..setEntry(3, 2, .0015)
+                          ..rotateY(showFace ? a - math.pi : a),
+                        child: SizedBox(width: 96, height: 136, child: CustomPaint(painter: _GuessTilePainter(showFace ? _int(tile['n']) : 0, '${tile['c'] ?? ''}'))),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(_result, textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w900)),
+            const SizedBox(height: 10),
+            SegmentedButton<String>(
+              segments: [
+                ButtonSegment(value: 'color', label: Text('RENK ×${_decimal(mults['color'])}')),
+                ButtonSegment(value: 'parity', label: Text('TEK/ÇİFT ×${_decimal(mults['parity'])}')),
+                ButtonSegment(value: 'highlow', label: Text('ALÇAK/YÜKSEK ×${_decimal(mults['highlow'])}')),
+              ],
+              selected: {_mode},
+              onSelectionChanged: _busy ? null : (v) => setState(() => _mode = v.first),
+            ),
+            const SizedBox(height: 10),
+            if (_mode == 'color')
+              Row(children: [
+                pickBtn('KIRMIZI', 'red', const Color(0xFFD7261C)),
+                pickBtn('MAVİ', 'blue', const Color(0xFF1F5FD1)),
+                pickBtn('SİYAH', 'black', const Color(0xFF2A2A2A)),
+                pickBtn('SARI', 'yellow', const Color(0xFFD9A400)),
+              ])
+            else if (_mode == 'parity')
+              Row(children: [pickBtn('TEK', 'odd', const Color(0xFF7A4BD1)), pickBtn('ÇİFT', 'even', const Color(0xFF2E9B8F))])
+            else
+              Row(children: [pickBtn('ALÇAK 1-6', 'low', const Color(0xFF2E7DD1)), pickBtn('YÜKSEK 8-13', 'high', const Color(0xFFD15A2E))]),
+            const SizedBox(height: 10),
+            Wrap(spacing: 6, runSpacing: 6, alignment: WrapAlignment.center, children: [
+              for (final b in _bets) ChoiceChip(label: Text(_compact(b)), selected: b == _bet, onSelected: _busy ? null : (_) => setState(() => _bet = b)),
+            ]),
+            const SizedBox(height: 6),
+            const Text('7 çıkarsa alçak/yüksek tahminleri kaybeder.', style: TextStyle(fontSize: 9, color: Colors.white54)),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+class _GuessTilePainter extends CustomPainter {
+  _GuessTilePainter(this.n, this.color);
+  final int n;
+  final String color;
+  @override
+  void paint(Canvas canvas, Size s) {
+    final r = RRect.fromRectAndRadius(Offset.zero & s, const Radius.circular(12));
+    canvas.drawRRect(r.shift(const Offset(0, 5)), Paint()..color = Colors.black38);
+    if (n <= 0) {
+      canvas.drawRRect(r, Paint()..shader = const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF2E8B67), Color(0xFF145C43)]).createShader(Offset.zero & s));
+      final tp = TextPainter(text: const TextSpan(text: '?', style: TextStyle(fontSize: 58, fontWeight: FontWeight.w900, color: Color(0xCCFFFFFF))), textDirection: TextDirection.ltr)..layout();
+      tp.paint(canvas, Offset((s.width - tp.width) / 2, (s.height - tp.height) / 2));
+      return;
+    }
+    canvas.drawRRect(r, Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFFFDF6), Color(0xFFEDE3CC)]).createShader(Offset.zero & s));
+    final col = switch (color) { 'red' => const Color(0xFFD7261C), 'blue' => const Color(0xFF1F5FD1), 'yellow' => const Color(0xFFD9A400), _ => const Color(0xFF1A1A1A) };
+    final tp = TextPainter(text: TextSpan(text: '$n', style: TextStyle(fontSize: 56, fontWeight: FontWeight.w900, color: col)), textDirection: TextDirection.ltr)..layout();
+    tp.paint(canvas, Offset((s.width - tp.width) / 2, s.height * .18));
+    canvas.drawCircle(Offset(s.width / 2, s.height * .78), 7, Paint()..color = col);
+  }
+
+  @override
+  bool shouldRepaint(covariant _GuessTilePainter old) => old.n != n || old.color != color;
+}

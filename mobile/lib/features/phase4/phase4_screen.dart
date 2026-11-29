@@ -170,7 +170,7 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
           const SizedBox(width: 11),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(vip['system'] == 'elite' ? 'ELITE VIP $level • OKEY PASS' : 'VIP $level • OKEY PASS', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w900)),
+              Text('${_map(_hub['elite_member'])['active'] == true ? 'ELITE • ' : ''}VIP $level • OKEY PASS', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w900)),
               const SizedBox(height: 5),
               ClipRRect(borderRadius: BorderRadius.circular(99), child: LinearProgressIndicator(value: progress.clamp(0.0, 1.0).toDouble(), minHeight: 6, backgroundColor: Colors.white10, valueColor: const AlwaysStoppedAnimation(OkeyXColors.mint))),
               const SizedBox(height: 5),
@@ -192,7 +192,7 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
     const labels = [
       (Icons.storefront_rounded, 'MAĞAZA'),
       (Icons.inventory_2_rounded, 'ENVANTER'),
-      (Icons.workspace_premium_rounded, 'VIP'),
+      (Icons.workspace_premium_rounded, 'VIP • ELITE'),
       (Icons.auto_awesome_rounded, 'OKEY PASS'),
     ];
     return SizedBox(
@@ -483,66 +483,138 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
     ]);
   }
 
+  /// AYRICALIKLAR: VIP (kalıcı, harcamaya göre seviye) ve ELITE (aylık üyelik)
+  /// iki ayrı kart. Hangisinin ne verdiği, bugün ne alındığı açıkça görünür.
   Widget _vip() {
     final vip = _map(_hub['vip']);
+    final elite = _map(_hub['elite_member']);
     final level = _int(vip['level']);
     final accent = _vipAccent(level);
+    final eliteOn = elite['active'] == true;
+    final vipCard = _privCard(
+      accent: accent,
+      icon: Icons.workspace_premium_rounded,
+      title: level > 0 ? 'VIP $level' : 'VIP',
+      badge: level > 0 ? ('${vip['tier'] ?? ''}'.isEmpty ? _vipTierName(level) : '${vip['tier']}'.toUpperCase()) : 'KALICI',
+      subtitle: level == 0
+          ? 'İlk alışverişinle VIP 1 açılır ve hiç düşmez.'
+          : _int(vip['next_threshold_points']) > 0
+              ? 'Sonraki VIP seviyesine ${_compact(_int(vip['points_to_next']))} puan'
+              : 'En üst VIP seviyesindesin.',
+      progress: (vip['progress'] is num ? (vip['progress'] as num).toDouble() : 0.0),
+      perks: const [
+        ('Günlük VIP bonusu', 'Seviyen arttıkça büyür'),
+        ('Reklamsız oyun', 'VIP 1 ve üstü'),
+        ('VIP rozeti ve isim rengi', 'Masada ve profilde'),
+        ('Kalıcı seviye', 'Toplam alışverişine göre yükselir, düşmez'),
+      ],
+      button: FilledButton.icon(
+        onPressed: level == 0 || vip['daily_claimed'] == true || _busy ? null : _claimVip,
+        icon: const Icon(Icons.card_giftcard_rounded, size: 16),
+        label: Text(level == 0 ? 'VIP 1 GEREKLİ' : vip['daily_claimed'] == true ? 'BUGÜN ALINDI' : 'GÜNLÜK VIP BONUSU', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w900)),
+      ),
+    );
+    final eliteCard = _privCard(
+      accent: const Color(0xFFB48CFF),
+      icon: Icons.diamond_rounded,
+      title: 'ELITE',
+      badge: eliteOn ? '${_int(elite['days_left'])} GÜN KALDI' : 'AYLIK ÜYELİK',
+      subtitle: eliteOn ? 'Üyeliğin aktif • ${_int(elite['months'])}. ay' : '30 günlük üyelik. VIP seviyenden bağımsızdır.',
+      progress: eliteOn ? (_int(elite['days_left']) / 30).clamp(0.0, 1.0).toDouble() : 0.0,
+      perks: [for (final p in _list(elite['perks']).map(_map)) ('${p['title']}', '${p['detail']}')],
+      button: eliteOn
+          ? FilledButton.icon(
+              style: FilledButton.styleFrom(backgroundColor: const Color(0xFFB48CFF), foregroundColor: const Color(0xFF1C1030)),
+              onPressed: elite['daily_claimed'] == true || _busy ? null : _claimElite,
+              icon: const Icon(Icons.redeem_rounded, size: 16),
+              label: Text(elite['daily_claimed'] == true ? 'BUGÜN ALINDI' : 'ELITE SANDIĞINI AÇ', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w900)),
+            )
+          : FilledButton.icon(
+              style: FilledButton.styleFrom(backgroundColor: const Color(0xFFB48CFF), foregroundColor: const Color(0xFF1C1030)),
+              onPressed: _busy ? null : () => unawaited(_purchase('${elite['sku'] ?? 'okeyx.elite.month'}', true)),
+              icon: const Icon(Icons.diamond_rounded, size: 16),
+              label: Text('ELITE OL • ${_commerce.product('${elite['sku'] ?? 'okeyx.elite.month'}')?.price ?? '30 GÜN'}', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w900)),
+            ),
+    );
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      _title('KALICI VIP'),
-      _card(
-        width: double.infinity,
-        child: Row(children: [
-          Container(
-            width: 72,
-            height: 72,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: LinearGradient(colors: [accent, const Color(0xFF7EE8FF)]),
-              boxShadow: [BoxShadow(color: accent.withValues(alpha: .26), blurRadius: 18)],
-            ),
-            child: Center(child: Text('$level', style: const TextStyle(color: Color(0xFF14241C), fontSize: 25, fontWeight: FontWeight.w900))),
-          ),
-          const SizedBox(width: 14),
-          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: [
-              Text(vip['system'] == 'elite' ? 'ELITE VIP $level' : 'VIP $level', style: TextStyle(fontSize: 17, color: accent, fontWeight: FontWeight.w900)),
-              const SizedBox(width: 7),
-              _Badge(vip['system'] == 'elite' ? ('${vip['tier'] ?? ''}'.isEmpty ? 'ÜYE DEĞİL' : '${vip['tier']}'.toUpperCase()) : _vipTierName(level)),
-            ]),
-            Text(vip['system'] == 'elite'
-                ? 'OkeyX Elite puanı yalnız gerçek alışverişten gelir: 1 TL = ${_int(vip['points_per_try'])} puan. Şu an ${_compact(_int(vip['elite_points']))} puan. Ücretsiz ödüller puan vermez, Elite oyun kurallarında avantaj sağlamaz.'
-                : 'Seviyen toplam doğrulanmış alışverişine göre kalıcı olarak yükselir. VIP, oyun kurallarında avantaj sağlamaz.', style: const TextStyle(fontSize: 8, color: Colors.white60)),
-            const SizedBox(height: 7),
-            Text(vip['system'] == 'elite'
-                ? 'Kademe: Bronze 1-5 • Silver 6-10 • Gold 11-15 • Platinum 16-20 • Diamond 21-25 • Legend 26-30'
-                : 'Ek çark +${_int(vip['extra_wheel'])} • Ek görev +${_int(vip['extra_tasks'])} • Profil çerçevesi ${_int(vip['frame_tier'])}. kademe', style: const TextStyle(fontSize: 8, color: OkeyXColors.mint, fontWeight: FontWeight.w900)),
-          ])),
-          const SizedBox(width: 10),
-          FilledButton.icon(
-            onPressed: vip['daily_claimed'] == true || _busy ? null : _claimVip,
-            icon: const Icon(Icons.card_giftcard_rounded, size: 16),
-            label: Text(vip['daily_claimed'] == true ? 'BUGÜN ALINDI' : 'GÜNLÜK BONUS', style: const TextStyle(fontSize: 8)),
-          ),
-        ]),
-      ),
-      const SizedBox(height: 9),
-      _card(
-        width: double.infinity,
-        child: Row(children: [
-          const Icon(Icons.verified_user_rounded, color: OkeyXColors.mint),
-          const SizedBox(width: 9),
-          Expanded(
-            child: Text(
-              level == 0
-                  ? 'İlk VIP seviyesine ulaştığında özel rozet, isim rengi ve çerçeve görünümü açılır.'
-                  : '${_vipTierName(level)} görünümü aktif. VIP seviyen yükseldikçe rozet, isim rengi ve profil çerçeven gelişir.',
-              style: const TextStyle(fontSize: 8.2, color: Colors.white70),
-            ),
-          ),
-        ]),
-      ),
+      _title('AYRICALIKLAR'),
+      LayoutBuilder(builder: (context, c) => c.maxWidth > 640
+          ? Row(crossAxisAlignment: CrossAxisAlignment.start, children: [Expanded(child: vipCard), const SizedBox(width: 10), Expanded(child: eliteCard)])
+          : Column(children: [vipCard, const SizedBox(height: 10), eliteCard])),
+      const SizedBox(height: 8),
+      const Text('VIP ve ELITE oyun kurallarında hiçbir avantaj sağlamaz; yalnız ödül, görünüm ve kolaylık verir.', style: TextStyle(fontSize: 9, color: Colors.white54)),
     ]);
   }
+
+  Widget _privCard({required Color accent, required IconData icon, required String title, required String badge, required String subtitle, required double progress, required List<(String, String)> perks, required Widget button}) => Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(20),
+          gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [accent.withValues(alpha: .22), const Color(0xFF13211A), const Color(0xFF0E1813)]),
+          border: Border.all(color: accent.withValues(alpha: .55), width: 1.4),
+          boxShadow: [BoxShadow(color: accent.withValues(alpha: .18), blurRadius: 22)],
+        ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            TweenAnimationBuilder<double>(
+              tween: Tween(begin: .6, end: 1),
+              duration: const Duration(milliseconds: 900),
+              curve: Curves.elasticOut,
+              builder: (_, k, child) => Transform.scale(scale: k, child: child),
+              child: Container(
+                width: 52,
+                height: 52,
+                decoration: BoxDecoration(shape: BoxShape.circle, gradient: RadialGradient(colors: [accent, accent.withValues(alpha: .35)]), boxShadow: [BoxShadow(color: accent.withValues(alpha: .5), blurRadius: 16)]),
+                child: Icon(icon, color: const Color(0xFF14241C), size: 28),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(title, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: accent, letterSpacing: 1)),
+              Text(subtitle, style: const TextStyle(fontSize: 10, color: Colors.white70)),
+            ])),
+            _Badge(badge),
+          ]),
+          const SizedBox(height: 10),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(99),
+            child: TweenAnimationBuilder<double>(
+              tween: Tween(begin: 0, end: progress.clamp(0.0, 1.0)),
+              duration: const Duration(milliseconds: 900),
+              curve: Curves.easeOutCubic,
+              builder: (_, v, __) => LinearProgressIndicator(value: v, minHeight: 7, backgroundColor: Colors.white10, valueColor: AlwaysStoppedAnimation(accent)),
+            ),
+          ),
+          const SizedBox(height: 10),
+          for (final p in perks)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 5),
+              child: Row(children: [
+                Icon(Icons.check_circle_rounded, size: 15, color: accent),
+                const SizedBox(width: 7),
+                Expanded(child: Text.rich(TextSpan(children: [
+                  TextSpan(text: p.$1, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 11)),
+                  TextSpan(text: '  ${p.$2}', style: const TextStyle(fontSize: 10, color: Colors.white54)),
+                ]))),
+              ]),
+            ),
+          const SizedBox(height: 6),
+          SizedBox(width: double.infinity, height: 40, child: button),
+        ]),
+      );
+
+  Future<void> _claimElite() => _run(() async {
+        final out = await widget.api.claimEliteDaily();
+        if (out['ok'] == true) {
+          final r = _map(out['reward']);
+          _toast('ELITE sandığı: +${_compact(_int(r['coins']))} altın • +${_compact(_int(r['salon_chips']))} salon jetonu • +${_int(r['tickets'])} bilet');
+          unawaited(GameAudio.sfx('coin_shower', enabled: widget.soundEnabled, volume: .8));
+        } else {
+          _toast('${out['code'] ?? 'Alınamadı'}' == 'already_claimed' ? 'Bugünkü ELITE sandığını aldın.' : 'ELITE üyelik gerekli.');
+        }
+        await _load();
+        widget.onWalletChanged?.call();
+      });
 
   Widget _pass() {
     final pass = _map(_hub['pass']);

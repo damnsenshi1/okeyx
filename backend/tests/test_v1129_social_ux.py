@@ -42,19 +42,24 @@ def test_club_weekly_event_can_be_claimed_once(tmp_path):
     club_id = created['club']['id']
     joined = store.club_join('p2', club_id)
     assert joined['ok'] is True
+    # Ömür boyu istatistik artık sayılmaz: yalnız BU HAFTAKİ kulüp maçları.
     with store._lock:
-        store._data['accounts']['p1']['stats']['games'] = 20
-        store._data['accounts']['p1']['stats']['wins'] = 8
+        store._data['accounts']['p1']['stats']['games'] = 500
+        store._save()
+    assert store.club_claim_weekly('p1')['code'] == 'club_event_not_complete'
+    with store._lock:
+        club = store._data['clubs'][club_id]
+        store._club_week(club).update({'games': 25, 'wins': 15})
         before = int(store._data['accounts']['p1']['chips'])
         store._save()
     view = store.club_view('p1')
-    event = view['club']['weekly_event']
-    assert event['complete'] is True
-    assert event['claimed'] is False
+    tasks = {t['id']: t for t in view['club']['tasks']}
+    assert tasks['games_25']['complete'] and tasks['wins_15']['complete'] and not tasks['games_60']['complete']
     first = store.club_claim_weekly('p1')
     assert first['ok'] is True
-    assert first['reward'] == 15000
-    assert store.get('p1')['chips'] == before + 15000
+    assert first['reward'] == 25000
+    assert store.get('p1')['chips'] == before + 25000
     second = store.club_claim_weekly('p1')
     assert second['ok'] is False and second['code'] == 'club_event_already_claimed'
-    assert _week_key() in store.get('p1')['club_rewards']['claimed_weeks']
+    # Diğer üye kendi sandığını ayrıca alır.
+    assert store.club_claim_weekly('p2')['reward'] == 25000

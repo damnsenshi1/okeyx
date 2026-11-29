@@ -90,7 +90,8 @@ class ClubCreateIn(BaseModel):
 
 class ClubJoinIn(BaseModel):
     player_id:str
-    club_id:str
+    club_id:str=''
+    task_id:str|None=None
 
 class ClubChatIn(BaseModel):
     player_id:str
@@ -781,7 +782,7 @@ def club_leave(body:ClubJoinIn,x_account_token:str|None=Header(None)):
 @router.post('/clubs/weekly/claim')
 def club_weekly_claim(body:ClubJoinIn,x_account_token:str|None=Header(None)):
     _account_guard(body.player_id,x_account_token)
-    return STORE.club_claim_weekly(body.player_id)
+    return STORE.club_claim_weekly(body.player_id,getattr(body,'task_id',None))
 
 @router.post('/clubs/chat')
 def club_chat(body:ClubChatIn,x_account_token:str|None=Header(None)):

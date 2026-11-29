@@ -389,6 +389,7 @@ def _state(room_id:str,viewer:int)->dict:
             p['name_color']=str(vip.get('name_color') or '')
             p['profile_frame']=str((acc.get('equipped') or {}).get('frame') or '')
             p['loadout']=dict(acc.get('equipped') or {})
+            p['elite']=bool(acc.get('elite'))
             stats=acc.get('stats') or {}
             league=acc.get('league') or {}
             p['public_stats']={
@@ -493,7 +494,7 @@ _SPECTATOR_STATE_KEYS={
 }
 _SPECTATOR_PLAYER_KEYS={
     'afk_bot','avatar_url','bot','bot_level','chips','connected','empty','explicit_bot','gifts_received','gift_badges','hand_count','left',
-    'level','loadout','name','name_color','opened','opening_mode','opening_pairs','opening_score','penalty','player_id',
+    'elite','level','loadout','name','name_color','opened','opening_mode','opening_pairs','opening_score','penalty','player_id',
     'profile_frame','public_stats','ready','seat','vip_badge','vip_level',
 }
 
@@ -955,11 +956,12 @@ def _settle_if_finished(room_id:str):
     # decorative banner. Keep the strongest concurrent XP multiplier.
     now_ms=int(time.time()*1000)
     xp_multiplier=1.0
+    # Etkinlik XP katı: yönetici etkinlikleri + kendiliğinden dönen (hafta sonu vb.).
+    # (Eski kod yanlış anahtardan ve milisaniyeyle okuyordu; etkinlik XP'si hiç işlemiyordu.)
     try:
-        for ev in STORE._data.get('phase4',{}).get('global',{}).get('live_events',[]):
-            if not bool(ev.get('enabled',True)):continue
-            if int(ev.get('starts_at',0) or 0)<=now_ms<=int(ev.get('ends_at',0) or 0):
-                xp_multiplier=max(xp_multiplier,float((ev.get('config') or {}).get('xp_multiplier',1.0) or 1.0))
+        from app.api.phase4 import _svc as _p4
+        for ev in _p4()._active_events():
+            xp_multiplier=max(xp_multiplier,float((ev.get('config') or {}).get('xp_multiplier',1.0) or 1.0))
     except Exception:
         xp_multiplier=1.0
     STORE.settle_match(
