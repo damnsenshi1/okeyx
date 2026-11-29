@@ -249,6 +249,20 @@ class GameService:
         if not joker_positions:return ActionResult(False,'no_okey_on_meld')
         for i in joker_positions:
             candidate=list(meld.tiles);reclaimed=candidate[i];candidate[i]=tile
+            if meld.meld_type==MeldType.PAIR:
+                if not self._pair_okey_replaceable(meld,tile):continue
+                self._begin_table_transaction(p)
+                meld.tiles=candidate
+                p.hand=[t for t in p.hand if t.id!=tile_id]
+                p.hand.append(reclaimed)
+                self._clear_left_if_used(p,{tile_id})
+                p.last_layoff=None
+                p.last_open_batch=None
+                owner=getattr(meld,'owner_seat',None)
+                penalized=None
+                if owner is not None and owner!=seat and not self._same_team(owner,seat):
+                    self.state.player(owner).penalty+=101;penalized=owner
+                return ActionResult(True,'okey_reclaimed',{'reclaimed_okey_id':reclaimed.id,'meld_id':meld_id,'replacement_tile_id':tile_id,'position':i,'penalized_seat':penalized})
             vr=self.rules.validate_meld(candidate)
             # Gruplarda okey ancak dört renk tamamlanınca alınır (ör. 12'lerde okey varsa grup 4'lü olmalı).
             if meld.meld_type==MeldType.SET and len(candidate)<4:continue
@@ -301,6 +315,14 @@ class GameService:
             if self.rules.validate_pair([tile,other]).valid:return other
         return None
 
+    def _pair_okey_replaceable(self,meld:Meld,tile:Tile)->bool:
+        """Yerdeki okeyli çifte (ör. 8 + okey) okeyin yerini tutan gerçek taş
+        (diğer 8) konabilir mi?"""
+        if meld.meld_type!=MeldType.PAIR or len(meld.tiles)!=2 or self.rules._is_joker(tile):return False
+        naturals=[t for t in meld.tiles if not self.rules._is_joker(t)]
+        if len(naturals)!=1:return False
+        return self.rules.validate_pair([naturals[0],tile]).valid
+
     def _matching_open_pair(self,tile:Tile)->Meld|None:
         """Return an already-open pair that accepts this exact tile.
 
@@ -338,6 +360,10 @@ class GameService:
             return True
         for meld in self.state.melds:
             if meld.meld_type==MeldType.PAIR:
+                # Okeyli çift (ör. 8 + okey): okeyin yerini tutan gerçek taş
+                # (diğer 8) okeyin yerine geçer, yani işler taştır.
+                if self._pair_okey_replaceable(meld,tile):
+                    return True
                 continue
             # Normal legal layoff.
             if self.rules.can_layoff(meld,tile)[0]:
@@ -368,7 +394,9 @@ class GameService:
             if self._matching_open_pair(tile) is not None:return True
             if self._pair_area_open() and self._find_exact_pair_mate(p,tile) is not None:return True
             for meld in self.state.melds:
-                if meld.meld_type==MeldType.PAIR:continue
+                if meld.meld_type==MeldType.PAIR:
+                    if self._pair_okey_replaceable(meld,tile):return True
+                    continue
                 if any(self.rules._is_joker(x) for x in meld.tiles) and not self.rules._is_joker(tile):
                     for i,current in enumerate(meld.tiles):
                         if not self.rules._is_joker(current):continue
@@ -402,6 +430,11 @@ class GameService:
             if not mate or not self.rules.validate_pair([tile,mate]).valid:return ActionResult(False,'no_matching_pair')
         else:
             mate=self._find_exact_pair_mate(p,tile)
+        if not mate and not mate_id:
+            # Eşi elde yok ama yerde okeyli bir çiftin okeyinin yerini tutuyor:
+            # taş çifte girer, okey ele gelir.
+            okey_pair=next((m for m in self.state.melds if self._pair_okey_replaceable(m,tile)),None)
+            if okey_pair is not None:return self.replace_table_okey(seat,tile_id,okey_pair.id)
         if not mate:return ActionResult(False,'no_matching_pair')
         if len(p.hand)<=2:return ActionResult(False,'must_keep_finish_tile')
         if p.pending_left_tile_id and p.pending_left_tile_id not in {tile.id,mate.id}:
@@ -425,7 +458,9 @@ class GameService:
         if not tile or not meld:return ActionResult(False,'missing_tile_or_meld')
         if p.pending_left_tile_id and p.pending_left_tile_id!=tile_id:
             return ActionResult(False,'must_use_left_tile')
-        if meld.meld_type==MeldType.PAIR:return self.layoff_pair(seat,tile_id)
+        if meld.meld_type==MeldType.PAIR:
+            if self._pair_okey_replaceable(meld,tile):return self.replace_table_okey(seat,tile_id,meld_id)
+            return self.layoff_pair(seat,tile_id)
         has_okey=any(self.rules._is_joker(x) for x in meld.tiles)
         # Taş okeyin TAM üstüne bırakıldıysa (swap=True) okey alınır.
         if swap and has_okey:
@@ -470,7 +505,13 @@ class GameService:
                 if pair_move is not None and pair_move.ok:
                     count+=1;progress=True;break
                 for meld in self.state.melds:
-                    if meld.meld_type==MeldType.PAIR:continue
+                    if meld.meld_type==MeldType.PAIR:
+                        # Okeyli çiftteki okeyi de eşi olan taşla geri al.
+                        if self._pair_okey_replaceable(meld,tile):
+                            swap=self.replace_table_okey(seat,tile.id,meld.id)
+                            if swap.ok:
+                                count+=1;progress=True;break
+                        continue
                     # HEPSİNİ İŞLE masadaki okeyi alabileceği taşla değiştirip
                     # okeyi ele alır (kullanıcı kararı). Alınan okey kendiliğinden
                     # bir yere işlenmez; elde kalır.

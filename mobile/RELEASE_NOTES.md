@@ -1,5 +1,6 @@
-OKEYX 20.11.4 (20.11.3 dahil, tek paket)
+OKEYX 20.11.5 (20.11.3 ve 20.11.4 dahil, tek paket)
 
+• Okeyli çift: yerdeki çiftte okey varsa (ör. 8 + okey), okeyin yerini tutan taş (diğer 8) artık İŞLER taş sayılıyor; atılırsa uyarı ve +101 ceza. Açmış oyuncu o taşı çifte koyup okeyi alabiliyor (okeyi yere koyan rakip 101 ceza yer, seri/gruptaki kuralla aynı).
 • Sesli sohbet: bağlantı mesajları artık OkeyX sunucusunun canlı hattından gidiyor; iki tarafın birbirini hiç duymaması düzeldi.
 • Masadan ayrılma: maç bitince MENÜ'ye dönmek koltuğu da bırakıyor; artık her girişte eski bekleme odasına geri çekilmiyorsun. Ayrılınca masadakilere "X masadan ayrıldı" yazıyor.
 • Oyundan düşme: yavaş hatta tek bir gecikmiş paket yüzünden bağlantı listeden düşmüyor; kopunca bot devralmadan önce 45 sn bekleniyor; sunucu güncellenirken masa ~95 sn boyunca aranıyor ve yeni sunucu eski sunucudaki masaları alıyor.
