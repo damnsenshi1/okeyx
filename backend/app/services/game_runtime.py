@@ -699,15 +699,11 @@ class Room:
             self.state.log.append('Deste bitti. Klasik Okey eli berabere.')
             self._commit_round();return
         scores={};breakdown={}
-        nobody_opened=not any(q.opened for q in self.state.players.values())
+        # Altınstar 101 kuralı: deste biterse herkes elindekini yazar, açmayan 202.
         for seat,p in self.state.players.items():
             rack=self._rack_value(seat)
             natural,jokers=self._rack_parts(seat)
-            if nobody_opened:
-                # Kural: deste bitti ve kimse açmadıysa el puanı yazılmaz; yalnız
-                # o elde yazılmış cezalar kalır.
-                base=0;note='Deste bitti, kimse açmadı: el puanı yok'
-            elif not p.opened:
+            if not p.opened:
                 base=202;note='El açmadı: sabit 202'
             elif p.opening_mode=='pairs':
                 base=natural*2+jokers*101;note='Çift açtı: elde kalan x2 (okey 101, katlanmaz)'

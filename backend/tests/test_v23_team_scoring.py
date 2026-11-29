@@ -60,14 +60,15 @@ def test_penalties_are_not_multiplied_by_finish():
     assert b['base'] == (n + n + 1) * 2
 
 
-def test_stock_exhaustion_with_nobody_opened_scores_zero_plus_penalties():
+def test_stock_exhaustion_unopened_202_even_if_nobody_opened():
     room, safe, n = _setup('solo')
     room.state.player(0).opened = False
     room.state.player(3).penalty = 101
     room._finish_stock()
     sc = room.state.round_scores
-    assert sc[0] == sc[1] == sc[2] == 0
-    assert sc[3] == 101 * room.state.multiplier
+    m = room.state.multiplier
+    assert sc[0] == sc[1] == sc[2] == 202 * m
+    assert sc[3] == (202 + 101) * m
 
 
 def test_pair_opener_leftovers_doubled_and_x4_on_pair_finish():
