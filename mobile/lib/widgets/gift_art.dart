@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
@@ -16,18 +17,78 @@ abstract final class GiftArt {
   };
 
   /// [id] çizimini [center] merkezli, [size] boyutlu kutuya çizer.
+  ///
+  /// Akıcılık için her hediye bir kez resme çevrilip önbellekten çizilir
+  /// (gradyan/bulanıklık her karede yeniden hesaplanmaz; yağmur gibi
+  /// gösterilerde onlarca çizim aynı karede kasma yapıyordu).
   static void draw(Canvas canvas, String id, Offset center, double size, {double opacity = 1, double angle = 0, bool flipX = false, double t = 0}) {
     if (opacity <= .01 || size <= 0) return;
+    final img = _raster(id, size >= 64);
     canvas.save();
     canvas.translate(center.dx, center.dy);
     if (angle != 0) canvas.rotate(angle);
-    final k = size / 100;
-    canvas.scale(flipX ? -k : k, k);
-    final layer = opacity < .99;
-    if (layer) canvas.saveLayer(const Rect.fromLTWH(-80, -80, 160, 160), Paint()..color = Color.fromRGBO(0, 0, 0, opacity.clamp(0.0, 1.0)));
-    _draw(canvas, id, t);
-    if (layer) canvas.restore();
+    if (flipX) canvas.scale(-1, 1);
+    if (img != null) {
+      final half = size * _span / 100 / 2;
+      canvas.drawImageRect(
+        img,
+        Rect.fromLTWH(0, 0, img.width.toDouble(), img.height.toDouble()),
+        Rect.fromLTRB(-half, -half, half, half),
+        Paint()
+          ..filterQuality = FilterQuality.medium
+          ..color = Color.fromRGBO(255, 255, 255, opacity.clamp(0.0, 1.0)),
+      );
+    } else {
+      final k = size / 100;
+      canvas.scale(k, k);
+      final layer = opacity < .99;
+      if (layer) canvas.saveLayer(const Rect.fromLTWH(-80, -80, 160, 160), Paint()..color = Color.fromRGBO(0, 0, 0, opacity.clamp(0.0, 1.0)));
+      _draw(canvas, id, t);
+      if (layer) canvas.restore();
+    }
     canvas.restore();
+  }
+
+  /// Resmin kapsadığı alan (tasarım birimi): çizimler −50..50 kutusundan
+  /// biraz taşabildiği için −65..65.
+  static const double _span = 130;
+  static final Map<String, ui.Image> _cache = {};
+
+  static ui.Image? _raster(String id, bool big) {
+    final key = '$id@${big ? 'b' : 's'}';
+    final hit = _cache[key];
+    if (hit != null) return hit;
+    try {
+      final px = big ? 384 : 160;
+      final rec = ui.PictureRecorder();
+      final c = Canvas(rec);
+      final k = px / _span;
+      c.translate(px / 2, px / 2);
+      c.scale(k, k);
+      _draw(c, id, 0);
+      final img = rec.endRecording().toImageSync(px, px);
+      if (_cache.length > 120) _cache.clear();
+      _cache[key] = img;
+      return img;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Masa açılırken sık kullanılan hediyeleri önceden hazırla (ilk atışta takılmasın).
+  static bool _warmed = false;
+  static Future<void> warmUp() async {
+    if (_warmed) return;
+    _warmed = true;
+    // Kareler arasına yayılır: hazırlık sırasında masa takılmaz.
+    for (final id in ids) {
+      _raster(id, false);
+      await Future<void>.delayed(const Duration(milliseconds: 16));
+    }
+    for (final id in [...ids, 'banknote', 'coin', 'smoke', 'spark']) {
+      _raster(id, true);
+      await Future<void>.delayed(const Duration(milliseconds: 16));
+    }
   }
 
   static Paint _f(Color c) => Paint()..color = c..isAntiAlias = true;

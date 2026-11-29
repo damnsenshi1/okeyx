@@ -196,6 +196,8 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     _sfxVolume = widget.preferences.sfxVolume;
     _radioVolume = widget.preferences.radioVolume;
     _ambienceVolume = widget.preferences.ambienceVolume;
+    Future<void>.delayed(const Duration(milliseconds: 1200), () => unawaited(GiftArt.warmUp()));
+    Future<void>.delayed(const Duration(milliseconds: 2500), () => unawaited(GameAudio.prewarmGifts()));
     _rackSize = widget.preferences.rackSize;
     _bigNumbersLocal = widget.preferences.bigTileNumbers;
     unawaited(_initTableAudio());
@@ -1257,7 +1259,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
           ),
         // Hediye izi: avatar dairesinin İÇİNE çizilir (terlik tabanı, is, leke…).
         if (marks.$1.isNotEmpty)
-          Positioned.fill(child: IgnorePointer(child: CustomPaint(painter: GiftTracePainter(marks.$1)))),
+          Positioned.fill(child: IgnorePointer(child: RepaintBoundary(child: CustomPaint(painter: GiftTracePainter(marks.$1))))),
         // Fırlatılan hediye yüze "tak" diye çarpar, sonra düşer; geride iz kalır.
         if (stuck != null)
           Positioned.fill(
@@ -1784,7 +1786,8 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
         } else if (_actions['undo_opening'] == true || _actions['undo_layoff'] == true) {
           buttons.add(_barButton('GERİ TOPLA', Icons.restore_rounded, true, () => _act(_actions['undo_opening'] == true ? 'undo_opening' : 'undo_layoff')));
         }
-        if (opened || _actions['auto_layoff'] == true) {
+        // Yardımsız masada işleme elle yapılır (taşı pere sürükle).
+        if (_assisted && (opened || _actions['auto_layoff'] == true)) {
           buttons.add(_barButton('HEPSİNİ İŞLE', Icons.call_merge_rounded, _actions['auto_layoff'] == true, () => _act('auto_layoff'), green: true));
         }
         // Pair-opening is a distinct 101 lane: once a player opens pairs,
@@ -2837,6 +2840,31 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
   }
   bool _giftPlaying = false;
 
+  /// Her hediyenin çarpma/varış sesi.
+  static String _giftSound(String id) => switch (id) {
+        'tea' || 'coffee' || 'çay' || 'türk kahvesi' || 'simit' || 'lokum' || 'doner' || 'ayran' => 'gift_coffee',
+        'rose' || 'gül' || 'heart' || 'kalp' => 'gift_rose',
+        'kiss' => 'gift_kiss',
+        'tomato' || 'domates' || 'pie' => 'gift_tomato',
+        'egg' || 'yumurta' => 'gift_egg',
+        'water' => 'gift_splash',
+        'slipper' || 'terlik' || 'plunger' || 'censored_banana' => 'gift_slipper',
+        'punch' || 'yumruk' => 'gift_punch',
+        'fish' || 'balık tokadı' => 'gift_fish',
+        'rubber_chicken' || 'lastik tavuk' => 'gift_chicken',
+        'clown' => 'gift_honk',
+        'bomb' => 'gift_boom',
+        'balloon' => 'gift_pop',
+        'applause' || 'alkış' => 'gift_applause',
+        'nazar' || 'nazar boncuğu' => 'gift_glass',
+        'ghost' || 'lightning' || 'rocket' || 'roket' => 'spawn_lightning',
+        'fire' || 'dragon' || 'ejderha' => 'spawn_fire',
+        'money_rain' || 'para yağmuru' || 'gold_rain' => 'coin_shower',
+        'fireworks' || 'havai fişek' => 'shockwave',
+        'crown' || 'altın taç' || 'trophy' || 'diamond_ring' || 'unicorn' || 'confetti' || 'cake' || 'sports_car' || 'spor araba' => 'gift_sparkle',
+        _ => 'gift_fun',
+      };
+
   /// Hediye kuyruğu: biri bitmeden diğeri başlamaz (büyükler 2,9 sn, diğerleri 1,1 sn).
   void _pumpGiftQueue() {
     if (_giftPlaying || _giftQueue.isEmpty || !mounted) return;
@@ -2931,23 +2959,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
 
     if (kind == 'gift') {
       final giftDef = _giftByIdOrName(_giftId, _giftKind);
-      final sound = switch (giftDef?.id ?? _giftKind.toLowerCase()) {
-        'tea' || 'coffee' || 'çay' || 'türk kahvesi' => 'gift_coffee',
-        'rose' || 'gül' || 'heart' || 'kalp' => 'gift_rose',
-        'tomato' || 'domates' => 'gift_tomato',
-        'egg' || 'yumurta' => 'gift_egg',
-        'slipper' || 'terlik' || 'yumruk' => 'gift_slipper',
-        'fish' || 'balık tokadı' => 'gift_fish',
-        'rubber_chicken' || 'lastik tavuk' => 'gift_chicken',
-        'applause' || 'alkış' => 'gift_applause',
-        'nazar' || 'nazar boncuğu' => 'gift_glass',
-        'money_rain' || 'para yağmuru' => 'coin_shower',
-        'rocket' || 'roket' => 'spawn_lightning',
-        'dragon' || 'ejderha' => 'spawn_fire',
-        'fireworks' || 'havai fişek' => 'shockwave',
-        'crown' || 'altın taç' || 'sports_car' || 'spor araba' => 'reward',
-        _ => 'gift_fun',
-      };
+      final sound = _giftSound(giftDef?.id ?? _giftKind.toLowerCase());
       // Ses, hediye hedefe çarptığı anda (uçuşun sonunda) çalar.
       unawaited(GameAudio.sfx('gift_whoosh', enabled: _soundEnabled, volume: .55));
       unawaited(Future<void>.delayed(Duration(milliseconds: giftDef?.style == 'big' ? 0 : 760), () => GameAudio.sfx(sound, enabled: _soundEnabled, volume: sound == 'gift_slipper' ? .95 : .8)));
@@ -3365,6 +3377,10 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
   Future<void> _addPairsRespectingRack() async {
     final pairs = _rackPairs();
     if (pairs.isEmpty) {
+      if (!_assisted) {
+        _tableNotice('Eklemek istediğin çifti ıstakada yan yana diz.');
+        return;
+      }
       await _act('add_pairs');
       return;
     }
@@ -7630,6 +7646,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       'room_player_insufficient_balance': 'Masadaki bir oyuncunun bakiyesi bu masa için yetersiz.',
       'turbo_leave_locked': 'Turbo masada el bitmeden ayrılamazsın.',
       'leave_forfeit_insufficient_balance': 'Ayrılma cezası için bakiyen yetersiz.',
+      'manual_play_required': 'Yardımsız masada işlemeyi elle yap: taşı pere sürükle.',
       'player_kicked': 'Masa sahibi seni masadan çıkardı.',
       'message_rejected': 'Mesaj gönderilemedi. Daha nazik bir ifade dene.',
       'socket_action_failed': 'Hamle iletilemedi. Bağlantı yenileniyor, tekrar dene.',
@@ -9162,9 +9179,8 @@ class _GiftFxPainter extends CustomPainter {
           )..layout();
           _label(canvas, tp, c - Offset(tp.width / 2, tp.height / 2));
         }
-        final bounce = Curves.easeOut.transform(t);
-        final pos = c + Offset(unit * 1.0 * bounce, -unit * 1.1 * math.sin(bounce * math.pi * .9) + unit * .9 * bounce * bounce);
-        _emoji(canvas, pos, unit * .8, angle: -bounce * math.pi * 1.6, opacity: a);
+        // Fırlatılan nesne yüzde kalır (yapışma animasyonu avatarda oynar);
+        // burada ikinci bir terlik başka yöne sekmez, yalnız darbe efekti var.
         // baş dönmesi yıldızları
         for (var i = 0; i < 3; i++) {
           final ang = t * math.pi * 4 + i * math.pi * 2 / 3;

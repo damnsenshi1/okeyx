@@ -1,3 +1,9 @@
+OKEYX 20.11.6
+
+• Eşli puanlama (101 kuralı): eli bitirenin eşi o elde puan almaz (0). Önceden eş açmadıysa 202 yazıyordu; takım rakipler açmadığı hâlde kaybetmiş görünüyordu. Elde kalan okey 101 yazar ve hiçbir katsayıyla katlanmaz.
+• Yardımsız masa: HEPSİNİ İŞLE yok, işleme elle yapılır (çift ekleme de ıstakada dizdiğin çiftlerle). İşler taşın altında kırmızı yok, atarken uyarı yok.
+• Hediyeler: kasma giderildi (çizimler önbellekten), gönderince gecikme giderildi (sunucu yavaş bir oyuncuyu beklemiyor; taş hamleleri de hızlandı). Her hediyenin kendi sesi var (bomba patlaması, palyaço kornası, balon patlaması, öpücük, su sıçraması…). Terlik yüze çarpıp orada kalıyor, başka yöne sekmiyor.
+
 OKEYX 20.11.5 (20.11.3 ve 20.11.4 dahil, tek paket)
 
 • Okeyli çift: yerdeki çiftte okey varsa (ör. 8 + okey), okeyin yerini tutan taş (diğer 8) artık İŞLER taş sayılıyor; atılırsa uyarı ve +101 ceza. Açmış oyuncu o taşı çifte koyup okeyi alabiliyor (okeyi yere koyan rakip 101 ceza yer, seri/gruptaki kuralla aynı).

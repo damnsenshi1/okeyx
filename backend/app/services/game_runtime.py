@@ -676,6 +676,14 @@ class Room:
         if self.state.team_mode!='paired':return {}
         return {0:int(scores.get(0,0))+int(scores.get(2,0)),1:int(scores.get(1,0))+int(scores.get(3,0))}
 
+    def _rack_parts(self,seat:int)->tuple[int,int]:
+        """(doğal taşların toplamı, eldeki okey sayısı). Kural: elde kalan her
+        okey 101 yazar ve bu 101 hiçbir katsayıyla katlanmaz."""
+        p=self.state.player(seat);rules=self.service.rules
+        jokers=sum(1 for t in p.hand if rules._is_joker(t))
+        natural=sum(int(rules._norm(t).number or 0) for t in p.hand if not rules._is_joker(t))
+        return natural,jokers
+
     def _rack_value(self,seat:int)->int:
         p=self.state.player(seat);rules=self.service.rules
         # 101 kuralı: açmış oyuncunun elinde kalan okey 101 puan yazar.
@@ -693,10 +701,11 @@ class Room:
         scores={};breakdown={}
         for seat,p in self.state.players.items():
             rack=self._rack_value(seat)
+            natural,jokers=self._rack_parts(seat)
             if not p.opened:
                 base=202;note='El açmadı: sabit 202'
             elif p.opening_mode=='pairs':
-                base=rack*2;note='Çift açtı: elde kalan x2'
+                base=natural*2+jokers*101;note='Çift açtı: elde kalan x2 (okey 101, katlanmaz)'
             else:
                 base=rack;note='Elde kalan taş toplamı'
             raw_total=base+p.penalty
@@ -718,24 +727,35 @@ class Room:
         pair_finish=fp.opening_mode=='pairs'
         finish_multiplier=(2 if joker_finish else 1)*(2 if elden_finish else 1)*(2 if pair_finish else 1)
         scores={};breakdown={}
+        partner=(finisher+2)%4 if self.state.team_mode=='paired' else None
         for seat,p in self.state.players.items():
             rack=self._rack_value(seat)
+            natural,jokers=self._rack_parts(seat)
             note=[]
+            okey_points=0
             if seat==finisher:
                 base=-101
                 note.append('Okey ile bitiş' if joker_finish else 'Normal bitiş')
                 if elden_finish:note.append('elden bitiş x2')
+            elif seat==partner:
+                # Eşli kural: eli bitirenin eşi o elde puan almaz (ne ceza ne ödül).
+                base=0
+                note.append('Eşi bitirdi: el puanı yok')
             else:
-                base=202 if not p.opened else rack
-                note.append('El açmadı: 202' if not p.opened else 'Elde kalan')
+                if not p.opened:
+                    base=202;note.append('El açmadı: 202')
+                else:
+                    base=natural;okey_points=jokers*101;note.append('Elde kalan')
+                    if jokers:note.append(f'elde {jokers} okey: {okey_points} (katlanmaz)')
                 if p.opening_mode=='pairs':
                     base*=2;note.append('çift x2')
                 if pair_finish:note.append('çift bitiş x2')
                 if joker_finish:note.append('okey bitişi x2')
                 if elden_finish:note.append('elden bitiş x2')
             # Bitiş çarpanı yalnız elde kalan tabana değil, o elde daha önce
-            # yazılan +101 kural cezalarına da uygulanır.
-            scored_base=base*finish_multiplier
+            # yazılan +101 kural cezalarına da uygulanır. Elde kalan okeyin
+            # 101'i katlanmaz.
+            scored_base=(0 if seat==partner else base*finish_multiplier)+okey_points
             scored_penalty=p.penalty*finish_multiplier
             raw_total=scored_base+scored_penalty
             total=raw_total*self.state.multiplier
@@ -1131,8 +1151,10 @@ class Room:
                 r=self.service.open_pairs(seat,manual) if manual else self.auto_open_pairs(seat)
             elif kind=='add_pairs':
                 manual=payload.get('pairs')
-                r=self.manual_add_pairs(seat,manual) if manual else self.auto_add_pairs(seat)
-            elif kind=='auto_layoff':r=self.service.auto_layoff(seat)
+                if manual:r=self.manual_add_pairs(seat,manual)
+                elif not self.state.assisted:r=ActionResult(False,'manual_play_required')
+                else:r=self.auto_add_pairs(seat)
+            elif kind=='auto_layoff':r=self.service.auto_layoff(seat) if self.state.assisted else ActionResult(False,'manual_play_required')
             elif kind=='layoff':
                 sw=payload.get('swap')
                 r=self.service.layoff(seat,payload.get('tile_id',''),payload.get('meld_id',''),payload.get('side'),None if sw is None else bool(sw))
@@ -1342,7 +1364,8 @@ class Room:
                 result['add_pairs']=bool(pair_plan_including(self.service.rules,p.hand,1,required))
             elif any(m.meld_type==MeldType.PAIR for m in s.melds):
                 result['add_pairs']=bool(len(p.hand)>2 and pair_plan_including(self.service.rules,p.hand,1,required))
-            result['auto_layoff']=self.service.can_auto_layoff(viewer)
+            # Yardımsız masada işleme elle yapılır: otomatik İŞLE yok.
+            result['auto_layoff']=bool(s.assisted) and self.service.can_auto_layoff(viewer)
         result['return_left']=bool(required and any(t.id==required for t in p.hand))
         result['undo_opening']=p.turn_table_snapshot is not None or p.last_open_batch is not None
         result['undo_layoff']=p.last_layoff is not None

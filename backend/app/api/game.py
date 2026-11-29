@@ -604,6 +604,17 @@ async def _broadcast(room_id:str,skip_seat:int|None=None):
     for (pid,ws),result in zip(spec_refs,results[len(refs):]):
         if _send_failed(ws,result) and pid in specs and ws in specs[pid]:specs[pid].remove(ws)
 
+_BG_TASKS:set=set()
+
+def _spawn_broadcast(room_id:str,skip_seat:int|None=None)->None:
+    """Yayını arka plan görevi olarak başlat (istemci yanıtı beklemez).
+    İstemci durum sürümüne bakarak eski yayını zaten yok sayar."""
+    try:
+        task=asyncio.get_running_loop().create_task(_broadcast(room_id,skip_seat=skip_seat))
+    except RuntimeError:
+        return
+    _BG_TASKS.add(task);task.add_done_callback(_BG_TASKS.discard)
+
 # Yavaş bir mobil hatta tek bir gecikmiş gönderim yüzünden soketi listeden
 # düşürmek oyuncuyu "dondurur" (durum gelmez, sonra masadan düşmüş görünür).
 # Zaman aşımı arka arkaya 3 kez olursa ya da soket gerçekten kapandıysa düşür.
@@ -1433,7 +1444,8 @@ async def _execute_action(room_id:str,body:ActionIn):
             for k in list(m['dedupe'])[:-60]:m['dedupe'].pop(k,None)
     # Acting client receives the canonical state in the action result. Peers
     # receive the same revision immediately over their sockets.
-    await _broadcast(room_id,skip_seat=body.seat)
+    # Yayın arka planda: hamlenin cevabı yavaş bir oyuncunun soketini beklemez.
+    _spawn_broadcast(room_id,skip_seat=body.seat)
     return response
 
 def _reset_seats_for_waiting(room_id:str,actor:int|None=None)->None:
@@ -1747,7 +1759,8 @@ async def table_chat(room_id:str,body:ChatIn):
         cache=m['gift_dedupe'];cache[gift_request_key]=result
         if len(cache)>80:
             for key in list(cache)[:-60]:cache.pop(key,None)
-    await _broadcast(room_id)
+    # Hediye/sohbet gönderen beklemesin: yayın arka planda.
+    _spawn_broadcast(room_id)
     return result
 
 @router.websocket('/game/{room_id}/spectate/ws')

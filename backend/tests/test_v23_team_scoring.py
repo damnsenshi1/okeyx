@@ -1,0 +1,48 @@
+"""Eşli 101 puanlama: bitirenin eşi 0 yazar; elde kalan okeyin 101'i katlanmaz."""
+from app.domain.models import Color, Tile
+from app.services.game_runtime import Room
+
+
+def _setup(team_mode):
+    room = Room(seed=5150, random_starter=False, assisted=True, team_mode=team_mode)
+    j = room.state.joker
+    safe = next(c for c in Color if c != j.joker_color)
+    n = 6 if j.joker_number != 6 else 9
+    for seat in range(4):
+        room.state.player(seat).hand = [Tile(f's{seat}a', safe, n), Tile(f's{seat}b', safe, n + 1)]
+    room.state.player(0).opened = True
+    room.state.player(0).opening_mode = 'series'
+    return room, safe, n
+
+
+def test_finishers_partner_scores_zero_in_pairs_mode():
+    room, safe, n = _setup('paired')
+    room.state.player(2).opened = False       # eş açmamış
+    room.state.player(1).opened = False       # rakipler açmamış
+    room.state.player(3).opened = False
+    room._finish_by_player(0, Tile('fin', safe, 3))
+    sc = room.state.round_scores
+    assert sc[0] < 0
+    assert sc[2] == 0
+    assert sc[1] > 0 and sc[3] > 0
+    team = room.team_score_map(sc)
+    assert team[0] < team[1]
+
+
+def test_solo_unopened_still_202():
+    room, safe, n = _setup('solo')
+    room.state.player(2).opened = False
+    room._finish_by_player(0, Tile('fin', safe, 3))
+    assert room.state.round_breakdown[2]['base'] == 202 * room.state.round_finish_flags['finish_multiplier']
+
+
+def test_leftover_okey_is_101_and_not_doubled_for_pair_opener():
+    room, safe, n = _setup('solo')
+    j = room.state.joker
+    p = room.state.player(1)
+    p.opened = True
+    p.opening_mode = 'pairs'
+    p.hand = [Tile('j1', j.joker_color, j.joker_number), Tile('x', safe, 5)]
+    room._finish_by_player(0, Tile('fin', safe, 3))
+    b = room.state.round_breakdown[1]
+    assert b['base'] == 5 * 2 + 101

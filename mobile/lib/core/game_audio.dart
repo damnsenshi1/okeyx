@@ -57,6 +57,12 @@ class GameAudio {
   static Future<void> prewarm({bool all=false}) async {
     for(final n in const ['ui_tap','tile_pick','tile_drop','discard','take_left','turn','countdown','warning','game_start','pair_open','series_open','reward','win','lose','gift_whoosh','gift_tomato','gift_slipper','glass_break','shockwave','coin_shower']) { await _pool(n); }
   }
+  /// Hediye sesleri: ilk atışta havuz kurulumu yüzünden ses gecikmesin/kaçmasın.
+  static Future<void> prewarmGifts() async {
+    for (final n in const ['gift_whoosh','gift_coffee','gift_rose','gift_kiss','gift_tomato','gift_egg','gift_splash','gift_slipper','gift_punch','gift_fish','gift_chicken','gift_honk','gift_boom','gift_pop','gift_applause','gift_glass','gift_sparkle','gift_fun','spawn_lightning','spawn_fire','coin_shower','shockwave']) {
+      await _pool(n);
+    }
+  }
   static Future<void> setVolumes({double? music,double? sfx,double? radio,double? ambience}) async {
     if(music!=null)_musicVolume=music.clamp(0,1).toDouble(); if(sfx!=null)_sfxVolume=sfx.clamp(0,1).toDouble();
     if(radio!=null)_radioVolume=radio.clamp(0,1).toDouble(); if(ambience!=null)_ambienceVolume=ambience.clamp(0,1).toDouble();
