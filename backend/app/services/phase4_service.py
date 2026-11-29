@@ -284,6 +284,14 @@ class Phase4Service:
                 if item.get("category")=="music_kit" and str(item.get("id")) not in existing:cfg.setdefault("cosmetics",[]).append(deepcopy(item))
             cfg["kits_schema_version"]=1
             cfg["version"]=int(cfg.get("version",1))+1
+        if int(cfg.get("store_cleanup_version", 0)) < 1:
+            # Oyunda görünür etkisi olmayan ürünler (avatar rozetleri, unvanlar)
+            # mağazadan çekilir. SATIN ALANLARIN ENVANTERİNE DOKUNULMAZ.
+            for item in cfg.get("cosmetics",[]):
+                if isinstance(item,dict) and item.get("category") in ("avatar","title","emoji_pack") and not item.get("default"):
+                    item["store_hidden"]=True
+            cfg["store_cleanup_version"]=1
+            cfg["version"]=int(cfg.get("version",1))+1
         if int(cfg.get("elite_schema_version", 0)) < 1:
             cfg["elite"]=deepcopy(DEFAULT_PHASE4_CONFIG["elite"])
             cfg["elite_schema_version"]=1

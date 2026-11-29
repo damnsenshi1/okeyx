@@ -59,7 +59,7 @@ class GameAudio {
   }
   /// Hediye sesleri: ilk atışta havuz kurulumu yüzünden ses gecikmesin/kaçmasın.
   static Future<void> prewarmGifts() async {
-    for (final n in const ['gift_whoosh','gift_coffee','gift_rose','gift_kiss','gift_tomato','gift_egg','gift_splash','gift_slipper','gift_punch','gift_fish','gift_chicken','gift_honk','gift_boom','gift_pop','gift_applause','gift_glass','gift_sparkle','gift_fun','spawn_lightning','spawn_fire','coin_shower','shockwave']) {
+    for (final n in const ['gift_whoosh','gift_coffee','gift_rose','gift_kiss','gift_tomato','gift_egg','gift_splash','gift_slipper','gift_punch','gift_fish','gift_chicken','gift_honk','gift_boom','gift_tang','gift_bonk','gift_poof','gift_squeak','gift_stink','gift_sob','gift_pop','gift_applause','gift_glass','gift_sparkle','gift_fun','spawn_lightning','spawn_fire','coin_shower','shockwave']) {
       await _pool(n);
     }
   }

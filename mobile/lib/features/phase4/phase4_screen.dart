@@ -324,7 +324,7 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
         child:ListView(
           scrollDirection:Axis.horizontal,
           children:[
-            for(final entry in const <(String,String)>[('all','TÜMÜ'),('rack','ISTAKA'),('tiles','TAŞ'),('cloth','MASA'),('frame','ÇERÇEVE'),('avatar','AVATAR'),('music_kit','MÜZİK'),('victory_fx','BİTİŞ'),('spawn_fx','GİRİŞ'),('sound_pack','SES'),('emoji_pack','EMOJİ'),('title','UNVAN')])
+            for(final entry in const <(String,String)>[('all','TÜMÜ'),('rack','ISTAKA'),('tiles','TAŞ'),('cloth','MASA'),('frame','ÇERÇEVE'),('music_kit','MÜZİK'),('victory_fx','BİTİŞ'),('spawn_fx','GİRİŞ'),('sound_pack','SES')])
               Padding(
                 padding:const EdgeInsets.only(right:5),
                 child:ChoiceChip(

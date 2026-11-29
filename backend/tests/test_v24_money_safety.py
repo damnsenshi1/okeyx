@@ -226,3 +226,21 @@ def test_rematch_settles_again_with_new_key(store, monkeypatch):
     m['settled'] = False
     _settle_if_finished(rid)
     assert store.get('b')['chips'] == 8_000
+
+
+# ───────── mağaza temizliği + yeni hediyeler ─────────
+def test_store_cleanup_hides_useless_items_but_keeps_inventory(store):
+    store._data['accounts']['a'].setdefault('inventory', []).append('avatar_fox')
+    svc = Phase4Service(store)
+    for_sale = {c['id'] for c in svc.hub('b')['cosmetics'] if not c['owned']}
+    assert not any(i.startswith(('avatar_', 'title_', 'emoji_')) for i in for_sale)
+    assert svc.buy_cosmetic('b', 'avatar_fox')['code'] == 'item_not_on_sale'
+    owned = {i['id'] for i in svc.inventory_view('a')['items']}
+    assert 'avatar_fox' in owned
+
+
+def test_new_comic_gifts_are_stick_gifts():
+    from app.services.account_store import GIFT_CATALOG, GIFT_STICK
+    for gid in ('rolling_pin', 'pan', 'watermelon', 'cabbage', 'snowball', 'pillow', 'rubber_duck', 'smelly_sock', 'onion', 'mud'):
+        assert gid in GIFT_CATALOG and gid in GIFT_STICK
+        assert GIFT_CATALOG[gid]['style'] == 'stick' and GIFT_CATALOG[gid]['cost'] == 0

@@ -14,6 +14,7 @@ abstract final class GiftArt {
     'tea', 'coffee', 'simit', 'lokum', 'doner', 'ayran', 'rose', 'heart', 'kiss', 'nazar', 'balloon', 'ghost', 'fire', 'applause',
     'crown', 'trophy', 'diamond_ring', 'money_rain', 'gold_rain', 'confetti', 'fireworks', 'cake', 'rocket', 'sports_car', 'unicorn',
     'lightning', 'dragon',
+    'rolling_pin', 'pan', 'watermelon', 'cabbage', 'snowball', 'pillow', 'rubber_duck', 'smelly_sock', 'onion', 'mud',
   };
 
   /// [id] çizimini [center] merkezli, [size] boyutlu kutuya çizer.
@@ -53,6 +54,10 @@ abstract final class GiftArt {
   /// biraz taşabildiği için −65..65.
   static const double _span = 130;
   static final Map<String, ui.Image> _cache = {};
+
+  /// Önbellekteki resim (parçacık atlası için). Kutunun kenarı tasarımda 130 birimdir.
+  static ui.Image? image(String id, {bool big = false}) => _raster(id, big);
+  static double get span => _span;
 
   static ui.Image? _raster(String id, bool big) {
     final key = '$id@${big ? 'b' : 's'}';
@@ -221,6 +226,142 @@ abstract final class GiftArt {
         c.drawPath(ban, _g(const Rect.fromLTWH(-40, -30, 82, 60), const [Color(0xFFFFE66A), Color(0xFFE8B620)]));
         c.drawPath(ban, _s(const Color(0xFFB38410), 2));
         c.drawCircle(const Offset(-33, -27), 4, _f(const Color(0xFF5B3A12)));
+      case 'rolling_pin':
+        // Oklava: anne klasiği.
+        c.save();
+        c.rotate(-.6);
+        final pin = RRect.fromRectAndRadius(const Rect.fromLTWH(-30, -11, 60, 22), const Radius.circular(11));
+        c.drawRRect(pin.shift(const Offset(2, 4)), _f(const Color(0x40000000)));
+        c.drawRRect(pin, _g(pin.outerRect, const [Color(0xFFF3D3A0), Color(0xFFD7A462), Color(0xFFA8722F)], begin: Alignment.topCenter, end: Alignment.bottomCenter));
+        for (final x in const [-46.0, 46.0]) {
+          final h = RRect.fromRectAndRadius(Rect.fromCenter(center: Offset(x, 0), width: 22, height: 10), const Radius.circular(5));
+          c.drawRRect(h, _g(h.outerRect, const [Color(0xFFD9A066), Color(0xFF8E5A28)], begin: Alignment.topCenter, end: Alignment.bottomCenter));
+        }
+        c.drawLine(const Offset(-26, -5), const Offset(26, -5), _s(const Color(0x66FFFFFF), 2.4));
+        for (var i = 0; i < 4; i++) {
+          c.drawCircle(Offset(-18 + i * 12.0, 4), 1.4, _f(const Color(0x55FFFFFF)));
+        }
+        c.restore();
+      case 'pan':
+        // Tava: "TANG!"
+        c.save();
+        c.rotate(-.5);
+        c.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(26, -6, 34, 12), const Radius.circular(6)), _g(const Rect.fromLTWH(26, -6, 34, 12), const [Color(0xFF3A2A20), Color(0xFF15100C)], begin: Alignment.topCenter, end: Alignment.bottomCenter));
+        c.drawCircle(const Offset(-6, 0), 34, _rg(const Offset(-14, -10), 44, const [Color(0xFF6E6C78), Color(0xFF2E2D35), Color(0xFF15141A)]));
+        c.drawCircle(const Offset(-6, 0), 27, _rg(const Offset(-12, -8), 34, const [Color(0xFF55535E), Color(0xFF26252C)]));
+        c.drawArc(Rect.fromCircle(center: const Offset(-6, 0), radius: 30), math.pi * 1.1, math.pi * .55, false, _s(const Color(0x88FFFFFF), 3));
+        c.drawCircle(const Offset(56, 0), 3, _f(const Color(0xFF8E8C98)));
+        c.restore();
+      case 'watermelon':
+        final slice = Path()
+          ..moveTo(-44, -6)
+          ..quadraticBezierTo(0, 62, 44, -6)
+          ..close();
+        c.drawPath(slice.shift(const Offset(2, 4)), _f(const Color(0x40000000)));
+        c.drawPath(Path()..moveTo(-46, -8)..quadraticBezierTo(0, 66, 46, -8)..close(), _g(const Rect.fromLTWH(-46, -8, 92, 50), const [Color(0xFF6FD06A), Color(0xFF1E7A2C)], begin: Alignment.topCenter, end: Alignment.bottomCenter));
+        c.drawPath(Path()..moveTo(-40, -6)..quadraticBezierTo(0, 54, 40, -6)..close(), _f(const Color(0xFFEFF8D8)));
+        c.drawPath(Path()..moveTo(-36, -6)..quadraticBezierTo(0, 48, 36, -6)..close(), _g(const Rect.fromLTWH(-36, -6, 72, 40), const [Color(0xFFFF6B6B), Color(0xFFE0263A)], begin: Alignment.topCenter, end: Alignment.bottomCenter));
+        for (final o in const [Offset(-18, 4), Offset(0, 10), Offset(18, 4), Offset(-8, 20), Offset(10, 20), Offset(0, -1)]) {
+          c.drawOval(Rect.fromCenter(center: o, width: 4.4, height: 6.6), _f(const Color(0xFF1A1410)));
+        }
+      case 'cabbage':
+        for (var i = 0; i < 7; i++) {
+          final a = i / 7 * math.pi * 2;
+          c.drawOval(Rect.fromCenter(center: Offset(math.cos(a) * 16, math.sin(a) * 14 + 4), width: 44, height: 38), _f(Color.lerp(const Color(0xFF9BD86A), const Color(0xFF4E9A3A), i / 7)!));
+        }
+        c.drawCircle(const Offset(0, 2), 24, _rg(const Offset(-6, -6), 28, const [Color(0xFFDDF5B0), Color(0xFF8CCB5A)]));
+        for (var i = 0; i < 5; i++) {
+          final a = -math.pi / 2 + (i - 2) * .45;
+          c.drawLine(const Offset(0, 6), Offset(math.cos(a) * 22, 6 + math.sin(a) * 22), _s(const Color(0x88FFFFFF), 1.6));
+        }
+      case 'snowball':
+        c.drawCircle(const Offset(2, 4), 36, _f(const Color(0x30000000)));
+        c.drawCircle(Offset.zero, 36, _rg(const Offset(-12, -12), 46, const [Color(0xFFFFFFFF), Color(0xFFE3F1FF), Color(0xFFA9C8E8)]));
+        final srnd = math.Random(5);
+        for (var i = 0; i < 10; i++) {
+          c.drawCircle(Offset(srnd.nextDouble() * 50 - 25, srnd.nextDouble() * 50 - 25), 3 + srnd.nextDouble() * 3, _f(const Color(0x55A9C8E8)));
+        }
+        _shine(c, const Offset(-14, -14), 14, 9, .8);
+      case 'pillow':
+        final pl = Path()
+          ..moveTo(-40, -26)
+          ..quadraticBezierTo(0, -16, 40, -26)
+          ..quadraticBezierTo(32, 0, 40, 26)
+          ..quadraticBezierTo(0, 16, -40, 26)
+          ..quadraticBezierTo(-32, 0, -40, -26)
+          ..close();
+        c.drawPath(pl.shift(const Offset(2, 4)), _f(const Color(0x40000000)));
+        c.drawPath(pl, _g(const Rect.fromLTWH(-40, -26, 80, 52), const [Color(0xFFFFFFFF), Color(0xFFE7E1F4), Color(0xFFC9BFE2)]));
+        c.drawPath(pl, _s(const Color(0xFFB7AACF), 1.6));
+        for (final o in const [Offset(-40, -26), Offset(40, -26), Offset(40, 26), Offset(-40, 26)]) {
+          c.drawCircle(o, 4, _f(const Color(0xFFC9BFE2)));
+        }
+        _shine(c, const Offset(-12, -8), 26, 10, .5);
+      case 'rubber_duck':
+        c.drawOval(Rect.fromCenter(center: const Offset(0, 40), width: 70, height: 10), _f(const Color(0x30000000)));
+        c.drawOval(Rect.fromCenter(center: const Offset(4, 14), width: 76, height: 50), _rg(const Offset(-8, 2), 50, const [Color(0xFFFFF27A), Color(0xFFFFCF1F), Color(0xFFE0A000)]));
+        c.drawCircle(const Offset(-14, -16), 22, _rg(const Offset(-20, -22), 26, const [Color(0xFFFFF27A), Color(0xFFFFCF1F)]));
+        c.drawPath(Path()..moveTo(-34, -12)..quadraticBezierTo(-50, -10, -46, -4)..quadraticBezierTo(-40, -2, -32, -6)..close(), _f(const Color(0xFFFF8A1A)));
+        c.drawCircle(const Offset(-18, -22), 4.5, _f(const Color(0xFF15131C)));
+        c.drawCircle(const Offset(-19.5, -23.5), 1.5, _f(const Color(0xFFFFFFFF)));
+        c.drawArc(Rect.fromCenter(center: const Offset(12, 12), width: 34, height: 22), .2, 2.4, false, _s(const Color(0x66E0A000), 3));
+      case 'smelly_sock':
+        c.save();
+        c.rotate(.25);
+        final sock = Path()
+          ..moveTo(-14, -44)
+          ..lineTo(14, -44)
+          ..lineTo(14, 10)
+          ..quadraticBezierTo(14, 26, 30, 28)
+          ..quadraticBezierTo(42, 32, 38, 42)
+          ..quadraticBezierTo(30, 50, 0, 44)
+          ..quadraticBezierTo(-14, 40, -14, 18)
+          ..close();
+        c.drawPath(sock, _g(const Rect.fromLTWH(-14, -44, 56, 92), const [Color(0xFFF2F0E6), Color(0xFFC7C1A8)]));
+        c.drawRect(const Rect.fromLTWH(-14, -44, 28, 10), _f(const Color(0xFFE5222E)));
+        c.drawRect(const Rect.fromLTWH(-14, -30, 28, 5), _f(const Color(0xFF2F72E6)));
+        c.drawOval(Rect.fromCenter(center: const Offset(20, 38), width: 14, height: 9), _f(const Color(0xFF8C8466)));
+        c.drawCircle(const Offset(-4, 14), 6, _f(const Color(0x668C8466)));
+        c.restore();
+        for (var i = 0; i < 3; i++) {
+          final w = Path()..moveTo(-24 + i * 14.0, -40);
+          for (var k = 0; k < 4; k++) {
+            w.quadraticBezierTo(-30 + i * 14.0 + (k.isEven ? 8 : -8), -48 - k * 6.0, -24 + i * 14.0, -54 - k * 6.0);
+          }
+          c.drawPath(w, _s(const Color(0xCC7BD14A), 2.6));
+        }
+      case 'onion':
+        final bulb = Path()
+          ..moveTo(0, -44)
+          ..quadraticBezierTo(8, -30, 30, -10)
+          ..quadraticBezierTo(44, 10, 30, 30)
+          ..quadraticBezierTo(16, 44, 0, 44)
+          ..quadraticBezierTo(-16, 44, -30, 30)
+          ..quadraticBezierTo(-44, 10, -30, -10)
+          ..quadraticBezierTo(-8, -30, 0, -44)
+          ..close();
+        c.drawPath(bulb.shift(const Offset(2, 4)), _f(const Color(0x40000000)));
+        c.drawPath(bulb, _g(const Rect.fromLTWH(-44, -44, 88, 88), const [Color(0xFFE9B9E0), Color(0xFFB45FA0), Color(0xFF7A2C6A)]));
+        for (var i = 1; i <= 3; i++) {
+          c.drawArc(Rect.fromCenter(center: const Offset(0, 8), width: 18.0 * i, height: 64), math.pi * .55, math.pi * .9, false, _s(const Color(0x55FFFFFF), 1.6));
+        }
+        c.drawLine(const Offset(0, 44), const Offset(0, 50), _s(const Color(0xFFD8C7A5), 2));
+        _shine(c, const Offset(-14, -4), 10, 18, .4);
+      case 'mud':
+        c.drawCircle(const Offset(2, 4), 34, _f(const Color(0x40000000)));
+        final mrnd = math.Random(8);
+        final blob = Path();
+        for (var i = 0; i <= 14; i++) {
+          final a = i / 14 * math.pi * 2;
+          final rr = 30 + mrnd.nextDouble() * 6;
+          final q = Offset(math.cos(a) * rr, math.sin(a) * rr);
+          i == 0 ? blob.moveTo(q.dx, q.dy) : blob.lineTo(q.dx, q.dy);
+        }
+        c.drawPath(blob..close(), _rg(const Offset(-10, -10), 44, const [Color(0xFF9A6A3C), Color(0xFF6B4423), Color(0xFF3F2613)]));
+        for (var i = 0; i < 6; i++) {
+          c.drawCircle(Offset(mrnd.nextDouble() * 40 - 20, mrnd.nextDouble() * 40 - 20), 2 + mrnd.nextDouble() * 4, _f(const Color(0x553F2613)));
+        }
+        _shine(c, const Offset(-12, -12), 12, 7, .3);
       case 'tea':
         _tea(c);
       case 'coffee':
@@ -795,7 +936,8 @@ class GiftTracePainter extends CustomPainter {
   final double fade;
   final double t;
 
-  static const traceIds = {'slipper', 'tomato', 'egg', 'pie', 'water', 'fish', 'rubber_chicken', 'punch', 'clown', 'bomb', 'plunger', 'censored_banana', 'kiss'};
+  static const traceIds = {'slipper', 'tomato', 'egg', 'pie', 'water', 'fish', 'rubber_chicken', 'punch', 'clown', 'bomb', 'plunger', 'censored_banana', 'kiss',
+    'rolling_pin', 'pan', 'watermelon', 'cabbage', 'snowball', 'pillow', 'rubber_duck', 'smelly_sock', 'onion', 'mud'};
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -905,6 +1047,109 @@ class GiftTracePainter extends CustomPainter {
         c.drawRect(const Rect.fromLTWH(-50, -10, 100, 14), f(const Color(0xFF000000), .92));
         final tp = TextPainter(text: TextSpan(text: 'SANSÜR', style: TextStyle(fontSize: 8, fontWeight: FontWeight.w900, letterSpacing: 1.6, color: Colors.white.withValues(alpha: a))), textDirection: TextDirection.ltr)..layout();
         tp.paint(c, Offset(-tp.width / 2, -3 - tp.height / 2 + 1));
+      case 'rolling_pin':
+        // Kafada şişlik + dönen yıldızlar.
+        c.drawCircle(const Offset(6, -30), 15, f(const Color(0xFFE8826B), .85)..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2));
+        c.drawCircle(const Offset(2, -34), 5, f(const Color(0xFFFFFFFF), .55));
+        _dizzy(c, a, const Color(0xFFFFD45A));
+      case 'pan':
+        // Tava izi: yüzde yuvarlak is halkası + sersemlik yıldızları.
+        c.drawCircle(Offset.zero, 34, Paint()
+          ..color = const Color(0xFF15120F).withValues(alpha: .45 * a)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 9
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3));
+        c.drawCircle(Offset.zero, 30, f(const Color(0xFF15120F), .18));
+        _dizzy(c, a, const Color(0xFFFFFFFF));
+      case 'watermelon':
+        _splat(c, rnd, f(const Color(0xFFE0263A), .85));
+        for (var i = 0; i < 8; i++) {
+          c.drawOval(Rect.fromCenter(center: Offset(rnd.nextDouble() * 40 - 20, rnd.nextDouble() * 34 - 17), width: 3.6, height: 5.4), f(const Color(0xFF1A1410), .9));
+        }
+        c.save();
+        c.translate(-20, 24);
+        c.rotate(-.4);
+        c.drawArc(const Rect.fromLTWH(-16, -8, 32, 16), 0, math.pi, false, Paint()
+          ..color = const Color(0xFF2E8B3A).withValues(alpha: .9 * a)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 4);
+        c.restore();
+      case 'cabbage':
+        for (var i = 0; i < 4; i++) {
+          c.save();
+          c.translate(rnd.nextDouble() * 56 - 28, rnd.nextDouble() * 50 - 25);
+          c.rotate(rnd.nextDouble() * 3);
+          c.drawOval(const Rect.fromLTWH(-12, -8, 24, 16), f(const Color(0xFF8CCB5A), .9));
+          c.drawLine(const Offset(-10, 0), const Offset(10, 0), Paint()
+            ..color = const Color(0xFFDDF5B0).withValues(alpha: .8 * a)
+            ..strokeWidth = 1.2);
+          c.restore();
+        }
+      case 'snowball':
+        c.drawCircle(Offset.zero, 50, f(const Color(0xFFBFE4FF), .22));
+        _splat(c, rnd, f(const Color(0xFFFFFFFF), .9));
+        for (var i = 0; i < 6; i++) {
+          final o = Offset(rnd.nextDouble() * 70 - 35, rnd.nextDouble() * 70 - 35);
+          c.drawLine(o - const Offset(4, 0), o + const Offset(4, 0), Paint()..color = Colors.white.withValues(alpha: .8 * a)..strokeWidth = 1.2);
+          c.drawLine(o - const Offset(0, 4), o + const Offset(0, 4), Paint()..color = Colors.white.withValues(alpha: .8 * a)..strokeWidth = 1.2);
+        }
+      case 'pillow':
+        for (var i = 0; i < 6; i++) {
+          c.save();
+          c.translate(rnd.nextDouble() * 64 - 32, rnd.nextDouble() * 60 - 30);
+          c.rotate(rnd.nextDouble() * 3);
+          final fe = Path()
+            ..moveTo(0, -11)
+            ..quadraticBezierTo(6, 0, 0, 11)
+            ..quadraticBezierTo(-6, 0, 0, -11);
+          c.drawPath(fe, f(const Color(0xFFFFFFFF), .95));
+          c.drawLine(const Offset(0, -11), const Offset(0, 13), Paint()..color = const Color(0xFFB7AACF).withValues(alpha: a)..strokeWidth = .9);
+          c.restore();
+        }
+      case 'rubber_duck':
+        c.drawCircle(Offset.zero, 50, f(const Color(0xFF4FB8FF), .14));
+        c.save();
+        c.translate(22, 18);
+        c.scale(.32);
+        c.saveLayer(const Rect.fromLTWH(-60, -60, 120, 120), Paint()..color = Color.fromRGBO(0, 0, 0, .9 * a));
+        GiftArt._draw(c, 'rubber_duck', 0);
+        c.restore();
+        c.restore();
+      case 'smelly_sock':
+        // Yeşil koku dumanı + sinekler.
+        c.drawCircle(Offset.zero, 50, f(const Color(0xFF7BD14A), .16));
+        for (var i = 0; i < 3; i++) {
+          final x = -18 + i * 18.0;
+          final w = Path()..moveTo(x, 30);
+          for (var k = 0; k < 4; k++) {
+            w.quadraticBezierTo(x + (k.isEven ? 9 : -9), 24 - k * 14.0, x, 16 - k * 14.0);
+          }
+          c.drawPath(w, Paint()
+            ..color = const Color(0xFF7BD14A).withValues(alpha: .75 * a)
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 3.2
+            ..strokeCap = StrokeCap.round);
+        }
+        for (var i = 0; i < 3; i++) {
+          final ang = t * 6 + i * 2.1;
+          final o = Offset(math.cos(ang) * 26, math.sin(ang) * 18 - 16);
+          c.drawCircle(o, 2.2, f(const Color(0xFF15131C)));
+          c.drawOval(Rect.fromCenter(center: o + const Offset(-2, -2), width: 3, height: 2), f(const Color(0xFFFFFFFF), .7));
+          c.drawOval(Rect.fromCenter(center: o + const Offset(2, -2), width: 3, height: 2), f(const Color(0xFFFFFFFF), .7));
+        }
+      case 'onion':
+        // Gözyaşı çizgileri.
+        for (final x in const [-15.0, 15.0]) {
+          c.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(x - 2.5, -4, 5, 34), const Radius.circular(2.5)), f(const Color(0xFF7FD3FF), .8));
+          c.drawOval(Rect.fromCenter(center: Offset(x, 34), width: 8, height: 11), f(const Color(0xFF7FD3FF), .9));
+        }
+        c.drawOval(Rect.fromCenter(center: const Offset(-15, -8), width: 16, height: 9), f(const Color(0xFFFF8FA0), .35));
+        c.drawOval(Rect.fromCenter(center: const Offset(15, -8), width: 16, height: 9), f(const Color(0xFFFF8FA0), .35));
+      case 'mud':
+        _splat(c, rnd, f(const Color(0xFF5A3A1E), .88));
+        for (var i = 0; i < 5; i++) {
+          c.drawCircle(Offset(rnd.nextDouble() * 30 - 15, rnd.nextDouble() * 30 - 15), 3 + rnd.nextDouble() * 3, f(const Color(0xFF8A5E34), .6));
+        }
       case 'kiss':
         c.save();
         c.translate(18, 14);
@@ -914,6 +1159,15 @@ class GiftTracePainter extends CustomPainter {
         GiftArt._lips(c, const Color(0xFFD0103A));
         c.restore();
         c.restore();
+    }
+  }
+
+  /// Başın üstünde dönen sersemlik yıldızları (t ile döner).
+  void _dizzy(Canvas c, double a, Color col) {
+    for (var i = 0; i < 4; i++) {
+      final ang = t * 5 + i * math.pi / 2;
+      final o = Offset(math.cos(ang) * 26, -30 + math.sin(ang) * 8);
+      c.drawPath(GiftArt.star(5, 6, 2.6, at: o), Paint()..color = col.withValues(alpha: (.6 + .4 * math.sin(ang)).clamp(.2, 1.0) * a));
     }
   }
 

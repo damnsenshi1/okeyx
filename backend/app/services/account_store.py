@@ -51,10 +51,22 @@ GIFT_CATALOG={
     'unicorn': {'name':'Unicorn','cost':0,'emoji':'🦄','reaction':False,'persistent':False,'hidden':False},
     'lightning': {'name':'Şimşek','cost':0,'emoji':'⚡','reaction':False,'persistent':False,'hidden':False},
     'diamond_ring': {'name':'Pırlanta Yüzük','cost':0,'emoji':'💍','reaction':False,'persistent':False,'hidden':False},
+    # v24 komik fırlatmalıklar (avatara yapışır, iz bırakır)
+    'rolling_pin': {'name':'Oklava','cost':0,'emoji':'🥖','reaction':True,'persistent':False,'hidden':False},
+    'pan': {'name':'Tava','cost':0,'emoji':'🍳','reaction':True,'persistent':False,'hidden':False},
+    'watermelon': {'name':'Karpuz','cost':0,'emoji':'🍉','reaction':True,'persistent':False,'hidden':False},
+    'cabbage': {'name':'Lahana','cost':0,'emoji':'🥬','reaction':True,'persistent':False,'hidden':False},
+    'snowball': {'name':'Kartopu','cost':0,'emoji':'⚪','reaction':True,'persistent':False,'hidden':False},
+    'pillow': {'name':'Yastık','cost':0,'emoji':'🛏️','reaction':True,'persistent':False,'hidden':False},
+    'rubber_duck': {'name':'Lastik Ördek','cost':0,'emoji':'🦆','reaction':True,'persistent':False,'hidden':False},
+    'smelly_sock': {'name':'Kokulu Çorap','cost':0,'emoji':'🧦','reaction':True,'persistent':False,'hidden':False},
+    'onion': {'name':'Soğan','cost':0,'emoji':'🧅','reaction':True,'persistent':False,'hidden':False},
+    'mud': {'name':'Çamur Topu','cost':0,'emoji':'🟤','reaction':True,'persistent':False,'hidden':False},
 }
 # Masadaki gösterim biçimi: 'stick' = avatara "tak" diye yapışır,
 # 'big' = tüm ekranı kaplayan kısa gösteri, 'float' = avatarın üstünde süzülür.
-GIFT_STICK={'tomato','egg','punch','slipper','fish','rubber_chicken','plunger','censored_banana','clown','water','pie','bomb'}
+GIFT_STICK={'tomato','egg','punch','slipper','fish','rubber_chicken','plunger','censored_banana','clown','water','pie','bomb',
+            'rolling_pin','pan','watermelon','cabbage','snowball','pillow','rubber_duck','smelly_sock','onion','mud'}
 GIFT_BIG={'dragon','sports_car','rocket','money_rain','crown','fireworks','trophy','cake','gold_rain','confetti','unicorn','lightning','diamond_ring'}
 # Profilde iz bırakma: büyük (gösterişli) hediyeler KALICI — yeni kalıcı
 # hediye gelince eskisinin yerine geçer. Diğerleri GEÇİCİ: fırlatılanlar

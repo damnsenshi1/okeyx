@@ -197,6 +197,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     _radioVolume = widget.preferences.radioVolume;
     _ambienceVolume = widget.preferences.ambienceVolume;
     Future<void>.delayed(const Duration(milliseconds: 1200), () => unawaited(GiftArt.warmUp()));
+    Future<void>.delayed(const Duration(milliseconds: 400), CosmeticFx.warmUp);
     Future<void>.delayed(const Duration(milliseconds: 2500), () => unawaited(GameAudio.prewarmGifts()));
     _rackSize = widget.preferences.rackSize;
     _bigNumbersLocal = widget.preferences.bigTileNumbers;
@@ -1250,16 +1251,26 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       width: size,
       height: size,
       child: Stack(clipBehavior: Clip.none, children: [
-        core,
-        // Masa giriş efekti (mağaza): açılışta oyuncunun avatarında oynar, herkes görür.
+        // Masa giriş efekti (mağaza): avatarın ARKASINDA oynar; isim etiketinin
+        // üstüne binmez. Herkes görür.
         if (_introActive && !_reducedFx && '${_map(player['loadout'])['spawn_fx'] ?? 'spawn_classic'}' != 'spawn_classic')
           Positioned(
-            left: -size * .9,
-            right: -size * .9,
-            top: -size * .9,
-            bottom: -size * .9,
+            left: -size * .55,
+            right: -size * .55,
+            top: -size * .7,
+            bottom: -size * .35,
             child: CosmeticFx(key: ValueKey('spawn-$seat-$_lastIntroUntilMs'), kind: 'spawn', id: '${_map(player['loadout'])['spawn_fx']}', duration: const Duration(milliseconds: 2000)),
           ),
+        // Profil çerçevesi (mağaza): avatarın etrafında kalıcı halka.
+        if (_frameOf(player).isNotEmpty)
+          Positioned(
+            left: -size * .09,
+            right: -size * .09,
+            top: -size * .09,
+            bottom: -size * .09,
+            child: IgnorePointer(child: RepaintBoundary(child: CustomPaint(painter: _FrameRingPainter(_cosmeticAccent(_frameOf(player), 0), _frameOf(player))))),
+          ),
+        core,
         // Hediye izi: avatar dairesinin İÇİNE çizilir (terlik tabanı, is, leke…).
         if (marks.$1.isNotEmpty)
           Positioned.fill(child: IgnorePointer(child: RepaintBoundary(child: CustomPaint(painter: GiftTracePainter(marks.$1))))),
@@ -1792,6 +1803,8 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
         // Yardımsız masada işleme elle yapılır (taşı pere sürükle).
         if (_assisted && (opened || _actions['auto_layoff'] == true)) {
           buttons.add(_barButton('HEPSİNİ İŞLE', Icons.call_merge_rounded, _actions['auto_layoff'] == true, () => _act('auto_layoff'), green: true));
+        } else if (!_assisted && opened && !pairOpened) {
+          buttons.add(_barButton('İŞLE', Icons.call_merge_rounded, true, () => _tableNotice('İşlemek için taşı masadaki perin üstüne sürükle.'), green: true));
         }
         // Pair-opening is a distinct 101 lane: once a player opens pairs,
         // do not offer a misleading series-opening action.
@@ -1828,6 +1841,9 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       // is drawing or discarding. Disabled controls explain the next action.
       if (pairOpened) {
         buttons.add(_barButton('ÇİFT MODU', Icons.copy_all_rounded, false, () {}, primary: true));
+      } else if (opened) {
+        // Seriyle açmış oyuncuya artık "SERİ AÇ" gösterilmez: sırası gelince işler.
+        buttons.add(_barButton('İŞLE', Icons.call_merge_rounded, false, () {}, primary: true));
       } else {
         final seriesLabel = score < threshold ? 'SERİ AÇ −${threshold - score}' : 'SIRA BEKLENİYOR';
         buttons.add(_barButton(seriesLabel, Icons.layers_rounded, false, () {}, primary: true));
@@ -2857,6 +2873,13 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
         'rubber_chicken' || 'lastik tavuk' => 'gift_chicken',
         'clown' => 'gift_honk',
         'bomb' => 'gift_boom',
+        'pan' => 'gift_tang',
+        'rolling_pin' => 'gift_bonk',
+        'watermelon' || 'mud' || 'cabbage' => 'gift_tomato',
+        'snowball' || 'pillow' => 'gift_poof',
+        'rubber_duck' => 'gift_squeak',
+        'smelly_sock' => 'gift_stink',
+        'onion' => 'gift_sob',
         'balloon' => 'gift_pop',
         'applause' || 'alkış' => 'gift_applause',
         'nazar' || 'nazar boncuğu' => 'gift_glass',
@@ -3670,9 +3693,10 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     final chip = _introSeatChipBody(player, relation: relation, spawn: spawn, spawnColor: spawnColor, name: name, initial: initial, mine: mine);
     // Masa giriş efekti: oyuncunun kartında kısa bir patlama (herkes görür).
     if (spawn == 'spawn_classic' || _reducedFx) return chip;
+    // Efekt kartın ARKASINDA oynar: isim ve "SEN" yazısı hep okunur kalır.
     return Stack(clipBehavior: Clip.none, children: [
+      Positioned(left: -34, right: -34, top: -30, bottom: -30, child: CosmeticFx(kind: 'spawn', id: spawn, duration: const Duration(milliseconds: 1900))),
       chip,
-      Positioned(left: -46, right: -46, top: -46, bottom: -46, child: CosmeticFx(kind: 'spawn', id: spawn, duration: const Duration(milliseconds: 1800))),
     ]);
   }
 
@@ -7488,6 +7512,11 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
         ]),
       );
 
+  String _frameOf(Map<String, dynamic> player) {
+    final f = '${player['profile_frame'] ?? _map(player['loadout'])['frame'] ?? ''}'.trim();
+    return f.isEmpty || f == 'frame_none' ? '' : f;
+  }
+
   Color _cosmeticAccent(String itemId, int vipLevel) {
     if (itemId.isEmpty && vipLevel <= 0) return Colors.white24;
     final explicit=switch(itemId){
@@ -7698,28 +7727,33 @@ class _DealInTile extends StatefulWidget {
   State<_DealInTile> createState() => _DealInTileState();
 }
 
-class _DealInTileState extends State<_DealInTile> {
-  bool _visible = false;
+class _DealInTileState extends State<_DealInTile> with SingleTickerProviderStateMixin {
+  // Tek denetleyici + geçiş widget'ları: kare başına yeniden kurulum yok,
+  // taş görseli RepaintBoundary'de önbellekli kalır (dağıtım "kaymak" gibi).
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 260));
+  late final Animation<double> _fade = CurvedAnimation(parent: _c, curve: const Interval(0, .7, curve: Curves.easeOut));
+  late final Animation<Offset> _slide = Tween(begin: const Offset(0, -.55), end: Offset.zero).animate(CurvedAnimation(parent: _c, curve: Curves.easeOutBack));
+  Timer? _timer;
 
   @override
   void initState() {
     super.initState();
-    Future<void>.delayed(Duration(milliseconds: widget.delayMs), () {
-      if (mounted) setState(() => _visible = true);
+    _timer = Timer(Duration(milliseconds: widget.delayMs), () {
+      if (mounted) _c.forward();
     });
   }
 
   @override
-  Widget build(BuildContext context) => AnimatedOpacity(
-        opacity: _visible ? 1 : 0,
-        duration: const Duration(milliseconds: 180),
-        curve: Curves.easeOut,
-        child: AnimatedSlide(
-          offset: _visible ? Offset.zero : const Offset(0, -0.55),
-          duration: const Duration(milliseconds: 240),
-          curve: Curves.easeOutBack,
-          child: widget.child,
-        ),
+  void dispose() {
+    _timer?.cancel();
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => FadeTransition(
+        opacity: _fade,
+        child: SlideTransition(position: _slide, child: RepaintBoundary(child: widget.child)),
       );
 }
 
@@ -8463,6 +8497,16 @@ const _kGifts = <_GiftDef>[
   _GiftDef('bomb', 'Bomba', 'stick'),
   _GiftDef('plunger', 'Pompa', 'stick'),
   _GiftDef('censored_banana', 'Sansürlü Muz', 'stick'),
+  _GiftDef('rolling_pin', 'Oklava', 'stick'),
+  _GiftDef('pan', 'Tava', 'stick'),
+  _GiftDef('watermelon', 'Karpuz', 'stick'),
+  _GiftDef('cabbage', 'Lahana', 'stick'),
+  _GiftDef('snowball', 'Kartopu', 'stick'),
+  _GiftDef('pillow', 'Yastık', 'stick'),
+  _GiftDef('rubber_duck', 'Lastik Ördek', 'stick'),
+  _GiftDef('smelly_sock', 'Kokulu Çorap', 'stick'),
+  _GiftDef('onion', 'Soğan', 'stick'),
+  _GiftDef('mud', 'Çamur Topu', 'stick'),
   // İkramlık (süzülür)
   _GiftDef('tea', 'Çay', 'float'),
   _GiftDef('coffee', 'Türk Kahvesi', 'float'),
@@ -8591,7 +8635,34 @@ class _StuckPainter extends CustomPainter {
     final stuckEnd = .6;
     final wob = t < stuckEnd ? math.sin((t - .16) * 40) * (stuckEnd - t) * .25 : 0.0;
     if (t < stuckEnd) {
+      // Darbe anında kısa "ezilme" (squash) ve sıçrayan damlalar/parçalar.
+      final hit = ((t - .16) / .12).clamp(0.0, 1.0);
+      final squash = 1 - .22 * math.sin(hit * math.pi);
+      canvas.save();
+      canvas.translate(c.dx, c.dy);
+      canvas.scale(1 / squash, squash);
+      canvas.translate(-c.dx, -c.dy);
       GiftArt.draw(canvas, id, c, s * .8, angle: -.2 + wob);
+      canvas.restore();
+      final burst = ((t - .16) / .34).clamp(0.0, 1.0);
+      final col = _burstColor(id);
+      if (col != null && burst < 1) {
+        final rnd = math.Random(id.hashCode);
+        final paint = Paint()..color = col.withValues(alpha: (1 - burst) * .95);
+        for (var i = 0; i < 12; i++) {
+          final a = rnd.nextDouble() * math.pi * 2;
+          final d = s * (.25 + .5 * Curves.easeOut.transform(burst)) * (.6 + rnd.nextDouble() * .6);
+          canvas.drawCircle(c + Offset(math.cos(a) * d, math.sin(a) * d + burst * burst * s * .2), s * (.035 + rnd.nextDouble() * .03) * (1 - burst * .5), paint);
+        }
+      }
+      if (const {'pan', 'rolling_pin', 'punch'}.contains(id)) {
+        // Sersemlik: başın üstünde dönen yıldızlar.
+        for (var i = 0; i < 4; i++) {
+          final ang = t * 22 + i * math.pi / 2;
+          final o = c + Offset(math.cos(ang) * s * .42, -s * .48 + math.sin(ang) * s * .1);
+          canvas.drawPath(GiftArt.star(5, s * .07, s * .03, at: o), Paint()..color = const Color(0xFFFFE14D));
+        }
+      }
       // çarpma halkası
       final q = ((t - .16) / .3).clamp(0.0, 1.0);
       if (q < 1) {
@@ -8605,6 +8676,17 @@ class _StuckPainter extends CustomPainter {
     final q = Curves.easeIn.transform((t - stuckEnd) / (1 - stuckEnd));
     GiftArt.draw(canvas, id, c + Offset(s * .1 * q, s * .9 * q), s * .8, angle: -.2 + q * 1.4, opacity: 1 - q);
   }
+
+  static Color? _burstColor(String id) => switch (id) {
+        'tomato' || 'watermelon' => const Color(0xFFE0263A),
+        'egg' || 'pie' || 'snowball' || 'pillow' => const Color(0xFFFFFBF2),
+        'water' => const Color(0xFF7FD3FF),
+        'mud' => const Color(0xFF6B4423),
+        'cabbage' => const Color(0xFF8CCB5A),
+        'smelly_sock' => const Color(0xFF7BD14A),
+        'onion' => const Color(0xFFB45FA0),
+        _ => null,
+      };
 
   @override
   bool shouldRepaint(covariant _StuckPainter old) => old.t != t || old.id != id;
@@ -9565,4 +9647,56 @@ class _MeldStripState extends State<_MeldStrip> {
             ),
           ),
       ]);
+}
+
+/// Mağaza çerçevesi: iki tonlu parlak halka + çerçeveye özgü süs (statik,
+/// RepaintBoundary içinde bir kez çizilir; kare başına maliyeti yoktur).
+class _FrameRingPainter extends CustomPainter {
+  _FrameRingPainter(this.color, this.id);
+  final Color color;
+  final String id;
+
+  @override
+  void paint(Canvas canvas, Size s) {
+    final c = s.center(Offset.zero);
+    final r = s.shortestSide / 2;
+    final rect = Rect.fromCircle(center: c, radius: r * .93);
+    final light = Color.lerp(color, Colors.white, .55)!;
+    final dark = Color.lerp(color, Colors.black, .45)!;
+    canvas.drawCircle(c, r * .93, Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = r * .13
+      ..shader = SweepGradient(colors: [light, color, dark, color, light]).createShader(rect));
+    canvas.drawCircle(c, r * .99, Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = r * .03
+      ..color = light.withValues(alpha: .8));
+    canvas.drawCircle(c, r * .86, Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = r * .025
+      ..color = Colors.black.withValues(alpha: .35));
+    // süsler: üstte amblem + yanlarda taşlar
+    final gem = Paint()..color = light;
+    for (final a in const [-2.4, -.74, 2.4, .74]) {
+      final p = c + Offset(math.cos(a) * r * .93, math.sin(a) * r * .93);
+      canvas.drawCircle(p, r * .06, Paint()..color = dark);
+      canvas.drawCircle(p, r * .04, gem);
+    }
+    final top = c + Offset(0, -r * .93);
+    final emblem = switch (id) {
+      'frame_gold' || 'frame_veteran' || 'frame_founder' || 'frame_royal' => 'crown',
+      'frame_ember' || 'frame_dragon' => 'fire',
+      'frame_neon' => 'lightning',
+      'frame_sakura' => 'rose',
+      _ => '',
+    };
+    if (emblem.isNotEmpty) {
+      GiftArt.draw(canvas, emblem, top, r * .42);
+    } else {
+      canvas.drawPath(GiftArt.star(4, r * .14, r * .04, at: top), Paint()..color = light);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _FrameRingPainter old) => old.color != color || old.id != id;
 }

@@ -1,3 +1,15 @@
+OKEYX 20.11.14
+
+• Yeni komik hediyeler (hepsi animasyonlu, sesli ve iz bırakıyor): Oklava (şişlik + yıldızlar), Tava ("TANG!" + is halkası), Karpuz, Lahana, Kartopu, Yastık (tüyler), Lastik Ördek (vak!), Kokulu Çorap (yeşil koku + sinekler), Soğan (gözyaşı), Çamur Topu.
+• Hediye çarpınca kısa ezilme, sıçrayan damlalar; tava/oklava/yumrukta başta dönen yıldızlar.
+• Giriş ve bitiş efektleri yeniden çizildi: daha parlak, ışık huzmeli, kasmadan (parçacıklar tek seferde çiziliyor). Giriş efekti artık isim kartının üstüne binmiyor.
+• Profil çerçeveleri masada avatarın etrafında görünüyor.
+• Mağazada işe yaramayan ürünler (avatar rozetleri, unvanlar, emoji paketleri) satıştan kaldırıldı; daha önce alanların envanterinde duruyor.
+• Taş dağıtma, çekme ve atma animasyonları daha akıcı; taş inince "tık" diye oturuyor.
+• Seriyle açtıktan sonra yanlışlıkla görünen "SERİ AÇ −101" düğmesi yerine İŞLE görünüyor.
+• Uygulama boyutu küçüldü (sesler OGG, logo WebP, kullanılmayan yazı tipleri çıkarıldı, yerel kütüphaneler sıkıştırılmış).
+• Sunucu: kapanışta oda kaydı kilit hatası düzeltildi; maç ödemesi her maç için yalnız bir kez yapılıyor (sunucu yeniden başlasa bile), maç ortasında altınını harcayan oyuncu hesaplaşmayı kilitleyemiyor.
+
 OKEYX 20.11.13
 
 • "Düşük cihaz modu" artık hediye, giriş ve bitiş efektlerini kapatmıyor; yalnız kart dağıtma, sayfa geçişi ve ışık efektlerini kapatıyor. Efektler yalnız "Animasyonlar: SADE" ya da "Hediye animasyonları" kapalıyken sadeleşiyor.

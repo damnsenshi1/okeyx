@@ -157,7 +157,7 @@ class _TableFxLayerState extends State<TableFxLayer> {
           flip: flip,
           duration: duration,
           onLand: () {
-            HapticFeedback.lightImpact();
+            if (puffOnLand) HapticFeedback.lightImpact();
             if (puffOnLand) _puff(t, const Color(0xFFCFD4DA), global: false);
             onLand?.call();
           },
@@ -246,62 +246,68 @@ class _FlyingTileFxState extends State<_FlyingTileFx>
     super.dispose();
   }
 
+  // Akıcılık: taş görseli bir kez kurulur ve RepaintBoundary içinde
+  // önbelleğe alınır; her karede yalnızca konum/dönüş matrisi değişir
+  // (yeniden yerleşim, Opacity katmanı ya da taş yeniden çizimi yok).
+  late final Widget _front = RepaintBoundary(child: TileWidget(tile: widget.flip ? widget.tile.copyWith(faceDown: false) : widget.tile, skinId: widget.skinId));
+  late final Widget _back = widget.flip ? RepaintBoundary(child: TileWidget(tile: widget.tile.copyWith(faceDown: true), skinId: widget.skinId)) : _front;
+
   @override
   Widget build(BuildContext context) {
     final s = widget.size;
-    return AnimatedBuilder(
-      animation: _c,
-      builder: (context, _) {
-        final t = _c.value;
-        final p = Curves.easeOutCubic.transform((t / _flightShare).clamp(0.0, 1.0));
-        final land = ((t - _flightShare) / (1 - _flightShare)).clamp(0.0, 1.0);
-        final ground = Offset.lerp(widget.from, widget.to, p)!;
-        final dist = (widget.to - widget.from).distance;
-        final arc = math.sin(math.pi * p);
-        final lift = arc * math.min(46.0, dist * .16);
-        final squash = math.sin(math.pi * land) * .04;
-        // Taşlar uçarken de düz kalır (eğik taş istenmiyor).
-        const tilt = 0.0;
-        final flipAngle = widget.flip ? (1 - p) * math.pi : 0.0;
-        final showBack = flipAngle > math.pi / 2;
-        final tile = widget.flip ? widget.tile.copyWith(faceDown: showBack) : widget.tile;
-        final lifted = 1 + arc * .10;
-        final shadowScale = 1 - arc * .25;
-
-        return Stack(
-          clipBehavior: Clip.none,
-          children: [
-            Positioned(
-              left: ground.dx - s.width * .45,
-              top: ground.dy + s.height * .30,
-              width: s.width * .9,
-              height: s.height * .22,
+    final dist = (widget.to - widget.from).distance;
+    final maxLift = math.min(46.0, dist * .16);
+    return Positioned(
+      left: 0,
+      top: 0,
+      width: s.width,
+      height: s.height,
+      child: AnimatedBuilder(
+        animation: _c,
+        builder: (context, _) {
+          final t = _c.value;
+          final p = Curves.easeInOutCubic.transform((t / _flightShare).clamp(0.0, 1.0));
+          final land = ((t - _flightShare) / (1 - _flightShare)).clamp(0.0, 1.0);
+          final ground = Offset.lerp(widget.from, widget.to, p)!;
+          final arc = math.sin(math.pi * p);
+          // İnişte hafif ezilme + tek küçük sekme: "tık" diye oturur.
+          final bounce = math.sin(math.pi * land) * (1 - land) * 3.5;
+          final lift = arc * maxLift + bounce;
+          final squash = math.sin(math.pi * land) * .05;
+          final flipAngle = widget.flip ? (1 - p) * math.pi : 0.0;
+          final showBack = flipAngle > math.pi / 2;
+          final lifted = 1 + arc * .10;
+          final shadowScale = 1 - arc * .3;
+          final shadowA = .32 * (1 - arc * .5);
+          final m = Matrix4.identity()
+            ..translate(ground.dx - s.width / 2, ground.dy - lift - s.height / 2)
+            ..translate(s.width / 2, s.height / 2)
+            ..setEntry(3, 2, .0012)
+            ..rotateY(showBack ? flipAngle - math.pi : flipAngle)
+            ..scale(lifted + squash, lifted - squash, 1.0)
+            ..translate(-s.width / 2, -s.height / 2);
+          return Stack(clipBehavior: Clip.none, children: [
+            // Gölge: yer düzleminde kalır, taş yükseldikçe küçülür ve açılır.
+            Transform.translate(
+              offset: Offset(ground.dx - s.width * .45, ground.dy + s.height * .30),
               child: Transform.scale(
                 scale: shadowScale,
-                child: Opacity(
-                  opacity: .30 * (1 - arc * .45),
-                  child: const ClipOval(child: ColoredBox(color: Colors.black)),
+                child: SizedBox(
+                  width: s.width * .9,
+                  height: s.height * .22,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.all(Radius.elliptical(s.width * .45, s.height * .11)),
+                      gradient: RadialGradient(colors: [Color.fromRGBO(0, 0, 0, shadowA), const Color(0x00000000)]),
+                    ),
+                  ),
                 ),
               ),
             ),
-            Positioned(
-              left: ground.dx - s.width / 2,
-              top: ground.dy - lift - s.height / 2,
-              width: s.width,
-              height: s.height,
-              child: Transform(
-                alignment: Alignment.center,
-                transform: Matrix4.identity()
-                  ..setEntry(3, 2, .0012)
-                  ..rotateZ(tilt)
-                  ..rotateY(showBack ? flipAngle - math.pi : flipAngle)
-                  ..scale(lifted + squash, lifted - squash, 1.0),
-                child: TileWidget(tile: tile, skinId: widget.skinId),
-              ),
-            ),
-          ],
-        );
-      },
+            Transform(transform: m, child: SizedBox(width: s.width, height: s.height, child: showBack ? _back : _front)),
+          ]);
+        },
+      ),
     );
   }
 }
@@ -356,19 +362,18 @@ class _PuffFxState extends State<_PuffFx> with SingleTickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: _c,
-      builder: (context, _) => CustomPaint(
-        size: Size.infinite,
-        painter: _PuffPainter(_c.value, _ps, widget.origin, widget.color),
+    return Positioned.fill(
+      child: RepaintBoundary(
+        child: CustomPaint(painter: _PuffPainter(_c, _ps, widget.origin, widget.color)),
       ),
     );
   }
 }
 
 class _PuffPainter extends CustomPainter {
-  _PuffPainter(this.t, this.ps, this.origin, this.color);
-  final double t;
+  _PuffPainter(this.anim, this.ps, this.origin, this.color) : super(repaint: anim);
+  final Animation<double> anim;
+  double get t => anim.value;
   final List<_Particle> ps;
   final Offset origin;
   final Color color;
@@ -389,17 +394,17 @@ class _PuffPainter extends CustomPainter {
       } else {
         final fade = q < .18 ? q / .18 : (1 - q) / .82;
         final r = p.size * (.5 + 1.7 * q);
+        // Bulanıklık filtresi yerine yumuşak radyal gradyan (çok daha ucuz).
         canvas.drawCircle(
           pos,
-          r,
+          r * 1.3,
           Paint()
-            ..color = color.withValues(alpha: .46 * fade)
-            ..maskFilter = MaskFilter.blur(BlurStyle.normal, r * .45),
+            ..shader = RadialGradient(colors: [color.withValues(alpha: .46 * fade), color.withValues(alpha: 0)]).createShader(Rect.fromCircle(center: pos, radius: r * 1.3)),
         );
       }
     }
   }
 
   @override
-  bool shouldRepaint(_PuffPainter old) => old.t != t;
+  bool shouldRepaint(_PuffPainter old) => old.origin != origin || old.color != color;
 }
