@@ -1,3 +1,11 @@
+OKEYX 20.10.8
+
+• Soldan alınan taşla yeni per: seriyle açmış oyuncu, iki 3 + soldan gelen 3 gibi yeni bir per kurabildiğinde YENİ PER düğmesi çıkar (önceden gizleniyordu).
+• Yeniden bağlanma: uygulama açılınca süren maçına otomatik bağlanırsın; ekranın ortasında animasyonlu "MASANA BAĞLANIYOR" kartı. Sen yokken maç bittiyse "OYUN BİTTİ • lobiye dönülüyor".
+• Bağlantı koparsa ya da çok zayıflarsa ortada "YENİDEN BAĞLANILIYOR" kartı; sorunun internetinde mi sunucuda mı olduğunu yazar. Gecikme yüksekse üstte küçük "Bağlantı zayıf" uyarısı.
+• Büyük SIRA SENDE yazısı kaldırıldı: sırası gelen oyuncunun kartı ve avatarı neon çerçeveyle parlar.
+• Seri alanı: her oyuncunun perleri kendi yatay şeridinde; taşlar küçülmez, sığmayan perler şeritte yana kayar.
+
 OKEYX 20.10.7
 
 • Operasyon Merkezi › Oyuncular: oyuncunun ⋮ menüsünde "Hesabı kalıcı sil" (yalnız sahip yetkisi, onay ister, denetim kaydına yazılır; yetkili hesaplar ve kendi hesabın silinemez).

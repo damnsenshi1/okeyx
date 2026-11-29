@@ -36,6 +36,8 @@ class GameApiClient {
   bool _connectingSocket = false;
   bool _intentionalLeave = false;
   int _reconnectAttempts = 0;
+  int get reconnectAttempts => _reconnectAttempts;
+  bool _awaitingPong = false;
   int _requestSequence = 0;
   int _lastPingMs = 0;
   int _lastStateVersion = 0;
@@ -470,9 +472,26 @@ class GameApiClient {
       _reconnectAttempts = 0;
       onConnection(true, 'CANLI');
       _heartbeat?.cancel();
-      _heartbeat = Timer.periodic(const Duration(seconds: 8), (_) {
+      _awaitingPong = false;
+      _heartbeat = Timer.periodic(const Duration(seconds: 5), (_) {
         try {
-          _lastPingMs = DateTime.now().millisecondsSinceEpoch;
+          final now = DateTime.now().millisecondsSinceEpoch;
+          // Yanıtsız kalan ping: bağlantı zayıf. 12 sn'yi geçerse soket ölü
+          // sayılır ve yeniden bağlanılır (sessizce donmuş masa kalmasın).
+          if (_awaitingPong && _lastPingMs > 0) {
+            final waited = now - _lastPingMs;
+            if (waited >= 12000) {
+              _awaitingPong = false;
+              unawaited(_socket?.close());
+              _socket = null;
+              _scheduleReconnect();
+              return;
+            }
+            if (waited >= 4000) onConnection(true, 'ZAYIF • ${waited}ms');
+            return;
+          }
+          _lastPingMs = now;
+          _awaitingPong = true;
           _socket?.add('ping');
         } catch (_) {
           _scheduleReconnect();
@@ -482,6 +501,7 @@ class GameApiClient {
         (message) {
           if (message is! String) return;
           if (message == 'pong') {
+            _awaitingPong = false;
             final sent = _lastPingMs;
             if (sent > 0) {
               final rtt = (DateTime.now().millisecondsSinceEpoch - sent).clamp(0, 9999);

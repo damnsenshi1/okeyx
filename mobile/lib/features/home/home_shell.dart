@@ -16,6 +16,7 @@ import '../../core/remote_config.dart';
 import '../../core/telemetry.dart';
 import '../../widgets/game_mode_picker.dart';
 import '../../widgets/okx_kit.dart';
+import '../../widgets/reconnect_splash.dart';
 import '../../widgets/tile_widget.dart';
 import '../../widgets/premium_radio_panel.dart';
 import '../auth/auth_service.dart';
@@ -590,6 +591,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   // maç varsa oyuncu doğrudan masasına geri girer.
   bool _tableOpen = false;
   bool _autoResuming = false;
+  ReconnectKind? _resumeSplash;
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
@@ -604,19 +606,47 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     }());
   }
 
+  void _announceFinishedIfAny() {
+    if (!mounted || _tableOpen || _api.lastReconnectCode != 'game_finished') return;
+    _api.lastReconnectCode = '';
+    setState(() => _resumeSplash = ReconnectKind.finished);
+    Future<void>.delayed(const Duration(milliseconds: 2400), () {
+      if (mounted && _resumeSplash == ReconnectKind.finished) setState(() => _resumeSplash = null);
+    });
+  }
+
   void _autoResumeTable() {
     final s = _resumeSession;
+    if (s == null) _announceFinishedIfAny();
     if (s == null || _tableOpen || _autoResuming || !mounted) return;
     final st = s.state;
     final phase = '${st['phase'] ?? ''}';
     final live = st['match_finished'] != true && phase != 'finished';
-    if (!live) return;
+    if (!live) {
+      // Oyuncu yokken maç bittiyse bunu söyle; sessizce lobide bırakma.
+      if (phase == 'finished' || st['match_finished'] == true) {
+        _resumeSession = null;
+        setState(() => _resumeSplash = ReconnectKind.finished);
+        Future<void>.delayed(const Duration(milliseconds: 2400), () {
+          if (mounted) setState(() => _resumeSplash = null);
+        });
+      }
+      return;
+    }
     _autoResuming = true;
-    Future<void>.delayed(const Duration(milliseconds: 350), () async {
+    setState(() => _resumeSplash = ReconnectKind.joining);
+    Future<void>.delayed(const Duration(milliseconds: 650), () async {
       try {
-        if (mounted && !_tableOpen) await _openTable(s);
+        if (mounted && !_tableOpen) {
+          final open = _openTable(s);
+          Future<void>.delayed(const Duration(milliseconds: 400), () {
+            if (mounted) setState(() => _resumeSplash = null);
+          });
+          await open;
+        }
       } finally {
         _autoResuming = false;
+        if (mounted && _resumeSplash == ReconnectKind.joining) setState(() => _resumeSplash = null);
       }
     });
   }
@@ -768,7 +798,8 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) => Scaffold(
         backgroundColor: OkeyXColors.ink,
-        body: OkxRoom(
+        body: Stack(children: [
+          Positioned.fill(child: OkxRoom(
           child: SafeArea(
             child: LayoutBuilder(
               builder: (context, constraints) {
@@ -808,7 +839,10 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
               },
             ),
           ),
-        ),
+        )),
+          if (_resumeSplash != null)
+            Positioned.fill(child: ReconnectSplash(kind: _resumeSplash!)),
+        ]),
       );
 
   Widget _navigation(double width, bool compact) => Container(

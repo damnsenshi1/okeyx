@@ -14,6 +14,8 @@ import '../../core/app_theme.dart';
 import '../../core/game_audio.dart';
 import '../../core/live_features.dart';
 import '../../core/voice_chat.dart';
+import '../../core/net_probe.dart';
+import '../../widgets/reconnect_splash.dart';
 import '../../widgets/okx_kit.dart';
 import '../../widgets/tile_widget.dart';
 import '../../widgets/premium_radio_panel.dart';
@@ -52,6 +54,11 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
   bool _loading = true;
   bool _busy = false;
   bool _online = false;
+  // Bağlantı koptuğu an (ms). 0 = bağlı. Yeniden bağlanma kartı buna bakar.
+  int _offlineSinceMs = 0;
+  NetCause _netCause = NetCause.unknown;
+  bool _probingNet = false;
+  bool _finishedLeaveScheduled = false;
   String _connection = 'BAĞLANIYOR';
   String _error = '';
   String? _selectedTileId;
@@ -186,10 +193,17 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       initialSession: widget.initialSession,
       onConnection: (online, message) {
         if (!mounted) return;
+        final wasOnline = _online;
         setState(() {
           _online = online;
           _connection = message;
+          if (!online && _offlineSinceMs == 0) _offlineSinceMs = DateTime.now().millisecondsSinceEpoch;
+          if (online && message.startsWith('CANLI')) {
+            _offlineSinceMs = 0;
+            _netCause = NetCause.unknown;
+          }
         });
+        if (!online && wasOnline) _diagnoseNet();
       },
     );
     _clock = Timer.periodic(const Duration(seconds: 1), (_) {
@@ -734,49 +748,56 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       final o = _integer(m['owner_seat']);
       if (!owners.contains(o)) owners.add(o);
     }
-    // Tüm perler kaydırmadan sığsın. Oyuncu başlıkları ayrı satır yerine
-    // perlerin önünde küçük bir rozet: alan çok daha verimli kullanılır ve
-    // her yeni açılışta taşlar eskisi kadar küçülmez.
-    var tw = f.s(27).clamp(18.0, 36.0).toDouble();
-    final zoneW = f.x(386) - 22, zoneH = f.y(180) - 30;
-    double need(double t) {
-      var rowW = 0.0, rows = 1;
-      for (final o in owners) {
-        final items = <double>[t * 1.42 + 22];
-        for (final m in melds.where((m) => _integer(m['owner_seat']) == o)) {
-          items.add(_list(m['tiles']).length * (t + 1.5) + 7 + 7);
-        }
-        for (final w in items) {
-          if (rowW > 0 && rowW + w > zoneW) { rows++; rowW = 0; }
-          rowW += w;
-        }
-      }
-      return rows * (t * 1.42 + 7 + 6);
-    }
-    while (tw > 14 && need(tw) > zoneH) { tw -= .5; }
-    final children = <Widget>[];
-    final inline = <Widget>[];
+    // Her oyuncunun kendi yatay şeridi: başta avatar + puan rozeti, sonra
+    // perleri. Taşlar yeni açılışlarda küçülmez; şeride sığmayan perler o
+    // şeritte yana kaydırılır. Şeritler alanın konumunu/boyunu değiştirmez.
+    final zoneH = f.y(180) - 30;
+    const rowGap = 5.0;
+    final rows = owners.isEmpty ? 1 : owners.length;
+    // Taş boyu sabit bir aralıkta kalır; 4 şerit sığmazsa alan dikey kayar.
+    final fit = ((zoneH - rows * (7 + 6 + rowGap)) / rows / 1.42);
+    final tw = math.max(f.s(22).clamp(18.0, 30.0).toDouble(), math.min(f.s(27).clamp(18.0, 36.0).toDouble(), fit));
+    final strips = <Widget>[];
     for (final o in owners) {
       final p = _playerAtSeat(o);
       final pairsMode = '${p['opening_mode']}' == 'pairs';
-      inline.add(_ownerBadge(o, pairsMode ? 'İŞLEDİ' : '${_integer(p['opening_score'])}', tw));
-      for (final m in melds.where((m) => _integer(m['owner_seat']) == o)) {
-        inline.add(_meldChip(m, tw));
-      }
+      final mine = melds.where((m) => _integer(m['owner_seat']) == o).toList();
+      strips.add(Padding(
+        padding: const EdgeInsets.only(bottom: rowGap),
+        child: Container(
+          decoration: BoxDecoration(
+            color: o == _viewerSeat ? const Color(0x1A3DFF9A) : const Color(0x14000000),
+            borderRadius: BorderRadius.circular(9),
+          ),
+          padding: const EdgeInsets.fromLTRB(3, 2, 3, 2),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+            _ownerBadge(o, pairsMode ? 'İŞLEDİ' : '${_integer(p['opening_score'])}', tw),
+            const SizedBox(width: 6),
+            Expanded(
+              child: _MeldStrip(
+                key: ValueKey('strip-$o'),
+                count: mine.length,
+                children: [
+                  for (final m in mine) Padding(padding: const EdgeInsets.only(right: 7), child: _meldChip(m, tw)),
+                ],
+              ),
+            ),
+          ]),
+        ),
+      ));
     }
-    if (inline.isNotEmpty) children.add(Wrap(spacing: 7, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: inline));
     final started = _state['started'] == true;
-    if (started && !_isDuz && _viewer['opened'] != true && owners.isEmpty) {
-      children.add(_ownerHeader(_viewerSeat, 'HENÜZ AÇMADIN', dim: true));
-    }
+    final notOpenedHint = started && !_isDuz && _viewer['opened'] != true && owners.isEmpty;
     return _zoneShell(
       label: 'SERİ ALANI',
       gold: false,
       child: _isDuz
           ? _zoneEmpty('Klasik Okeyde açılış yok.\n14 taşı diz, son taşla bitir.')
           : owners.isEmpty
-              ? (children.isEmpty ? _zoneEmpty('Açılan seriler burada görünür') : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [...children, Expanded(child: _zoneEmpty('Açılan seriler burada görünür'))]))
-              : SingleChildScrollView(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: children)),
+              ? (notOpenedHint
+                  ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [_ownerHeader(_viewerSeat, 'HENÜZ AÇMADIN', dim: true), Expanded(child: _zoneEmpty('Açılan seriler burada görünür'))])
+                  : _zoneEmpty('Açılan seriler burada görünür'))
+              : SingleChildScrollView(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: strips)),
     );
   }
 
@@ -1065,9 +1086,12 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       onTap: () => unawaited(_showPlayerCard(player)),
       child: _seatAvatar(player, av, timerBelow: side == 0),
     );
+    // Sırası gelen oyuncunun kartı neon çerçeveyle parlar (eski büyük
+    // SIRA SENDE yazısının yerine).
+    final glowPlate = _TurnGlow(active: _isSeatActive(seat), reduced: _reducedFx, radius: 12, child: plate);
     final row = Row(
       mainAxisSize: MainAxisSize.min,
-      children: side == 1 ? [plate, SizedBox(width: av * .18), avatar] : [avatar, SizedBox(width: av * .26), plate],
+      children: side == 1 ? [glowPlate, SizedBox(width: av * .18), avatar] : [avatar, SizedBox(width: av * .26), glowPlate],
     );
     return Stack(clipBehavior: Clip.none, children: [
       row,
@@ -1109,10 +1133,14 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     return KeyedSubtree(key: _avatarKeys.putIfAbsent(seat, () => GlobalKey()), child: _seatAvatarInner(player, size, timerBelow: timerBelow));
   }
 
+  bool _isSeatActive(int seat) {
+    final phase = '${_state['phase']}';
+    return _state['started'] == true && seat == _integer(_state['current_seat']) && !const {'waiting', 'finished'}.contains(phase) && !_introActive;
+  }
+
   Widget _seatAvatarInner(Map<String, dynamic> player, double size, {bool timerBelow = false}) {
     final seat = _integer(player['seat'], fallback: -9);
-    final phase = '${_state['phase']}';
-    final active = _state['started'] == true && seat == _integer(_state['current_seat']) && !const {'waiting', 'finished'}.contains(phase) && !_introActive;
+    final active = _isSeatActive(seat);
     final pid = '${player['player_id'] ?? ''}'.trim();
     final speaking = _voiceEnabled && pid.isNotEmpty && _voiceSpeakingPlayers.contains(pid);
     final muted = pid.isNotEmpty && _voiceMutedPlayers.contains(pid);
@@ -1154,7 +1182,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       width: size,
       height: size,
       child: Stack(clipBehavior: Clip.none, children: [
-        core,
+        _TurnGlow(active: active, reduced: _reducedFx, radius: size, circle: true, child: core),
         if (stuck != null)
           Positioned(
             right: -size * .34,
@@ -1656,11 +1684,14 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
         }
         // Pair-opening is a distinct 101 lane: once a player opens pairs,
         // do not offer a misleading series-opening action.
-        // Seriyle açtıktan sonra SERİ AÇ düğmesi gösterilmez (işleme aşaması).
+        // Açmamış oyuncuya SERİ AÇ; seriyle açmış oyuncuya yalnız gerçekten
+        // yeni per kurabildiğinde YENİ PER (ör. iki 3 + soldan gelen 3).
         if (!pairOpened && !opened) {
           final canOpenSeries = _actions['open_series'] == true;
           final seriesLabel = canOpenSeries ? 'SERİ AÇ' : score < threshold ? 'SERİ AÇ −${threshold - score}' : 'DİZİMİ DÜZENLE';
           buttons.add(_barButton(seriesLabel, Icons.layers_rounded, canOpenSeries, () => unawaited(_openSeriesRespectingRack()), primary: true));
+        } else if (opened && !pairOpened && _actions['open_series'] == true) {
+          buttons.add(_barButton('YENİ PER', Icons.layers_rounded, true, () => unawaited(_openSeriesRespectingRack()), primary: true));
         }
         // Seriyle açan oyuncu, masada çift alanı varsa ÇİFT EKLE ile çift işler.
         final pairArea = _list(_state['melds']).any((m) => '${_map(m)['kind']}' == 'pair');
@@ -2099,32 +2130,6 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       ),
     );
   }
-
-  Widget _turnCueOverlay() => TweenAnimationBuilder<double>(
-        key: ValueKey(_turnCueSeq),
-        tween: Tween(begin: 0, end: 1),
-        duration: _reducedFx ? Duration.zero : const Duration(milliseconds: 260),
-        curve: Curves.easeOut,
-        builder: (context, value, child) => Opacity(opacity: value.clamp(0, 1), child: child),
-        child: Align(
-          // Seri alanının ortasında: alttaki AÇTIN bilgi çubuğuna binmez.
-          alignment: const Alignment(-.12, -.18),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-            decoration: BoxDecoration(
-              color: const Color(0xE612221B),
-              borderRadius: BorderRadius.circular(999),
-              border: Border.all(color: const Color(0xFFFFC24A).withValues(alpha: .82)),
-              boxShadow: [BoxShadow(color: const Color(0xFFFFC24A).withValues(alpha: .30), blurRadius: 16)],
-            ),
-            child: const Row(mainAxisSize: MainAxisSize.min, children: [
-              Icon(Icons.touch_app_rounded, color: const Color(0xFFFFC24A), size: 15),
-              SizedBox(width: 6),
-              Text('SIRA SENDE', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w900, letterSpacing: 1.1, color: OkeyXColors.cream)),
-            ]),
-          ),
-        ),
-      );
 
   // Efekt katmanı konumları (1000×450 taslak çerçevesinin oranları).
   Offset _fxSeatAnchor(int seat) {
@@ -2985,7 +2990,8 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     // rack boundary accidentally swallowed the mandatory finish tile. Retry
     // with the exact server solver when the manual preview cannot be opened.
     final code='${out?['code'] ?? ''}';
-    if(_assisted&&groups.isNotEmpty&&out?['ok']!=true&&const {'must_keep_finish_tile','invalid_meld','below_opening_threshold','run_not_consecutive','run_color_mismatch','set_number_mismatch'}.contains(code)){
+    final openedAlready=_viewer['opened']==true;
+    if((_assisted||openedAlready)&&groups.isNotEmpty&&out?['ok']!=true&&const {'must_keep_finish_tile','invalid_meld','left_tile_must_be_used','below_opening_threshold','run_not_consecutive','run_color_mismatch','set_number_mismatch'}.contains(code)){
       out=await _act('open_series');
     }
     if(out?['ok']==true)unawaited(GameAudio.sfx('series_open',enabled:_soundEnabled,volume:.78));
@@ -3656,9 +3662,11 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
                     child:Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:560),child:_errorBanner())),
                   ),
                 if (_error.contains('Masa artık mevcut değil') && _roomGoneConfirmed)
-                  Positioned.fill(child: _roomClosedDialog()),
+                  Positioned.fill(child: _roomFinishedSplash()),
                 if (_error.contains('Masa artık mevcut değil') && !_roomGoneConfirmed)
-                  Positioned(left: 0, right: 0, top: 70, child: Center(child: _reconnectingPill())),
+                  Positioned.fill(child: _reconnectingPill()),
+                if (!_error.contains('Masa artık mevcut değil'))
+                  Positioned.fill(child: ValueListenableBuilder<int>(valueListenable: _nowMsNotifier, builder: (_, __, ___) => Stack(fit: StackFit.expand, children: _connectionOverlay()))),
                 if (_eventText.isNotEmpty && _eventType != 'opened' && _eventType != 'one_tile')
                   Positioned(
                     top: 58,
@@ -3714,8 +3722,6 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
                     )),
                   ),
 
-                if (_showTurnCue && _state['started'] == true && !_introActive && !const {'waiting','finished'}.contains('${_state['phase']}'))
-                  Positioned.fill(child: IgnorePointer(child: _turnCueOverlay())),
                 if ('${_state['phase']}' == 'finished' &&
                     _shownRoundKey != null)
                   Positioned.fill(child: _finishCelebration()),
@@ -6319,46 +6325,88 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     }();
   }
 
-  Widget _reconnectingPill() {
-    WidgetsBinding.instance.addPostFrameCallback((_) => _verifyRoomGone());
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-      decoration: BoxDecoration(color: const Color(0xEE1E372B), borderRadius: BorderRadius.circular(16), border: Border.all(color: OkeyXColors.gold.withValues(alpha: .5))),
-      child: const Row(mainAxisSize: MainAxisSize.min, children: [
-        SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2.4)),
-        SizedBox(width: 10),
-        Text('Sunucuya yeniden bağlanılıyor…', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 12, color: Colors.white)),
-      ]),
-    );
-  }
-
-  Widget _roomClosedDialog() => Material(
-        color: const Color(0xCC000000),
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 430),
-            child: Padding(
-              padding: const EdgeInsets.all(18),
-              child: OkxLeather(
-                radius: 24,
-                stitch: true,
-                padding: const EdgeInsets.fromLTRB(24, 24, 24, 20),
-                borderColor: OkeyXColors.ruby.withValues(alpha: .82),
-                shadows: const [BoxShadow(color: Colors.black87, blurRadius: 34, offset: Offset(0, 14))],
-                child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  Container(width: 58, height: 58, decoration: BoxDecoration(shape: BoxShape.circle, color: OkeyXColors.ruby.withValues(alpha: .13), border: Border.all(color: OkeyXColors.ruby.withValues(alpha: .55))), child: const Icon(Icons.link_off_rounded, size: 27, color: OkeyXColors.ruby)),
-                  const SizedBox(height: 14),
-                  const Text('MASA KAPANDI', style: TextStyle(fontFamily: OkeyXFonts.serif, fontSize: 22, fontWeight: FontWeight.w800, color: OkeyXColors.cream)),
-                  const SizedBox(height: 7),
-                  const Text('Masa artık mevcut değil. Lobiye dönüp yeni bir masaya katılabilirsin.', textAlign: TextAlign.center, style: TextStyle(fontSize: 12, height: 1.45, color: OkeyXColors.muted, fontWeight: FontWeight.w600)),
-                  const SizedBox(height: 18),
-                  OkxButton(label: 'ANA EKRANA DÖN', icon: Icons.home_rounded, style: OkxButtonStyle.red, height: 48, expand: true, onTap: _closeTable),
-                ]),
+  /// Bağlantı kopukken ya da çok zayıfken ekranın ortasındaki kart.
+  /// Kısa titremelerde (≤1.2 sn) gösterilmez; oyun akışı bölünmesin.
+  List<Widget> _connectionOverlay() {
+    if (_loading || _state.isEmpty) return const <Widget>[];
+    final phase = '${_state['phase'] ?? ''}';
+    if (phase == 'finished' || _state['match_finished'] == true) return const <Widget>[];
+    final now = _nowMsNotifier.value;
+    final ms = _pingMs;
+    if (!_online && _offlineSinceMs > 0 && now - _offlineSinceMs >= 1200) {
+      final away = now - _offlineSinceMs;
+      return [
+        Positioned.fill(
+          child: ReconnectSplash(
+            kind: ReconnectKind.reconnecting,
+            detail: NetProbe.explain(_netCause),
+            attempt: _api.reconnectAttempts,
+            onLeave: away > 20000 ? () => unawaited(_closeTable()) : null,
+          ),
+        ),
+      ];
+    }
+    if (_online && ms != null && ms >= 4000) {
+      return [
+        Positioned.fill(
+          child: ReconnectSplash(
+            kind: ReconnectKind.weak,
+            dim: false,
+            detail: 'Sunucudan ${(ms / 1000).toStringAsFixed(1)} sn yanıt gelmedi. ${NetProbe.explain(_netCause)}',
+          ),
+        ),
+      ];
+    }
+    if (_online && ms != null && ms > 600) {
+      return [
+        Positioned(
+          top: 62, left: 0, right: 0,
+          child: IgnorePointer(
+            child: Center(
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                decoration: BoxDecoration(color: const Color(0xE61A1408), borderRadius: BorderRadius.circular(14), border: Border.all(color: OkeyXColors.amber.withValues(alpha: .6))),
+                child: Text('Bağlantı zayıf • ${ms}ms', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: OkeyXColors.amber)),
               ),
             ),
           ),
         ),
-      );
+      ];
+    }
+    return const <Widget>[];
+  }
+
+  void _diagnoseNet() {
+    if (_probingNet) return;
+    _probingNet = true;
+    () async {
+      try {
+        final cause = await NetProbe.diagnose();
+        if (mounted) setState(() => _netCause = cause);
+      } finally {
+        _probingNet = false;
+      }
+      // Kopukluk sürüyorsa teşhisi 8 sn'de bir tazele.
+      await Future<void>.delayed(const Duration(seconds: 8));
+      if (mounted && (!_online || (_pingMs ?? 0) >= 4000)) _diagnoseNet();
+    }();
+  }
+
+  /// Masa sunucuda artık yoksa maç bitmiştir: kısa bilgi, sonra lobi.
+  Widget _roomFinishedSplash() {
+    if (!_finishedLeaveScheduled) {
+      _finishedLeaveScheduled = true;
+      Future<void>.delayed(const Duration(milliseconds: 2600), () {
+        if (mounted) unawaited(_closeTable());
+      });
+    }
+    return ReconnectSplash(kind: ReconnectKind.finished, onLeave: () => unawaited(_closeTable()));
+  }
+
+  Widget _reconnectingPill() {
+    WidgetsBinding.instance.addPostFrameCallback((_) => _verifyRoomGone());
+    return ReconnectSplash(kind: ReconnectKind.reconnecting, detail: NetProbe.explain(_netCause));
+  }
 
   Widget _errorBanner() => Material(
         color: const Color(0xF015271E),
@@ -8927,4 +8975,153 @@ class _ZoneGridPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _ZoneGridPainter oldDelegate) => false;
+}
+
+
+/// Sırası gelen oyuncunun kartı/avatarı için neon çerçeve. Sıra geldiğinde
+/// kısa bir "parlama" yapar, sonra yumuşak nefes alır. Sıra değilken hiçbir
+/// şey çizmez ve yer kaplamaz.
+class _TurnGlow extends StatefulWidget {
+  const _TurnGlow({required this.active, required this.child, this.radius = 12, this.circle = false, this.reduced = false});
+  final bool active;
+  final Widget child;
+  final double radius;
+  final bool circle;
+  final bool reduced;
+
+  @override
+  State<_TurnGlow> createState() => _TurnGlowState();
+}
+
+class _TurnGlowState extends State<_TurnGlow> with TickerProviderStateMixin {
+  late final AnimationController _breath = AnimationController(vsync: this, duration: const Duration(milliseconds: 1500));
+  late final AnimationController _burst = AnimationController(vsync: this, duration: const Duration(milliseconds: 520));
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.active) _start();
+  }
+
+  void _start() {
+    if (widget.reduced) return;
+    _burst.forward(from: 0);
+    _breath.repeat(reverse: true);
+  }
+
+  @override
+  void didUpdateWidget(covariant _TurnGlow old) {
+    super.didUpdateWidget(old);
+    if (widget.active && !old.active) _start();
+    if (!widget.active && old.active) {
+      _breath.stop();
+      _burst.reset();
+    }
+  }
+
+  @override
+  void dispose() {
+    _breath.dispose();
+    _burst.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!widget.active) return widget.child;
+    return AnimatedBuilder(
+      animation: Listenable.merge([_breath, _burst]),
+      builder: (context, child) {
+        final b = widget.reduced ? .6 : _breath.value;
+        final burst = widget.reduced ? 0.0 : Curves.easeOut.transform(1 - _burst.value) * (_burst.isAnimating ? 1 : 0);
+        final glow = OkeyXColors.neon.withValues(alpha: .35 + .35 * b + .3 * burst);
+        final deco = BoxDecoration(
+          shape: widget.circle ? BoxShape.circle : BoxShape.rectangle,
+          borderRadius: widget.circle ? null : BorderRadius.circular(widget.radius + 2),
+          border: Border.all(color: OkeyXColors.neon.withValues(alpha: .75 + .25 * b), width: 1.6 + burst),
+          boxShadow: [BoxShadow(color: glow, blurRadius: 10 + 10 * b + 14 * burst, spreadRadius: .5 + 2 * burst)],
+        );
+        return Transform.scale(
+          scale: 1 + .05 * burst,
+          child: Stack(clipBehavior: Clip.none, children: [
+            child!,
+            Positioned(left: -2, right: -2, top: -2, bottom: -2, child: IgnorePointer(child: DecoratedBox(decoration: deco))),
+          ]),
+        );
+      },
+      child: widget.child,
+    );
+  }
+}
+
+
+/// Bir oyuncunun perlerini tek satırda tutan yatay şerit. Yeni per
+/// eklendiğinde şerit sona kayar; sığmayan kısım için sağda ince bir
+/// "devamı var" gölgesi görünür.
+class _MeldStrip extends StatefulWidget {
+  const _MeldStrip({super.key, required this.children, required this.count});
+  final List<Widget> children;
+  final int count;
+
+  @override
+  State<_MeldStrip> createState() => _MeldStripState();
+}
+
+class _MeldStripState extends State<_MeldStrip> {
+  final ScrollController _sc = ScrollController();
+  bool _more = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _sc.addListener(_check);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _check());
+  }
+
+  @override
+  void didUpdateWidget(covariant _MeldStrip old) {
+    super.didUpdateWidget(old);
+    if (widget.count > old.count) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || !_sc.hasClients) return;
+        _sc.animateTo(_sc.position.maxScrollExtent, duration: const Duration(milliseconds: 260), curve: Curves.easeOut);
+      });
+    } else {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _check());
+    }
+  }
+
+  void _check() {
+    if (!mounted || !_sc.hasClients) return;
+    final more = _sc.position.maxScrollExtent - _sc.offset > 4;
+    if (more != _more) setState(() => _more = more);
+  }
+
+  @override
+  void dispose() {
+    _sc.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Stack(children: [
+        SingleChildScrollView(
+          controller: _sc,
+          scrollDirection: Axis.horizontal,
+          physics: const BouncingScrollPhysics(),
+          child: Row(mainAxisSize: MainAxisSize.min, children: widget.children),
+        ),
+        if (_more)
+          Positioned(
+            right: 0, top: 0, bottom: 0,
+            child: IgnorePointer(
+              child: Container(
+                width: 18,
+                decoration: const BoxDecoration(gradient: LinearGradient(colors: [Color(0x00000000), Color(0x66000000)])),
+                alignment: Alignment.centerRight,
+                child: const Icon(Icons.chevron_right_rounded, size: 14, color: Color(0xCCFFE3A0)),
+              ),
+            ),
+          ),
+      ]);
 }

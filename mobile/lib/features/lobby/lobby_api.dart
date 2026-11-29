@@ -173,12 +173,17 @@ class LobbyApiClient {
     });
   }
 
+  /// Son yeniden bağlanma denemesinin sonucu. 'game_finished' ise oyuncu
+  /// yokken maçı bitmiştir; ana ekran bunu kısa bir kartla söyler.
+  String lastReconnectCode = '';
+
   Future<GameSession?> reconnect() async {
     await ensureBootstrap();
     final out = await _post('/api/game/reconnect', {
       'player_id': profile.userId,
       'account_token': accountToken,
     });
+    lastReconnectCode = '${out['code'] ?? (out['ok'] == true ? 'ok' : '')}';
     if (out['ok'] != true) return null;
     return GameSession.fromJson(out);
   }

@@ -1,7 +1,7 @@
 name: okeyx_mobile
 description: OkeyX mobile-only 101 Okey client
 publish_to: none
-version: 20.10.7+307
+version: 20.10.8+308
 environment:
   sdk: '>=3.10.0 <4.0.0'
 dependencies:

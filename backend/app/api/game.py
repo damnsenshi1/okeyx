@@ -1137,13 +1137,26 @@ async def game_state(room_id:str,seat:int=0,reconnect_token:str|None=None):
 def reconnect_game(body:ReconnectIn):
     """Restore an authenticated player after socket loss or an app restart."""
     _account(body.player_id,body.account_token)
-    candidates=[]
+    candidates=[];finished=[]
     for room_id,room in ROOMS.items():
         meta=_ensure_meta(room_id,legacy=True)
         seat=next((s for s,pid in meta.get('player_ids',{}).items() if pid==body.player_id),None)
-        if seat is None or room.state.match_finished:continue
+        if seat is None:continue
+        if room.state.match_finished:
+            if body.player_id not in meta.setdefault('finish_notified',set()):
+                finished.append((meta.get('created_at',0),room_id,meta))
+            continue
         candidates.append((meta.get('created_at',0),room_id,seat,meta))
-    if not candidates:return {'ok':False,'code':'active_game_not_found'}
+    if not candidates:
+        if finished:
+            # Oyuncu yokken maç bitti: istemci "oyun bitti, lobiye dönülüyor"
+            # der. Bir kez bildirilir; sonraki açılışlarda tekrar gösterilmez.
+            _,room_id,meta=max(finished,key=lambda x:x[0])
+            notified=meta.setdefault('finish_notified',set())
+            if not isinstance(notified,set):notified=set(notified);meta['finish_notified']=notified
+            notified.add(body.player_id)
+            return {'ok':False,'code':'game_finished','room_id':room_id}
+        return {'ok':False,'code':'active_game_not_found'}
     _,room_id,seat,meta=max(candidates,key=lambda x:x[0])
     token=meta['seat_tokens'].get(seat) or _token()
     meta['seat_tokens'][seat]=token
