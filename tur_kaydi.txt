@@ -1,0 +1,63 @@
+[22:16:16] emülatör açılışı bekleniyor
+[22:16:19] uygulama başlatılıyor
+[22:17:13] ekran: 01_acilis.png (0 bayt)
+[22:17:13] UYARI: uygulama süreci yok
+[22:17:21] UYARI: ekran dökümü alınamadı
+[22:17:21] ekran: 02_giris.png (0 bayt)
+[22:17:21] UYARI: ekran dökümü alınamadı
+[22:17:24] UYARI: ekran dökümü alınamadı
+[22:17:27] UYARI: ekran dökümü alınamadı
+[22:17:30] UYARI: ekran dökümü alınamadı
+[22:17:34] BULUNAMADI: MİSAFİR OYNA MISAFIR Misafir
+[22:17:34] UYARI: ekran dökümü alınamadı
+[22:17:37] UYARI: ekran dökümü alınamadı
+[22:17:37] ekran: 03_ana_sayfa.png (0 bayt)
+[22:17:37] UYARI: ekran dökümü alınamadı
+[22:17:41] UYARI: ekran dökümü alınamadı
+[22:17:41] ekran: 04_ana_sayfa_2.png (0 bayt)
+[22:17:41] UYARI: ekran dökümü alınamadı
+[22:17:44] UYARI: ekran dökümü alınamadı
+[22:17:47] UYARI: ekran dökümü alınamadı
+[22:17:50] UYARI: ekran dökümü alınamadı
+[22:17:53] BULUNAMADI: Eğlence Köyü EĞLENCE
+[22:17:53] UYARI: ekran dökümü alınamadı
+[22:17:56] UYARI: ekran dökümü alınamadı
+[22:17:59] UYARI: ekran dökümü alınamadı
+[22:18:02] UYARI: ekran dökümü alınamadı
+[22:18:05] BULUNAMADI: Masalar MASALAR
+[22:18:05] ekran: 05_masalar.png (0 bayt)
+[22:18:05] UYARI: ekran dökümü alınamadı
+[22:18:08] UYARI: ekran dökümü alınamadı
+[22:18:11] UYARI: ekran dökümü alınamadı
+[22:18:14] UYARI: ekran dökümü alınamadı
+[22:18:17] BULUNAMADI: MASA KUR
+[22:18:20] UYARI: ekran dökümü alınamadı
+[22:18:23] UYARI: ekran dökümü alınamadı
+[22:18:26] UYARI: ekran dökümü alınamadı
+[22:18:29] UYARI: ekran dökümü alınamadı
+[22:18:32] BULUNAMADI: HIZLI OYNA OYNA
+[22:18:32] UYARI: ekran dökümü alınamadı
+[22:18:32] ekran: 06_bekleme_odasi.png (0 bayt)
+[22:18:38] UYARI: ekran dökümü alınamadı
+[22:18:38] ekran: 07_masa_1.png (0 bayt)
+[22:18:43] UYARI: ekran dökümü alınamadı
+[22:18:43] ekran: 08_masa_2.png (0 bayt)
+[22:18:48] UYARI: ekran dökümü alınamadı
+[22:18:48] ekran: 09_masa_3.png (0 bayt)
+[22:18:53] UYARI: ekran dökümü alınamadı
+[22:18:53] ekran: 10_masa_4.png (0 bayt)
+[22:19:01] ekran: 11_masa_5.png (0 bayt)
+[22:19:09] ekran: 12_masa_6.png (0 bayt)
+[22:19:17] ekran: 13_masa_7.png (0 bayt)
+[22:19:25] ekran: 14_masa_8.png (0 bayt)
+[22:19:33] ekran: 15_masa_9.png (0 bayt)
+[22:19:41] ekran: 16_masa_10.png (0 bayt)
+[22:20:44] ekran: 17_son.png (0 bayt)
+boot: OK
+ekran_goruntusu: 0/17 (en az 6)
+ana_sayfa: 0
+oyun_masasi: 0
+uygulama_sonda_acik: 0
+cokme_anr: 0
+flutter_yakalanmamis_hata: 0 (bilgi)
+[22:20:45] tur bitti: KAPI KALDI

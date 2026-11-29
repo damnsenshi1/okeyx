@@ -1,0 +1,44 @@
+11-29 22:16:15.621 D/AndroidRuntime( 4842): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+11-29 22:16:15.630 I/AndroidRuntime( 4842): Using default boot image
+11-29 22:16:15.630 I/AndroidRuntime( 4842): Leaving lock profiling enabled
+11-29 22:16:15.741 E/BugleNetwork( 3580): java.lang.IllegalArgumentException: normalizedPhoneNumber is empty
+11-29 22:16:15.742 E/BugleNetwork( 3580): java.lang.IllegalArgumentException: normalizedPhoneNumber is empty
+11-29 22:16:15.781 W/MDM     ( 1444): java.lang.reflect.InvocationTargetException
+11-29 22:16:15.781 W/MDM     ( 1444): Caused by: java.lang.SecurityException: Neither user 10122 nor current process has android.permission.MANAGE_DEVICE_ADMINS.
+11-29 22:16:15.781 W/MDM     ( 1444): 	at android.os.Parcel.createExceptionOrNull(Parcel.java:2373)
+11-29 22:16:15.781 W/MDM     ( 1444): 	at android.os.Parcel.createException(Parcel.java:2357)
+11-29 22:16:15.781 W/MDM     ( 1444): 	at android.os.Parcel.readException(Parcel.java:2340)
+11-29 22:16:15.781 W/MDM     ( 1444): 	at android.os.Parcel.readException(Parcel.java:2282)
+11-29 22:16:15.781 W/MDM     ( 1444): Caused by: android.os.RemoteException: Remote stack trace:
+11-29 22:16:16.004 D/AndroidRuntime( 4842): Calling main entry com.android.commands.input.Input
+11-29 22:16:16.061 D/AndroidRuntime( 4842): Shutting down VM
+11-29 22:16:16.429 W/Auth    ( 1254): java.io.IOException: Couldn't create ClientAuthInfo
+11-29 22:16:16.655 W/YouTubeMusic( 4126): rff: java.util.concurrent.ExecutionException: qjl: Precondition check failed.
+11-29 22:16:16.655 W/YouTubeMusic( 4126): Caused by: java.util.concurrent.ExecutionException: qjl: Precondition check failed.
+11-29 22:16:17.176 W/Auth    ( 1254): java.io.IOException: Couldn't create ClientAuthInfo
+11-29 22:16:17.258 D/AndroidRuntime( 4989): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+11-29 22:16:17.268 I/AndroidRuntime( 4989): Using default boot image
+11-29 22:16:17.268 I/AndroidRuntime( 4989): Leaving lock profiling enabled
+11-29 22:16:17.566 D/AndroidRuntime( 4989): Calling main entry com.android.commands.svc.Svc
+11-29 22:16:17.576 D/AndroidRuntime( 4989): Shutting down VM
+11-29 22:16:17.978 W/YouTubeMusic( 4126): rff: java.util.concurrent.ExecutionException: qjl: Precondition check failed.
+11-29 22:16:17.978 W/YouTubeMusic( 4126): Caused by: java.util.concurrent.ExecutionException: qjl: Precondition check failed.
+11-29 22:16:18.432 W/ConnectionTracker( 4126): Exception thrown while unbinding
+11-29 22:16:18.432 W/ConnectionTracker( 4126): java.lang.IllegalArgumentException: Service not registered: lbw@fb03655
+11-29 22:16:18.732 W/MediaProvider( 1796): java.io.IOException: Failed to update quota type for /storage/emulated/0/Android
+11-29 22:16:18.735 W/MediaProvider( 1796): java.io.IOException: Failed to update quota type for /storage/emulated/0/Android/media
+11-29 22:16:18.750 W/Conscrypt( 1444): Could not set socket write timeout: java.net.SocketException: Socket closed
+11-29 22:16:18.784 W/Conscrypt( 1444): Could not set socket write timeout: java.net.SocketException: Socket closed
+11-29 22:16:18.928 W/ModernMediaScanner( 1796): Failed to visit /system/media: java.nio.file.NoSuchFileException: /system/media
+11-29 22:16:18.976 W/ModernMediaScanner( 1796): Failed to visit /oem/media: java.nio.file.NoSuchFileException: /oem/media
+11-29 22:16:19.101 D/ModelWriter(  988): java.lang.Exception
+11-29 22:16:20.565 E/NearbyDiscovery( 1254): java.util.concurrent.TimeoutException: Timed out waiting for Task
+11-29 22:16:21.083 E/flutter ( 5201): [ERROR:flutter/impeller/toolkit/egl/egl.cc(56)] EGL Error: Success (12288) in ../../../flutter/impeller/toolkit/egl/display.cc:161
+11-29 22:16:21.083 E/flutter ( 5201): [ERROR:flutter/impeller/toolkit/egl/egl.cc(56)] EGL Error: Success (12288) in ../../../flutter/impeller/toolkit/egl/display.cc:161
+11-29 22:16:21.121 I/flutter ( 5201): [IMPORTANT:flutter/shell/platform/android/android_context_gl_impeller.cc(105)] Using the Impeller rendering backend (OpenGLES).
+11-29 22:16:22.631 W/GrowthKit( 4231): java.lang.NullPointerException: Unable to get GrowthKit Component from host app: com.google.android.calendar
+11-29 22:16:22.640 W/Notifications( 4231): java.lang.IllegalStateException: Unable to get ChimeComponent from host app. Did you mean for your application to extend GeneratedComponentManager or HasComponent or to use jcga.libraries.notifications.injection.Chime#set(ChimeComponent)?
+11-29 22:16:24.299 W/YouTubeMusic( 4126): rff: java.util.concurrent.ExecutionException: qjl: Precondition check failed.
+11-29 22:16:24.299 W/YouTubeMusic( 4126): Caused by: java.util.concurrent.ExecutionException: qjl: Precondition check failed.
+11-29 22:16:25.870 W/YouTube ( 4958): abwi: java.util.concurrent.ExecutionException: aacl: Precondition check failed.
+11-29 22:16:25.870 W/YouTube ( 4958): Caused by: java.util.concurrent.ExecutionException: aacl: Precondition check failed.

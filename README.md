@@ -1,0 +1,1 @@
+Çalıştırma: 46316002372 • commit 2dd47186e11def57052a38beb45a7968bb6be25a
