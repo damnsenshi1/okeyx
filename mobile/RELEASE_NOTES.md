@@ -1,3 +1,16 @@
+OKEYX 20.11.2
+
+• Envanter kartlarında yazı taşması düzeltildi; DİNLE / ÖNİZLE / VARSAYILAN düğmeleri ayrı satırda.
+• Hediyeler: kalıcı (büyük hediyeler; yenisi gelince eskisinin yerine geçer) ve geçici (terlik/domates 10 dk, çay/gül 5 dk) iz; avatarın altında, ekrandan taşmadan. Fırlatılan hediye yüze ortadan çarpar. Çay/gül animasyon bitince ekranda takılı kalmıyor; emojiler artık gerçekten soluyor.
+• Para/Altın yağmurundaki titreme ve havai fişeklerdeki kayma düzeltildi; havai fişek yükselip patlıyor.
+• Bitiş ve masa giriş efektleri: mağazada ÖNİZLE; giriş efekti masa açılışında oyuncunun kartında patlıyor.
+• 7 yeni müzik kiti: Karadeniz Horonu, Arabesk Gece, Rumeli Bandosu, Kahvehane Sazı, Lounge Caz, Destansı Zafer, Lo-fi Kahve.
+• Lobide global sohbet: sağ altta son mesaj ve okunmamış sayısı; dokununca açılan ince panel.
+• Ayarlar › Oyun ve görünüm: kaplamalar mağazaya taşındı; yerine ıstaka/taş boyutu (Küçük/Orta/Büyük) ve rakam boyu.
+• İlk açılışta izinler tek ekranda, sebebiyle: bildirim, mikrofon, güncelleme yükleme. Ayarlar › Bildirimler › Telefon izinleri.
+• Sistem testinde gecikme ölçümü düzeltildi (gerçek sunucu süresini yazar).
+• Güvenlik: altın üretebilen 5 eski, kullanılmayan veritabanı fonksiyonunun dışarıdan çağrılması kapatıldı.
+
 OKEYX 20.11.1
 
 • Mağaza yönetimi (Yönetim Merkezi › MAĞAZA): ürün ekle/düzenle (ad, açıklama, görsel, fiyat, para birimi, kategori, indirim, satış tarihleri, aktif, öne çıkan, sıralama, kampanya bağlantısı), satış ve sahip sayısı; arşivlenen ürün satıştan kalkar ama sahipleri kullanmaya devam eder.

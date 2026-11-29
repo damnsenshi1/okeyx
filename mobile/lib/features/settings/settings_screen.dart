@@ -5,6 +5,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/app_theme.dart';
+import '../../core/permissions_gate.dart';
 import '../../core/config.dart';
 import '../../core/app_updater.dart';
 import '../../core/game_audio.dart';
@@ -556,70 +557,60 @@ class _SettingsScreenState extends State<SettingsScreen> {
   bool get _isVip => _profile.vipLevel > 0;
 
   Widget _gameSection() {
-    const vipFelts = {'anthracite'};
-    const vipRacks = {'ebony'};
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        // Kaplamalar (çuha, ıstaka, taş tasarımı) artık Mağaza › Envanter'den
+        // seçilir. Burada yalnız boyut ve okunabilirlik ayarları var.
         _panel(
-          title: 'Masa çuhası',
-          subtitle: 'Oyun masasının kumaş rengi. Hemen uygulanır.',
+          title: 'Istaka ve taş boyutu',
+          subtitle: 'Istaka büyüdükçe taşlar da büyür. Hemen uygulanır.',
           child: _grid(
             minItemWidth: 150,
             children: [
-              for (final t in okxFeltThemes)
+              for (final r in const [('small', 'Küçük', .70), ('medium', 'Orta', .85), ('normal', 'Büyük', 1.0)])
                 _themeCard(
-                  label: t.$2,
-                  vip: vipFelts.contains(t.$1),
-                  selected: _preferences.tableTheme == t.$1,
-                  preview: Stack(fit: StackFit.expand, children: [
-                    OkxFelt(theme: t.$1, borderRadius: BorderRadius.circular(10)),
-                    Positioned(
-                      left: 14,
-                      right: 14,
-                      bottom: 7,
-                      height: 15,
-                      child: DecoratedBox(decoration: walnutDecoration(radius: BorderRadius.circular(4), deep: false, rack: _preferences.rackStyle)),
+                  label: r.$2,
+                  selected: _preferences.rackSize == r.$1,
+                  preview: Center(
+                    child: FractionallySizedBox(
+                      widthFactor: r.$3,
+                      child: DecoratedBox(
+                        decoration: walnutDecoration(radius: BorderRadius.circular(8), deep: false, rack: _preferences.rackStyle),
+                        child: Padding(padding: const EdgeInsets.symmetric(vertical: 4), child: _tilePreview(scale: r.$3)),
+                      ),
                     ),
-                  ]),
-                  onTap: () => _pickVisual(vip: vipFelts.contains(t.$1), apply: () => _savePreferences(_preferences.copyWith(tableTheme: t.$1))),
+                  ),
+                  onTap: () => _savePreferences(_preferences.copyWith(rackSize: r.$1)),
                 ),
             ],
           ),
         ),
         const SizedBox(height: 18),
         _panel(
-          title: 'Istaka ve taş',
-          subtitle: 'Istakanın ağacı ve taş rakamlarının boyu.',
+          title: 'Taş rakamları',
+          subtitle: 'Rakamların boyu. Görmesi zor olanlar için büyük rakam.',
           child: _grid(
             minItemWidth: 150,
             children: [
-              for (final r in okxRackStyles)
+              for (final b in const [(false, 'Normal rakam'), (true, 'Büyük rakam')])
                 _themeCard(
-                  label: '${r.$2} ıstaka',
-                  vip: vipRacks.contains(r.$1),
-                  selected: _preferences.rackStyle == r.$1,
+                  label: b.$2,
+                  selected: _preferences.bigTileNumbers == b.$1,
                   preview: DecoratedBox(
-                    decoration: walnutDecoration(radius: BorderRadius.circular(10), deep: false, rack: r.$1),
-                    child: _tilePreview(),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(10),
+                      gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF3A3F46), Color(0xFF1C1F24)]),
+                    ),
+                    child: _tilePreview(big: b.$1, forceBig: true),
                   ),
-                  onTap: () => _pickVisual(vip: vipRacks.contains(r.$1), apply: () => _savePreferences(_preferences.copyWith(rackStyle: r.$1))),
+                  onTap: () => _savePreferences(_preferences.copyWith(bigTileNumbers: b.$1)),
                 ),
-              _themeCard(
-                label: 'Büyük rakam',
-                selected: _preferences.bigTileNumbers,
-                preview: DecoratedBox(
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(10),
-                    gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF3A3F46), Color(0xFF1C1F24)]),
-                  ),
-                  child: _tilePreview(big: true),
-                ),
-                onTap: () => _savePreferences(_preferences.copyWith(bigTileNumbers: !_preferences.bigTileNumbers)),
-              ),
             ],
           ),
         ),
+        const SizedBox(height: 10),
+        Text('Çuha, ıstaka ve taş tasarımlarını Mağaza › Envanter bölümünden seçebilirsin.', style: TextStyle(fontSize: 12, color: Colors.white.withValues(alpha: .55))),
         const SizedBox(height: 18),
         _panel(
           title: 'Oynanış ve performans',
@@ -643,7 +634,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  Widget _tilePreview({bool big = false}) => Center(
+  Widget _tilePreview({bool big = false, bool forceBig = false, double scale = 1}) => Center(
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           for (final t in const [
             GameTile(id: 'p7', number: 7, colorIndex: 0),
@@ -652,18 +643,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ])
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 1.5),
-              child: SizedBox(width: 24, height: 34, child: TileWidget(tile: t, bigNumber: big || _preferences.bigTileNumbers)),
+              child: SizedBox(width: 24 * scale, height: 34 * scale, child: TileWidget(tile: t, bigNumber: forceBig ? big : (big || _preferences.bigTileNumbers))),
             ),
         ]),
       );
 
-  void _pickVisual({required bool vip, required VoidCallback apply}) {
-    if (vip && !_isVip) {
-      _snack('Bu görünüm VIP üyelere özel. Mağazadan VIP olabilirsin.');
-      return;
-    }
-    apply();
-  }
 
   Widget _themeCard({
     required String label,
@@ -803,6 +787,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
         child: _grid(
           minItemWidth: 320,
           children: [
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.verified_user_rounded, color: OkeyXColors.gold),
+              title: const Text('Telefon izinleri', style: TextStyle(fontWeight: FontWeight.w800)),
+              subtitle: const Text('Bildirim, mikrofon ve güncelleme yükleme izinlerini gör / ver'),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () => unawaited(PermissionsGate.show(context)),
+            ),
             _switch('Tüm bildirimler', 'Kapalıyken hiçbir bildirim gelmez', Icons.notifications_active_rounded, _preferences.notificationsEnabled, (v) {
               _savePreferences(_preferences.copyWith(notificationsEnabled: v));
               _pushPrefs({'push': v});

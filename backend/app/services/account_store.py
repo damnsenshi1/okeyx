@@ -56,6 +56,22 @@ GIFT_CATALOG={
 # 'big' = tüm ekranı kaplayan kısa gösteri, 'float' = avatarın üstünde süzülür.
 GIFT_STICK={'tomato','egg','punch','slipper','fish','rubber_chicken','plunger','censored_banana','clown','water','pie','bomb'}
 GIFT_BIG={'dragon','sports_car','rocket','money_rain','crown','fireworks','trophy','cake','gold_rain','confetti','unicorn','lightning','diamond_ring'}
+# Profilde iz bırakma: büyük (gösterişli) hediyeler KALICI — yeni kalıcı
+# hediye gelince eskisinin yerine geçer. Diğerleri GEÇİCİ: fırlatılanlar
+# (terlik, domates…) 10 dk, ikramlar (çay, gül…) 5 dk görünür, sonra düşer.
+GIFT_PERMANENT=set(GIFT_BIG)
+GIFT_TEMP_SECONDS={'stick':600,'float':300}
+
+def gift_mode(gift_type:str)->str:
+    return 'permanent' if gift_type in GIFT_PERMANENT else 'temporary'
+
+def gift_badges(a:dict,now:float|None=None)->dict:
+    """Oyuncunun profilinde/masada görünen hediye izleri (süresi dolanlar düşer)."""
+    now=now or _now()
+    d=a.get('gift_display') or {}
+    temp=[x for x in (d.get('temporary') or []) if float(x.get('expires_at',0) or 0)>now][-3:]
+    return {'permanent':deepcopy(d.get('permanent')),'temporary':deepcopy(temp)}
+
 # Aynı hediye için bekleme: küçük hediyeler 3 sn, tam ekran gösteriler 6 sn.
 GIFT_COOLDOWN_S=3.0
 GIFT_BIG_COOLDOWN_S=6.0
@@ -485,6 +501,7 @@ class AccountStore:
                 'league':{'city':league.get('city','Denizli'),'tier':league.get('tier','Bronz')},
                 'mode_leagues':{k:{'tier':v.get('tier','Bronz'),'points':int(v.get('points',0) or 0)} for k,v in (a.get('mode_leagues') or {}).items()},
                 'gifts_received':list((a.get('gifts_received') or [])[:8]),
+                'gift_badges':gift_badges(a),
             }
 
     def public(self,player_id:str)->dict|None:
@@ -495,6 +512,7 @@ class AccountStore:
             'stats':a['stats'],'stats_by_mode':deepcopy(a.get('stats_by_mode',{})),'achievements':a['achievements'][-8:],
             'league':deepcopy(a.get('league',{})),'mode_leagues':deepcopy(a.get('mode_leagues',{})),'club_id':a.get('club_id'),'last_seen':float(a.get('last_seen',0) or 0),
             'gifts_received':deepcopy([x for x in a.get('gifts_received',[]) if bool(x.get('persistent',False))][:12]),
+            'gift_badges':gift_badges(a),
         }
 
     def touch_presence(self,player_id:str)->None:
@@ -801,6 +819,15 @@ class AccountStore:
             gift=GIFT_CATALOG[gift_type]
             item={'id':uuid.uuid4().hex[:10],'from_id':from_id,'from_name':a['name'],'gift_type':gift_type,'name':gift['name'],'emoji':gift.get('emoji','🎁'),'cost':0,'persistent':bool(gift.get('persistent',False)),'created_at':_now()}
             b.setdefault('gifts_received',[]).insert(0,item);b['gifts_received']=b['gifts_received'][:80]
+            mode=gift_mode(gift_type);item['mode']=mode
+            disp=b.setdefault('gift_display',{'permanent':None,'temporary':[]})
+            badge={'gift_type':gift_type,'emoji':item['emoji'],'name':item['name'],'from_name':a['name'],'at':item['created_at']}
+            if mode=='permanent':
+                disp['permanent']=badge  # yeni kalıcı hediye eskisinin yerine geçer
+            else:
+                secs=GIFT_TEMP_SECONDS['stick' if gift_type in GIFT_STICK else 'float']
+                badge['expires_at']=item['created_at']+secs
+                disp['temporary']=[x for x in (disp.get('temporary') or []) if float(x.get('expires_at',0) or 0)>item['created_at'] and x.get('gift_type')!=gift_type][-4:]+[badge]
             result={'ok':True,'gift':item,'cost':0,'wallet':{'coins':int(a.get('chips',0) or 0)}}
             if request_id:
                 requests[request_id]={'fingerprint':fingerprint,'result':deepcopy(result)}

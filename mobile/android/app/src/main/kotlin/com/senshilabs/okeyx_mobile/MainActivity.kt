@@ -15,8 +15,25 @@ class MainActivity : FlutterActivity() {
     override fun onCreate(savedInstanceState: android.os.Bundle?) {
         super.onCreate(savedInstanceState)
         try { OkxNotifyWorker.schedule(this) } catch (e: Exception) { }
-        if (android.os.Build.VERSION.SDK_INT >= 33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 4401)
+        // İzinler artık uygulama içindeki açıklamalı "İzinler" ekranından
+        // tek seferde istenir (sebebi söylenmeden çıkan sistem penceresi yok).
+    }
+
+    private var pendingPerm: MethodChannel.Result? = null
+
+    private fun granted(p: String) = checkSelfPermission(p) == android.content.pm.PackageManager.PERMISSION_GRANTED
+
+    private fun permState(): Map<String, Boolean> = mapOf(
+        "notifications" to (android.os.Build.VERSION.SDK_INT < 33 || granted(android.Manifest.permission.POST_NOTIFICATIONS)),
+        "microphone" to granted(android.Manifest.permission.RECORD_AUDIO),
+        "install" to (android.os.Build.VERSION.SDK_INT < 26 || packageManager.canRequestPackageInstalls()),
+    )
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == 4402) {
+            pendingPerm?.success(permState())
+            pendingPerm = null
         }
     }
 
@@ -33,6 +50,24 @@ class MainActivity : FlutterActivity() {
             // Uygulama içi güncelleme: önbellek klasörü, kurulum izni ve APK kurulumu.
             when (call.method) {
                 "cacheDir" -> { result.success(cacheDir.absolutePath); return@setMethodCallHandler }
+                "permState" -> { result.success(permState()); return@setMethodCallHandler }
+                "requestRuntimePerms" -> {
+                    val wanted = mutableListOf<String>()
+                    if (android.os.Build.VERSION.SDK_INT >= 33 && !granted(android.Manifest.permission.POST_NOTIFICATIONS)) wanted.add(android.Manifest.permission.POST_NOTIFICATIONS)
+                    if (!granted(android.Manifest.permission.RECORD_AUDIO)) wanted.add(android.Manifest.permission.RECORD_AUDIO)
+                    if (wanted.isEmpty()) { result.success(permState()); return@setMethodCallHandler }
+                    pendingPerm?.success(permState())
+                    pendingPerm = result
+                    requestPermissions(wanted.toTypedArray(), 4402)
+                    return@setMethodCallHandler
+                }
+                "openAppSettings" -> {
+                    try {
+                        startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:$packageName")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                        result.success(true)
+                    } catch (e: Exception) { result.success(false) }
+                    return@setMethodCallHandler
+                }
                 "vibrate" -> {
                     // Gerçek titreşim motoru: sistemin "dokunma titreşimi" ayarı
                     // kapalı olsa da oyun uyarıları titreşsin.

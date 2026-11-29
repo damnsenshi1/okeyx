@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/app_theme.dart';
 import '../../core/game_audio.dart';
+import '../../widgets/cosmetic_fx.dart';
 import '../lobby/lobby_api.dart';
 import 'ad_service.dart';
 import 'commerce_service.dart';
@@ -449,30 +450,32 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
         Wrap(
           spacing: 8,
           runSpacing: 8,
-          children: entry.value.map((item) => _card(width: widget.compact ? 175 : 215, child: Row(children: [
-            _cosmeticIcon('${item['category']}'),
-            const SizedBox(width: 8),
-            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('${item['name']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w900)),
-              Text(item['equipped'] == true ? 'Masada aktif' : 'Kullanıma hazır', style: TextStyle(fontSize: 7, color: item['equipped'] == true ? OkeyXColors.mint : Colors.white54)),
-            ])),
-            if ('${item['category']}' == 'music_kit')
-              IconButton(
-                tooltip: 'Dinle',
-                onPressed: () => unawaited(GameAudio.playMusicKit('${item['id']}.wav', enabled: true)),
-                icon: const Icon(Icons.play_circle_rounded, color: OkeyXColors.gold, size: 19),
+          children: entry.value.map((item) => _card(width: widget.compact ? 175 : 215, child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+            Row(children: [
+              _cosmeticIcon('${item['category']}'),
+              const SizedBox(width: 8),
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('${item['name']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900)),
+                Text(item['equipped'] == true ? 'Masada aktif' : 'Kullanıma hazır', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 9, color: item['equipped'] == true ? OkeyXColors.mint : Colors.white54)),
+              ])),
+              GestureDetector(
+                onTap: item['equipped'] == true || _busy ? null : () => _equip('${item['id']}'),
+                child: Icon(item['equipped'] == true ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded, color: item['equipped'] == true ? OkeyXColors.mint : Colors.white38, size: 22),
               ),
-            if (item['equipped'] == true && item['default'] != true)
-              IconButton(
-                tooltip: 'Çıkar (varsayılana dön)',
-                onPressed: _busy ? null : () => _unequip('${item['category']}'),
-                icon: const Icon(Icons.restart_alt_rounded, color: OkeyXColors.muted, size: 19),
+            ]),
+            // Dinle / önizle / varsayılana dön: ayrı küçük satır, ad sıkışmaz.
+            if ('${item['category']}' == 'music_kit' || '${item['category']}' == 'victory_fx' || '${item['category']}' == 'spawn_fx' || (item['equipped'] == true && item['default'] != true))
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Wrap(spacing: 6, children: [
+                  if ('${item['category']}' == 'music_kit')
+                    _miniAction(Icons.play_arrow_rounded, 'DİNLE', () => unawaited(GameAudio.playMusicKit('${item['id']}.wav', enabled: true))),
+                  if ('${item['category']}' == 'victory_fx' || '${item['category']}' == 'spawn_fx')
+                    _miniAction(Icons.visibility_rounded, 'ÖNİZLE', () => _previewFx(item)),
+                  if (item['equipped'] == true && item['default'] != true)
+                    _miniAction(Icons.restart_alt_rounded, 'VARSAYILAN', _busy ? null : () => _unequip('${item['category']}')),
+                ]),
               ),
-            IconButton(
-              tooltip: item['equipped'] == true ? 'Aktif' : 'Kullan',
-              onPressed: item['equipped'] == true || _busy ? null : () => _equip('${item['id']}'),
-              icon: Icon(item['equipped'] == true ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded, color: item['equipped'] == true ? OkeyXColors.mint : Colors.white38, size: 19),
-            ),
           ]))).toList(),
         ),
         const SizedBox(height: 8),
@@ -803,6 +806,54 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
         _toast(out['ok'] == true ? 'Masada kullanacağın kozmetik değişti.' : '${out['code']}');
         await _load();
       });
+
+  /// Bitiş / giriş efektini masadaki haliyle oynatır (TEKRAR ile yeniden).
+  void _previewFx(Map<String, dynamic> item) {
+    final kind = '${item['category']}' == 'spawn_fx' ? 'spawn' : 'victory';
+    var run = 0;
+    if (kind == 'spawn') {
+      final id = '${item['id']}';
+      if (id == 'spawn_lightning') unawaited(GameAudio.sfx('spawn_lightning', enabled: widget.soundEnabled, volume: .8));
+      if (id == 'spawn_fire' || id == 'spawn_royal') unawaited(GameAudio.sfx('spawn_fire', enabled: widget.soundEnabled, volume: .8));
+    } else {
+      unawaited(GameAudio.sfx('reward', enabled: widget.soundEnabled, volume: .7));
+    }
+    unawaited(showDialog<void>(
+      context: context,
+      builder: (d) => StatefulBuilder(builder: (d, set) => AlertDialog(
+        backgroundColor: const Color(0xFF0F2018),
+        title: Text('${item['name']}'),
+        content: SizedBox(
+          width: 420,
+          height: 240,
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(16),
+            child: Container(
+              decoration: const BoxDecoration(gradient: RadialGradient(colors: [Color(0xFF1F6B4C), Color(0xFF0C2A1E)])),
+              child: CosmeticFx(key: ValueKey(run), kind: kind, id: '${item['id']}'),
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => set(() => run++), child: const Text('TEKRAR')),
+          TextButton(onPressed: () => Navigator.pop(d), child: const Text('KAPAT')),
+        ],
+      )),
+    ));
+  }
+
+  Widget _miniAction(IconData icon, String label, VoidCallback? onTap) => GestureDetector(
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(8), border: Border.all(color: OkeyXColors.gold.withValues(alpha: .45))),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Icon(icon, size: 12, color: OkeyXColors.gold),
+            const SizedBox(width: 3),
+            Text(label, style: const TextStyle(fontSize: 8.5, fontWeight: FontWeight.w900, color: OkeyXColors.gold)),
+          ]),
+        ),
+      );
 
   Future<void> _unequip(String category) => _run(() async {
         final out = await widget.api.unequipCategory(category);

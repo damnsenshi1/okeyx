@@ -19,11 +19,13 @@ import '../../widgets/okx_kit.dart';
 import '../../widgets/reconnect_splash.dart';
 import '../../widgets/invite_toast.dart';
 import '../../core/live_hub.dart';
+import '../../core/permissions_gate.dart';
 import '../live/live_screen.dart';
 import '../notifications/notifications_panel.dart';
 import '../community/support_screen.dart';
 import '../community/chat_screen.dart';
 import '../community/owner_center.dart';
+import '../community/lobby_chat_dock.dart';
 import '../../widgets/tile_widget.dart';
 import '../../widgets/premium_radio_panel.dart';
 import '../auth/auth_service.dart';
@@ -634,6 +636,10 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       });
       _autoResumeTable();
       _startLiveHub();
+      // İlk kullanımda izinleri bir kez, açıklamasıyla iste (masaya dönülmüyorsa).
+      Future<void>.delayed(const Duration(milliseconds: 1500), () {
+        if (mounted && !_tableOpen && !_autoResuming) unawaited(PermissionsGate.maybeShow(context));
+      });
       Future<void>.delayed(const Duration(milliseconds: 120), () {
         if (mounted) unawaited(_loadSecondaryHub());
       });
@@ -882,6 +888,9 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                                     child: KeyedSubtree(key: ValueKey(_selected), child: _page(_selected, compact)),
                                   ),
                                 ),
+                                // Global sohbet: her sayfada sağ altta, açılır/kapanır.
+                                if (!_loading)
+                                  Positioned.fill(child: LobbyChatDock(api: _api, onOpenFull: _openChat)),
                                 if (_loading)
                                   const Positioned.fill(
                                     child: ColoredBox(

@@ -177,6 +177,13 @@ DEFAULT_PHASE4_CONFIG: dict[str, Any] = {
         {"id": "music_kit_arcade", "category": "music_kit", "name": "Arcade 101", "currency": "coins", "price": 68000, "rarity": "rare"},
         {"id": "music_kit_sakura", "category": "music_kit", "name": "Sakura Beat", "currency": "diamonds", "price": 90, "rarity": "epic"},
         {"id": "music_kit_finalboss", "category": "music_kit", "name": "Final Boss", "currency": "diamonds", "price": 140, "rarity": "legendary"},
+        {"id": "music_kit_karadeniz", "category": "music_kit", "name": "Karadeniz Horonu", "currency": "coins", "price": 64000, "rarity": "rare"},
+        {"id": "music_kit_arabesk", "category": "music_kit", "name": "Arabesk Gece", "currency": "coins", "price": 70000, "rarity": "rare"},
+        {"id": "music_kit_rumeli", "category": "music_kit", "name": "Rumeli Bandosu", "currency": "coins", "price": 66000, "rarity": "rare"},
+        {"id": "music_kit_kahvehane", "category": "music_kit", "name": "Kahvehane Sazı", "currency": "coins", "price": 52000, "rarity": "common"},
+        {"id": "music_kit_lounge", "category": "music_kit", "name": "Lounge Caz", "currency": "diamonds", "price": 70, "rarity": "epic"},
+        {"id": "music_kit_epic", "category": "music_kit", "name": "Destansı Zafer", "currency": "diamonds", "price": 110, "rarity": "legendary"},
+        {"id": "music_kit_lofi", "category": "music_kit", "name": "Lo-fi Kahve", "currency": "coins", "price": 58000, "rarity": "rare"},
         {"id": "victory_fx_classic", "category": "victory_fx", "name": "Klasik Parıltı", "currency": "coins", "price": 0, "rarity": "common", "default": True},
         {"id": "victory_fx_gold", "category": "victory_fx", "name": "Altın Yağmuru", "currency": "diamonds", "price": 70, "rarity": "epic"},
         {"id": "victory_fx_mint", "category": "victory_fx", "name": "Mint Patlama", "currency": "coins", "price": 42000, "rarity": "rare"},
@@ -270,6 +277,13 @@ class Phase4Service:
             cfg.setdefault("chance_controls",deepcopy(DEFAULT_PHASE4_CONFIG.get("chance_controls",{})))
             cfg["living_schema_version"]=2
             cfg["version"]=max(5,int(cfg.get("version",1))+1)
+        if int(cfg.get("kits_schema_version", 0)) < 1:
+            # Yeni müzik kitleri mevcut mağazaya eklenir (mevcut ürünlere dokunulmaz).
+            existing={str(x.get("id")) for x in cfg.get("cosmetics",[]) if isinstance(x,dict)}
+            for item in DEFAULT_PHASE4_CONFIG.get("cosmetics",[]):
+                if item.get("category")=="music_kit" and str(item.get("id")) not in existing:cfg.setdefault("cosmetics",[]).append(deepcopy(item))
+            cfg["kits_schema_version"]=1
+            cfg["version"]=int(cfg.get("version",1))+1
         if int(cfg.get("elite_schema_version", 0)) < 1:
             cfg["elite"]=deepcopy(DEFAULT_PHASE4_CONFIG["elite"])
             cfg["elite_schema_version"]=1

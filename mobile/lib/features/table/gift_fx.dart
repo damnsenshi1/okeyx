@@ -80,14 +80,18 @@ class GiftShowPainter extends CustomPainter {
       case 'gold_rain': {
         // Ekranın her yerinden para yağar.
         final pool = id == 'gold_rain' ? const ['🪙', '💰', '🪙'] : const ['💸', '💵', '💶'];
-        for (var i = 0; i < 46; i++) {
+        // Not: her parçanın rastgele değerleri döngü başında, koşulsuz
+        // çekilir; yoksa kareden kareye sıra kayar ve paralar titrer.
+        for (var i = 0; i < 52; i++) {
           final x0 = rnd.nextDouble() * w;
-          final delay = rnd.nextDouble() * .5;
-          final speed = .7 + rnd.nextDouble() * .6;
-          final p = ((t - delay) * speed / .6).clamp(0.0, 1.2);
+          final delay = rnd.nextDouble() * .45;
+          final speed = .8 + rnd.nextDouble() * .5;
+          final size = 28 + rnd.nextDouble() * 24;
+          final spin = (rnd.nextDouble() - .5) * 2;
+          final p = ((t - delay) * speed / .55).clamp(0.0, 1.15);
           if (p <= 0) continue;
-          final y = -40 + p * (h + 80);
-          _emoji(canvas, pool[i % pool.length], Offset(x0 + math.sin(p * 8 + i) * 18, y), 30 + rnd.nextDouble() * 22, angle: math.sin(p * 6 + i) * .6);
+          final y = -40 + Curves.easeIn.transform(p.clamp(0.0, 1.0)) * (h + 80);
+          _emoji(canvas, pool[i % pool.length], Offset(x0 + math.sin(p * 7 + i) * 20, y), size, angle: math.sin(p * 5 + i) * .5 + spin * p);
         }
         _emoji(canvas, emoji, Offset(w / 2, h * .42), 120 * (.6 + .4 * _ease(t / .25)));
       }
@@ -110,11 +114,17 @@ class GiftShowPainter extends CustomPainter {
           _emoji(canvas, emoji, Offset(w / 2, h * .45), 120 * (.6 + .4 * _ease(t / .25)));
         } else {
           for (var b = 0; b < 5; b++) {
+            final c = Offset(w * (.18 + .16 * b + (rnd.nextDouble() - .5) * .08), h * (.2 + rnd.nextDouble() * .3));
             final start = b * .14;
             final local = ((t - start) / .45).clamp(0.0, 1.0);
             if (local <= 0) continue;
-            final c = Offset(w * (.18 + .16 * b + (rnd.nextDouble() - .5) * .08), h * (.2 + rnd.nextDouble() * .3));
-            _burst(canvas, c, local, 30, [colorsA[b % colorsA.length], colorsA[(b + 2) % colorsA.length]]);
+            // Yükselen fişek izi, sonra patlama.
+            if (local < .25) {
+              final rise = local / .25;
+              canvas.drawLine(Offset(c.dx, h), Offset(c.dx, h - (h - c.dy) * rise), Paint()..color = colorsA[b % colorsA.length].withValues(alpha: .8)..strokeWidth = 3);
+              continue;
+            }
+            _burst(canvas, c, (local - .25) / .75, 34, [colorsA[b % colorsA.length], colorsA[(b + 2) % colorsA.length]]);
           }
         }
       }

@@ -73,10 +73,9 @@ class _StaffSelfTestTabState extends State<StaffSelfTestTab> {
   Future<void> _deviceChecks() async {
     final rows = <Map<String, dynamic>>[];
     rows.add({'group': 'Bu cihaz', 'name': 'Canlı hat bağlantısı', 'ok': LiveHub.instance.connected, 'detail': LiveHub.instance.connected ? 'bağlı • davet ve sohbet anında gelir' : 'bağlı değil • yedek yoklama çalışıyor'});
-    final sw = Stopwatch()..start();
     final cause = await NetProbe.diagnose();
-    sw.stop();
-    rows.add({'group': 'Bu cihaz', 'name': 'Sunucu ve internet erişimi', 'ok': cause == NetCause.ok, 'detail': '${NetProbe.explain(cause)} (${sw.elapsedMilliseconds} ms)'});
+    final ms = NetProbe.lastServerMs;
+    rows.add({'group': 'Bu cihaz', 'name': 'Sunucu erişimi ve gecikme', 'ok': cause == NetCause.ok, 'detail': cause == NetCause.ok ? 'sunucu yanıt veriyor • $ms ms${ms > 800 ? ' (yavaş)' : ''}' : NetProbe.explain(cause)});
     if (mounted) setState(() => _device = rows);
   }
 

@@ -93,6 +93,8 @@ class UserPreferences {
   /// Istaka: walnut | oak | ebony
   final String rackStyle;
   final bool bigTileNumbers;
+  /// Istaka ve taş boyutu: small | medium | normal (normal = en büyük, varsayılan)
+  final String rackSize;
 
   const UserPreferences({
     this.locale = 'tr',
@@ -114,6 +116,7 @@ class UserPreferences {
     this.tableTheme = 'green',
     this.rackStyle = 'walnut',
     this.bigTileNumbers = false,
+    this.rackSize = 'normal',
   });
 
   factory UserPreferences.fromJson(Map<String, dynamic> json) => UserPreferences(
@@ -137,6 +140,7 @@ class UserPreferences {
         tableTheme: '${json['table_theme'] ?? 'green'}',
         rackStyle: '${json['rack_style'] ?? 'walnut'}',
         bigTileNumbers: json['big_tile_numbers'] == true,
+        rackSize: const {'small', 'medium', 'normal'}.contains('${json['rack_size']}') ? '${json['rack_size']}' : 'normal',
       );
 
   UserPreferences copyWith({
@@ -159,6 +163,7 @@ class UserPreferences {
     String? tableTheme,
     String? rackStyle,
     bool? bigTileNumbers,
+    String? rackSize,
   }) => UserPreferences(
         locale: locale ?? this.locale,
         musicEnabled: musicEnabled ?? this.musicEnabled,
@@ -179,6 +184,7 @@ class UserPreferences {
         tableTheme: tableTheme ?? this.tableTheme,
         rackStyle: rackStyle ?? this.rackStyle,
         bigTileNumbers: bigTileNumbers ?? this.bigTileNumbers,
+        rackSize: rackSize ?? this.rackSize,
       );
 
   Map<String, dynamic> toJson() => {
@@ -201,6 +207,7 @@ class UserPreferences {
         'table_theme': tableTheme,
         'rack_style': rackStyle,
         'big_tile_numbers': bigTileNumbers,
+        'rack_size': rackSize,
       };
 }
 

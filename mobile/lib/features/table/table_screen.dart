@@ -17,6 +17,7 @@ import '../../core/voice_chat.dart';
 import '../../core/net_probe.dart';
 import '../../widgets/reconnect_splash.dart';
 import '../../widgets/chat_feed.dart';
+import '../../widgets/cosmetic_fx.dart';
 import '../../widgets/okx_kit.dart';
 import '../../widgets/tile_widget.dart';
 import '../../widgets/premium_radio_panel.dart';
@@ -459,13 +460,14 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
                   ),
                 ),
               // Istaka: 101 Plus düzeni — neredeyse tam genişlik, düz önden.
-              Positioned(left: f.x(96), right: f.x(96), bottom: f.y(5), child: RepaintBoundary(child: AspectRatio(aspectRatio: RealRackGeometry.aspect, child: _rack(f.k < .8)))),
+              // Istaka boyutu ayarı: küçük / normal / büyük (taşlar ıstakayla büyür).
+              Positioned(left: _rackInset(f), right: _rackInset(f), bottom: f.y(5), child: RepaintBoundary(child: AspectRatio(aspectRatio: RealRackGeometry.aspect, child: _rack(f.k < .8)))),
               // Sol sütun: ben (avatar + altın) ve ÇİFT DİZ
               Positioned(left: f.x(6), top: f.y(292), width: f.x(86), child: _meCompact(f)),
               Positioned(
                 left: f.x(6),
                 bottom: f.y(6),
-                width: f.x(86),
+                width: _sideButtonWidth(f),
                 height: f.y(76),
                 child: _tallButton('ÇİFT', 'DİZ', Icons.copy_all_rounded, started ? () => _sortRackLocal(false) : null, f),
               ),
@@ -482,7 +484,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
               Positioned(
                 right: f.x(6),
                 bottom: f.y(6),
-                width: f.x(86),
+                width: _sideButtonWidth(f),
                 height: f.y(76),
                 child: _tallButton('SERİ', 'DİZ', Icons.view_week_rounded, started ? () => _sortRackLocal(true) : null, f),
               ),
@@ -1138,6 +1140,30 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     return KeyedSubtree(key: _avatarKeys.putIfAbsent(seat, () => GlobalKey()), child: _seatAvatarInner(player, size, timerBelow: timerBelow));
   }
 
+  /// (emoji, kalıcı mı) — en fazla 1 kalıcı + 2 geçici; süresi dolan düşer.
+  List<(String, bool)> _giftBadgeList(Map<String, dynamic> player) {
+    final b = _map(player['gift_badges']);
+    if (b.isEmpty) return const [];
+    final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+    final out = <(String, bool)>[];
+    final perm = _map(b['permanent']);
+    if (perm.isNotEmpty) out.add(('${perm['emoji'] ?? '🎁'}', true));
+    final temp = _list(b['temporary']).map(_map).where((x) => _integer(x['expires_at']) > now).toList();
+    for (final t in temp.reversed.take(2)) {
+      out.add(('${t['emoji'] ?? '🎁'}', false));
+    }
+    return out;
+  }
+
+  // Varsayılan (en büyük) ıstaka masanın izin verdiği tam genişlik; daha
+  // büyüğü açılış çubuğuna ve yan düğmelere binerdi.
+  double _rackInset(_Frame f) => switch (widget.preferences.rackSize) {
+        'small' => f.x(150),
+        'medium' => f.x(122),
+        _ => f.x(96),
+      };
+  double _sideButtonWidth(_Frame f) => f.x(86);
+
   bool _isSeatActive(int seat) {
     final phase = '${_state['phase']}';
     return _state['started'] == true && seat == _integer(_state['current_seat']) && !const {'waiting', 'finished'}.contains(phase) && !_introActive;
@@ -1188,11 +1214,38 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       height: size,
       child: Stack(clipBehavior: Clip.none, children: [
         core,
+        // Fırlatılan hediye yüze "tak" diye çarpar: avatarın tam ortasında,
+        // ekranın kenarındaki oyuncuda bile dışarı taşmaz.
         if (stuck != null)
           Positioned(
-            right: -size * .34,
-            top: -size * .30,
-            child: _StuckGiftBadge(key: ValueKey(stuck.key), emoji: stuck.emoji, size: size * .66, reduced: _reducedFx),
+            left: 0,
+            right: 0,
+            top: size * .12,
+            child: Center(child: _StuckGiftBadge(key: ValueKey(stuck.key), emoji: stuck.emoji, size: size * .58, reduced: _reducedFx)),
+          ),
+        // Kalıcı ve geçici hediye izleri: avatarın alt kenarında, ortalı.
+        if (_giftBadgeList(player).isNotEmpty)
+          Positioned(
+            left: -size * .2,
+            right: -size * .2,
+            bottom: -size * .16,
+            child: IgnorePointer(
+              child: Row(mainAxisAlignment: MainAxisAlignment.center, mainAxisSize: MainAxisSize.min, children: [
+                for (final b in _giftBadgeList(player))
+                  Container(
+                    width: size * .34,
+                    height: size * .34,
+                    margin: EdgeInsets.symmetric(horizontal: size * .01),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: const Color(0xEE0E1A14),
+                      border: Border.all(color: b.$2 ? OkeyXColors.gold : Colors.white24, width: b.$2 ? 1.4 : 1),
+                    ),
+                    child: Text(b.$1, style: TextStyle(fontSize: size * .2, height: 1)),
+                  ),
+              ]),
+            ),
           ),
         if (_voiceEnabled && pid.isNotEmpty && seat != _viewerSeat)
           Positioned(
@@ -1935,7 +1988,17 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
             tween: Tween(begin: 0.0, end: 1.0),
             // Hediye animasyonu "azaltılmış efekt" modunda da oynar (hediyenin kendisi bu).
             duration: const Duration(milliseconds: 2600),
+            onEnd: () {
+              // Gösteri bitti: son kare ekranda takılı kalmasın.
+              final id = _giftEventId;
+              Future<void>.delayed(const Duration(milliseconds: 60), () {
+                if (mounted && _giftEventId == id && _giftKind.isNotEmpty) {
+                  setState(() { _giftKind = ''; _giftText = ''; _giftToSeat = null; _giftFromSeat = null; _impactSeat = null; _impactKind = ''; });
+                }
+              });
+            },
             builder: (context, value, _) {
+              if (value >= .995) return const SizedBox.shrink();
               final from = _giftAnchor(_giftFromSeat, size, context);
               final to = tableGift ? Offset(size.width * .5, size.height * .40) : _giftAnchor(_giftToSeat, size, context);
               const flight = .30;
@@ -3484,6 +3547,16 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     final mine = relation == 'SEN';
     final spawn='${_map(player['loadout'])['spawn_fx'] ?? 'spawn_classic'}';
     final spawnColor=spawn=='spawn_fire'?const Color(0xFFFF7A3D):spawn=='spawn_lightning'?const Color(0xFF66E8FF):spawn=='spawn_royal'?OkeyXColors.gold:Colors.transparent;
+    final chip = _introSeatChipBody(player, relation: relation, spawn: spawn, spawnColor: spawnColor, name: name, initial: initial, mine: mine);
+    // Masa giriş efekti: oyuncunun kartında kısa bir patlama (herkes görür).
+    if (spawn == 'spawn_classic' || _reducedFx) return chip;
+    return Stack(clipBehavior: Clip.none, children: [
+      chip,
+      Positioned(left: -46, right: -46, top: -46, bottom: -46, child: CosmeticFx(kind: 'spawn', id: spawn, duration: const Duration(milliseconds: 1800))),
+    ]);
+  }
+
+  Widget _introSeatChipBody(Map<String, dynamic> player, {required String relation, required String spawn, required Color spawnColor, required String name, required String initial, required bool mine}) {
     return Container(
       width: 92,
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 6),
@@ -3909,6 +3982,17 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
                   Row(children:[Expanded(child:_profileStatCard('OYUN','$games',Icons.sports_esports_rounded)),const SizedBox(width:7),Expanded(child:_profileStatCard('GALİBİYET','$wins',Icons.emoji_events_rounded)),const SizedBox(width:7),Expanded(child:_profileStatCard('ORAN','%$rate',Icons.query_stats_rounded))]),
                   const SizedBox(height:7),
                   Row(children:[Expanded(child:_profileStatCard('MAĞLUBİYET','$losses',Icons.trending_down_rounded)),const SizedBox(width:7),Expanded(child:_profileStatCard('EN İYİ SERİ','$streak',Icons.local_fire_department_rounded)),const SizedBox(width:7),Expanded(child:_profileStatCard('ALTIN',_compactMoney(chips),Icons.monetization_on_rounded))]),
+                  if (_map(_map(player['gift_badges'])['permanent']).isNotEmpty || _giftBadgeList(player).isNotEmpty) ...[
+                    const SizedBox(height:8),
+                    Row(children:[
+                      if (_map(_map(player['gift_badges'])['permanent']).isNotEmpty) ...[
+                        Text('${_map(_map(player['gift_badges'])['permanent'])['emoji'] ?? ''}',style:const TextStyle(fontSize:20)),
+                        const SizedBox(width:6),
+                        Expanded(child:Text('Kalıcı: ${_map(_map(player['gift_badges'])['permanent'])['name']} • ${_map(_map(player['gift_badges'])['permanent'])['from_name'] ?? ''}',maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:10.5,color:OkeyXColors.gold,fontWeight:FontWeight.w800))),
+                      ] else const Spacer(),
+                      for (final b in _giftBadgeList(player).where((x) => !x.$2)) Padding(padding:const EdgeInsets.only(left:4),child:Text(b.$1,style:const TextStyle(fontSize:17))),
+                    ]),
+                  ],
                   if (_list(player['gifts_received']).isNotEmpty) ...[
                     const SizedBox(height:10),
                     const Align(alignment:Alignment.centerLeft,child:Text('HEDİYE KOLEKSİYONU',style:TextStyle(fontSize:9,color:OkeyXColors.gold,fontWeight:FontWeight.w900))),
@@ -3940,7 +4024,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
 
   Widget _miniProfileBadge(String text,Color color)=>Container(padding:const EdgeInsets.symmetric(horizontal:6,vertical:2),decoration:BoxDecoration(color:color.withValues(alpha:.10),borderRadius:BorderRadius.circular(7),border:Border.all(color:color.withValues(alpha:.35))),child:Text(text,style:TextStyle(fontSize:9,color:color,fontWeight:FontWeight.w900)));
   Widget _loadoutShowcase(IconData icon,String label,String value,Color color)=>Container(padding:const EdgeInsets.symmetric(horizontal:8,vertical:8),decoration:BoxDecoration(color:color.withValues(alpha:.06),borderRadius:BorderRadius.circular(12),border:Border.all(color:color.withValues(alpha:.18))),child:Row(children:[Icon(icon,size:16,color:color),const SizedBox(width:6),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(label,style:const TextStyle(fontSize:9,color:Colors.white38,fontWeight:FontWeight.w900)),Text(value,maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:9,fontWeight:FontWeight.w900))]))]));
-  String _musicKitLabel(String id)=>switch(id){'music_kit_istanbul'=>'Gece İstanbul','music_kit_anadolu'=>'Anadolu Synth','music_kit_retro'=>'Retro Okey','music_kit_tokyo'=>'Tokyo Night','music_kit_ege'=>'Ege Akşamı','music_kit_bosphorus'=>'Boğaz Neon','music_kit_arcade'=>'Arcade 101','music_kit_sakura'=>'Sakura Beat','music_kit_finalboss'=>'Final Boss',_=>'OkeyX Klasik'};
+  String _musicKitLabel(String id)=>switch(id){'music_kit_istanbul'=>'Gece İstanbul','music_kit_anadolu'=>'Anadolu Synth','music_kit_retro'=>'Retro Okey','music_kit_tokyo'=>'Tokyo Night','music_kit_ege'=>'Ege Akşamı','music_kit_bosphorus'=>'Boğaz Neon','music_kit_arcade'=>'Arcade 101','music_kit_sakura'=>'Sakura Beat','music_kit_finalboss'=>'Final Boss','music_kit_karadeniz'=>'Karadeniz Horonu','music_kit_arabesk'=>'Arabesk Gece','music_kit_rumeli'=>'Rumeli Bandosu','music_kit_kahvehane'=>'Kahvehane Sazı','music_kit_lounge'=>'Lounge Caz','music_kit_epic'=>'Destansı Zafer','music_kit_lofi'=>'Lo-fi Kahve',_=>'OkeyX Klasik'};
   String _cosmeticShortLabel(String id)=>id.replaceFirst(RegExp(r'^(rack|tiles|cloth|frame)_'),'').replaceAll('_',' ').toUpperCase();
 
   Widget _profileStatCard(String title, String value, IconData icon) => Container(
@@ -6616,6 +6700,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     'music_kit_arcade'=>'music_kit_arcade.wav',
     'music_kit_sakura'=>'music_kit_sakura.wav',
     'music_kit_finalboss'=>'music_kit_finalboss.wav',
+    'music_kit_karadeniz'||'music_kit_arabesk'||'music_kit_rumeli'||'music_kit_kahvehane'||'music_kit_lounge'||'music_kit_epic'||'music_kit_lofi'=>'$id.wav',
     _=>'victory_soft.wav'
   };
   void _playWinnerKit(){if(_state['match_finished']!=true)return;final key='${_state['room_id']}-${_state['round_index']}-${_state['winner_seat']}';if(_playedMusicKitRoundKey==key)return;_playedMusicKitRoundKey=key;final settlement=_map(_state['settlement']);final ws=_integer(settlement['winner_seat'],fallback:_integer(_state['winner_seat'],fallback:-1));if(ws<0||(ws!=_viewerSeat&&!widget.preferences.opponentMusicKits))return;final winner=_list(_state['players']).map(_map).firstWhere((x)=>_integer(x['seat'])==ws,orElse:()=>const<String,dynamic>{});final kit='${_map(winner['loadout'])['music_kit']??'music_kit_classic'}';unawaited(GameAudio.playMusicKit(_musicKitAsset(kit),enabled:widget.preferences.musicEnabled||widget.preferences.radioEnabled));}
@@ -8674,14 +8759,21 @@ class _GiftFxPainter extends CustomPainter {
   double get _fade => t < .78 ? 1.0 : (1 - (t - .78) / .22).clamp(0.0, 1.0);
 
   void _emoji(Canvas canvas, Offset c, double size, {double angle = 0, double opacity = 1}) {
+    if (opacity <= 0.01 || size <= 0) return;
     final tp = TextPainter(
-      text: TextSpan(text: emoji, style: TextStyle(fontSize: size, color: Colors.white.withValues(alpha: opacity))),
+      text: TextSpan(text: emoji, style: TextStyle(fontSize: size)),
       textDirection: TextDirection.ltr,
     )..layout();
     canvas.save();
     canvas.translate(c.dx, c.dy);
     canvas.rotate(angle);
+    // Renkli emoji yazı rengini dinlemez: solma katman saydamlığıyla yapılır.
+    final fading = opacity < .99;
+    if (fading) {
+      canvas.saveLayer(Rect.fromCenter(center: Offset.zero, width: tp.width * 1.5, height: tp.height * 1.5), Paint()..color = Color.fromRGBO(0, 0, 0, opacity.clamp(0.0, 1.0)));
+    }
     tp.paint(canvas, Offset(-tp.width / 2, -tp.height / 2));
+    if (fading) canvas.restore();
     canvas.restore();
   }
 

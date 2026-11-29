@@ -24,15 +24,24 @@ class NetProbe {
     }
   }
 
+  /// Son başarılı sunucu yanıt süresi (ms); ölçülemediyse -1.
+  static int lastServerMs = -1;
+
   static Future<NetCause> diagnose() async {
     final base = Uri.tryParse(ApiEndpoint.baseUrl);
     if (base == null) return NetCause.unknown;
-    final results = await Future.wait<bool>([
-      _reach(base.replace(path: '/healthz', query: null)),
-      _reach(Uri.parse('https://clients3.google.com/generate_204')),
-    ]);
-    final server = results[0], internet = results[1];
-    if (server) return NetCause.ok;
+    // Önce sunucu: yanıt verirse hemen dön (internet kontrolünü bekleme).
+    final sw = Stopwatch()..start();
+    final internetCheck = _reach(Uri.parse('https://clients3.google.com/generate_204'));
+    final server = await _reach(base.replace(path: '/healthz', query: null));
+    sw.stop();
+    if (server) {
+      lastServerMs = sw.elapsedMilliseconds;
+      unawaited(internetCheck.then((_) {}, onError: (_) {}));
+      return NetCause.ok;
+    }
+    lastServerMs = -1;
+    final internet = await internetCheck;
     if (!internet) return NetCause.internet;
     return NetCause.server;
   }

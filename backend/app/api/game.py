@@ -353,6 +353,8 @@ def _state(room_id:str,viewer:int)->dict:
                 'league_duz':str(((acc.get('mode_leagues') or {}).get('duz') or {}).get('tier','Bronz')),
             }
             p['gifts_received']=list(acc.get('gifts_received',[])[:8])
+            from app.services.account_store import gift_badges as _gb
+            p['gift_badges']=_gb(acc)
         elif p['bot']:
             bot_level=p.get('bot_level') or 'medium'
             p['level']={'easy':8,'medium':18,'hard':32,'afk':18}.get(bot_level,18)
@@ -439,7 +441,7 @@ _SPECTATOR_STATE_KEYS={
     'turn_no','turn_seconds','variant','winner_seat','allow_spectators','spectator_chat',
 }
 _SPECTATOR_PLAYER_KEYS={
-    'afk_bot','avatar_url','bot','bot_level','chips','connected','empty','explicit_bot','gifts_received','hand_count','left',
+    'afk_bot','avatar_url','bot','bot_level','chips','connected','empty','explicit_bot','gifts_received','gift_badges','hand_count','left',
     'level','loadout','name','name_color','opened','opening_mode','opening_pairs','opening_score','penalty','player_id',
     'profile_frame','public_stats','ready','seat','vip_badge','vip_level',
 }
