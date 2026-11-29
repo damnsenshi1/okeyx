@@ -1,8 +1,9 @@
-OKEYX 20.11.9 (20.11.6–20.11.8 dahil)
+OKEYX 20.11.10 (20.11.6–20.11.9 dahil)
 
+• Tek elde açıp bitirme: rakipler elindeki taşların değerini yazar (×2, okeyle bitişte ×4; elde kalan okey 101 ve katlanmaz). Bitiren −202 (okeyle −404).
 • Puanlama Altınstar 101 kurallarına göre: deste biterse herkes elindekini yazar, açmayan 202 (kimse açmamış olsa da).
 • Çift açanın elinde kalan taşlar ikiye katlanır (çiftle bitişte dört katı); sonuç ekranında "×2 (çift açtı)" olarak görünüyor.
-• Puanlama kurallarla karşılaştırıldı ve düzeltildi: +101 cezalar bitiş katsayısıyla katlanmıyor; elden (direkt) bitiş yalnız masada kimse açmamışken sayılıyor ve rakipler 404 (okeyle 808) yazıyor.
+• Puanlama kurallarla karşılaştırıldı ve düzeltildi: +101 cezalar bitiş katsayısıyla katlanmıyor; elden (direkt) bitiş yalnız masada kimse açmamışken sayılıyor.
 • Hediye izleri (terlik tabanı, is, leke…) daha büyük; yine avatar dairesinin dışına taşmıyor.
 • Eşli puanlama (101 kuralı): eli bitirenin eşi o elde puan almaz (0). Önceden eş açmadıysa 202 yazıyordu; takım rakipler açmadığı hâlde kaybetmiş görünüyordu. Elde kalan okey 101 yazar ve hiçbir katsayıyla katlanmaz.
 • Yardımsız masa: HEPSİNİ İŞLE yok, işleme elle yapılır (çift ekleme de ıstakada dizdiğin çiftlerle). İşler taşın altında kırmızı yok, atarken uyarı yok.

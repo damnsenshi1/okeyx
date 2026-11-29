@@ -743,6 +743,14 @@ class Room:
                 # Eşli kural: eli bitirenin eşi o elde puan almaz (ne ceza ne ödül).
                 base=0
                 note.append('Eşi bitirdi: el puanı yok')
+            elif elden_finish:
+                # Tek elde açıp bitirme: rakip elindeki taşların değerini yazar
+                # (×2, okeyle bitişte ×4); elindeki okey 101 ve katlanmaz.
+                base=natural;okey_points=jokers*101
+                note.append('Tek elde bitiş: elindeki taşlar')
+                if jokers:note.append(f'elde {jokers} okey: {okey_points} (katlanmaz)')
+                if joker_finish:note.append('okey bitişi x2')
+                note.append('elden bitiş x2')
             else:
                 if not p.opened:
                     base=202;note.append('El açmadı: 202')

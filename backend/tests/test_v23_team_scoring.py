@@ -88,3 +88,13 @@ def test_pair_opener_leftovers_doubled_and_x4_on_pair_finish():
     q.hand = [Tile('a', safe2, 7), Tile('b', safe2, 9)]
     room2._finish_by_player(0, Tile('fin', safe2, 3))
     assert room2.state.round_breakdown[1]['base'] == 64       # çift bitiş: x4
+
+
+def test_single_hand_finish_opponents_write_hand_value_doubled():
+    room, safe, n = _setup('solo')
+    for seat in (1, 2, 3):
+        room.state.player(seat).opened = False
+    room._finish_by_player(0, Tile('fin', safe, 3), elden_finish=True)
+    b = room.state.round_breakdown
+    assert room.state.round_scores[0] == -202 * room.state.multiplier
+    assert b[1]['base'] == (n + n + 1) * 2
