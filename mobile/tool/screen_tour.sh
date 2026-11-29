@@ -1,65 +1,101 @@
 #!/usr/bin/env bash
-# OKEYX gerçek ekran turu: emülatörde uygulamayı açar, misafir girer,
-# ana sayfa → Masalar → Masa kur → Hızlı oyna → oyun masası yolunu gezer.
-# Her adımda gerçek ekran görüntüsü alır ve tüm turu ekran kaydına çeker.
-# Adımlardan biri bulunamazsa tur durmaz; o anki ekranı kaydedip devam eder.
+# OKEYX gerçek ekran turu + YAYIN KAPISI.
+# Emülatörde uygulamayı açar, misafir girer, ana sayfa → Masalar → Masa kur →
+# Hızlı oyna → oyun masası yolunu gezer; her adımda gerçek ekran görüntüsü alır.
+# Sonunda kapı denetimi yapar ve geçmezse 1 ile çıkar (yayın yapılmaz):
+#   • emülatör açıldı • uygulama çalışıyor ve çökmedi (FATAL/ANR yok)
+#   • en az 6 gerçek (boş olmayan) ekran görüntüsü
+#   • misafir girişten ana sayfaya ulaşıldı • oyun masasına girildi
 set -u
 APP=com.senshilabs.okeyx_mobile
 OUT=${OUT:-tour_out}
 HERE=$(cd "$(dirname "$0")" && pwd)
 mkdir -p "$OUT/ekran" "$OUT/ui"
-N=0
+: > "$OUT/adb_hata.txt"
+N=0; GOOD=0; HOME_OK=0; TABLE_OK=0
 log(){ echo "[$(date +%T)] $*" | tee -a "$OUT/tur_kaydi.txt"; }
-shot(){ N=$((N+1)); local f; f=$(printf '%02d_%s.png' "$N" "$1")
-  timeout 25 adb shell screencap -p /sdcard/_s.png && timeout 25 adb pull /sdcard/_s.png "$OUT/ekran/$f" >/dev/null 2>&1
-  [ -s "$OUT/ekran/$f" ] || timeout 25 adb exec-out screencap -p > "$OUT/ekran/$f"
-  log "ekran: $f ($(stat -c %s "$OUT/ekran/$f" 2>/dev/null || echo 0) bayt)"
-  { echo "== $f"; timeout 10 adb shell top -b -n 1 -m 8 2>/dev/null | tail -9; } >> "$OUT/cpu.txt"; }
-dump(){ rm -f "$OUT/ui/son.xml"; adb shell rm -f /sdcard/ui.xml; timeout 30 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; timeout 15 adb pull /sdcard/ui.xml "$OUT/ui/son.xml" >/dev/null 2>&1; [ -s "$OUT/ui/son.xml" ] || { log "UYARI: ekran dökümü alınamadı"; echo '<hierarchy/>' > "$OUT/ui/son.xml"; }; }
+a(){ local t=$1; shift; timeout "$t" adb "$@" 2>>"$OUT/adb_hata.txt"; }
+
+wait_boot(){
+  a 120 wait-for-device || return 1
+  for _ in $(seq 1 150); do
+    [ "$(a 10 shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && return 0
+    sleep 2
+  done
+  return 1
+}
+
+shot(){ N=$((N+1)); local f; f="$OUT/ekran/$(printf '%02d_%s.png' "$N" "$1")"
+  a 30 exec-out screencap -p > "$f"
+  if [ "$(stat -c %s "$f" 2>/dev/null || echo 0)" -lt 2000 ]; then
+    a 30 shell screencap -p /sdcard/_s.png && a 30 pull /sdcard/_s.png "$f" >/dev/null
+  fi
+  local sz; sz=$(stat -c %s "$f" 2>/dev/null || echo 0)
+  [ "$sz" -ge 2000 ] && GOOD=$((GOOD+1))
+  log "ekran: $(basename "$f") ($sz bayt)"
+  { echo "== $(basename "$f")"; a 10 shell top -b -n 1 -m 8 | tail -9; } >> "$OUT/cpu.txt"; }
+
+dump(){ rm -f "$OUT/ui/son.xml"; a 10 shell rm -f /sdcard/ui.xml
+  a 30 shell uiautomator dump --compressed /sdcard/ui.xml >/dev/null || a 30 shell uiautomator dump /sdcard/ui.xml >/dev/null
+  a 15 pull /sdcard/ui.xml "$OUT/ui/son.xml" >/dev/null
+  [ -s "$OUT/ui/son.xml" ] || { log "UYARI: ekran dökümü alınamadı"; echo '<hierarchy/>' > "$OUT/ui/son.xml"; }; }
+
+seen(){ dump; python3 "$HERE/ui_find.py" "$OUT/ui/son.xml" "$@" >/dev/null; }
+
 tap(){ # tap "METİN" ["ALTERNATİF" ...] → bulursa dokunur
-  for try in 1 2 3; do
+  for _ in 1 2 3 4; do
     dump
     if xy=$(python3 "$HERE/ui_find.py" "$OUT/ui/son.xml" "$@"); then
-      log "dokun: $1 → $xy"; adb shell input tap $xy; return 0
+      log "dokun: $1 → $xy"; a 10 shell input tap $xy; return 0
     fi
-    sleep 2
+    sleep 3
   done
   cp "$OUT/ui/son.xml" "$OUT/ui/bulunamadi_$(echo "$1" | tr ' /' '__').xml" 2>/dev/null
   log "BULUNAMADI: $*"; return 1
 }
+
 dismiss(){ # açılış pencerelerini kapat (ödül, öğretici, izinler)
-  for k in 1 2 3 4; do
+  for _ in 1 2 3 4; do
     dump
     if xy=$(python3 "$HERE/ui_find.py" "$OUT/ui/son.xml" "BONUSU AL" "Wait" "Got it" "Anladım" "KAPAT" "ŞİMDİ DEĞİL" "ATLA" "TAMAM" "Allow" "İzin ver" "Don't allow" "İzin verme"); then
-      log "pencere kapatıldı → $xy"; adb shell input tap $xy; sleep 2
+      log "pencere kapatıldı → $xy"; a 10 shell input tap $xy; sleep 2
     else
       return 0
     fi
   done
 }
 
-adb shell settings put system accelerometer_rotation 0
-adb shell settings put system user_rotation 1
-adb shell svc power stayon true
-adb shell settings put secure immersive_mode_confirmations confirmed
-# Sürekli dönen süs animasyonları emülatörü (yazılım GPU) boğmasın, uiautomator boşta kalabilsin.
-adb shell settings put global transition_animation_scale 0
-adb shell settings put global animator_duration_scale 0
-adb logcat -c
+alive(){ [ -n "$(a 10 shell pidof $APP | tr -d '\r')" ]; }
+
+log "emülatör açılışı bekleniyor"
+if ! wait_boot; then log "KAPI: emülatör açılmadı"; echo "FAIL boot" > "$OUT/kapi.txt"; exit 1; fi
+a 10 shell wm dismiss-keyguard
+a 10 shell input keyevent 82
+a 10 shell settings put system accelerometer_rotation 0
+a 10 shell settings put system user_rotation 1
+a 10 shell svc power stayon true
+a 10 shell settings put secure immersive_mode_confirmations confirmed
+# Flutter bu ayarı "animasyonları kapat" olarak okur; uiautomator boşta kalabilsin.
+a 10 shell settings put global window_animation_scale 0
+a 10 shell settings put global transition_animation_scale 0
+a 10 shell settings put global animator_duration_scale 0
+a 10 logcat -c
 ( adb logcat -v time > "$OUT/logcat.txt" 2>&1 & echo $! > "$OUT/.logcat.pid" )
 
-rec(){ adb shell screenrecord --bit-rate 6000000 --time-limit 175 "/sdcard/tur_$1.mp4" & echo $! > "$OUT/.rec.pid"; }
+rec(){ adb shell screenrecord --bit-rate 6000000 --time-limit 175 "/sdcard/tur_$1.mp4" 2>>"$OUT/adb_hata.txt" & echo $! > "$OUT/.rec.pid"; }
 rec 1
 log "uygulama başlatılıyor"
-adb shell monkey -p $APP -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
-sleep 12; shot acilis
-sleep 10; dismiss; shot giris
+a 20 shell monkey -p $APP -c android.intent.category.LAUNCHER 1 >/dev/null
+sleep 15; shot acilis
+alive && log "uygulama çalışıyor" || log "UYARI: uygulama süreci yok"
+sleep 8; dismiss; shot giris
 
-tap "MİSAFİR OYNA" "MISAFIR" && sleep 25
+tap "MİSAFİR OYNA" "MISAFIR" "Misafir" && sleep 25
 dismiss; sleep 3; dismiss; shot ana_sayfa
+seen "Masalar" "MASALAR" && HOME_OK=1
 sleep 4; dismiss; shot ana_sayfa_2
 
-tap "Masalar" && sleep 6; shot masalar
+tap "Masalar" "MASALAR" && { HOME_OK=1; sleep 6; }; shot masalar
 if tap "MASA KUR"; then
   sleep 4; shot masa_kur_1
   tap "DEVAM ET" && sleep 3; shot masa_kur_2
@@ -71,15 +107,33 @@ fi
 # İlk kayıt 175 sn ile sınırlı; oyun kısmı için yenisini başlat.
 kill "$(cat "$OUT/.rec.pid")" 2>/dev/null; sleep 3
 rec 2
-tap "HIZLI OYNA" "OYNA" && sleep 6; dismiss; shot bekleme_odasi
+tap "HIZLI OYNA" "OYNA" && { TABLE_OK=1; sleep 6; }; dismiss; shot bekleme_odasi
 for i in 1 2 3 4; do sleep 5; dismiss >/dev/null; shot "masa_$i"; done
-# Sıra bize gelince desteye dokun (sağ orta bölge) ve bir taş at: gerçek etkileşim.
-for i in 5 6 7 8 9 10 11 12; do sleep 8; shot "masa_$i"; done
-sleep 100
+for i in 5 6 7 8 9 10; do sleep 8; shot "masa_$i"; done
+sleep 60
 kill "$(cat "$OUT/.rec.pid")" 2>/dev/null; sleep 3
 shot son
-for k in 1 2; do adb pull "/sdcard/tur_$k.mp4" "$OUT/tur_$k.mp4" >/dev/null 2>&1 && log "kayıt alındı: tur_$k.mp4"; done
-kill "$(cat "$OUT/.logcat.pid")" 2>/dev/null
+ALIVE_END=0; alive && ALIVE_END=1
+for k in 1 2; do a 60 pull "/sdcard/tur_$k.mp4" "$OUT/tur_$k.mp4" >/dev/null && log "kayıt alındı: tur_$k.mp4"; done
+kill "$(cat "$OUT/.logcat.pid")" 2>/dev/null; sleep 1
 grep -E "OKEYX_|FlutterError|Exception|I/flutter|E/flutter|AndroidRuntime|ANR in" "$OUT/logcat.txt" | head -400 > "$OUT/hatalar.txt" || true
-log "tur bitti"
-exit 0
+
+# ───────── Yayın kapısı ─────────
+CRASH=0
+grep -A4 "FATAL EXCEPTION" "$OUT/logcat.txt" | grep -q "$APP" && CRASH=1
+grep -q "ANR in $APP" "$OUT/logcat.txt" && CRASH=1
+FLUTTER_ERR=$(grep -cE "E/flutter.*Unhandled Exception" "$OUT/logcat.txt" || true)
+{
+  echo "boot: OK"
+  echo "ekran_goruntusu: $GOOD/$N (en az 6)"
+  echo "ana_sayfa: $HOME_OK"
+  echo "oyun_masasi: $TABLE_OK"
+  echo "uygulama_sonda_acik: $ALIVE_END"
+  echo "cokme_anr: $CRASH"
+  echo "flutter_yakalanmamis_hata: $FLUTTER_ERR (bilgi)"
+} > "$OUT/kapi.txt"
+cat "$OUT/kapi.txt" | tee -a "$OUT/tur_kaydi.txt"
+if [ "$GOOD" -ge 6 ] && [ "$HOME_OK" = 1 ] && [ "$TABLE_OK" = 1 ] && [ "$ALIVE_END" = 1 ] && [ "$CRASH" = 0 ]; then
+  echo "SONUC: GECTI" | tee -a "$OUT/kapi.txt"; log "tur bitti: kapı geçti"; exit 0
+fi
+echo "SONUC: KALDI" | tee -a "$OUT/kapi.txt"; log "tur bitti: KAPI KALDI"; exit 1

@@ -176,7 +176,7 @@ def flush_runtime_on_shutdown()->None:
         path=settings.runtime_snapshot_path
         write_runtime_blob(path,settings.effective_runtime_secret,raw)
         m=_mirror()
-        if m:m._push(path)
+        if m:m.push_now(path)
     except Exception as exc:
         print(f'OKEYX_RUNTIME_SHUTDOWN_FLUSH_FAIL {exc}',flush=True)
 
@@ -904,34 +904,51 @@ def _settle_if_finished(room_id:str):
         m['settled']=True
         return
 
-    # Turbo çarpanı x10'un üstüne çıkabilir (x15 vb.): kaybedenin bakiyesi
-    # yetmezse elindeki kadar düşülür, ödeme bloke edilmez.
-    if room.state.turbo and room.state.team_mode!='paired':
-        for seat,pid in m['player_ids'].items():
-            acc=STORE.get(pid);d=int(net_deltas.get(seat,0))
-            if acc and d<0 and int(acc.get('chips',0))<(-d):
-                net_deltas[seat]=-int(acc.get('chips',0));gross_deltas[seat]=net_deltas[seat]
-    # All-or-nothing preflight before any wallet mutation.
-    for seat,pid in m['player_ids'].items():
-        delta=int(net_deltas.get(seat,0))
-        acc=STORE.get(pid)
-        if acc and delta<0 and int(acc.get('chips',0))<(-delta):
-            m['settlement']={'status':'blocked','error':'insufficient_balance_at_settlement','seat':seat,'required':-delta,'available':int(acc.get('chips',0)),'house_fee':house_fee}
-            m['settled']=True
-            return
+    # Kalıcı tek seferlik anahtar: sunucu yeniden başlayıp oda görüntüsü
+    # "settled=False" ile geri gelse bile aynı maç ikinci kez ödenmez.
+    settle_key=f"{room_id}:{m.get('created_at',0)}:{int(m.get('match_seq',0) or 0)}"
+    if not STORE.claim_once('match_settlement',settle_key):
+        m['settled']=True
+        m.setdefault('settlement',{'status':'duplicate_blocked','key':settle_key})
+        return
+    m['settled']=True
 
+    # Önce kaybedenlerden düş (bakiyede olan kadar — maç ortasında harcayan
+    # oyuncu hesaplaşmayı kilitleyemez), sonra kazananlara gerçekten tahsil
+    # edilen tutar kadar öde. Böylece hiçbir durumda yoktan para doğmaz.
     participants=[]
     applied=[]
+    requested=0;collected=0
     for seat,pid in m['player_ids'].items():
         participants.append({'id':pid,'name':room.state.players[seat].name,'seat':seat})
+    for seat,pid in m['player_ids'].items():
         delta=int(net_deltas.get(seat,0))
-        if not STORE.get(pid) or delta==0:continue
-        if delta>0:
-            STORE.credit(pid,delta,f'{room.state.room_name} • {rank_by_seat[seat]}. sıra • %{int(round(commission_rate*100))} masa komisyonu sonrası',notify=False)
-            applied.append({'seat':seat,'delta':delta,'gross':gross_deltas[seat],'commission':commissions[seat],'ok':True})
-        else:
-            ok=STORE.debit(pid,-delta,f'{room.state.room_name} • {rank_by_seat[seat]}. sıra',notify=False)
-            applied.append({'seat':seat,'delta':delta,'gross':gross_deltas[seat],'commission':0,'ok':bool(ok)})
+        if delta>=0:continue
+        if not STORE.get(pid):
+            collected+=-delta;requested+=-delta  # hesabı olmayan (bot devri) — eski davranış
+            continue
+        took=STORE.debit_upto(pid,-delta,f'{room.state.room_name} • {rank_by_seat[seat]}. sıra')
+        requested+=-delta;collected+=took
+        if took!=-delta:
+            net_deltas[seat]=-took;gross_deltas[seat]=-took
+        applied.append({'seat':seat,'delta':-took,'gross':-took,'commission':0,'ok':True,'shortfall':(-delta)-took})
+    shortfall=max(0,requested-collected)
+    turbo_solo=bool(room.state.turbo and room.state.team_mode!='paired')
+    if shortfall and not turbo_solo and requested>0:
+        total_pos=sum(v for v in gross_deltas.values() if v>0) or 1
+        for seat in list(gross_deltas):
+            if gross_deltas[seat]>0:
+                cut=-(-shortfall*gross_deltas[seat]//total_pos)  # yukarı yuvarla: asla fazla ödeme yok
+                gross_deltas[seat]=max(0,gross_deltas[seat]-cut)
+                commissions[seat]=int(round(gross_deltas[seat]*commission_rate))
+                net_deltas[seat]=gross_deltas[seat]-commissions[seat]
+        house_fee=sum(commissions.values())
+    for seat,pid in m['player_ids'].items():
+        delta=int(net_deltas.get(seat,0))
+        if delta<=0 or not STORE.get(pid):continue
+        STORE.credit(pid,delta,f'{room.state.room_name} • {rank_by_seat[seat]}. sıra • %{int(round(commission_rate*100))} masa komisyonu sonrası',notify=False)
+        applied.append({'seat':seat,'delta':delta,'gross':gross_deltas[seat],'commission':commissions[seat],'ok':True})
+    gross_total=sum(gross_deltas.values());net_total=sum(net_deltas.values())
 
     finish_flags=dict(room.state.round_finish_flags or {})
     # Active LiveOps events now affect real match progression, not only a
@@ -981,7 +998,7 @@ def _settle_if_finished(room_id:str):
         'team_scores':room.team_score_map(scores),
         'commission_rate':commission_rate,'house_fee':house_fee,
         'gross_ledger_total':gross_total,'net_ledger_total':net_total,
-        'wallet_applied':applied,
+        'wallet_applied':applied,'shortfall':shortfall,'settle_key':settle_key,
         'wallet_ok':all(x.get('ok',False) for x in applied),
         'canak_contribution':canak_add,'canak_balance':canak_balance,'canak_explosion':canak_explosion,'xp_multiplier':xp_multiplier,
     }

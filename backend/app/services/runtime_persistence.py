@@ -183,16 +183,22 @@ class RemoteMirror:
         finally:
             self._busy.release()
 
-    def push_now(self, path: str) -> bool:
-        """Kapanışta eşzamanlı yazım."""
+    def push_now(self, path: str, wait: float = 5.0) -> bool:
+        """Kapanışta eşzamanlı yazım. Arka plan yazımı sürüyorsa en fazla `wait` sn bekler;
+        kilidi yalnızca aldıysa bırakır (alınmamış kilidi bırakma hatası olmaz)."""
+        got = self._busy.acquire(timeout=max(0.0, wait))
         try:
             blob = Path(path).read_bytes()
             if len(blob) > MAX_REMOTE_BYTES:
                 return False
             self.kv.upsert({REMOTE_KEY: {'b64': base64.b64encode(blob).decode('ascii'), 'at': int(_time.time())}})
+            self._last = _time.monotonic()
             return True
         except Exception:
             return False
+        finally:
+            if got:
+                self._busy.release()
 
 
 def restore_from_remote(kv, path: str) -> bool:

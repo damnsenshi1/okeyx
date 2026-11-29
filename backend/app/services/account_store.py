@@ -595,6 +595,29 @@ class AccountStore:
             a['chips']-=amount;a['stats']['chips_spent']+=amount
             self._save();return True
 
+    def debit_upto(self,player_id:str,amount:int,reason:str='')->int:
+        """Bakiyede olan kadarını (en fazla amount) atomik düşer; düşülen tutarı döner."""
+        amount=max(0,int(amount))
+        with self._lock:
+            a=self._data['accounts'].get(player_id)
+            if not a:return 0
+            take=min(amount,max(0,int(a.get('chips',0) or 0)))
+            if take:
+                a['chips']=int(a['chips'])-take;a['stats']['chips_spent']=int(a['stats'].get('chips_spent',0))+take
+                self._save()
+            return take
+
+    def claim_once(self,namespace:str,key:str)->bool:
+        """Kalıcı tek seferlik anahtar: aynı maç hesaplaşması / ödül ikinci kez
+        uygulanamaz (sunucu yeniden başlasa ve oda görüntüsü eski olsa bile)."""
+        with self._lock:
+            bucket=self._data.setdefault('once_keys',{}).setdefault(namespace,{})
+            if key in bucket:return False
+            bucket[key]=int(_now())
+            if len(bucket)>6000:
+                for k in sorted(bucket,key=bucket.get)[:1000]:bucket.pop(k,None)
+            self._save();return True
+
     def credit(self,player_id:str,amount:int,reason:str='',*,notify:bool=True):
         amount=max(0,int(amount))
         with self._lock:
