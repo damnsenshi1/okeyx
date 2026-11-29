@@ -12,7 +12,7 @@ import '../lobby/lobby_api.dart';
 /// Bütün hesap sunucuda; ekran yalnız durumu gösterir ve eylem gönderir.
 class FunVillageScreen extends StatefulWidget {
   const FunVillageScreen({super.key, required this.api, this.soundEnabled = true, this.onWalletChanged, this.friends = const [], this.initialTab = 0});
-  final LobbyApi api;
+  final LobbyApiClient api;
   final bool soundEnabled;
   final VoidCallback? onWalletChanged;
   final List<Map<String, dynamic>> friends;

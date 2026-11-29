@@ -16,7 +16,7 @@ String _money(int v) => v >= 1000000 ? '${(v / 1000000).toStringAsFixed(1)}M' : 
 /// parlar; açılınca kapak kalkar, altın saçılır.
 class DailyChestCard extends StatefulWidget {
   const DailyChestCard({super.key, required this.api, this.onClaimed, this.soundEnabled = true, this.width = 260});
-  final LobbyApi api;
+  final LobbyApiClient api;
   final VoidCallback? onClaimed;
   final bool soundEnabled;
   final double width;
@@ -175,7 +175,7 @@ class _ChestPainter extends CustomPainter {
 /// çok puan getiren üyeleri. Görevler yalnız bu haftaki kulüp maçlarını sayar.
 class ClubWeekPanel extends StatefulWidget {
   const ClubWeekPanel({super.key, required this.api, required this.club, this.onChanged, this.soundEnabled = true});
-  final LobbyApi api;
+  final LobbyApiClient api;
   final Map<String, dynamic> club;
   final VoidCallback? onChanged;
   final bool soundEnabled;
