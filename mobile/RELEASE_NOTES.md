@@ -1,3 +1,7 @@
+OKEYX 20.11.13
+
+• "Düşük cihaz modu" artık hediye, giriş ve bitiş efektlerini kapatmıyor; yalnız kart dağıtma, sayfa geçişi ve ışık efektlerini kapatıyor. Efektler yalnız "Animasyonlar: SADE" ya da "Hediye animasyonları" kapalıyken sadeleşiyor.
+
 OKEYX 20.11.12 (20.11.6–20.11.11 dahil)
 
 • Tek elde bitiş: bitiren −404 (okeyle −808), rakipler +404 (okeyle +808).

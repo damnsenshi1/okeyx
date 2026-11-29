@@ -658,7 +658,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 (i) => _savePreferences(_preferences.copyWith(reducedMotionEnabled: i == 1)),
               ),
               _switch('Hediye animasyonları', 'Terlik, çay, gül ve büyük hediyeler hareketli', Icons.auto_awesome_rounded, _preferences.giftAnimations, (v) => _savePreferences(_preferences.copyWith(giftAnimations: v))),
-              _switch('Düşük cihaz modu', 'Yoğun efektleri kapatır, pili korur', Icons.data_saver_on_rounded, _preferences.dataSaverEnabled, (v) => _savePreferences(_preferences.copyWith(dataSaverEnabled: v))),
+              _switch('Düşük cihaz modu', 'Kart dağıtma, sayfa geçişi ve ışık efektlerini kapatır; hediyeler görünür', Icons.data_saver_on_rounded, _preferences.dataSaverEnabled, (v) => _savePreferences(_preferences.copyWith(dataSaverEnabled: v))),
             ],
           ),
         ),

@@ -374,7 +374,10 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
   // (bkz. _Frame). Böylece telefon, katlanabilir ve tablette aynı düzen korunur.
 
   bool get _bigNumbers => _bigNumbersLocal;
-  bool get _reducedFx => widget.preferences.reducedMotionEnabled || widget.preferences.dataSaverEnabled;
+  /// Hediye ve kozmetik (giriş/bitiş) efektleri: yalnız "Animasyonlar: SADE"
+  /// ya da "Hediye animasyonları" kapalıyken sadeleşir. "Düşük cihaz modu"
+  /// bunları KAPATMAZ (yalnız dağıtma/ışık gibi ağır efektleri kapatır).
+  bool get _reducedFx => widget.preferences.reducedMotionEnabled || !widget.preferences.giftAnimations;
 
   String? _avatarUrlOf(Map<String, dynamic> player) {
     final seat = _integer(player['seat'], fallback: -9);
@@ -6734,7 +6737,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       'victory_fx_crown'=>const Color(0xFFFFD76A),
       _=>ruleColor,
     };
-    final reduced=widget.preferences.reducedMotionEnabled || widget.preferences.dataSaverEnabled;
+    final reduced=widget.preferences.reducedMotionEnabled;
     return IgnorePointer(
       child: ColoredBox(
         color: const Color(0xA6000710),
