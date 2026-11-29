@@ -18,6 +18,7 @@ import '../../core/net_probe.dart';
 import '../../widgets/reconnect_splash.dart';
 import '../../widgets/chat_feed.dart';
 import '../../widgets/cosmetic_fx.dart';
+import '../../widgets/gift_art.dart';
 import '../../widgets/okx_kit.dart';
 import '../../widgets/tile_widget.dart';
 import '../../widgets/premium_radio_panel.dart';
@@ -143,6 +144,8 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
   String _activeSoundPack = 'sound_classic';
   final Map<int,String> _penaltyBadges=<int,String>{};
   final Map<int, _StuckGift> _stuckGifts = <int, _StuckGift>{};
+  /// Sunucu güncellemesi gelmeden izin hemen görünmesi için: koltuk → (hediye → bitiş sn).
+  final Map<int, Map<String, int>> _localTraces = <int, Map<String, int>>{};
   final Map<String, int> _giftCooldownUntil = <String, int>{};
   String? _giftId;
   _BigGift? _bigGift;
@@ -156,6 +159,8 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
   late double _radioVolume;
   OkeyXNowPlaying _radioNowPlaying = const OkeyXNowPlaying('', '');
   late double _ambienceVolume;
+  late String _rackSize;
+  late bool _bigNumbersLocal;
   OkeyXLiveFeatures _liveFeatures = const OkeyXLiveFeatures();
   VoiceChatService? _voiceChat;
   bool _voiceEnabled = false;
@@ -191,6 +196,8 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     _sfxVolume = widget.preferences.sfxVolume;
     _radioVolume = widget.preferences.radioVolume;
     _ambienceVolume = widget.preferences.ambienceVolume;
+    _rackSize = widget.preferences.rackSize;
+    _bigNumbersLocal = widget.preferences.bigTileNumbers;
     unawaited(_initTableAudio());
     _api = GameApiClient(
       profile: widget.profile,
@@ -359,7 +366,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
   // Tüm konumlar onaylanan taslağın 1000×450 çerçevesinden ölçeklenir
   // (bkz. _Frame). Böylece telefon, katlanabilir ve tablette aynı düzen korunur.
 
-  bool get _bigNumbers => widget.preferences.bigTileNumbers;
+  bool get _bigNumbers => _bigNumbersLocal;
   bool get _reducedFx => widget.preferences.reducedMotionEnabled || widget.preferences.dataSaverEnabled;
 
   String? _avatarUrlOf(Map<String, dynamic> player) {
@@ -464,6 +471,8 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
               Positioned(left: _rackInset(f), right: _rackInset(f), bottom: f.y(5), child: RepaintBoundary(child: AspectRatio(aspectRatio: RealRackGeometry.aspect, child: _rack(f.k < .8)))),
               // Sol sütun: ben (avatar + altın) ve ÇİFT DİZ
               Positioned(left: f.x(6), top: f.y(292), width: f.x(86), child: _meCompact(f)),
+              // Yardımsız masada otomatik dizme düğmeleri yoktur (101 ve Klasik).
+              if (_assisted)
               Positioned(
                 left: f.x(6),
                 bottom: f.y(6),
@@ -481,6 +490,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
                   _roundIcon(Icons.emoji_emotions_rounded, _state['chat_enabled'] == false ? null : () => unawaited(_showChatPanel()), f),
                 ]),
               ),
+              if (_assisted)
               Positioned(
                 right: f.x(6),
                 bottom: f.y(6),
@@ -1140,24 +1150,40 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     return KeyedSubtree(key: _avatarKeys.putIfAbsent(seat, () => GlobalKey()), child: _seatAvatarInner(player, size, timerBelow: timerBelow));
   }
 
-  /// (emoji, kalıcı mı) — en fazla 1 kalıcı + 2 geçici; süresi dolan düşer.
-  List<(String, bool)> _giftBadgeList(Map<String, dynamic> player) {
+  /// Sunucudan gelen + bu cihazda az önce görülen hediye izleri.
+  /// Dönüş: (izler, rozetler). İz: avatarın üstüne çizilen leke/is/taban izi.
+  /// Rozet: (hediye kimliği, kalıcı mı) — ikramlar ve kalıcı büyük hediye.
+  (List<String>, List<(String, bool)>) _giftMarks(Map<String, dynamic> player) {
     final b = _map(player['gift_badges']);
-    if (b.isEmpty) return const [];
     final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
-    final out = <(String, bool)>[];
-    final perm = _map(b['permanent']);
-    if (perm.isNotEmpty) out.add(('${perm['emoji'] ?? '🎁'}', true));
-    final temp = _list(b['temporary']).map(_map).where((x) => _integer(x['expires_at']) > now).toList();
-    for (final t in temp.reversed.take(2)) {
-      out.add(('${t['emoji'] ?? '🎁'}', false));
+    final seat = _integer(player['seat'], fallback: -9);
+    final temp = <(String, int)>[];
+    for (final x in _list(b['temporary']).map(_map)) {
+      final id = '${x['gift_type'] ?? ''}';
+      final exp = _integer(x['expires_at']);
+      if (id.isNotEmpty && exp > now) temp.add((id, exp));
     }
-    return out;
+    for (final e in (_localTraces[seat] ?? const <String, int>{}).entries) {
+      if (e.value > now && !temp.any((x) => x.$1 == e.key)) temp.add((e.key, e.value));
+    }
+    temp.sort((a, b) => a.$2.compareTo(b.$2));
+    final traces = <String>[];
+    final badges = <(String, bool)>[];
+    final perm = _map(b['permanent']);
+    if (perm.isNotEmpty && '${perm['gift_type'] ?? ''}'.isNotEmpty) badges.add(('${perm['gift_type']}', true));
+    for (final x in temp.reversed) {
+      if (GiftTracePainter.traceIds.contains(x.$1)) {
+        if (traces.length < 2) traces.add(x.$1);
+      } else if (badges.length < 3) {
+        badges.add((x.$1, false));
+      }
+    }
+    return (traces.reversed.toList(), badges);
   }
 
   // Varsayılan (en büyük) ıstaka masanın izin verdiği tam genişlik; daha
   // büyüğü açılış çubuğuna ve yan düğmelere binerdi.
-  double _rackInset(_Frame f) => switch (widget.preferences.rackSize) {
+  double _rackInset(_Frame f) => switch (_rackSize) {
         'small' => f.x(150),
         'medium' => f.x(122),
         _ => f.x(96),
@@ -1178,6 +1204,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     final online = player['connected'] != false && player['bot'] != true;
     final cosmetic = '${_map(player['loadout'])['avatar'] ?? ''}'.trim();
     final stuck = _stuckGifts[seat];
+    final marks = _giftMarks(player);
     final name = '${player['name'] ?? (seat == _viewerSeat ? widget.profile.displayName : 'Oyuncu')}';
     Widget avatar(double? ring) => OkxAvatar(
           name: name,
@@ -1214,35 +1241,45 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       height: size,
       child: Stack(clipBehavior: Clip.none, children: [
         core,
-        // Fırlatılan hediye yüze "tak" diye çarpar: avatarın tam ortasında,
-        // ekranın kenarındaki oyuncuda bile dışarı taşmaz.
+        // Masa giriş efekti (mağaza): açılışta oyuncunun avatarında oynar, herkes görür.
+        if (_introActive && !_reducedFx && '${_map(player['loadout'])['spawn_fx'] ?? 'spawn_classic'}' != 'spawn_classic')
+          Positioned(
+            left: -size * .9,
+            right: -size * .9,
+            top: -size * .9,
+            bottom: -size * .9,
+            child: CosmeticFx(key: ValueKey('spawn-$seat-$_lastIntroUntilMs'), kind: 'spawn', id: '${_map(player['loadout'])['spawn_fx']}', duration: const Duration(milliseconds: 2000)),
+          ),
+        // Hediye izi: avatar dairesinin İÇİNE çizilir (terlik tabanı, is, leke…).
+        if (marks.$1.isNotEmpty)
+          Positioned.fill(child: IgnorePointer(child: CustomPaint(painter: GiftTracePainter(marks.$1)))),
+        // Fırlatılan hediye yüze "tak" diye çarpar, sonra düşer; geride iz kalır.
         if (stuck != null)
+          Positioned.fill(
+            child: IgnorePointer(child: _StuckGiftBadge(key: ValueKey(stuck.key), id: stuck.id, size: size, reduced: _reducedFx)),
+          ),
+        // İkramlar ve kalıcı hediye: avatarın alt kenarında, avatar genişliğini
+        // aşmayan küçük rozetler (ekran kenarındaki oyuncuda taşmaz).
+        if (marks.$2.isNotEmpty)
           Positioned(
             left: 0,
             right: 0,
-            top: size * .12,
-            child: Center(child: _StuckGiftBadge(key: ValueKey(stuck.key), emoji: stuck.emoji, size: size * .58, reduced: _reducedFx)),
-          ),
-        // Kalıcı ve geçici hediye izleri: avatarın alt kenarında, ortalı.
-        if (_giftBadgeList(player).isNotEmpty)
-          Positioned(
-            left: -size * .2,
-            right: -size * .2,
-            bottom: -size * .16,
+            bottom: -size * .08,
             child: IgnorePointer(
               child: Row(mainAxisAlignment: MainAxisAlignment.center, mainAxisSize: MainAxisSize.min, children: [
-                for (final b in _giftBadgeList(player))
+                for (final b in marks.$2)
                   Container(
-                    width: size * .34,
-                    height: size * .34,
-                    margin: EdgeInsets.symmetric(horizontal: size * .01),
-                    alignment: Alignment.center,
+                    width: size * .3,
+                    height: size * .3,
+                    margin: EdgeInsets.symmetric(horizontal: size * .005),
+                    padding: EdgeInsets.all(size * .035),
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: const Color(0xEE0E1A14),
+                      color: const Color(0xF20E1A14),
                       border: Border.all(color: b.$2 ? OkeyXColors.gold : Colors.white24, width: b.$2 ? 1.4 : 1),
+                      boxShadow: const [BoxShadow(color: Color(0x66000000), blurRadius: 4, offset: Offset(0, 2))],
                     ),
-                    child: Text(b.$1, style: TextStyle(fontSize: size * .2, height: 1)),
+                    child: GiftArtIcon(b.$1, size: size * .23),
                   ),
               ]),
             ),
@@ -1707,7 +1744,12 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     if (_state['started'] != true || phase == 'finished' || phase == 'waiting') return const SizedBox.shrink();
     final arrangedScore = _localRackSeriesScore();
     final arrangedPairs = _localRackPairCount();
-    final score = _assisted ? math.max(arrangedScore, _integer(_state['assisted_series_score'])) : arrangedScore;
+    // Puan sunucudaki 101 kuralıyla aynı hesaplanır (okey, temsil edebildiği
+    // en yüksek değeri alır). Soldan alınan taşla açılış önizlemesi de sayılır.
+    final pendingLeft = _map(_state['pending_left_opening']);
+    final score = _assisted
+        ? [arrangedScore, _integer(_state['assisted_series_score']), _integer(pendingLeft['with_left_series_score'])].reduce(math.max)
+        : arrangedScore;
     final pairs = _assisted ? math.max(arrangedPairs, _integer(_state['opening_preview_pairs'])) : arrangedPairs;
     final threshold = _integer(_state['min_opening_score'], fallback: 101);
     final pairThreshold = _integer(_state['min_opening_pairs'], fallback: 5);
@@ -1758,7 +1800,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
           addMode ? 'ÇİFT EKLE' : 'ÇİFT AÇ $pairs/$pairThreshold',
           Icons.copy_all_rounded,
           addMode ? _actions['add_pairs'] == true : _actions['open_pairs'] == true,
-          () => addMode ? _act('add_pairs') : _openPairsRespectingRack(),
+          () => addMode ? _addPairsRespectingRack() : _openPairsRespectingRack(),
         ));
       }
     } else if (_myTurn && phase == 'draw') {
@@ -1980,7 +2022,6 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
           final def = _giftByIdOrName(_giftId, _giftKind);
           if (def?.style == 'big') return const SizedBox.shrink();
           final tableGift = _giftToSeat == -1;
-          final emoji = def?.emoji ?? '🎁';
           final fxId = def?.id ?? _giftKind.toLowerCase();
           final thrown = def?.style == 'stick';
           return TweenAnimationBuilder<double>(
@@ -2017,7 +2058,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
                       angle: thrown ? travel * math.pi * 4 : math.sin(travel * math.pi) * .3,
                       child: Transform.scale(
                         scale: .7 + .5 * math.sin(travel * math.pi),
-                        child: Text(emoji, style: TextStyle(fontSize: artSize * .9, shadows: const [Shadow(color: Color(0x99000000), blurRadius: 10, offset: Offset(0, 6))])),
+                        child: GiftArtIcon(fxId, size: artSize),
                       ),
                     ),
                   ),
@@ -2028,7 +2069,9 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
                       top: t.dy - artSize * 2,
                       width: artSize * 4,
                       height: artSize * 4,
-                      child: CustomPaint(painter: _GiftFxPainter(kind: fxId, emoji: emoji, t: impact, unit: artSize)),
+                      // Ekranın sağ yarısındaki oyuncuda efekt ekranın ortasına doğru
+                      // açılır; üstteki oyuncuda yükselen efektler aşağı kaydırılır.
+                      child: CustomPaint(painter: _GiftFxPainter(kind: fxId, t: impact, unit: artSize, dir: t.dx > size.width * .5 ? -1 : 1, lift: math.max(0.0, artSize * 1.8 - t.dy))),
                     ),
               ]);
             },
@@ -2052,7 +2095,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
             opacity: fade,
             child: Stack(alignment: Alignment.center, children: [
               Positioned.fill(child: ColoredBox(color: Color.fromRGBO(0, 0, 0, .45 * appear.clamp(0.0, 1.0)))),
-              Positioned.fill(child: GiftShow(key: ValueKey('show-${big.key}'), id: big.id, emoji: big.emoji, reduced: _reducedFx)),
+              Positioned.fill(child: GiftShow(key: ValueKey('show-${big.key}'), id: big.id, reduced: _reducedFx)),
               Positioned(
                 bottom: 40,
                 left: 0,
@@ -2264,6 +2307,8 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
         radioVolume: _radioVolume,
         ambienceVolume: _ambienceVolume,
         tableAmbienceEnabled: _ambienceEnabled,
+        rackSize: _rackSize,
+        bigTileNumbers: _bigNumbersLocal,
       );
 
   void _notifyTablePreferences() {
@@ -2825,19 +2870,24 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
         _giftKind = giftName;
         if (def != null && def.style == 'big') {
           final toName = toSeatRaw == null || toSeatRaw < 0 ? '' : '${newest['to_name'] ?? ''}';
-          _bigGift = _BigGift(def.emoji, def.name, '${newest['name'] ?? 'Oyuncu'}', toName, chatId, def.id);
+          _bigGift = _BigGift(def.id, def.name, '${newest['name'] ?? 'Oyuncu'}', toName, chatId, def.id);
           Future<void>.delayed(const Duration(milliseconds: 2900), () {
             if (mounted && _bigGift?.key == chatId) setState(() => _bigGift = null);
           });
-        } else if (def != null && def.style == 'stick' && toSeatRaw != null && toSeatRaw >= 0) {
+        } else if (def != null && toSeatRaw != null && toSeatRaw >= 0) {
           final stickSeat = toSeatRaw;
-          Future<void>.delayed(Duration(milliseconds: _reducedFx ? 0 : 560), () {
-            if (!mounted) return;
-            setState(() => _stuckGifts[stickSeat] = _StuckGift(def.emoji, chatId));
-            Future<void>.delayed(const Duration(milliseconds: 6500), () {
-              if (mounted && _stuckGifts[stickSeat]?.key == chatId) setState(() => _stuckGifts.remove(stickSeat));
+          final nowSec = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+          // İz/rozet: fırlatılanlar 10 dk, ikramlar 5 dk (sunucuyla aynı).
+          _localTraces.putIfAbsent(stickSeat, () => <String, int>{})[def.id] = nowSec + (def.style == 'stick' ? 600 : 300);
+          if (def.style == 'stick') {
+            Future<void>.delayed(Duration(milliseconds: _reducedFx ? 0 : 560), () {
+              if (!mounted) return;
+              setState(() => _stuckGifts[stickSeat] = _StuckGift(def.id, chatId));
+              Future<void>.delayed(const Duration(milliseconds: 2300), () {
+                if (mounted && _stuckGifts[stickSeat]?.key == chatId) setState(() => _stuckGifts.remove(stickSeat));
+              });
             });
-          });
+          }
         }
         _giftFromSeat = seat;
         _giftToSeat = newest['to_seat'] == null ? null : _integer(newest['to_seat']);
@@ -2855,7 +2905,13 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
                 : '${newest['name'] ?? 'Oyuncu'} → $toName • $giftName';
       } else {
         final value = '${newest['value'] ?? ''}'.trim();
-        if (value.isNotEmpty) {
+        if (newest['system'] == true && value.isNotEmpty) {
+          // "X masadan ayrıldı" gibi masa duyuruları.
+          Future<void>.microtask(() => _tableNotice(value));
+        } else if (newest['spectator'] == true && value.isNotEmpty) {
+          // İzleyici masaya yazdı (masa sahibi "oyuncularla" seçtiyse).
+          Future<void>.microtask(() => _tableNotice('İzleyici ${newest['name'] ?? ''}: $value'));
+        } else if (value.isNotEmpty) {
           _chatBubbles[seat] = value;
           _chatBubbleIds[seat] = chatId;
         }
@@ -3235,7 +3291,15 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
         final score = _scoreLocalMeld(ids.map((id) => byId[id]).whereType<Map<String, dynamic>>().toList());
         if (score != null) total += score;
       }
-      return total;
+      // Sunucunun önerdiği gruplar ıstakadaki dizilimle birebir örtüşmeyebilir
+      // (ör. soldan alınan taş seriye eklendi): oyuncunun gerçekten dizdiği
+      // perleri de say, büyük olanı göster. Aksi halde el açılabilirken
+      // çubukta eksik puan (96/101) görünüyordu.
+      var visual = 0;
+      for (final ids in _rackVisualGroups(minimum: 3)) {
+        visual += _bestOrderedMeldScore(ids, byId);
+      }
+      return math.max(total, visual);
     }
 
     // Yardımsızda sunucu çözücü ipucu vermez. Yalnız oyuncunun fiziksel olarak
@@ -3251,24 +3315,55 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
   /// eşleşir). Çift açarken sunucuya TAM bu dizilim gönderilir.
   List<List<String>> _rackPairs() {
     final byId = <String, Map<String, dynamic>>{for (final t in _serverHand) '${t['id']}': t};
+    bool joker(String id) => byId[id]?['joker'] == true;
+    bool same(String a, String b) {
+      final x = byId[a], y = byId[b];
+      if (x == null || y == null) return false;
+      if (x['joker'] == true && y['joker'] == true) return false;
+      if (x['joker'] == true || y['joker'] == true) return true;
+      return _integer(x['n']) == _integer(y['n']) && '${x['c']}' == '${y['c']}';
+    }
+
     final out = <List<String>>[];
-    for (var row = 0; row < _rackRows; row++) {
-      final start = row * _rackCols;
-      var col = 0;
-      while (col < _rackCols - 1) {
-        final aId = _rackSlots[start + col];
-        final bId = _rackSlots[start + col + 1];
-        final a = aId == null ? null : byId[aId];
-        final b = bId == null ? null : byId[bId];
-        if (a != null && b != null && !(a['joker'] == true && b['joker'] == true)) {
-          final same = (a['joker'] == true || b['joker'] == true) ||
-              (_integer(a['n']) == _integer(b['n']) && '${a['c']}' == '${b['c']}');
-          if (same) { out.add([aId!, bId!]); col += 2; continue; }
+    // Oyuncunun boşlukla ayırdığı her grup ayrı ele alınır: okeyi hangi taşın
+    // yanına koyduysa (aynı grupta) onunla eşleşir.
+    for (final g in _rackVisualGroups(minimum: 2)) {
+      if (g.length == 2) {
+        if (same(g[0], g[1])) out.add([g[0], g[1]]);
+        continue;
+      }
+      // Uzun grupta önce doğal çiftler, sonra okey kalan komşusuyla.
+      final used = <int>{};
+      for (var i = 0; i + 1 < g.length; i++) {
+        if (used.contains(i) || used.contains(i + 1)) continue;
+        if (!joker(g[i]) && !joker(g[i + 1]) && same(g[i], g[i + 1])) {
+          out.add([g[i], g[i + 1]]);
+          used..add(i)..add(i + 1);
         }
-        col++;
+      }
+      for (var i = 0; i < g.length; i++) {
+        if (!joker(g[i]) || used.contains(i)) continue;
+        // Önce sağ komşu (okey çoğunlukla eşinin soluna konur), yoksa sol.
+        for (final j in [i + 1, i - 1]) {
+          if (j < 0 || j >= g.length || used.contains(j) || joker(g[j])) continue;
+          out.add(j > i ? [g[i], g[j]] : [g[j], g[i]]);
+          used..add(i)..add(j);
+          break;
+        }
       }
     }
     return out;
+  }
+
+  /// Çift ekle: ıstakada dizilen çiftler (okeyin eşi dahil) aynen işlenir;
+  /// dizilmiş çift yoksa sunucu kendisi bulur.
+  Future<void> _addPairsRespectingRack() async {
+    final pairs = _rackPairs();
+    if (pairs.isEmpty) {
+      await _act('add_pairs');
+      return;
+    }
+    await _act('add_pairs', <String, dynamic>{'pairs': pairs});
   }
 
   Future<void> _openPairsRespectingRack() async {
@@ -3278,9 +3373,10 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     if (pairs.length >= need) {
       out = await _act('open_pairs', <String, dynamic>{'pairs': pairs});
       if (out?['ok'] == true) return;
-      // Dizilim geçersizse (ör. soldan alınan taş çiftlerde yok) yardımlı
-      // modda sunucunun doğru planını dene; yardımsızda oyuncu kendisi dizer.
-      if (!_assisted) return;
+      // Oyuncunun kendi dizdiği çiftler (okeyi hangi taşla eşlediği dahil)
+      // sunucunun planıyla DEĞİŞTİRİLMEZ. Yalnız soldan alınan taş çiftlerde
+      // yoksa yardımlı modda sunucu planı denenir.
+      if (!_assisted || '${out?['code'] ?? ''}' != 'left_tile_must_be_used') return;
     }
     await _act('open_pairs');
   }
@@ -3982,15 +4078,15 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
                   Row(children:[Expanded(child:_profileStatCard('OYUN','$games',Icons.sports_esports_rounded)),const SizedBox(width:7),Expanded(child:_profileStatCard('GALİBİYET','$wins',Icons.emoji_events_rounded)),const SizedBox(width:7),Expanded(child:_profileStatCard('ORAN','%$rate',Icons.query_stats_rounded))]),
                   const SizedBox(height:7),
                   Row(children:[Expanded(child:_profileStatCard('MAĞLUBİYET','$losses',Icons.trending_down_rounded)),const SizedBox(width:7),Expanded(child:_profileStatCard('EN İYİ SERİ','$streak',Icons.local_fire_department_rounded)),const SizedBox(width:7),Expanded(child:_profileStatCard('ALTIN',_compactMoney(chips),Icons.monetization_on_rounded))]),
-                  if (_map(_map(player['gift_badges'])['permanent']).isNotEmpty || _giftBadgeList(player).isNotEmpty) ...[
+                  if (_map(_map(player['gift_badges'])['permanent']).isNotEmpty || _giftMarks(player).$1.isNotEmpty || _giftMarks(player).$2.isNotEmpty) ...[
                     const SizedBox(height:8),
                     Row(children:[
                       if (_map(_map(player['gift_badges'])['permanent']).isNotEmpty) ...[
-                        Text('${_map(_map(player['gift_badges'])['permanent'])['emoji'] ?? ''}',style:const TextStyle(fontSize:20)),
+                        GiftArtIcon('${_map(_map(player['gift_badges'])['permanent'])['gift_type'] ?? ''}',size:24),
                         const SizedBox(width:6),
                         Expanded(child:Text('Kalıcı: ${_map(_map(player['gift_badges'])['permanent'])['name']} • ${_map(_map(player['gift_badges'])['permanent'])['from_name'] ?? ''}',maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:10.5,color:OkeyXColors.gold,fontWeight:FontWeight.w800))),
                       ] else const Spacer(),
-                      for (final b in _giftBadgeList(player).where((x) => !x.$2)) Padding(padding:const EdgeInsets.only(left:4),child:Text(b.$1,style:const TextStyle(fontSize:17))),
+                      for (final id in [..._giftMarks(player).$1, ..._giftMarks(player).$2.where((x) => !x.$2).map((x) => x.$1)]) Padding(padding:const EdgeInsets.only(left:4),child:GiftArtIcon(id,size:22)),
                     ]),
                   ],
                   if (_list(player['gifts_received']).isNotEmpty) ...[
@@ -6421,7 +6517,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       );
 
   // Sunucu güncellenirken (1–2 dk) masa kısa süre bulunamayabilir. Hemen
-  // "masa kapandı" demek yerine 30 sn boyunca yeniden bağlanmayı dene.
+  // "masa kapandı" demek yerine ~95 sn boyunca yeniden bağlanmayı dene.
   bool _roomGoneConfirmed = false;
   bool _roomCheckRunning = false;
 
@@ -6429,7 +6525,8 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     if (_roomCheckRunning || _roomGoneConfirmed) return;
     _roomCheckRunning = true;
     () async {
-      for (var i = 0; i < 8; i++) {
+      // Sunucu güncellemesi 1–2 dk sürebilir: ~95 sn boyunca masayı ara.
+      for (var i = 0; i < 24; i++) {
         await Future<void>.delayed(Duration(seconds: i < 2 ? 2 : 4));
         if (!mounted) return;
         try {
@@ -6616,9 +6713,6 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       'victory_fx_crown'=>const Color(0xFFFFD76A),
       _=>ruleColor,
     };
-    final particle = switch(victoryFx){
-      'victory_fx_gold'=>'✦','victory_fx_mint'=>'◆','victory_fx_neon'=>'⚡','victory_fx_rose'=>'🌹','victory_fx_ice'=>'❄','victory_fx_ember'=>'🔥','victory_fx_crown'=>'♛',_=>'✨'
-    };
     final reduced=widget.preferences.reducedMotionEnabled || widget.preferences.dataSaverEnabled;
     return IgnorePointer(
       child: ColoredBox(
@@ -6645,20 +6739,9 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
                   builder:(context,v,child){final a=(i/8)*math.pi*2;return Transform.translate(offset:Offset(math.cos(a)*185*v,math.sin(a)*105*v-46*v),child:Transform.rotate(angle:(i.isEven?1:-1)*v*4.5,child:Opacity(opacity:(1-v*.75).clamp(0,1),child:child)));},
                   child:Container(width:23,height:32,alignment:Alignment.center,decoration:BoxDecoration(color:const Color(0xFFFFFBEB),borderRadius:BorderRadius.circular(4),border:Border.all(color:color),boxShadow:const [BoxShadow(color:Colors.black54,blurRadius:4)]),child:Text('${(i%13)+1}',style:TextStyle(color:[const Color(0xFFD12C37),const Color(0xFF245FB4),const Color(0xFF141414),const Color(0xFFE09A16)][i%4],fontSize:11,fontWeight:FontWeight.w900))),
                 ),
+            // Kazananın mağazadan aldığı bitiş efekti (herkes görür).
             if(!cancelled && !reduced)
-              for(var i=0;i<12;i++)
-                TweenAnimationBuilder<double>(
-                  key: ValueKey('fx-$victoryFx-$_shownRoundKey-$i'),
-                  tween: Tween(begin:0,end:1),
-                  duration: Duration(milliseconds:650+(i%4)*120),
-                  curve: Curves.easeOutCubic,
-                  builder:(context,v,child){
-                    final angle=(i/12)*6.28318;
-                    final radius=54+92*v;
-                    return Transform.translate(offset:Offset(math.cos(angle)*radius,math.sin(angle)*radius*.48),child:Opacity(opacity:(1-v).clamp(0,1),child:Transform.scale(scale:.55+.55*(1-v),child:child)));
-                  },
-                  child:Text(particle,style:TextStyle(fontSize:14+(i%3)*3.0,color:color,shadows:[Shadow(color:color,blurRadius:9)])),
-                ),
+              Positioned.fill(child: CosmeticFx(key: ValueKey('vfx-$victoryFx-$_shownRoundKey'), kind: 'victory', id: victoryFx, duration: const Duration(milliseconds: 2400))),
             TweenAnimationBuilder<double>(
               key: ValueKey(_shownRoundKey),
               duration: reduced ? Duration.zero : const Duration(milliseconds: 720),
@@ -6828,6 +6911,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       context: context,
       barrierDismissible: false,
       builder: (_) => _RoundResultDialog(
+        victoryFx: '${_map(winner['loadout'])['victory_fx'] ?? 'victory_fx_classic'}',
         title: title,
         finishTag: finishTag,
         rows: rows,
@@ -6851,7 +6935,9 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
         _shownRoundKey = null;
         await _act('new_hand');
       } else {
-        await _closeTable();
+        // Maç sürüyor: menüye dönmek masadan ayrılmaktır (uyarılı, ücretli).
+        _shownRoundKey = null;
+        await _requestLeaveTable();
       }
       return;
     }
@@ -6859,6 +6945,11 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       _shownRoundKey = null;
       await _requestRematch();
     } else {
+      // Maç bitti, MENÜ: koltuğu sunucuda da bırak. Aksi halde oyuncu her
+      // açılışta bu bekleme odasına geri çekiliyordu.
+      try {
+        await _api.leave();
+      } catch (_) {}
       await _closeTable();
     }
   }
@@ -6962,39 +7053,106 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
   /// Masa sahibi: izlemeyi aç/kapat ve izleyici sohbetinin kimlere gideceği.
   /// Özel ve şifreli masalar varsayılan olarak izlemeye kapalıdır.
   Future<void> _showSpectatorSettings() async {
-    var allow = _state['allow_spectators'] == true;
-    var mode = '${_state['spectator_chat'] ?? 'spectators'}';
+    var policy = const {'open', 'friends', 'closed'}.contains('${_state['spectate_policy']}') ? '${_state['spectate_policy']}' : (_state['allow_spectators'] == true ? 'open' : 'closed');
+    var mode = '${_state['spectator_chat'] ?? 'all'}';
+    // Yatay ekranda AlertDialog içerik ve düğmeleri üst üste bindiriyordu
+    // (düğmeler basılmıyordu). Sabit başlık + kaydırılabilir gövde + sabit alt şerit.
     final ok = await showDialog<bool>(
       context: context,
-      builder: (c) => StatefulBuilder(builder: (c, setD) => AlertDialog(
-        backgroundColor: const Color(0xFF14241C),
-        title: const Row(children: [Icon(Icons.visibility_rounded, color: OkeyXColors.gold), SizedBox(width: 8), Text('İzleyiciler')]),
-        content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            value: allow,
-            onChanged: (v) => setD(() => allow = v),
-            title: const Text('Masa izlenebilsin', style: TextStyle(fontWeight: FontWeight.w800)),
-            subtitle: const Text('İzleyiciler elleri asla göremez; yalnız yere açılanları görür.', style: TextStyle(fontSize: 11)),
+      builder: (c) => StatefulBuilder(builder: (c, setD) {
+        final allow = policy != 'closed';
+        Widget chatChoice(String id, String title, String sub, IconData icon, {bool forPolicy = false}) {
+          final sel = forPolicy ? policy == id : mode == id;
+          final enabled = forPolicy || allow;
+          return Expanded(
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: enabled ? () => setD(() => forPolicy ? policy = id : mode = id) : null,
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 160),
+                padding: const EdgeInsets.fromLTRB(10, 9, 10, 9),
+                decoration: BoxDecoration(
+                  color: sel && enabled ? OkeyXColors.gold.withValues(alpha: .14) : Colors.white.withValues(alpha: .03),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: sel && enabled ? OkeyXColors.gold.withValues(alpha: .75) : Colors.white12, width: sel ? 1.6 : 1),
+                ),
+                child: Opacity(
+                  opacity: enabled ? 1 : .4,
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                    Icon(icon, size: 18, color: sel ? OkeyXColors.gold : OkeyXColors.muted),
+                    const SizedBox(height: 4),
+                    Text(title, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: sel ? OkeyXColors.gold : OkeyXColors.cream)),
+                    Text(sub, maxLines: 2, style: const TextStyle(fontSize: 9.5, color: OkeyXColors.muted, height: 1.2)),
+                  ]),
+                ),
+              ),
+            ),
+          );
+        }
+        return Dialog(
+          backgroundColor: const Color(0xFF14241C),
+          insetPadding: const EdgeInsets.symmetric(horizontal: 40, vertical: 16),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22), side: BorderSide(color: OkeyXColors.gold.withValues(alpha: .3))),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: 620, maxHeight: MediaQuery.sizeOf(c).height - 32),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(18, 12, 8, 4),
+                child: Row(children: [
+                  const Icon(Icons.visibility_rounded, color: OkeyXColors.gold, size: 20),
+                  const SizedBox(width: 8),
+                  const Expanded(child: Text('İzleyiciler', style: TextStyle(fontFamily: OkeyXFonts.serif, fontSize: 19, fontWeight: FontWeight.w800))),
+                  Text('${_integer(_state['spectator_count'])} izleyici', style: const TextStyle(fontSize: 11, color: OkeyXColors.muted, fontWeight: FontWeight.w800)),
+                  IconButton(onPressed: () => Navigator.pop(c, false), icon: const Icon(Icons.close_rounded, size: 19)),
+                ]),
+              ),
+              Flexible(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(18, 0, 18, 8),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                    const Text('KİM İZLEYEBİLİR', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: .8, color: OkeyXColors.gold)),
+                    const SizedBox(height: 6),
+                    Row(children: [
+                      chatChoice('open', 'Herkes', 'Canlı listede görünür', Icons.public_rounded, forPolicy: true),
+                      const SizedBox(width: 8),
+                      chatChoice('friends', 'Arkadaşlar', 'Masadakilerin arkadaşları', Icons.people_alt_rounded, forPolicy: true),
+                      const SizedBox(width: 8),
+                      chatChoice('closed', 'Kimse', 'İzleyiciler çıkarılır', Icons.visibility_off_rounded, forPolicy: true),
+                    ]),
+                    const SizedBox(height: 4),
+                    const Text('İzleyiciler elleri asla göremez; yalnız yere açılan perleri ve atılan taşları görür.', style: TextStyle(fontSize: 10, color: OkeyXColors.muted)),
+                    const SizedBox(height: 10),
+                    const Text('İZLEYİCİ SOHBETİ', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: .8, color: OkeyXColors.gold)),
+                    const SizedBox(height: 6),
+                    Row(children: [
+                      chatChoice('all', 'Oyuncularla', 'İzleyiciler masadakilerle konuşur', Icons.forum_rounded),
+                      const SizedBox(width: 8),
+                      chatChoice('spectators', 'Kendi aralarında', 'Oyuncular görmez', Icons.groups_rounded),
+                      const SizedBox(width: 8),
+                      chatChoice('off', 'Kapalı', 'İzleyiciler yazamaz', Icons.speaker_notes_off_rounded),
+                    ]),
+                  ]),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(18, 4, 18, 14),
+                child: Row(children: [
+                  Expanded(child: OkxButton.ghost(label: 'VAZGEÇ', height: 42, expand: true, onTap: () => Navigator.pop(c, false))),
+                  const SizedBox(width: 10),
+                  Expanded(child: OkxButton(label: 'KAYDET', icon: Icons.check_rounded, height: 42, expand: true, onTap: () => Navigator.pop(c, true))),
+                ]),
+              ),
+            ]),
           ),
-          const SizedBox(height: 6),
-          const Text('İzleyici sohbeti', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
-          for (final o in const [('off', 'Kapalı'), ('spectators', 'Yalnız izleyiciler arasında'), ('all', 'Oyuncular da görsün')])
-            RadioListTile<String>(contentPadding: EdgeInsets.zero, dense: true, value: o.$1, groupValue: mode, onChanged: allow ? (v) => setD(() => mode = v ?? mode) : null, title: Text(o.$2, style: const TextStyle(fontSize: 12))),
-          Text('Şu an ${_integer(_state['spectator_count'])} izleyici var.', style: const TextStyle(fontSize: 11, color: OkeyXColors.muted)),
-        ]),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('VAZGEÇ')),
-          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('KAYDET')),
-        ],
-      )),
+        );
+      }),
     );
     if (ok != true || !mounted) return;
     try {
-      final out = await _api.setSpectators(allow: allow, chatMode: mode);
+      final out = await _api.setSpectators(policy: policy, chatMode: mode);
       if (out['ok'] == true) {
         _receiveState(_map(out['state']));
-        _tableNotice(allow ? 'Masa izlemeye açık.' : 'Masa izlemeye kapatıldı; izleyiciler çıkarıldı.');
+        _tableNotice(switch (policy) { 'open' => 'Masa herkesin izlemesine açık.', 'friends' => 'Masayı yalnız arkadaşlar izleyebilir.', _ => 'Masa izlemeye kapatıldı; izleyiciler çıkarıldı.' });
       }
     } catch (_) {
       _tableNotice('İzleme ayarı kaydedilemedi.');
@@ -7214,6 +7372,33 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
                   onChanged: (v) { _setTableSfxVolume(v); setLocal(() {}); },
                   onChangeEnd: (_) => _notifyTablePreferences(),
                 ),
+                const SizedBox(height: 8),
+                // Lobideki ayarların masada değiştirilebilen kısmı.
+                Container(
+                  padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+                  decoration: BoxDecoration(color: Colors.white.withValues(alpha: .035), borderRadius: BorderRadius.circular(13), border: Border.all(color: Colors.white10)),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    const Text('ISTAKA VE TAŞ BOYUTU', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w900, letterSpacing: .6, color: OkeyXColors.gold)),
+                    const SizedBox(height: 6),
+                    Row(children: [
+                      for (final o in const [('small', 'Küçük'), ('medium', 'Orta'), ('normal', 'Büyük')]) ...[
+                        Expanded(child: _menuChoice(o.$2, _rackSize == o.$1, () {
+                          setState(() => _rackSize = o.$1);
+                          setLocal(() {});
+                          _notifyTablePreferences();
+                        })),
+                        if (o.$1 != 'normal') const SizedBox(width: 6),
+                      ],
+                    ]),
+                    const SizedBox(height: 8),
+                    Row(children: [
+                      const Expanded(child: Text('Taş rakamları', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800))),
+                      Expanded(child: _menuChoice('Normal', !_bigNumbersLocal, () { setState(() => _bigNumbersLocal = false); setLocal(() {}); _notifyTablePreferences(); })),
+                      const SizedBox(width: 6),
+                      Expanded(child: _menuChoice('İri', _bigNumbersLocal, () { setState(() => _bigNumbersLocal = true); setLocal(() {}); _notifyTablePreferences(); })),
+                    ]),
+                  ]),
+                ),
 
 
                 if (active && turbo) ...[
@@ -7301,6 +7486,22 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     return palette[seed.abs() % palette.length];
   }
 
+  Widget _menuChoice(String label, bool selected, VoidCallback onTap) => InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(10),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 160),
+          height: 34,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: selected ? OkeyXColors.gold.withValues(alpha: .16) : Colors.white.withValues(alpha: .03),
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: selected ? OkeyXColors.gold.withValues(alpha: .7) : Colors.white12),
+          ),
+          child: Text(label, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: selected ? OkeyXColors.gold : OkeyXColors.cream)),
+        ),
+      );
+
   Widget _menuQuickTile(IconData icon, String title, String value, VoidCallback onTap) => Material(
         color: Colors.white.withValues(alpha: .035),
         borderRadius: BorderRadius.circular(12),
@@ -7354,7 +7555,18 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
         _tableNotice('Turbo maç aktifken çıkış kilitli.');
         return;
       }
-    } catch (_) {}
+      if (out['ok'] != true && '${out['code']}' == 'leave_forfeit_insufficient_balance') {
+        _tableNotice('Masa bedelini ödeyecek altının yok; maçı bitirmen gerekiyor.');
+        return;
+      }
+    } catch (error) {
+      // Ayrılma isteği sunucuya ulaşmadıysa oyuncu masada kalır; aksi halde
+      // koltuk sahipsiz kalıp bota geçer ve oyuncu "atıldım" sanır.
+      if (active && !'$error'.contains('room_not_found')) {
+        _tableNotice('Ayrılma isteği gönderilemedi. Bağlantıyı kontrol edip tekrar dene.');
+        return;
+      }
+    }
     await _closeTable();
   }
 
@@ -7502,8 +7714,11 @@ class _RoundResultDialog extends StatefulWidget {
   final int viewerSeat;
   final int viewerCommission;
   final int? viewerBalance;
+  /// Kazananın kuşandığı bitiş efekti (mağaza).
+  final String victoryFx;
 
   const _RoundResultDialog({
+    this.victoryFx = 'victory_fx_classic',
     required this.title,
     required this.finishTag,
     required this.rows,
@@ -7632,6 +7847,8 @@ class _RoundResultDialogState extends State<_RoundResultDialog> {
                   ),
                 ),
               ),
+              if (widget.victoryFx.isNotEmpty && widget.victoryFx != 'victory_fx_classic')
+                Positioned.fill(child: CosmeticFx(kind: 'victory', id: widget.victoryFx, duration: const Duration(milliseconds: 3200))),
               Positioned.fill(
                 child: SingleChildScrollView(
                   padding: EdgeInsets.fromLTRB(16, compact ? 6 : 16, 16, 12),
@@ -7936,22 +8153,13 @@ class _GiftArt extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final emoji = _giftEmojiFor(kind);
-    if (emoji != null) {
+    final def = _giftByIdOrName(kind, kind);
+    if (def != null) {
       return SizedBox.square(
         dimension: size,
-        child: Center(
-          child: Text(
-            emoji,
-            style: TextStyle(
-              fontSize: size * .8,
-              height: 1,
-              shadows: [
-                const Shadow(color: Color(0x80000000), blurRadius: 6, offset: Offset(0, 3)),
-                if (glow) Shadow(color: OkeyXColors.gold.withValues(alpha: .55), blurRadius: size * .35),
-              ],
-            ),
-          ),
+        child: DecoratedBox(
+          decoration: BoxDecoration(shape: BoxShape.circle, boxShadow: glow ? [BoxShadow(color: OkeyXColors.gold.withValues(alpha: .35), blurRadius: size * .4)] : const []),
+          child: GiftArtIcon(def.id, size: size),
         ),
       );
     }
@@ -8212,64 +8420,55 @@ class _Frame {
 class _GiftDef {
   final String id;
   final String name;
-  final String emoji;
   final String style;
-  const _GiftDef(this.id, this.name, this.emoji, this.style);
+  const _GiftDef(this.id, this.name, this.style);
 }
 
 const _kGifts = <_GiftDef>[
   // Fırlatmalık (avatara yapışır)
-  _GiftDef('slipper', 'Terlik', '🩴', 'stick'),
-  _GiftDef('tomato', 'Domates', '🍅', 'stick'),
-  _GiftDef('egg', 'Yumurta', '🥚', 'stick'),
-  _GiftDef('pie', 'Yüze Pasta', '🥧', 'stick'),
-  _GiftDef('water', 'Su Balonu', '💦', 'stick'),
-  _GiftDef('fish', 'Balık Tokadı', '🐟', 'stick'),
-  _GiftDef('rubber_chicken', 'Lastik Tavuk', '🐔', 'stick'),
-  _GiftDef('punch', 'Yumruk', '👊', 'stick'),
-  _GiftDef('clown', 'Palyaço Burnu', '🤡', 'stick'),
-  _GiftDef('bomb', 'Bomba', '💣', 'stick'),
-  _GiftDef('plunger', 'Pompa', '🪠', 'stick'),
-  _GiftDef('censored_banana', 'Sansürlü Muz', '🍌', 'stick'),
+  _GiftDef('slipper', 'Terlik', 'stick'),
+  _GiftDef('tomato', 'Domates', 'stick'),
+  _GiftDef('egg', 'Yumurta', 'stick'),
+  _GiftDef('pie', 'Yüze Pasta', 'stick'),
+  _GiftDef('water', 'Su Balonu', 'stick'),
+  _GiftDef('fish', 'Balık Tokadı', 'stick'),
+  _GiftDef('rubber_chicken', 'Lastik Tavuk', 'stick'),
+  _GiftDef('punch', 'Yumruk', 'stick'),
+  _GiftDef('clown', 'Palyaço Burnu', 'stick'),
+  _GiftDef('bomb', 'Bomba', 'stick'),
+  _GiftDef('plunger', 'Pompa', 'stick'),
+  _GiftDef('censored_banana', 'Sansürlü Muz', 'stick'),
   // İkramlık (süzülür)
-  _GiftDef('tea', 'Çay', '🫖', 'float'),
-  _GiftDef('coffee', 'Türk Kahvesi', '☕', 'float'),
-  _GiftDef('simit', 'Simit', '🥨', 'float'),
-  _GiftDef('lokum', 'Lokum', '🍬', 'float'),
-  _GiftDef('doner', 'Döner', '🥙', 'float'),
-  _GiftDef('ayran', 'Ayran', '🥛', 'float'),
-  _GiftDef('rose', 'Gül', '🌹', 'float'),
-  _GiftDef('heart', 'Kalp', '❤️', 'float'),
-  _GiftDef('kiss', 'Öpücük', '💋', 'float'),
-  _GiftDef('nazar', 'Nazar Boncuğu', '🧿', 'float'),
-  _GiftDef('balloon', 'Balon', '🎈', 'float'),
-  _GiftDef('ghost', 'Hayalet', '👻', 'float'),
-  _GiftDef('fire', 'Ateş', '🔥', 'float'),
-  _GiftDef('applause', 'Alkış', '👏', 'float'),
+  _GiftDef('tea', 'Çay', 'float'),
+  _GiftDef('coffee', 'Türk Kahvesi', 'float'),
+  _GiftDef('simit', 'Simit', 'float'),
+  _GiftDef('lokum', 'Lokum', 'float'),
+  _GiftDef('doner', 'Döner', 'float'),
+  _GiftDef('ayran', 'Ayran', 'float'),
+  _GiftDef('rose', 'Gül', 'float'),
+  _GiftDef('heart', 'Kalp', 'float'),
+  _GiftDef('kiss', 'Öpücük', 'float'),
+  _GiftDef('nazar', 'Nazar Boncuğu', 'float'),
+  _GiftDef('balloon', 'Balon', 'float'),
+  _GiftDef('ghost', 'Hayalet', 'float'),
+  _GiftDef('fire', 'Ateş', 'float'),
+  _GiftDef('applause', 'Alkış', 'float'),
   // Gösteri (tam ekran)
-  _GiftDef('crown', 'Altın Taç', '👑', 'big'),
-  _GiftDef('trophy', 'Altın Kupa', '🏆', 'big'),
-  _GiftDef('diamond_ring', 'Pırlanta Yüzük', '💍', 'big'),
-  _GiftDef('money_rain', 'Para Yağmuru', '💸', 'big'),
-  _GiftDef('gold_rain', 'Altın Yağmuru', '🪙', 'big'),
-  _GiftDef('confetti', 'Konfeti', '🎉', 'big'),
-  _GiftDef('fireworks', 'Havai Fişek', '🎆', 'big'),
-  _GiftDef('cake', 'Pasta', '🎂', 'big'),
-  _GiftDef('rocket', 'Roket', '🚀', 'big'),
-  _GiftDef('sports_car', 'Spor Araba', '🏎️', 'big'),
-  _GiftDef('unicorn', 'Unicorn', '🦄', 'big'),
-  _GiftDef('lightning', 'Şimşek', '⚡', 'big'),
-  _GiftDef('dragon', 'Ejderha', '🐉', 'big'),
+  _GiftDef('crown', 'Altın Taç', 'big'),
+  _GiftDef('trophy', 'Altın Kupa', 'big'),
+  _GiftDef('diamond_ring', 'Pırlanta Yüzük', 'big'),
+  _GiftDef('money_rain', 'Para Yağmuru', 'big'),
+  _GiftDef('gold_rain', 'Altın Yağmuru', 'big'),
+  _GiftDef('confetti', 'Konfeti', 'big'),
+  _GiftDef('fireworks', 'Havai Fişek', 'big'),
+  _GiftDef('cake', 'Pasta', 'big'),
+  _GiftDef('rocket', 'Roket', 'big'),
+  _GiftDef('sports_car', 'Spor Araba', 'big'),
+  _GiftDef('unicorn', 'Unicorn', 'big'),
+  _GiftDef('lightning', 'Şimşek', 'big'),
+  _GiftDef('dragon', 'Ejderha', 'big'),
 ];
 
-const _kExtraGiftEmoji = <String, String>{
-  'Yumruk': '👊',
-  'Ateş': '🔥',
-  'Pompa': '🪠',
-  'Sansürlü Muz': '🍌',
-  'Pasta': '🎂',
-  'Altın Kupa': '🏆',
-};
 
 _GiftDef? _giftByIdOrName(String? id, String? name) {
   for (final g in _kGifts) {
@@ -8281,43 +8480,43 @@ _GiftDef? _giftByIdOrName(String? id, String? name) {
   return null;
 }
 
-String? _giftEmojiFor(String name) => _giftByIdOrName(null, name)?.emoji ?? _kExtraGiftEmoji[name];
 
 class _StuckGift {
-  final String emoji;
+  final String id;
   final String key;
-  const _StuckGift(this.emoji, this.key);
+  const _StuckGift(this.id, this.key);
 }
 
 class _BigGift {
-  final String emoji;
+  final String id0;
   final String name;
   final String from;
   final String to;
   final String key;
   final String id;
-  const _BigGift(this.emoji, this.name, this.from, this.to, this.key, [this.id = '']);
+  const _BigGift(this.id0, this.name, this.from, this.to, this.key, [this.id = '']);
 }
 
-/// Avatara "tak" diye yapışan hediye: büyük gelir, çarpar, hafif sallanır.
+/// Avatara "tak" diye çarpan hediye: büyük gelir, yüze yapışır, titrer,
+/// sonra kayıp düşer. Geride avatarın üstünde gerçek bir iz kalır.
 class _StuckGiftBadge extends StatefulWidget {
-  final String emoji;
+  final String id;
   final double size;
   final bool reduced;
-  const _StuckGiftBadge({super.key, required this.emoji, required this.size, this.reduced = false});
+  const _StuckGiftBadge({super.key, required this.id, required this.size, this.reduced = false});
 
   @override
   State<_StuckGiftBadge> createState() => _StuckGiftBadgeState();
 }
 
 class _StuckGiftBadgeState extends State<_StuckGiftBadge> with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 700));
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 2200));
 
   @override
   void initState() {
     super.initState();
     if (widget.reduced) {
-      _c.value = 1;
+      _c.value = .99;
     } else {
       _c.forward();
     }
@@ -8332,17 +8531,58 @@ class _StuckGiftBadgeState extends State<_StuckGiftBadge> with SingleTickerProvi
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
         animation: _c,
-        builder: (context, child) {
-          final t = _c.value;
-          final slam = t < .35 ? 2.2 - 1.3 * Curves.easeIn.transform(t / .35) : .9 + .1 * Curves.elasticOut.transform(((t - .35) / .65).clamp(0.0, 1.0));
-          final wobble = t < .35 ? 0.0 : math.sin((t - .35) * math.pi * 6) * (1 - t) * .5;
-          return Transform.rotate(angle: -.35 + wobble, child: Transform.scale(scale: slam, child: child));
-        },
-        child: Text(
-          widget.emoji,
-          style: TextStyle(fontSize: widget.size, height: 1, shadows: const [Shadow(color: Color(0x99000000), blurRadius: 6, offset: Offset(0, 3))]),
-        ),
+        builder: (context, _) => CustomPaint(painter: _StuckPainter(widget.id, _c.value)),
       );
+}
+
+class _StuckPainter extends CustomPainter {
+  _StuckPainter(this.id, this.t);
+  final String id;
+  final double t;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = size.center(Offset.zero);
+    final s = size.shortestSide;
+    // 0–.16 çarpma (büyükten küçülerek), .16–.6 yapışık + titreme, .6–1 kayıp düşer.
+    if (t < .16) {
+      final q = Curves.easeIn.transform(t / .16);
+      GiftArt.draw(canvas, id, c, s * (1.6 - .8 * q), angle: -.4 + q * .2);
+      return;
+    }
+    if (id == 'bomb') {
+      // Bomba yüzde patlar: alev halkası + duman bulutu.
+      final q = ((t - .16) / .84).clamp(0.0, 1.0);
+      final r = s * (.25 + .55 * Curves.easeOut.transform(q));
+      canvas.drawCircle(c, r, Paint()
+        ..shader = RadialGradient(colors: [
+          const Color(0xFFFFF3A0).withValues(alpha: (1 - q)),
+          const Color(0xFFFF7A1A).withValues(alpha: (1 - q) * .9),
+          const Color(0x00FF3D00),
+        ]).createShader(Rect.fromCircle(center: c, radius: r)));
+      GiftArt.draw(canvas, 'smoke', c - Offset(0, s * .3 * q), s * (.6 + .5 * q), opacity: (1 - q) * .9, t: q);
+      return;
+    }
+    final stuckEnd = .6;
+    final wob = t < stuckEnd ? math.sin((t - .16) * 40) * (stuckEnd - t) * .25 : 0.0;
+    if (t < stuckEnd) {
+      GiftArt.draw(canvas, id, c, s * .8, angle: -.2 + wob);
+      // çarpma halkası
+      final q = ((t - .16) / .3).clamp(0.0, 1.0);
+      if (q < 1) {
+        canvas.drawCircle(c, s * (.4 + .3 * q), Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 3 * (1 - q)
+          ..color = Colors.white.withValues(alpha: .7 * (1 - q)));
+      }
+      return;
+    }
+    final q = Curves.easeIn.transform((t - stuckEnd) / (1 - stuckEnd));
+    GiftArt.draw(canvas, id, c + Offset(s * .1 * q, s * .9 * q), s * .8, angle: -.2 + q * 1.4, opacity: 1 - q);
+  }
+
+  @override
+  bool shouldRepaint(covariant _StuckPainter old) => old.t != t || old.id != id;
 }
 
 /// Duyurular ve büyük hediyelerin arkasındaki ışık huzmeleri.
@@ -8539,7 +8779,7 @@ class _PlayerCardBodyState extends State<_PlayerCardBody> {
             for (final raw in gifts.take(12))
               Padding(
                 padding: const EdgeInsets.only(right: 4),
-                child: Text(_giftEmojiFor('${_m(raw)['name'] ?? ''}') ?? '🎁', style: const TextStyle(fontSize: 18)),
+                child: GiftArtIcon(_giftByIdOrName('${_m(raw)['gift_type'] ?? ''}', '${_m(raw)['name'] ?? ''}')?.id ?? 'gift', size: 22),
               ),
           ]),
         ),
@@ -8715,7 +8955,7 @@ class _PlayerCardBodyState extends State<_PlayerCardBody> {
         child: Stack(children: [
           Center(
             child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Text(g.emoji, style: const TextStyle(fontSize: 24, height: 1.1)),
+              GiftArtIcon(g.id, size: 30),
               const SizedBox(height: 3),
               Text(g.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800, color: OkeyXColors.cream)),
             ]),
@@ -8745,12 +8985,15 @@ class _PlayerCardBodyState extends State<_PlayerCardBody> {
 /// Domates/yumurta profilde patlar ve akar, terlik vurup sekerek düşer,
 /// çay/kahve bardağından buhar tüter, gül yaprakları dökülür, nazar halkası yayılır.
 class _GiftFxPainter extends CustomPainter {
-  _GiftFxPainter({required this.kind, required this.emoji, required this.t, required this.unit});
+  _GiftFxPainter({required this.kind, required this.t, required this.unit, this.dir = 1, this.lift = 0});
 
   final String kind;
-  final String emoji;
   final double t;
   final double unit;
+  /// −1: efekt sola (ekranın ortasına) doğru açılır. Yazılar ters dönmez.
+  final double dir;
+  /// Üst kenardaki oyuncuda yükselen efektlerin aşağı kayma miktarı.
+  final double lift;
 
   static final _rand = math.Random(7);
   static final List<double> _lobes = List.generate(14, (_) => .72 + _rand.nextDouble() * .5);
@@ -8758,22 +9001,22 @@ class _GiftFxPainter extends CustomPainter {
 
   double get _fade => t < .78 ? 1.0 : (1 - (t - .78) / .22).clamp(0.0, 1.0);
 
-  void _emoji(Canvas canvas, Offset c, double size, {double angle = 0, double opacity = 1}) {
-    if (opacity <= 0.01 || size <= 0) return;
-    final tp = TextPainter(
-      text: TextSpan(text: emoji, style: TextStyle(fontSize: size)),
-      textDirection: TextDirection.ltr,
-    )..layout();
-    canvas.save();
-    canvas.translate(c.dx, c.dy);
-    canvas.rotate(angle);
-    // Renkli emoji yazı rengini dinlemez: solma katman saydamlığıyla yapılır.
-    final fading = opacity < .99;
-    if (fading) {
-      canvas.saveLayer(Rect.fromCenter(center: Offset.zero, width: tp.width * 1.5, height: tp.height * 1.5), Paint()..color = Color.fromRGBO(0, 0, 0, opacity.clamp(0.0, 1.0)));
+  void _emoji(Canvas canvas, Offset c, double size, {double angle = 0, double opacity = 1, String? id}) {
+    GiftArt.draw(canvas, id ?? kind, c, size * 1.1, angle: angle, opacity: opacity, t: t);
+  }
+
+  /// Yazıyı (PAT!, BOOM!…) aynalamadan çizer.
+  void _label(Canvas canvas, TextPainter tp, Offset topLeft) {
+    if (dir >= 0) {
+      _label(canvas, tp, topLeft);
+      return;
     }
-    tp.paint(canvas, Offset(-tp.width / 2, -tp.height / 2));
-    if (fading) canvas.restore();
+    final cx = topLeft.dx + tp.width / 2;
+    canvas.save();
+    canvas.translate(cx, 0);
+    canvas.scale(-1, 1);
+    canvas.translate(-cx, 0);
+    _label(canvas, tp, topLeft);
     canvas.restore();
   }
 
@@ -8856,30 +9099,23 @@ class _GiftFxPainter extends CustomPainter {
     }
   }
 
-  void _teaGlass(Canvas canvas, Offset c) {
-    final a = _fade;
-    final w = unit * .46, h = unit * .62;
-    final glass = Path()
-      ..moveTo(c.dx - w * .5, c.dy - h * .5)
-      ..quadraticBezierTo(c.dx - w * .22, c.dy, c.dx - w * .42, c.dy + h * .5)
-      ..lineTo(c.dx + w * .42, c.dy + h * .5)
-      ..quadraticBezierTo(c.dx + w * .22, c.dy, c.dx + w * .5, c.dy - h * .5)
-      ..close();
-    canvas.drawPath(glass, Paint()..color = const Color(0xFFB5390F).withValues(alpha: .92 * a));
-    canvas.drawPath(glass, Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = unit * .03
-      ..color = Colors.white.withValues(alpha: .75 * a));
-    canvas.drawOval(Rect.fromCenter(center: c + Offset(0, h * .56), width: w * 1.5, height: unit * .12), Paint()..color = const Color(0xFFE8C478).withValues(alpha: a));
-    canvas.drawLine(c + Offset(-w * .3, -h * .35), c + Offset(-w * .2, h * .3), Paint()
-      ..strokeWidth = unit * .04
-      ..color = Colors.white.withValues(alpha: .4 * a));
-  }
+  static const _rising = {'heart', 'kalp', 'kiss', 'balloon', 'ghost', 'fire', 'applause', 'rose', 'gül', 'nazar', 'nazar boncuğu'};
 
   @override
   void paint(Canvas canvas, Size size) {
-    final c = size.center(Offset.zero);
+    final c = size.center(Offset.zero) + Offset(0, _rising.contains(kind) ? lift : 0);
     final a = _fade;
+    canvas.save();
+    if (dir < 0) {
+      canvas.translate(c.dx, 0);
+      canvas.scale(-1, 1);
+      canvas.translate(-c.dx, 0);
+    }
+    _paintKind(canvas, c, a);
+    canvas.restore();
+  }
+
+  void _paintKind(Canvas canvas, Offset c, double a) {
     switch (kind) {
       case 'tomato':
       case 'domates':
@@ -8919,7 +9155,7 @@ class _GiftFxPainter extends CustomPainter {
             text: TextSpan(text: 'PAT!', style: TextStyle(fontFamily: OkeyXFonts.number, fontSize: unit * .42 * (.8 + .4 * q), color: const Color(0xFF7A1408).withValues(alpha: 1 - q * .6))),
             textDirection: TextDirection.ltr,
           )..layout();
-          tp.paint(canvas, c - Offset(tp.width / 2, tp.height / 2));
+          _label(canvas, tp, c - Offset(tp.width / 2, tp.height / 2));
         }
         final bounce = Curves.easeOut.transform(t);
         final pos = c + Offset(unit * 1.0 * bounce, -unit * 1.1 * math.sin(bounce * math.pi * .9) + unit * .9 * bounce * bounce);
@@ -8935,11 +9171,7 @@ class _GiftFxPainter extends CustomPainter {
       case 'türk kahvesi':
         final land = Curves.easeOutBack.transform((t / .2).clamp(0.0, 1.0));
         final cup = c + Offset(unit * .7, unit * .15 + (1 - land) * -unit * .4);
-        if (kind == 'tea' || kind == 'çay') {
-          _teaGlass(canvas, cup);
-        } else {
-          _emoji(canvas, cup, unit * .75, opacity: a);
-        }
+        _emoji(canvas, cup, unit * .8, opacity: a, id: kind == 'çay' ? 'tea' : (kind == 'türk kahvesi' ? 'coffee' : kind));
         _steam(canvas, cup - Offset(0, unit * .38));
       case 'rose':
       case 'gül':
@@ -8993,7 +9225,7 @@ class _GiftFxPainter extends CustomPainter {
           }
           if (q < .6) {
             final tp = TextPainter(text: TextSpan(text: 'BOOM!', style: TextStyle(fontFamily: OkeyXFonts.number, fontSize: unit * .5, color: const Color(0xFFFFE14D).withValues(alpha: 1 - q / .6), shadows: const [Shadow(color: Color(0xFFB8300A), blurRadius: 6)])), textDirection: TextDirection.ltr)..layout();
-            tp.paint(canvas, c - Offset(tp.width / 2, unit * 1.1));
+            _label(canvas, tp, c - Offset(tp.width / 2, unit * 1.1));
           }
         }
       }
@@ -9005,7 +9237,7 @@ class _GiftFxPainter extends CustomPainter {
         if (t > .15 && t < .7) {
           final q = (t - .15) / .55;
           final tp = TextPainter(text: TextSpan(text: 'HONK!', style: TextStyle(fontFamily: OkeyXFonts.number, fontSize: unit * (.32 + .12 * q), color: const Color(0xFFFFD34D).withValues(alpha: 1 - q))), textDirection: TextDirection.ltr)..layout();
-          tp.paint(canvas, c + Offset(unit * .3, -unit * (.9 + .3 * q)));
+          _label(canvas, tp, c + Offset(unit * .3, -unit * (.9 + .3 * q)));
         }
       }
       case 'censored_banana': {
@@ -9013,7 +9245,7 @@ class _GiftFxPainter extends CustomPainter {
         final bar = Rect.fromCenter(center: c, width: unit * 1.3, height: unit * .3);
         canvas.drawRect(bar, Paint()..color = Colors.black.withValues(alpha: a));
         final tp = TextPainter(text: TextSpan(text: 'SANSÜR', style: TextStyle(fontSize: unit * .17, fontWeight: FontWeight.w900, letterSpacing: 1.5, color: Colors.white.withValues(alpha: a))), textDirection: TextDirection.ltr)..layout();
-        tp.paint(canvas, c - Offset(tp.width / 2, tp.height / 2));
+        _label(canvas, tp, c - Offset(tp.width / 2, tp.height / 2));
       }
       case 'heart':
       case 'kalp':
@@ -9024,8 +9256,7 @@ class _GiftFxPainter extends CustomPainter {
           final q = ((t - i * .06) / .8).clamp(0.0, 1.0);
           if (q <= 0) continue;
           final p = c + Offset(b.dx * unit * .6 + math.sin(q * 6 + i) * unit * .15, -q * unit * 1.6);
-          final tp = TextPainter(text: TextSpan(text: i == 0 ? emoji : '❤️', style: TextStyle(fontSize: unit * (i == 0 ? .8 : .32), color: Colors.white.withValues(alpha: (1 - q) * a))), textDirection: TextDirection.ltr)..layout();
-          tp.paint(canvas, p - Offset(tp.width / 2, tp.height / 2));
+          _emoji(canvas, p, unit * (i == 0 ? .8 : .34), opacity: (1 - q) * a, id: i == 0 ? (kind == 'kalp' ? 'heart' : kind) : 'heart');
         }
       }
       case 'balloon': {
@@ -9041,7 +9272,7 @@ class _GiftFxPainter extends CustomPainter {
             _drawSpark(canvas, top + Offset(b.dx, b.dy) * unit * .8 * q, unit * .1 * (1 - q), a);
           }
           final tp = TextPainter(text: TextSpan(text: 'PAT!', style: TextStyle(fontFamily: OkeyXFonts.number, fontSize: unit * .35, color: const Color(0xFFFF5A7A).withValues(alpha: 1 - q))), textDirection: TextDirection.ltr)..layout();
-          tp.paint(canvas, top - Offset(tp.width / 2, tp.height / 2));
+          _label(canvas, tp, top - Offset(tp.width / 2, tp.height / 2));
         }
       }
       case 'ghost': {
@@ -9049,7 +9280,7 @@ class _GiftFxPainter extends CustomPainter {
         _emoji(canvas, c + Offset(sway, -unit * .5 - t * unit * .6), unit * .9, angle: math.sin(t * 12) * .12, opacity: a * (t < .85 ? .9 : .9 * (1 - (t - .85) / .15)));
         if (t > .2 && t < .75) {
           final tp = TextPainter(text: TextSpan(text: 'BÖÖ!', style: TextStyle(fontFamily: OkeyXFonts.number, fontSize: unit * .34, color: Colors.white.withValues(alpha: .9 * a))), textDirection: TextDirection.ltr)..layout();
-          tp.paint(canvas, c + Offset(sway + unit * .4, -unit * 1.3));
+          _label(canvas, tp, c + Offset(sway + unit * .4, -unit * 1.3));
         }
       }
       case 'fire': {
@@ -9057,19 +9288,18 @@ class _GiftFxPainter extends CustomPainter {
           final b = _bits[i];
           final q = ((t * 1.6 + i * .11) % 1.0);
           final p = c + Offset(b.dx * unit * .5, -q * unit * 1.2);
-          final tp = TextPainter(text: TextSpan(text: '🔥', style: TextStyle(fontSize: unit * (.5 - .3 * q), color: Colors.white.withValues(alpha: (1 - q) * a))), textDirection: TextDirection.ltr)..layout();
-          tp.paint(canvas, p - Offset(tp.width / 2, tp.height / 2));
+          _emoji(canvas, p, unit * (.55 - .3 * q), opacity: (1 - q) * a, id: 'fire');
         }
       }
       case 'applause': {
+        _emoji(canvas, c + Offset(0, -unit * .35), unit * .95, opacity: a);
         for (var i = 0; i < 5; i++) {
           final ang = -math.pi / 2 + (i - 2) * .55;
-          final q = Curves.easeOutBack.transform(((t - i * .05) / .4).clamp(0.0, 1.0));
-          final p = c + Offset(math.cos(ang), math.sin(ang)) * unit * .9 * q;
-          _emoji(canvas, p, unit * .45, angle: math.sin(t * 30 + i) * .25, opacity: a);
+          final q = Curves.easeOut.transform(((t - i * .05) / .5).clamp(0.0, 1.0));
+          _drawSpark(canvas, c + Offset(0, -unit * .35) + Offset(math.cos(ang), math.sin(ang)) * unit * (.6 + .5 * q), unit * .09 * (1 - q * .5), a);
         }
         final tp = TextPainter(text: TextSpan(text: 'BRAVO!', style: TextStyle(fontFamily: OkeyXFonts.number, fontSize: unit * .34, color: const Color(0xFFFFD34D).withValues(alpha: a))), textDirection: TextDirection.ltr)..layout();
-        tp.paint(canvas, c + Offset(-tp.width / 2, unit * .35));
+        _label(canvas, tp, c + Offset(-tp.width / 2, unit * .35));
       }
       case 'simit':
       case 'lokum':
@@ -9108,7 +9338,7 @@ class _GiftFxPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_GiftFxPainter old) => old.t != t || old.kind != kind || old.unit != unit;
+  bool shouldRepaint(_GiftFxPainter old) => old.t != t || old.kind != kind || old.unit != unit || old.dir != dir || old.lift != lift;
 }
 
 

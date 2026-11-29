@@ -1,3 +1,4 @@
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class PlayerProfile {
@@ -267,6 +268,36 @@ class ProfileRepository {
     );
   }
 
+  /// Sunucu tablosunda henüz sütunu olmayan, yalnız bu cihazda tutulan
+  /// görünüm tercihleri. Yeni bir görünüm ayarı eklendiğinde veritabanı
+  /// değişikliği beklemeden çalışır ve kayıt hatasına yol açmaz.
+  static const _deviceOnlyKeys = {'rack_size'};
+  static const _deviceKey = 'okx_device_prefs_v1';
+  static final Set<String> _unsupportedColumns = {};
+
+  Future<Map<String, dynamic>> _readDevicePrefs() async {
+    try {
+      final sp = await SharedPreferences.getInstance();
+      final out = <String, dynamic>{};
+      for (final k in _deviceOnlyKeys) {
+        final v = sp.getString('$_deviceKey.$k');
+        if (v != null) out[k] = v;
+      }
+      return out;
+    } catch (_) {
+      return const {};
+    }
+  }
+
+  Future<void> _writeDevicePrefs(Map<String, dynamic> json) async {
+    try {
+      final sp = await SharedPreferences.getInstance();
+      for (final k in _deviceOnlyKeys) {
+        if (json[k] != null) await sp.setString('$_deviceKey.$k', '${json[k]}');
+      }
+    } catch (_) {}
+  }
+
   Future<UserPreferences> loadPreferences() async {
     final user = _client.auth.currentUser;
     if (user == null) throw StateError('auth_session_missing');
@@ -275,16 +306,32 @@ class ProfileRepository {
         .select()
         .eq('auth_user_id', user.id)
         .maybeSingle();
-    return row == null ? const UserPreferences() : UserPreferences.fromJson(row);
+    final local = await _readDevicePrefs();
+    if (row == null && local.isEmpty) return const UserPreferences();
+    return UserPreferences.fromJson({...?row, ...local});
   }
 
   Future<void> savePreferences(UserPreferences preferences) async {
     final user = _client.auth.currentUser;
     if (user == null) throw StateError('auth_session_missing');
-    await _client.from('okeyx_user_preferences').upsert({
-      'auth_user_id': user.id,
-      ...preferences.toJson(),
-    });
+    final json = preferences.toJson();
+    await _writeDevicePrefs(json);
+    final row = <String, dynamic>{'auth_user_id': user.id, ...json}
+      ..removeWhere((k, _) => _deviceOnlyKeys.contains(k) || _unsupportedColumns.contains(k));
+    // Tabloda olmayan bir sütun yüzünden (eski şema) tüm kayıt düşmesin:
+    // sütunu ayıklayıp yeniden dene.
+    for (var attempt = 0; attempt < 4; attempt++) {
+      try {
+        await _client.from('okeyx_user_preferences').upsert(row);
+        return;
+      } on PostgrestException catch (e) {
+        final m = RegExp(r"'([a-z_]+)' column").firstMatch(e.message) ?? RegExp(r'column "?([a-z_]+)"? ').firstMatch(e.message);
+        final col = m?.group(1);
+        if (col == null || col == 'auth_user_id' || !row.containsKey(col)) rethrow;
+        _unsupportedColumns.add(col);
+        row.remove(col);
+      }
+    }
   }
 
   Map<String, dynamic> _asMap(dynamic raw) {

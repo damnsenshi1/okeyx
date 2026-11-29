@@ -110,7 +110,7 @@ class GameAudio {
     }
   }
   static Future<void> startLobby({bool enabled=true}) async {
-    if(!enabled||_musicPlaying||_radioPlaying)return; try { if(!_musicPrepared){await _music.setAudioContext(_musicCtx);await _music.setReleaseMode(ReleaseMode.loop);var ok=false;if(_lobbyTrack.startsWith('https://')){try{await _music.setSource(UrlSource(_lobbyTrack));ok=true;}catch(e){debugPrint('OKEYX_MUSIC_KIT_TRACK $e');}}if(!ok){try{await _music.setSource(AssetSource('music/lobby_theme.mp3'));}catch(_){await _music.setSource(AssetSource('sfx/lobby_loop_v2.wav'));}}_musicPrepared=true;} await _music.setVolume(_musicVolume);await _music.resume();_musicPlaying=true;}catch(e){debugPrint('OKEYX_MUSIC $e');}
+    if(!enabled||_musicPlaying||_radioPlaying)return; try { if(!_musicPrepared){await _music.setAudioContext(_musicCtx);await _music.setReleaseMode(ReleaseMode.loop);var ok=false;if(_lobbyTrack.startsWith('https://')){try{await _music.setSource(UrlSource(_lobbyTrack));ok=true;}catch(e){debugPrint('OKEYX_MUSIC_KIT_TRACK $e');}}else if(_lobbyTrack.startsWith('asset:')){try{await _music.setSource(AssetSource(_lobbyTrack.substring(6)));ok=true;}catch(e){debugPrint('OKEYX_MUSIC_KIT_ASSET $e');}}if(!ok){try{await _music.setSource(AssetSource('music/lobby_theme.mp3'));}catch(_){await _music.setSource(AssetSource('sfx/lobby_loop_v2.wav'));}}_musicPrepared=true;} await _music.setVolume(_musicVolume);await _music.resume();_musicPlaying=true;}catch(e){debugPrint('OKEYX_MUSIC $e');}
   }
   static Future<void> stopLobby() async { if(_musicPlaying){try{await _music.pause();}catch(_){}} _musicPlaying=false; }
   static Future<void> startRadio({required String source,bool remote=false,bool enabled=true}) async {

@@ -379,7 +379,7 @@ class GameService:
                 if self.rules.can_layoff(meld,tile)[0]:return True
         return False
 
-    def layoff_pair(self,seat:int,tile_id:str)->ActionResult:
+    def layoff_pair(self,seat:int,tile_id:str,mate_id:str|None=None)->ActionResult:
         """Masada çift alanı açıksa eldeki TAM çifti çift alanına işler."""
         self._assert_turn(seat)
         p=self.state.player(seat)
@@ -387,7 +387,7 @@ class GameService:
         if not self._pair_area_open():return ActionResult(False,'pair_area_not_open')
         tile=next((t for t in p.hand if t.id==tile_id),None)
         if not tile:return ActionResult(False,'tile_not_in_hand')
-        existing=self._matching_open_pair(tile)
+        existing=self._matching_open_pair(tile) if not mate_id else None
         if existing is not None:
             if len(p.hand)<=1:return ActionResult(False,'must_keep_finish_tile')
             if p.pending_left_tile_id and p.pending_left_tile_id!=tile.id:
@@ -396,7 +396,12 @@ class GameService:
             existing.tiles.append(tile);p.hand.remove(tile);p.last_layoff=(tile.id,existing.id)
             self._clear_left_if_used(p,{tile.id});self._apply_turbo(tile)
             return ActionResult(True,'pair_tile_processed',{'tile_ids':[tile.id],'meld_id':existing.id})
-        mate=self._find_exact_pair_mate(p,tile)
+        if mate_id:
+            # Oyuncunun ıstakada eşlediği taş (ör. okeyi bir 8'in yanına koydu).
+            mate=next((t for t in p.hand if t.id==mate_id and t.id!=tile.id),None)
+            if not mate or not self.rules.validate_pair([tile,mate]).valid:return ActionResult(False,'no_matching_pair')
+        else:
+            mate=self._find_exact_pair_mate(p,tile)
         if not mate:return ActionResult(False,'no_matching_pair')
         if len(p.hand)<=2:return ActionResult(False,'must_keep_finish_tile')
         if p.pending_left_tile_id and p.pending_left_tile_id not in {tile.id,mate.id}:

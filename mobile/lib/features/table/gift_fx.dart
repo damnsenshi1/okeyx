@@ -2,35 +2,19 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../widgets/gift_art.dart';
+
 /// Büyük hediyelerin tam ekran gösterileri. Her hediyenin kendi koreografisi
 /// vardır; hepsi tek bir AnimationController ile çizilir (hafif ve akıcı).
 ///
-/// t: 0..1 ilerleme. Emojiler TextPainter ile önbellekten çizilir.
+/// t: 0..1 ilerleme. Emoji yok: her şey [GiftArt] vektör çizimleriyle.
 class GiftShowPainter extends CustomPainter {
-  GiftShowPainter({required this.id, required this.emoji, required this.t});
+  GiftShowPainter({required this.id, required this.t});
   final String id;
-  final String emoji;
   final double t;
 
-  static final Map<String, TextPainter> _cache = {};
-
-  static TextPainter _tp(String e, double size) {
-    final key = '$e@${size.round()}';
-    return _cache.putIfAbsent(key, () => TextPainter(text: TextSpan(text: e, style: TextStyle(fontSize: size)), textDirection: TextDirection.ltr)..layout());
-  }
-
-  void _emoji(Canvas c, String e, Offset center, double size, {double angle = 0, double alpha = 1, bool flipX = false}) {
-    final tp = _tp(e, size);
-    c.save();
-    c.translate(center.dx, center.dy);
-    if (angle != 0) c.rotate(angle);
-    if (flipX) c.scale(-1, 1);
-    if (alpha < 1) {
-      c.saveLayer(Rect.fromCenter(center: Offset.zero, width: tp.width * 1.4, height: tp.height * 1.4), Paint()..color = Color.fromRGBO(0, 0, 0, alpha.clamp(0, 1)));
-    }
-    tp.paint(c, Offset(-tp.width / 2, -tp.height / 2));
-    if (alpha < 1) c.restore();
-    c.restore();
+  void _emoji(Canvas c, String art, Offset center, double size, {double angle = 0, double alpha = 1, bool flipX = false}) {
+    GiftArt.draw(c, art, center, size, angle: angle, opacity: alpha, flipX: flipX, t: t);
   }
 
   double _ease(double x) => Curves.easeInOutCubic.transform(x.clamp(0.0, 1.0));
@@ -51,9 +35,9 @@ class GiftShowPainter extends CustomPainter {
         }
         for (var i = 0; i < 6; i++) {
           final age = i / 6;
-          _emoji(canvas, '💨', Offset(x - 120 - i * 46, y + 18), 34 + i * 4, alpha: (1 - age) * .8, flipX: true);
+          _emoji(canvas, 'smoke', Offset(x - 120 - i * 46, y + 18), 34 + i * 4, alpha: (1 - age) * .8, flipX: true);
         }
-        _emoji(canvas, emoji, Offset(x, y + math.sin(t * 60) * 2), 130, flipX: true);
+        _emoji(canvas, id, Offset(x, y + math.sin(t * 60) * 2), 130, flipX: true);
       }
       case 'rocket': {
         // Alttan fırlar, alev izi bırakır, tepede patlar.
@@ -63,7 +47,7 @@ class GiftShowPainter extends CustomPainter {
           final k = i / 14;
           canvas.drawCircle(p + Offset((rnd.nextDouble() - .5) * 20, 50 + k * 140), 16 * (1 - k), Paint()..color = Color.lerp(const Color(0xFFFFE08A), const Color(0xFFFF4D1A), k)!.withValues(alpha: (1 - k) * .85));
         }
-        _emoji(canvas, emoji, p, 110, angle: -math.pi / 4);
+        _emoji(canvas, id, p, 110, angle: -math.pi / 4);
         if (t > .7) _burst(canvas, Offset(w * .5, h * .12), (t - .7) / .3, 26, [const Color(0xFFFFD45A), const Color(0xFFFF5A7A), const Color(0xFF6CE5FF)]);
       }
       case 'dragon': {
@@ -72,14 +56,14 @@ class GiftShowPainter extends CustomPainter {
         final y = h * .38 + math.sin(t * math.pi * 3) * h * .08;
         for (var i = 0; i < 10; i++) {
           final k = i / 10;
-          _emoji(canvas, '🔥', Offset(x - 110 - k * 160, y + 20 + math.sin(t * 30 + i) * 10), 46 * (1 - k * .5), alpha: 1 - k);
+          _emoji(canvas, 'fire', Offset(x - 110 - k * 160, y + 20 + math.sin(t * 30 + i) * 10), 46 * (1 - k * .5), alpha: 1 - k);
         }
-        _emoji(canvas, emoji, Offset(x, y), 150, flipX: true);
+        _emoji(canvas, id, Offset(x, y), 150, flipX: true);
       }
       case 'money_rain':
       case 'gold_rain': {
         // Ekranın her yerinden para yağar.
-        final pool = id == 'gold_rain' ? const ['🪙', '💰', '🪙'] : const ['💸', '💵', '💶'];
+        final pool = id == 'gold_rain' ? const ['coin', 'coin', 'coin'] : const ['banknote', 'banknote', 'coin'];
         // Not: her parçanın rastgele değerleri döngü başında, koşulsuz
         // çekilir; yoksa kareden kareye sıra kayar ve paralar titrer.
         for (var i = 0; i < 52; i++) {
@@ -93,7 +77,7 @@ class GiftShowPainter extends CustomPainter {
           final y = -40 + Curves.easeIn.transform(p.clamp(0.0, 1.0)) * (h + 80);
           _emoji(canvas, pool[i % pool.length], Offset(x0 + math.sin(p * 7 + i) * 20, y), size, angle: math.sin(p * 5 + i) * .5 + spin * p);
         }
-        _emoji(canvas, emoji, Offset(w / 2, h * .42), 120 * (.6 + .4 * _ease(t / .25)));
+        _emoji(canvas, id, Offset(w / 2, h * .42), 120 * (.6 + .4 * _ease(t / .25)));
       }
       case 'fireworks':
       case 'confetti': {
@@ -111,7 +95,7 @@ class GiftShowPainter extends CustomPainter {
             canvas.drawRect(const Rect.fromLTWH(-5, -3, 10, 6), Paint()..color = colorsA[i % colorsA.length]);
             canvas.restore();
           }
-          _emoji(canvas, emoji, Offset(w / 2, h * .45), 120 * (.6 + .4 * _ease(t / .25)));
+          _emoji(canvas, id, Offset(w / 2, h * .45), 120 * (.6 + .4 * _ease(t / .25)));
         } else {
           for (var b = 0; b < 5; b++) {
             final c = Offset(w * (.18 + .16 * b + (rnd.nextDouble() - .5) * .08), h * (.2 + rnd.nextDouble() * .3));
@@ -149,9 +133,9 @@ class GiftShowPainter extends CustomPainter {
         for (var i = 0; i < 18; i++) {
           final a = i / 18 * math.pi * 2 + t * 3;
           final r = 110 + math.sin(t * 10 + i) * 14;
-          _emoji(canvas, '✨', c + Offset(math.cos(a) * r, math.sin(a) * r * .6), 22, alpha: .9);
+          _emoji(canvas, 'spark', c + Offset(math.cos(a) * r, math.sin(a) * r * .6), 22, alpha: .9);
         }
-        _emoji(canvas, emoji, c, 140, angle: math.sin(t * 8) * .08);
+        _emoji(canvas, id, c, 140, angle: math.sin(t * 8) * .08);
       }
       case 'unicorn': {
         // Gökkuşağı izi bırakarak sıçrayarak geçer.
@@ -172,7 +156,7 @@ class GiftShowPainter extends CustomPainter {
           }
           canvas.drawPath(path, Paint()..color = rainbow[k].withValues(alpha: .85)..style = PaintingStyle.stroke..strokeWidth = 7..strokeCap = StrokeCap.round);
         }
-        _emoji(canvas, emoji, Offset(x, y), 120, flipX: true);
+        _emoji(canvas, id, Offset(x, y), 120, flipX: true);
       }
       case 'lightning': {
         // Ekran çakar, zikzak şimşek iner.
@@ -188,7 +172,7 @@ class GiftShowPainter extends CustomPainter {
         }
         canvas.drawPath(path, Paint()..color = const Color(0xFFFFF59A).withValues(alpha: flash)..style = PaintingStyle.stroke..strokeWidth = 6..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3));
         canvas.drawPath(path, Paint()..color = Colors.white.withValues(alpha: flash)..style = PaintingStyle.stroke..strokeWidth = 2);
-        _emoji(canvas, emoji, Offset(w / 2, h * .45), 130 * (.6 + .4 * _ease(t / .2)));
+        _emoji(canvas, id, Offset(w / 2, h * .45), 130 * (.6 + .4 * _ease(t / .2)));
       }
       default: {
         // Diğer büyük hediyeler: zıplayarak büyür, etrafında yıldızlar döner.
@@ -196,9 +180,9 @@ class GiftShowPainter extends CustomPainter {
         final c = Offset(w / 2, h * .45);
         for (var i = 0; i < 12; i++) {
           final a = i / 12 * math.pi * 2 + t * 4;
-          _emoji(canvas, '⭐', c + Offset(math.cos(a) * 130, math.sin(a) * 90), 20);
+          _emoji(canvas, 'spark', c + Offset(math.cos(a) * 130, math.sin(a) * 90), 20);
         }
-        _emoji(canvas, emoji, c, 130 * appear);
+        _emoji(canvas, id, c, 130 * appear);
       }
     }
   }
@@ -221,9 +205,8 @@ class GiftShowPainter extends CustomPainter {
 
 /// Hediye animasyonunu kendi zamanlayıcısıyla oynatan katman.
 class GiftShow extends StatefulWidget {
-  const GiftShow({super.key, required this.id, required this.emoji, this.duration = const Duration(milliseconds: 2600), this.reduced = false});
+  const GiftShow({super.key, required this.id, this.duration = const Duration(milliseconds: 2600), this.reduced = false});
   final String id;
-  final String emoji;
   final Duration duration;
   final bool reduced;
 
@@ -244,7 +227,7 @@ class _GiftShowState extends State<GiftShow> with SingleTickerProviderStateMixin
   Widget build(BuildContext context) => RepaintBoundary(
         child: AnimatedBuilder(
           animation: _c,
-          builder: (context, _) => CustomPaint(size: Size.infinite, painter: GiftShowPainter(id: widget.id, emoji: widget.emoji, t: _c.value)),
+          builder: (context, _) => CustomPaint(size: Size.infinite, painter: GiftShowPainter(id: widget.id, t: _c.value)),
         ),
       );
 }

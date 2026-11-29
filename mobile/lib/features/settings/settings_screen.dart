@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
@@ -392,115 +394,130 @@ class _SettingsScreenState extends State<SettingsScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(20),
-              gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0x40FFD278), Color(0x10000000)]),
-              border: Border.all(color: OkeyXColors.line2),
-            ),
-            child: Wrap(
-              spacing: 18,
-              runSpacing: 14,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                Column(mainAxisSize: MainAxisSize.min, children: [
-                  OkxAvatar(name: _profile.displayName, imageUrl: _profile.avatarUrl, size: 88, highlight: true),
-                  const SizedBox(height: 8),
-                  Row(mainAxisSize: MainAxisSize.min, children: [
-                    OkxButton.ghost(
-                      label: _profile.avatarUrl == null ? 'FOTO EKLE' : 'DEĞİŞTİR',
-                      icon: Icons.photo_camera_rounded,
-                      height: 32,
-                      fontSize: 11,
-                      padding: const EdgeInsets.symmetric(horizontal: 10),
-                      onTap: _busy ? null : _pickAvatar,
+          // Onaylı A+C profil düzeni: solda kimlik kartı, sağda seviye/Elite/ligler
+          // ve istatistikler.
+          LayoutBuilder(builder: (context, c) {
+            final wide = c.maxWidth >= 600;
+            final idCard = _acCard(
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                Container(
+                  padding: const EdgeInsets.all(3),
+                  decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: OkeyXColors.gold, width: 3), boxShadow: const [BoxShadow(color: Color(0xFF13573F), spreadRadius: 3)]),
+                  child: OkxAvatar(name: _profile.displayName, imageUrl: _profile.avatarUrl, size: 80),
+                ),
+                const SizedBox(height: 8),
+                Text(_profile.displayName, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontFamily: OkeyXFonts.serif, fontSize: 22, fontWeight: FontWeight.w800, color: OkeyXColors.cream)),
+                const SizedBox(height: 3),
+                Row(mainAxisSize: MainAxisSize.min, children: [
+                  Container(width: 8, height: 8, decoration: const BoxDecoration(shape: BoxShape.circle, color: OkeyXColors.neon)),
+                  const SizedBox(width: 5),
+                  const Text('Çevrimiçi', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: OkeyXColors.neon)),
+                  if (_profile.vipLevel > 0) ...[
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                      decoration: BoxDecoration(gradient: brassGradient, borderRadius: BorderRadius.circular(7)),
+                      child: Text('VIP ${_profile.vipLevel}', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w900, color: okxTextDark)),
                     ),
-                    if (_profile.avatarUrl != null) ...[
-                      const SizedBox(width: 6),
-                      GestureDetector(
-                        onTap: _busy ? null : _removeAvatar,
-                        child: const Padding(padding: EdgeInsets.all(6), child: Icon(Icons.delete_outline_rounded, size: 20, color: OkeyXColors.danger)),
-                      ),
-                    ],
-                  ]),
-                ]),
-                ConstrainedBox(
-                  constraints: const BoxConstraints(minWidth: 220, maxWidth: 300),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(children: [
-                        Flexible(child: Text(_profile.displayName, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontFamily: OkeyXFonts.serif, fontSize: 24, fontWeight: FontWeight.w700, color: OkeyXColors.cream))),
-                        if (_profile.vipLevel > 0) ...[
-                          const SizedBox(width: 8),
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                            decoration: BoxDecoration(gradient: brassGradient, borderRadius: BorderRadius.circular(9)),
-                            child: Text('VIP ${_profile.vipLevel}', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: okxTextDark)),
-                          ),
-                        ],
-                      ]),
-                      const SizedBox(height: 6),
-                      Row(children: [
-                        const Icon(Icons.badge_rounded, size: 16, color: OkeyXColors.cyan),
-                        const SizedBox(width: 6),
-                        SelectableText(_publicIdValue, style: const TextStyle(fontSize: 13, color: OkeyXColors.cyan, fontWeight: FontWeight.w800, letterSpacing: .8)),
-                        const SizedBox(width: 4),
-                        GestureDetector(
-                          onTap: () async {
-                            await Clipboard.setData(ClipboardData(text: _publicIdValue));
-                            _snack('Oyuncu ID kopyalandı.');
-                          },
-                          child: const Padding(padding: EdgeInsets.all(6), child: Icon(Icons.copy_rounded, size: 16, color: OkeyXColors.muted)),
-                        ),
-                      ]),
-                      const SizedBox(height: 8),
-                      Row(children: [
-                        Text('LV $_level', style: const TextStyle(fontFamily: OkeyXFonts.number, fontSize: 13, color: OkeyXColors.gold)),
-                        const SizedBox(width: 9),
-                        Expanded(
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.circular(99),
-                            child: SizedBox(
-                              height: 7,
-                              child: Stack(fit: StackFit.expand, children: [
-                                const ColoredBox(color: Color(0x80000000)),
-                                FractionallySizedBox(
-                                  alignment: Alignment.centerLeft,
-                                  widthFactor: _levelProgress,
-                                  child: const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(colors: [Color(0xFF3CCF8E), Color(0xFF9FF0C6)]))),
-                                ),
-                              ]),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 9),
-                        Text('${okxFormat(_xp)} XP', style: const TextStyle(fontSize: 11.5, color: OkeyXColors.muted, fontWeight: FontWeight.w700)),
-                      ]),
-                      if (_profile.isGuest) ...[
-                        const SizedBox(height: 8),
-                        const Text('Misafir hesaptasın. Google veya e-posta bağlarsan ilerlemen cihazdan bağımsız korunur.', style: TextStyle(fontSize: 11.5, color: OkeyXColors.gold, fontWeight: FontWeight.w700, height: 1.3)),
-                      ],
-                    ],
-                  ),
-                ),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    _profileMiniStat('ELITE VIP', widget.eliteLevel > 0 ? '${widget.eliteLevel} • ${widget.eliteTier}' : 'YOK', Icons.workspace_premium_rounded),
-                    _profileMiniStat('101 LİGİ', widget.league101, Icons.military_tech_rounded),
-                    _profileMiniStat('KLASİK LİGİ', widget.leagueDuz, Icons.shield_rounded),
-                    _profileMiniStat('OYUN', okxFormat(_games), Icons.casino_rounded),
-                    _profileMiniStat('GALİBİYET', okxFormat(_wins), Icons.emoji_events_rounded),
-                    _profileMiniStat('ORAN', '%$winRate', Icons.trending_up_rounded),
                   ],
+                ]),
+                const SizedBox(height: 6),
+                Row(mainAxisSize: MainAxisSize.min, children: [
+                  SelectableText(_publicIdValue, style: const TextStyle(fontSize: 12.5, color: OkeyXColors.cyan, fontWeight: FontWeight.w800, letterSpacing: .8)),
+                  IconButton(
+                    visualDensity: VisualDensity.compact,
+                    tooltip: 'Oyuncu kodunu kopyala',
+                    onPressed: () async {
+                      await Clipboard.setData(ClipboardData(text: _publicIdValue));
+                      _snack('Oyuncu ID kopyalandı.');
+                    },
+                    icon: const Icon(Icons.copy_rounded, size: 16, color: OkeyXColors.muted),
+                  ),
+                ]),
+                const SizedBox(height: 6),
+                OkxButton.ghost(
+                  label: _profile.avatarUrl == null ? 'FOTOĞRAF EKLE' : 'FOTOĞRAFI DEĞİŞTİR',
+                  icon: Icons.photo_camera_rounded,
+                  height: 36,
+                  fontSize: 11.5,
+                  expand: true,
+                  onTap: _busy ? null : _pickAvatar,
                 ),
-              ],
-            ),
-          ),
+                if (_profile.avatarUrl != null)
+                  TextButton.icon(onPressed: _busy ? null : _removeAvatar, icon: const Icon(Icons.delete_outline_rounded, size: 16, color: OkeyXColors.danger), label: const Text('Fotoğrafı kaldır', style: TextStyle(fontSize: 11, color: OkeyXColors.danger))),
+                if (_profile.isGuest) ...[
+                  const SizedBox(height: 6),
+                  const Text('Misafir hesaptasın. Google veya e-posta bağlarsan ilerlemen korunur.', textAlign: TextAlign.center, style: TextStyle(fontSize: 11, color: OkeyXColors.gold, fontWeight: FontWeight.w700, height: 1.3)),
+                ],
+              ]),
+            );
+            final levelCard = _acCard(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const Row(children: [OkxLabel('OYUNCU SEVİYESİ', color: OkeyXColors.neon), Spacer(), Text('oynayarak XP', style: TextStyle(fontSize: 10, color: OkeyXColors.muted, fontWeight: FontWeight.w800))]),
+                const SizedBox(height: 6),
+                Row(children: [
+                  _acBadge('$_level', const Color(0xFF13573F), OkeyXColors.neon, OkeyXColors.cream),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      _acBar(_levelProgress, const [Color(0xFF3CCF8E), Color(0xFF9FF0C6)]),
+                      const SizedBox(height: 4),
+                      Text('${okxFormat(_xp)} XP', style: const TextStyle(fontSize: 10.5, color: OkeyXColors.muted, fontWeight: FontWeight.w800)),
+                    ]),
+                  ),
+                ]),
+              ]),
+            );
+            final eliteCard = _acCard(
+              gold: true,
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const Row(children: [OkxLabel('OKEYX ELITE', color: OkeyXColors.gold), Spacer(), Text('alışverişle puan', style: TextStyle(fontSize: 10, color: OkeyXColors.muted, fontWeight: FontWeight.w800))]),
+                const SizedBox(height: 6),
+                Row(children: [
+                  _acBadge(widget.eliteLevel > 0 ? 'VIP${widget.eliteLevel}' : '—', OkeyXColors.gold, OkeyXColors.gold, okxTextDark),
+                  const SizedBox(width: 10),
+                  Expanded(child: Text(widget.eliteLevel > 0 ? widget.eliteTier : 'Henüz Elite değilsin', maxLines: 2, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: Color(0xFFF3D27F)))),
+                ]),
+              ]),
+            );
+            Widget league(String title, String value, Color accent, {bool gold = false}) => _acCard(
+                  gold: gold,
+                  border: gold ? null : OkeyXColors.neon.withValues(alpha: .4),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    OkxLabel(title, color: gold ? OkeyXColors.gold : OkeyXColors.neon),
+                    const SizedBox(height: 4),
+                    Text(value.isEmpty ? '—' : value, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontFamily: OkeyXFonts.serif, fontSize: 19, fontWeight: FontWeight.w800, color: accent)),
+                  ]),
+                );
+            Widget stat(String value, String label) => Expanded(
+                  child: Column(children: [
+                    Text(value, style: const TextStyle(fontFamily: OkeyXFonts.serif, fontSize: 19, fontWeight: FontWeight.w800, color: OkeyXColors.cream)),
+                    const SizedBox(height: 2),
+                    Text(label, style: const TextStyle(fontSize: 9.5, color: OkeyXColors.muted, fontWeight: FontWeight.w900, letterSpacing: .5)),
+                  ]),
+                );
+            final right = Column(children: [
+              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [Expanded(child: levelCard), const SizedBox(width: 9), Expanded(child: eliteCard)]),
+              const SizedBox(height: 9),
+              Row(children: [
+                Expanded(child: league('101 OKEY LİGİ', widget.league101, const Color(0xFFF3D27F), gold: true)),
+                const SizedBox(width: 9),
+                Expanded(child: league('KLASİK OKEY LİGİ', widget.leagueDuz, const Color(0xFFC8D3CE))),
+              ]),
+              const SizedBox(height: 9),
+              _acCard(
+                child: Row(children: [
+                  stat(okxFormat(_games), 'TOPLAM MAÇ'),
+                  stat(okxFormat(_wins), 'GALİBİYET'),
+                  stat(okxFormat(math.max(0, _games - _wins)), 'MAĞLUBİYET'),
+                  stat('%$winRate', 'KAZANMA ORANI'),
+                ]),
+              ),
+            ]);
+            return wide
+                ? Row(crossAxisAlignment: CrossAxisAlignment.start, children: [SizedBox(width: 220, child: idCard), const SizedBox(width: 12), Expanded(child: right)])
+                : Column(children: [idCard, const SizedBox(height: 10), right]);
+          }),
           const SizedBox(height: 16),
           const OkxLabel('OYUNCU ADI'),
           const SizedBox(height: 8),
@@ -535,22 +552,37 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  Widget _profileMiniStat(String label, String value, IconData icon) => Container(
-        width: 128,
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
-        decoration: BoxDecoration(color: const Color(0x52000000), borderRadius: BorderRadius.circular(12), border: Border.all(color: OkeyXColors.line)),
-        child: Row(children: [
-          Icon(icon, size: 18, color: OkeyXColors.gold),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(label, style: const TextStyle(fontSize: 9.5, color: OkeyXColors.muted, fontWeight: FontWeight.w800, letterSpacing: .6)),
-              const SizedBox(height: 1),
-              Text(value, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: OkeyXColors.cream)),
-            ]),
-          ),
-        ]),
+  Widget _acCard({required Widget child, bool gold = false, Color? border}) => Container(
+        width: double.infinity,
+        padding: const EdgeInsets.fromLTRB(12, 11, 12, 11),
+        decoration: BoxDecoration(
+          color: const Color(0x66000000),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: border ?? (gold ? OkeyXColors.gold.withValues(alpha: .55) : OkeyXColors.line)),
+        ),
+        child: child,
       );
+
+  Widget _acBadge(String text, Color bg, Color edge, Color fg) => Container(
+        width: 42,
+        height: 42,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(color: bg.withValues(alpha: bg == OkeyXColors.gold ? 1 : .9), borderRadius: BorderRadius.circular(12), border: Border.all(color: edge, width: 2)),
+        child: FittedBox(child: Padding(padding: const EdgeInsets.all(3), child: Text(text, style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16, color: fg)))),
+      );
+
+  Widget _acBar(double value, List<Color> colors) => ClipRRect(
+        borderRadius: BorderRadius.circular(99),
+        child: SizedBox(
+          height: 7,
+          child: Stack(fit: StackFit.expand, children: [
+            const ColoredBox(color: Color(0x80000000)),
+            FractionallySizedBox(alignment: Alignment.centerLeft, widthFactor: value.clamp(0.0, 1.0), child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(colors: colors)))),
+          ]),
+        ),
+      );
+
+
 
   // ───────────────────────── OYUN VE GÖRÜNÜM ─────────────────────────
 

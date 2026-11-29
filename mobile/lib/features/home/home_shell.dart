@@ -77,6 +77,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   final TextEditingController _playerSearchController = TextEditingController();
 
   int _selected = 0;
+  String _friendTab = 'online';
   bool _loading = false;
   bool _busy = false;
   bool _refreshingLiveHub = false;
@@ -498,7 +499,11 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   /// yoksa (ya da kit çıkarılınca) OkeyX varsayılan müziğine döner.
   void _applyMusicKit(Map<String,dynamic> hub) {
     final kit = _list(hub['cosmetics']).map(_map).where((c) => '${c['category']}' == 'music_kit' && c['equipped'] == true).firstOrNull;
-    final url = kit == null ? '' : '${kit['track_url'] ?? ''}';
+    // Kuşanılan kit lobide KESİNTİSİZ döngü olarak çalar (yalnız kısa bir
+    // jingle değil). Yönetimden parça adresi girildiyse o kullanılır.
+    final id = kit == null ? '' : '${kit['id'] ?? ''}';
+    final remote = kit == null ? '' : '${kit['track_url'] ?? ''}';
+    final url = remote.startsWith('https://') ? remote : (id.startsWith('music_kit_') && id != 'music_kit_classic' ? 'asset:music/kits/$id.ogg' : '');
     Future<void>.microtask(() => GameAudio.setLobbyTrack(url, enabled: _preferences.musicEnabled));
   }
 
@@ -2764,10 +2769,9 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         child: ListView(
           padding: EdgeInsets.all(compact ? 11 : 18),
           children: [
-            if (_socialLocked) _accountLinkGate() else _playerSearchPanel(),
+            if (_socialLocked) _accountLinkGate() else _friendsPanel(),
             const SizedBox(height: 10), _communityPanel(),
             if (!_socialLocked) ...[
-              const SizedBox(height: 10), _friendsPanel(),
               const SizedBox(height: 10), _referralPanel(),
               const SizedBox(height: 10), _clubPanel(),
             ],
@@ -2843,15 +2847,6 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     await _refreshEconomy();
   }
 
-  Widget _playerSearchPanel() => _panel(
-    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Row(children: [const Icon(Icons.person_search_rounded, color: OkeyXColors.mint, size: 18), const SizedBox(width: 6), const Text('OYUNCU BUL', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13)), const Spacer(), Text('${_friends.length} arkadaş • ${_requests.length} istek', style: const TextStyle(fontSize: 7, color: Colors.white38))]),
-      const SizedBox(height: 7),
-      Row(children: [Expanded(child: TextField(controller: _playerSearchController, decoration: const InputDecoration(hintText: 'Kullanıcı adı veya oyuncu ID', prefixIcon: Icon(Icons.search_rounded), isDense: true), onSubmitted: _searchPlayers)), const SizedBox(width: 7), FilledButton(onPressed: () => _searchPlayers(_playerSearchController.text), child: const Text('ARA'))]),
-      if (_searchResults.isNotEmpty) ...[const SizedBox(height: 8), for (final p in _searchResults) _socialPersonRow(p, action: _searchFriendAction(p))],
-    ]),
-  );
-
   Widget _searchFriendAction(Map<String, dynamic> p) {
     final id = '${p['id']}';
     final rel = '${p['relationship'] ?? (_sentFriendRequests.contains(id) ? 'sent' : 'none')}';
@@ -2861,76 +2856,199 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     return FilledButton.tonalIcon(onPressed: () => _friendRequest(id), icon: const Icon(Icons.person_add_alt_1_rounded, size: 14), label: const Text('EKLE', style: TextStyle(fontSize: 7)));
   }
 
+  /// Arkadaşlar (onaylı A+C tasarımı): üstte başlık + sekmeler + arama;
+  /// solda liste, sağda istekler, son oynadıkların ve "arkadaşlarla masa kur".
   Widget _friendsPanel() {
-    final online = _friends.where((p) => p['online'] == true || p['in_game'] == true).length;
-    Widget head(String t, {String? trailing}) => Padding(
-          padding: const EdgeInsets.only(top: 14, bottom: 4),
-          child: Row(children: [OkxLabel(t, color: OkeyXColors.gold), const Spacer(), if (trailing != null) OkxLabel(trailing, color: OkeyXColors.mint)]),
-        );
-    return _panel(
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [const Expanded(child: OkxTitle('Arkadaşlar', size: 20)), OkxLabel('$online çevrimiçi', color: OkeyXColors.mint)]),
-        if (_requests.isNotEmpty) ...[
-          head('Gelen istekler'),
-          for (final p in _requests)
-            _socialPersonRow(p, request: true, action: Row(mainAxisSize: MainAxisSize.min, children: [
-              OkxButton.green(label: 'KABUL', height: 34, fontSize: 11, padding: const EdgeInsets.symmetric(horizontal: 14), onTap: () => _acceptFriend('${p['id']}')),
-              const SizedBox(width: 6),
-              OkxButton.ghost(label: '', icon: Icons.close_rounded, height: 34, padding: const EdgeInsets.symmetric(horizontal: 8), onTap: () => _declineFriend('${p['id']}')),
-            ])),
-        ],
-        head('Arkadaş listesi', trailing: '${_friends.length}'),
-        if (_friends.isEmpty)
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 12),
-            child: Row(children: [
-              Icon(Icons.group_off_rounded, color: OkeyXColors.dim),
-              SizedBox(width: 9),
-              Expanded(child: Text('Henüz arkadaşın yok. Oyuncu numarasıyla ara ya da son oynadıklarından ekle.', style: TextStyle(fontSize: 12, color: OkeyXColors.muted, fontWeight: FontWeight.w600))),
-            ]),
+    final online = _friends.where((p) => p['online'] == true || p['in_game'] == true).toList();
+    final rows = switch (_friendTab) {
+      'requests' => const <Map<String, dynamic>>[],
+      'all' => [..._friends]..sort((a, b) => _friendRank(a).compareTo(_friendRank(b))),
+      _ => online..sort((a, b) => _friendRank(a).compareTo(_friendRank(b))),
+    };
+    Widget seg(String id, String label) {
+      final on = _friendTab == id;
+      return GestureDetector(
+        onTap: () => setState(() => _friendTab = id),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 160),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          decoration: BoxDecoration(
+            color: on ? OkeyXColors.neon.withValues(alpha: .14) : Colors.transparent,
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: on ? OkeyXColors.neon.withValues(alpha: .6) : Colors.transparent),
           ),
-        for (final p in _friends)
-          _socialPersonRow(p, action: Row(mainAxisSize: MainAxisSize.min, children: [
-            if (p['joinable'] == true)
-              OkxButton.green(label: 'KATIL', icon: Icons.login_rounded, height: 34, fontSize: 11, padding: const EdgeInsets.symmetric(horizontal: 12), onTap: () => _joinFriendRoom(p))
-            else if (p['in_game'] == true && p['can_spectate'] == true)
-              OkxButton.ghost(label: 'İZLE', icon: Icons.visibility_rounded, height: 34, fontSize: 11, padding: const EdgeInsets.symmetric(horizontal: 12), onTap: () => _watchRoom('${p['room_id'] ?? ''}'))
-            else if (p['in_game'] == true)
-              const Padding(padding: EdgeInsets.symmetric(horizontal: 8), child: Text('OYUNDA', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, color: OkeyXColors.muted)))
-            else if (_resumeSession != null && p['online'] == true)
-              OkxButton(label: 'DAVET', icon: Icons.send_rounded, height: 34, fontSize: 11, padding: const EdgeInsets.symmetric(horizontal: 12), onTap: () => _inviteFriend('${p['id']}')),
-            const SizedBox(width: 4),
-            PopupMenuButton<String>(
-              icon: const Icon(Icons.more_vert_rounded, color: OkeyXColors.muted),
-              onSelected: (v) => v == 'coins' ? _showCoinTransfer(p) : (v == 'remove' ? _removeFriend('${p['id']}') : _socialSafety('${p['id']}', v)),
-              itemBuilder: (_) => const [
-                PopupMenuItem(value: 'coins', child: Row(children: [Icon(Icons.paid_rounded, size: 18, color: OkeyXColors.gold), SizedBox(width: 8), Text('Altın gönder')])),
-                PopupMenuItem(value: 'remove', child: Text('Arkadaştan çıkar')),
-                PopupMenuItem(value: 'mute', child: Text('Sessize al')),
-                PopupMenuItem(value: 'block', child: Text('Engelle')),
-                PopupMenuItem(value: 'report', child: Text('Şikâyet et')),
-              ],
+          child: Text(label, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w900, color: on ? OkeyXColors.neon : OkeyXColors.muted)),
+        ),
+      );
+    }
+
+    final header = Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: 10, runSpacing: 8, children: [
+      const OkxTitle('Arkadaşlar', size: 20),
+      Container(
+        padding: const EdgeInsets.all(3),
+        decoration: BoxDecoration(color: const Color(0x66000000), borderRadius: BorderRadius.circular(12), border: Border.all(color: OkeyXColors.line)),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          seg('online', 'ÇEVRİMİÇİ ${online.length}'),
+          seg('all', 'TÜMÜ ${_friends.length}'),
+          seg('requests', 'İSTEKLER ${_requests.length}'),
+        ]),
+      ),
+      SizedBox(
+        width: 250,
+        height: 40,
+        child: TextField(
+          controller: _playerSearchController,
+          onSubmitted: _searchPlayers,
+          textInputAction: TextInputAction.search,
+          style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800),
+          decoration: InputDecoration(
+            isDense: true,
+            hintText: 'İsim ya da oyuncu kodu',
+            prefixIcon: const Icon(Icons.search_rounded, size: 18),
+            suffixIcon: IconButton(icon: const Icon(Icons.arrow_forward_rounded, size: 18), onPressed: () => _searchPlayers(_playerSearchController.text)),
+            filled: true,
+            fillColor: const Color(0x66000000),
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: OkeyXColors.line)),
+          ),
+        ),
+      ),
+    ]);
+
+    final list = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      if (_searchResults.isNotEmpty) ...[
+        Row(children: [
+          const OkxLabel('Arama sonuçları', color: OkeyXColors.gold),
+          const Spacer(),
+          TextButton(onPressed: () => setState(() => _searchResults = []), child: const Text('KAPAT')),
+        ]),
+        for (final p in _searchResults) _socialPersonRow(p, action: _searchFriendAction(p)),
+        const SizedBox(height: 10),
+      ],
+      if (_friendTab == 'requests') ...[
+        if (_requests.isEmpty) _friendEmpty(Icons.mark_email_read_rounded, 'Bekleyen arkadaşlık isteğin yok.'),
+        for (final p in _requests) _socialPersonRow(p, request: true, action: _requestActions(p)),
+      ] else ...[
+        if (rows.isEmpty)
+          _friendEmpty(
+            Icons.group_off_rounded,
+            _friends.isEmpty ? 'Henüz arkadaşın yok. İsimle ya da oyuncu koduyla ara, son oynadıklarından ekle.' : 'Şu an çevrimiçi arkadaşın yok. TÜMÜ sekmesinden hepsini görebilirsin.',
+          ),
+        for (final p in rows) _socialPersonRow(p, action: _friendAction(p)),
+      ],
+    ]);
+
+    final side = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      if (_requests.isNotEmpty)
+        Container(
+          margin: const EdgeInsets.only(bottom: 8),
+          padding: const EdgeInsets.fromLTRB(12, 10, 10, 8),
+          decoration: BoxDecoration(color: const Color(0x66000000), borderRadius: BorderRadius.circular(16), border: Border.all(color: OkeyXColors.gold.withValues(alpha: .7))),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            OkxLabel('ARKADAŞLIK İSTEKLERİ • ${_requests.length}', color: OkeyXColors.gold),
+            for (final p in _requests.take(4))
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Row(children: [
+                  OkxAvatar(name: '${p['name'] ?? 'Oyuncu'}', imageUrl: '${p['avatar_url'] ?? ''}', size: 28),
+                  const SizedBox(width: 8),
+                  Expanded(child: Text('${p['name'] ?? 'Oyuncu'}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w900))),
+                  _requestActions(p, compact: true),
+                ]),
+              ),
+          ]),
+        ),
+      Container(
+        padding: const EdgeInsets.fromLTRB(12, 10, 10, 8),
+        decoration: BoxDecoration(color: const Color(0x66000000), borderRadius: BorderRadius.circular(16), border: Border.all(color: OkeyXColors.line)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const OkxLabel('Son oynadıkların', color: OkeyXColors.neon),
+          if (_recent.isEmpty)
+            const Padding(padding: EdgeInsets.only(top: 6), child: Text('Bir masa bitirdiğinde birlikte oynadıkların burada görünür.', style: TextStyle(fontSize: 11, color: OkeyXColors.muted))),
+          for (final p in _recent.take(6))
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Row(children: [
+                OkxAvatar(name: '${p['name'] ?? 'Oyuncu'}', imageUrl: '${p['avatar_url'] ?? ''}', size: 26),
+                const SizedBox(width: 8),
+                Expanded(child: Text('${p['name'] ?? 'Oyuncu'}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800))),
+                if (_friends.any((x) => '${x['id']}' == '${p['id']}'))
+                  const Icon(Icons.check_rounded, size: 16, color: OkeyXColors.neon)
+                else
+                  OkxButton.ghost(label: '+ EKLE', height: 28, fontSize: 10.5, padding: const EdgeInsets.symmetric(horizontal: 10), onTap: () => _friendRequest('${p['id']}')),
+              ]),
             ),
-          ])),
-        head('Son oynadıkların'),
-        if (_recent.isEmpty) const Padding(padding: EdgeInsets.only(top: 6), child: Text('Bir masa bitirdiğinde birlikte oynadığın kişiler burada görünür.', style: TextStyle(fontSize: 12, color: OkeyXColors.muted, fontWeight: FontWeight.w600))),
-        for (final p in _recent.take(12))
-          _socialPersonRow(p,
-              action: _friends.any((x) => '${x['id']}' == '${p['id']}')
-                  ? const OkxChip(label: 'ARKADAŞ', icon: Icons.check_rounded)
-                  : (_sentFriendRequests.contains('${p['id']}')
-                      ? OkxButton.ghost(label: 'BEKLİYOR', height: 34, fontSize: 11, padding: const EdgeInsets.symmetric(horizontal: 12), onTap: () => _cancelFriendRequest('${p['id']}'))
-                      : OkxButton(label: 'EKLE', icon: Icons.person_add_alt_1_rounded, height: 34, fontSize: 11, padding: const EdgeInsets.symmetric(horizontal: 12), onTap: () => _friendRequest('${p['id']}')))),
-      ]),
+        ]),
+      ),
+      const SizedBox(height: 10),
+      OkxButton.green(label: 'ARKADAŞLARLA MASA KUR', icon: Icons.add_circle_outline_rounded, height: 44, expand: true, onTap: _createRoomDialog),
+    ]);
+
+    return _panel(
+      child: LayoutBuilder(builder: (context, c) {
+        final wide = c.maxWidth > 640;
+        return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          header,
+          const SizedBox(height: 10),
+          if (wide)
+            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Expanded(child: list),
+              const SizedBox(width: 12),
+              SizedBox(width: 250, child: side),
+            ])
+          else ...[list, const SizedBox(height: 10), side],
+        ]);
+      }),
     );
   }
+
+  /// Masada/izlenebilir > çevrimiçi > çevrimdışı.
+  int _friendRank(Map<String, dynamic> p) => p['in_game'] == true ? 0 : (p['online'] == true ? 1 : 2);
+
+  Widget _friendEmpty(IconData icon, String text) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 14),
+        child: Row(children: [
+          Icon(icon, color: OkeyXColors.dim),
+          const SizedBox(width: 9),
+          Expanded(child: Text(text, style: const TextStyle(fontSize: 12, color: OkeyXColors.muted, fontWeight: FontWeight.w600))),
+        ]),
+      );
+
+  Widget _requestActions(Map<String, dynamic> p, {bool compact = false}) => Row(mainAxisSize: MainAxisSize.min, children: [
+        OkxButton.green(label: compact ? '' : 'KABUL', icon: compact ? Icons.check_rounded : null, height: compact ? 30 : 34, fontSize: 11, padding: EdgeInsets.symmetric(horizontal: compact ? 8 : 14), onTap: () => _acceptFriend('${p['id']}')),
+        const SizedBox(width: 6),
+        OkxButton.ghost(label: '', icon: Icons.close_rounded, height: compact ? 30 : 34, padding: const EdgeInsets.symmetric(horizontal: 8), onTap: () => _declineFriend('${p['id']}')),
+      ]);
+
+  /// Arkadaş satırının ana düğmesi: masaya katıl / izle / davet et.
+  Widget _friendAction(Map<String, dynamic> p) => Row(mainAxisSize: MainAxisSize.min, children: [
+        if (p['joinable'] == true)
+          OkxButton.green(label: 'MASAYA KATIL', icon: Icons.login_rounded, height: 36, fontSize: 11.5, padding: const EdgeInsets.symmetric(horizontal: 12), onTap: () => _joinFriendRoom(p))
+        else if (p['in_game'] == true && p['can_spectate'] == true)
+          OkxButton(label: 'İZLE', icon: Icons.visibility_rounded, height: 36, fontSize: 11.5, padding: const EdgeInsets.symmetric(horizontal: 14), onTap: () => _watchRoom('${p['room_id'] ?? ''}'))
+        else if (p['in_game'] == true)
+          const Tooltip(message: 'Masa sahibi izlemeyi kapattı', child: Padding(padding: EdgeInsets.symmetric(horizontal: 8), child: Text('OYUNDA', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: OkeyXColors.muted))))
+        else if (p['online'] == true)
+          OkxButton(label: 'MASAMA DAVET ET', icon: Icons.send_rounded, height: 36, fontSize: 11.5, padding: const EdgeInsets.symmetric(horizontal: 12), onTap: () => _resumeSession == null ? _flash('Önce bir masa kur; sonra arkadaşını davet et.') : _inviteFriend('${p['id']}')),
+        const SizedBox(width: 2),
+        PopupMenuButton<String>(
+          icon: const Icon(Icons.more_vert_rounded, color: OkeyXColors.muted),
+          onSelected: (v) => v == 'coins' ? _showCoinTransfer(p) : (v == 'remove' ? _removeFriend('${p['id']}') : _socialSafety('${p['id']}', v)),
+          itemBuilder: (_) => const [
+            PopupMenuItem(value: 'coins', child: Row(children: [Icon(Icons.paid_rounded, size: 18, color: OkeyXColors.gold), SizedBox(width: 8), Text('Altın gönder')])),
+            PopupMenuItem(value: 'remove', child: Text('Arkadaştan çıkar')),
+            PopupMenuItem(value: 'mute', child: Text('Sessize al')),
+            PopupMenuItem(value: 'block', child: Text('Engelle')),
+            PopupMenuItem(value: 'report', child: Text('Şikâyet et')),
+          ],
+        ),
+      ]);
 
   Widget _socialPersonRow(Map<String, dynamic> p, {required Widget action, bool request = false}) {
     final online = p['online'] == true, inGame = p['in_game'] == true;
     final status = request
         ? 'Sana arkadaşlık isteği gönderdi'
         : inGame
-            ? 'Oyunda • ${p['room_name'] ?? 'OkeyX masası'}'
+            ? (p['joinable'] == true ? 'Masada • ${p['room_name'] ?? 'OkeyX masası'} • ${_integer(p['occupied'])}/4 • yer var' : 'Oyunda • ${p['room_name'] ?? 'OkeyX masası'}${p['can_spectate'] == true ? ' • izlenebilir' : ''}')
             : '${p['status']}' == 'lobby'
                 ? 'Lobide • Çevrimiçi'
                 : (online ? 'Çevrimiçi' : 'Çevrimdışı');

@@ -1,3 +1,19 @@
+OKEYX 20.11.3
+
+• Masadan ayrılma: maç bitince MENÜ'ye dönmek koltuğu da bırakıyor; artık her girişte eski bekleme odasına geri çekilmiyorsun. Ayrılınca masadakilere "X masadan ayrıldı" yazıyor.
+• Oyundan düşme: yavaş hatta tek bir gecikmiş paket yüzünden bağlantı listeden düşmüyor; kopunca bot devralmadan önce 45 sn bekleniyor; sunucu güncellenirken masa ~95 sn boyunca aranıyor ve yeni sunucu eski sunucudaki masaları alıyor.
+• Seri puanı: çubuk ıstakada gerçekten dizdiğin perleri de sayıyor (96/101 yazıp SERİ AÇ demesi düzeldi). Puanlama sunucudaki 101 kuralıyla aynı.
+• Okeyli çift: okeyi hangi taşın yanına koyduysan onunla çift açılıyor/ekleniyor.
+• Yardımsız masa: ÇİFT DİZ / SERİ DİZ düğmeleri ve işler taş işareti yok (101 ve Klasik). İşler taş atma cezası kural gereği devam ediyor.
+• Ayarlar: müzik açma/kapatma "Ayar kaydedilemedi" hatası düzeltildi. Masa menüsüne ıstaka/taş boyutu ve rakam boyu eklendi.
+• Hediyeler: emoji yok; her hediyenin kendi çizimi var. Fırlatılanlar yüzde gerçek iz bırakıyor (terlik tabanı, bombanın isi ve dumanı, domates/yumurta/pasta lekesi, ruj izi). Sağdaki oyuncuda efekt ekranın ortasına doğru açılıyor, taşmıyor.
+• Giriş ve bitiş efektleri: giriş efekti masa açılışında avatarda, bitiş efekti sonuç ekranında tam boy oynuyor; emojisiz.
+• İzleme: arkadaş listesinden İZLE (özel masalar masadakilerin arkadaşlarına açık). Masa sahibi "Herkes / Arkadaşlar / Kimse" seçebiliyor; diyalog yatay ekranda düzgün.
+• Canlı izleme 3D masa; sohbet sekmesinde oyuncular ve izleyiciler aynı akışta konuşuyor.
+• Taş setleri: mağazadaki setler artık belirgin şekilde farklı (mermer, neon, gece, kor, karbon, sakura, buz, Boğaz, kraliyet).
+• Müzik kitleri: kuşandığın kit lobide kesintisiz döngü olarak çalıyor.
+• Profil ve Arkadaşlar ekranları yeni tasarımda.
+
 OKEYX 20.11.2
 
 • Envanter kartlarında yazı taşması düzeltildi; DİNLE / ÖNİZLE / VARSAYILAN düğmeleri ayrı satırda.

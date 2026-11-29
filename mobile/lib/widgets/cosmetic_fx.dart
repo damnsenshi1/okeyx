@@ -2,6 +2,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import 'gift_art.dart';
+
 /// Bitiş (victory_fx) ve masa giriş (spawn_fx) efektleri. Masada ve
 /// mağazadaki ÖNİZLE'de aynı çizim kullanılır: oyuncu ne gördüyse onu alır.
 class CosmeticFxSpec {
@@ -11,21 +13,21 @@ class CosmeticFxSpec {
   final IconData icon;
 
   static CosmeticFxSpec victory(String id) => switch (id) {
-        'victory_fx_gold' => const CosmeticFxSpec(Color(0xFFFFC54D), '✦', Icons.emoji_events_rounded),
-        'victory_fx_mint' => const CosmeticFxSpec(Color(0xFF74F1C2), '◆', Icons.emoji_events_rounded),
-        'victory_fx_neon' => const CosmeticFxSpec(Color(0xFF66E8FF), '⚡', Icons.bolt_rounded),
-        'victory_fx_rose' => const CosmeticFxSpec(Color(0xFFFF8FB5), '🌹', Icons.local_florist_rounded),
-        'victory_fx_ice' => const CosmeticFxSpec(Color(0xFFA7EEFF), '❄', Icons.ac_unit_rounded),
-        'victory_fx_ember' => const CosmeticFxSpec(Color(0xFFFF8955), '🔥', Icons.local_fire_department_rounded),
-        'victory_fx_crown' => const CosmeticFxSpec(Color(0xFFFFD76A), '♛', Icons.workspace_premium_rounded),
-        _ => const CosmeticFxSpec(Color(0xFFFFE08A), '✨', Icons.emoji_events_rounded),
+        'victory_fx_gold' => const CosmeticFxSpec(Color(0xFFFFC54D), 'star4', Icons.emoji_events_rounded),
+        'victory_fx_mint' => const CosmeticFxSpec(Color(0xFF74F1C2), 'diamond', Icons.emoji_events_rounded),
+        'victory_fx_neon' => const CosmeticFxSpec(Color(0xFF66E8FF), 'lightning', Icons.bolt_rounded),
+        'victory_fx_rose' => const CosmeticFxSpec(Color(0xFFFF8FB5), 'rose', Icons.local_florist_rounded),
+        'victory_fx_ice' => const CosmeticFxSpec(Color(0xFFA7EEFF), 'snow', Icons.ac_unit_rounded),
+        'victory_fx_ember' => const CosmeticFxSpec(Color(0xFFFF8955), 'fire', Icons.local_fire_department_rounded),
+        'victory_fx_crown' => const CosmeticFxSpec(Color(0xFFFFD76A), 'crown', Icons.workspace_premium_rounded),
+        _ => const CosmeticFxSpec(Color(0xFFFFE08A), 'star4', Icons.emoji_events_rounded),
       };
 
   static CosmeticFxSpec spawn(String id) => switch (id) {
-        'spawn_fire' => const CosmeticFxSpec(Color(0xFFFF7A3D), '🔥', Icons.local_fire_department_rounded),
-        'spawn_lightning' => const CosmeticFxSpec(Color(0xFF66E8FF), '⚡', Icons.bolt_rounded),
-        'spawn_royal' => const CosmeticFxSpec(Color(0xFFE2B24A), '♛', Icons.workspace_premium_rounded),
-        _ => const CosmeticFxSpec(Color(0xFF3DFF9A), '✦', Icons.login_rounded),
+        'spawn_fire' => const CosmeticFxSpec(Color(0xFFFF7A3D), 'fire', Icons.local_fire_department_rounded),
+        'spawn_lightning' => const CosmeticFxSpec(Color(0xFF66E8FF), 'lightning', Icons.bolt_rounded),
+        'spawn_royal' => const CosmeticFxSpec(Color(0xFFE2B24A), 'crown', Icons.workspace_premium_rounded),
+        _ => const CosmeticFxSpec(Color(0xFF3DFF9A), 'star4', Icons.login_rounded),
       };
 }
 
@@ -95,19 +97,45 @@ class _CosmeticFxPainter extends CustomPainter {
   final double t;
   final int seed;
 
-  static final Map<String, TextPainter> _cache = {};
-  TextPainter _tp(String g, double size) => _cache.putIfAbsent('$g@${size.round()}', () => TextPainter(text: TextSpan(text: g, style: TextStyle(fontSize: size, color: spec.color)), textDirection: TextDirection.ltr)..layout());
-
+  /// Parçacık: emoji yok, hepsi vektör.
   void _glyph(Canvas c, Offset at, double size, double alpha, double angle) {
     if (alpha <= .02) return;
-    final tp = _tp(spec.glyph, size);
-    c.save();
-    c.translate(at.dx, at.dy);
-    c.rotate(angle);
-    c.saveLayer(Rect.fromCenter(center: Offset.zero, width: tp.width * 1.6, height: tp.height * 1.6), Paint()..color = Color.fromRGBO(0, 0, 0, alpha.clamp(0.0, 1.0)));
-    tp.paint(c, Offset(-tp.width / 2, -tp.height / 2));
-    c.restore();
-    c.restore();
+    final a = alpha.clamp(0.0, 1.0);
+    switch (spec.glyph) {
+      case 'rose' || 'fire' || 'lightning' || 'crown':
+        GiftArt.draw(c, spec.glyph, at, size * 1.1, angle: angle, opacity: a, t: t);
+      case 'diamond':
+        c.save();
+        c.translate(at.dx, at.dy);
+        c.rotate(angle);
+        final h = size * .5;
+        c.drawPath(Path()..addPolygon([Offset(0, -h), Offset(h * .7, 0), Offset(0, h), Offset(-h * .7, 0)], true), Paint()..color = spec.color.withValues(alpha: a));
+        c.drawPath(Path()..addPolygon([Offset(0, -h), Offset(h * .7, 0), Offset(0, 0)], true), Paint()..color = Colors.white.withValues(alpha: .35 * a));
+        c.restore();
+      case 'snow':
+        c.save();
+        c.translate(at.dx, at.dy);
+        c.rotate(angle);
+        final p = Paint()
+          ..color = spec.color.withValues(alpha: a)
+          ..strokeWidth = math.max(1.2, size * .08)
+          ..strokeCap = StrokeCap.round;
+        for (var i = 0; i < 6; i++) {
+          final ang = i * math.pi / 3;
+          final e = Offset(math.cos(ang), math.sin(ang)) * size * .5;
+          c.drawLine(Offset.zero, e, p);
+          c.drawLine(e * .6, e * .6 + Offset(math.cos(ang + .7), math.sin(ang + .7)) * size * .16, p);
+          c.drawLine(e * .6, e * .6 + Offset(math.cos(ang - .7), math.sin(ang - .7)) * size * .16, p);
+        }
+        c.restore();
+      default:
+        c.save();
+        c.translate(at.dx, at.dy);
+        c.rotate(angle);
+        c.drawPath(GiftArt.star(4, size * .5, size * .14), Paint()..color = spec.color.withValues(alpha: a));
+        c.drawCircle(Offset.zero, size * .12, Paint()..color = Colors.white.withValues(alpha: .8 * a));
+        c.restore();
+    }
   }
 
   @override

@@ -1,7 +1,7 @@
 name: okeyx_mobile
 description: OkeyX mobile-only 101 Okey client
 publish_to: none
-version: 20.11.2+312
+version: 20.11.3+313
 environment:
   sdk: '>=3.10.0 <4.0.0'
 dependencies:
@@ -35,6 +35,7 @@ flutter:
     - assets/table/
     - assets/ui/
     - assets/music/
+    - assets/music/kits/
   fonts:
     - family: Nunito
       fonts:

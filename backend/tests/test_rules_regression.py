@@ -227,7 +227,7 @@ def test_pair_open_action_never_turns_into_pair_layoff():
     assert [x.id for x in room.state.player(0).hand] == before
 
 
-def test_unassisted_still_exposes_rule_penalty_tiles():
+def test_unassisted_hides_penalty_tiles_but_still_penalises():
     room = Room(seed=4901, random_starter=False, assisted=False)
     p = room.state.player(0)
     safe = next(c for c in Color if c != room.state.joker.joker_color)
@@ -242,8 +242,9 @@ def test_unassisted_still_exposes_rule_penalty_tiles():
         tile('m9x', safe, 9), tile('m10x', safe, 10), tile('m11x', safe, 11),
     ])]
     state = room.public_state(0)
-    assert useful.id in state['penalty_tile_ids']
-    # Yardımsız does not expose solver hints, only the mandatory +101 warning.
+    # v20.11.3: yardımsız masada işler taş GÖSTERİLMEZ (oyuncu kendisi görür),
+    # ama işler taşı atma cezası kural gereği yine uygulanır.
+    assert state['penalty_tile_ids'] == []
     assert state['useful_tile_ids'] == []
     out = room.service.discard(0, useful.id)
     assert out.ok and out.payload['penalty'] == 101 and out.payload['useful_discard'] is True

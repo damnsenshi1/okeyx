@@ -58,6 +58,10 @@ class TileWidget extends StatelessWidget {
 
   /// Blender ile işlenmiş gerçek taş gövdeleri (assets/tiles). Rakam, nokta,
   /// okey taşı ve sahte okey bu gövdenin ön yüzüne oyma gibi çizilir.
+  /// Koyu gövdeli setlerde rakamlar parlak renklerle (siyah → beyaz) çizilir.
+  static bool darkSkin(String skinId) => const {'tiles_neon', 'tiles_midnight', 'tiles_ember', 'tiles_carbon'}.contains(skinId);
+  static const List<Color> darkNumberColors = [Color(0xFFFF5D6C), Color(0xFF5CC2FF), Color(0xFFF4F1EA), Color(0xFFFFD23F)];
+
   static String bodyAsset(String skinId) {
     final key = skinId.startsWith('tiles_') ? skinId.substring(6) : skinId;
     const known = {'ivory', 'royal', 'marble', 'midnight', 'ember', 'carbon', 'neon', 'sakura', 'ice', 'bosphorus'};
@@ -73,7 +77,8 @@ class TileWidget extends StatelessWidget {
       builder: (context, constraints) {
         final h = constraints.maxHeight.isFinite ? constraints.maxHeight : 62.0;
         final w = constraints.maxWidth.isFinite ? constraints.maxWidth : h * .68;
-        final color = numberColors[tile.colorIndex.clamp(0, numberColors.length - 1).toInt()];
+        final dark = darkSkin(skinId);
+        final color = (dark ? darkNumberColors : numberColors)[tile.colorIndex.clamp(0, numberColors.length - 1).toInt()];
         final fl = w * _faceLeft, fr = w * (1 - _faceRight), ft = h * _faceTop, fb = h * (1 - _faceBottom);
         final faceW = w - fl - fr, faceH = h - ft - fb;
         final body = Image.asset(
@@ -131,10 +136,12 @@ class TileWidget extends StatelessWidget {
                                 letterSpacing: tile.number >= 10 ? -1.4 : -.8,
                                 color: color,
                                 // Oyma: üst kenarda gölge, alt kenarda ışık.
-                                shadows: const [
-                                  Shadow(color: Color(0xCCFFFFFF), offset: Offset(0, 1.0)),
-                                  Shadow(color: Color(0x59000000), offset: Offset(0, -.8), blurRadius: .6),
-                                ],
+                                shadows: dark
+                                    ? [Shadow(color: color.withValues(alpha: .55), blurRadius: 3), const Shadow(color: Color(0xAA000000), offset: Offset(0, 1))]
+                                    : const [
+                                        Shadow(color: Color(0xCCFFFFFF), offset: Offset(0, 1.0)),
+                                        Shadow(color: Color(0x59000000), offset: Offset(0, -.8), blurRadius: .6),
+                                      ],
                               ),
                             ),
                           ),

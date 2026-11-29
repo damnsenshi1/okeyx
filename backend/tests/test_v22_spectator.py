@@ -65,6 +65,13 @@ def test_private_and_password_tables_closed_by_default_owner_can_open():
     pid, tok = _acct('spec-c')
     r = _spec(rid, pid, tok)
     assert r.status_code == 403 and r.json()['detail'] == 'spectating_closed'
+    # Özel masa masadakilerin arkadaşlarına açıktır.
+    owner, _ = _acct('spec-c-owner')
+    m['player_ids'][0] = owner
+    G.STORE._data['accounts'][pid]['friends'].append(owner)
+    assert _spec(rid, pid, tok).status_code == 200
+    _spec(rid, pid, tok, 'leave')
+    G.STORE._data['accounts'][pid]['friends'].remove(owner)
     m['allow_spectators'] = True
     assert _spec(rid, pid, tok).status_code == 200
     rid2, room2, m2 = _live_room(quick=True)
@@ -78,7 +85,12 @@ def test_spectator_chat_permissions():
     _spec(rid, pid, tok)
     out = _spec(rid, pid, tok, 'chat', 'güzel el').json()
     assert out['ok'] and out['state']['spectator_chat_log'][-1]['value'] == 'güzel el'
-    assert all(x.get('value') != 'güzel el' for x in m['chat'])      # oyunculara gitmez (varsayılan)
+    assert any(x.get('value') == 'güzel el' for x in m['chat'])      # varsayılan: oyuncularla ortak
+    m['spectator_chat'] = 'spectators'
+    from app.services.community import Community
+    Community._rate.clear()
+    assert _spec(rid, pid, tok, 'chat', 'aramızda').status_code == 200
+    assert all(x.get('value') != 'aramızda' for x in m['chat'])
     m['spectator_chat'] = 'all'
     from app.services.community import Community
     Community._rate.clear()                                          # hız sınırını test için sıfırla

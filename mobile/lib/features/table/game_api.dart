@@ -190,11 +190,11 @@ class GameApiClient {
   }
 
   /// Masa sahibi: izleme izni ve izleyici sohbeti (maç sürerken de).
-  Future<Map<String, dynamic>> setSpectators({bool? allow, String? chatMode}) async {
+  Future<Map<String, dynamic>> setSpectators({bool? allow, String? policy, String? chatMode}) async {
     final id = roomId;
     final token = reconnectToken;
     if (id == null || token == null) throw const GameApiException('game_session_missing');
-    return _post('/api/game/$id/manage', {'seat': seat, 'reconnect_token': token, 'action': 'spectators', 'allow_spectators': allow, 'spectator_chat': chatMode});
+    return _post('/api/game/$id/manage', {'seat': seat, 'reconnect_token': token, 'action': 'spectators', 'allow_spectators': allow, 'spectate_policy': policy, 'spectator_chat': chatMode});
   }
 
   Future<Map<String, dynamic>> chat(

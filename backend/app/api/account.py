@@ -346,7 +346,7 @@ def live_now(player_id:str=''):
     etkinlikler ve son dakikaların geçerli hareketleri. Kapanan masa ve
     biten etkinlik hiçbir zaman dönmez."""
     import time as _t
-    from app.api.game import ROOMS,ROOM_META,_spectators_allowed
+    from app.api.game import ROOMS,ROOM_META,_spectators_allowed,_spectate_policy
     from app.services import live_hub
     friends=set()
     if player_id:
@@ -370,7 +370,8 @@ def live_now(player_id:str=''):
         if started:playing_players+=humans
         open_seats=4-humans if not started else 0
         joinable=bool(not started and not locked and open_seats>0)
-        spectate=bool(started and _spectators_allowed(m))
+        pol=_spectate_policy(m)
+        spectate=bool(started and (pol=='open' or (pol=='friends' and any(x['friend'] for x in players))))
         if not started and not joinable:continue
         tables.append({'room_id':rid,'name':st.room_name,'status':'playing' if started else 'waiting','variant':st.variant,'turbo':bool(st.turbo),
                        'entry_fee':int(st.entry_fee),'round':int(st.round_index)+1,'max_rounds':int(st.max_rounds),'players':players,'humans':humans,
@@ -465,7 +466,7 @@ def read_notifications(player_id:str,x_account_token:str|None=Header(None)):
 def _presence_map():
     out={}
     try:
-        from app.api.game import ROOM_META,ROOMS,_spectators_allowed
+        from app.api.game import ROOM_META,ROOMS,_spectators_allowed,_spectate_policy
         for room_id,m in ROOM_META.items():
             room=ROOMS.get(room_id);humans=sum(1 for pid in m.get('player_ids',{}).values() if pid);locked=bool(m.get('password_hash'))
             for seat,pid in m.get('player_ids',{}).items():
@@ -473,9 +474,10 @@ def _presence_map():
                 connected=bool(m.get('connected',{}).get(seat,False))
                 if not connected:continue  # bağlantısı kopan oyuncu "oyunda" görünmez
                 if room is not None and getattr(room.state,'match_finished',False):continue
-                joinable=bool(room and humans<4 and not locked)
-                # Dolu masada KATIL yerine İZLE (masa izlemeye açıksa).
-                spectate=bool(room and not joinable and _spectators_allowed(m) and getattr(room.state,'started',False))
+                started=bool(room and getattr(room.state,'started',False))
+                # Başlamış masaya oturulamaz; arkadaşlar izleyebilir (sahip kapatmadıysa).
+                joinable=bool(room and not started and humans<4 and not locked)
+                spectate=bool(room and started and _spectate_policy(m)!='closed')
                 if pid:out[pid]={'online':True,'status':'in_game','in_game':True,'room_id':room_id,'room_name':getattr(getattr(room,'state',None),'room_name','OkeyX Masası'),'locked':locked,'joinable':joinable,'can_spectate':spectate,'spectators':len(m.get('spectators') or {}),'variant':getattr(getattr(room,'state',None),'variant','non_fold'),'occupied':humans}
     except Exception:pass
     return out

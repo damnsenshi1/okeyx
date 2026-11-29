@@ -98,6 +98,7 @@ class ManageRoomIn(BaseModel):
     # None: değişmez; "": şifre kaldırılır; metin: yeni şifre (3-24 karakter).
     password:str|None=None
     allow_spectators:bool|None=None
+    spectate_policy:str|None=None  # open | friends | closed
     spectator_chat:str|None=None  # off | spectators | all
 
 SOCKETS:dict[str,dict[int,list[WebSocket]]]={}
@@ -194,6 +195,55 @@ def _restore_runtime_once()->None:
         RUNTIME_RESTORE_INFO.update({'error':str(exc)[:200]})
         print(f'OKEYX_RUNTIME_RESTORE_FAIL {exc}',flush=True)
 
+
+# Sıfır kesintili dağıtım: yeni sunucu açılınca eski sunucu birkaç dakika daha
+# masaları yürütür ve kapanırken son görüntüyü Supabase'e yazar. Yeni sunucu
+# açılıştaki görüntüde kalırsa o arada açılan masalar "bulunamadı" olur ve
+# oyuncular masadan atılır. Açılıştan sonraki 4 dk Supabase'i izleyip yerelde
+# olmayan ya da geride kalan (bu sunucuda henüz insan hamlesi görmemiş)
+# masaları alırız.
+_BOOT_MONO=time.monotonic()
+_HUMAN_ACTED:set[str]=set()
+_LAST_CATCHUP_AT=0.0
+CATCHUP_WINDOW_SECONDS=240.0
+CATCHUP_EVERY_SECONDS=5.0
+
+def _fetch_remote_rooms()->tuple[dict,dict]|None:
+    m=_mirror()
+    if not m:return None
+    from app.services.runtime_persistence import REMOTE_KEY
+    import base64,tempfile
+    row=m.kv.get(REMOTE_KEY)
+    if not row or not row.get('b64'):return None
+    with tempfile.TemporaryDirectory() as d:
+        path=os.path.join(d,'catchup.bin')
+        with open(path,'wb') as f:f.write(base64.b64decode(row['b64']))
+        return load_runtime(path,settings.effective_runtime_secret)
+
+def _adopt_remote_rooms(rooms:dict,meta:dict)->list[str]:
+    adopted=[]
+    for rid,room in rooms.items():
+        rm=meta.get(rid) or {}
+        if rid in ROOMS:
+            if rid in _HUMAN_ACTED:continue
+            local=int((ROOM_META.get(rid) or {}).get('state_version',0) or 0)
+            if int(rm.get('state_version',0) or 0)<=local:continue
+        ROOMS[rid]=room;ROOM_META[rid]=rm;adopted.append(rid)
+    return adopted
+
+async def _catch_up_after_deploy()->None:
+    global _LAST_CATCHUP_AT
+    now=time.monotonic()
+    if now-_BOOT_MONO>CATCHUP_WINDOW_SECONDS or now-_LAST_CATCHUP_AT<CATCHUP_EVERY_SECONDS:return
+    _LAST_CATCHUP_AT=now
+    try:
+        got=await asyncio.to_thread(_fetch_remote_rooms)
+    except Exception:
+        return
+    if not got:return
+    for rid in _adopt_remote_rooms(*got):
+        try:await _broadcast(rid)
+        except Exception:pass
 
 def _touch(room_id:str)->int:
     m=_ensure_meta(room_id,legacy=True)
@@ -407,7 +457,8 @@ def _state(room_id:str,viewer:int)->dict:
     state['practice']=bool(m.get('practice',False))
     state['spectator_count']=len(m.setdefault('spectators',{}))
     state['allow_spectators']=_spectators_allowed(m)
-    state['spectator_chat']=str(m.get('spectator_chat') or 'spectators')
+    state['spectate_policy']=_spectate_policy(m)
+    state['spectator_chat']=str(m.get('spectator_chat') or 'all')
     return state
 
 def _settle_spectator_predictions(room_id:str)->None:
@@ -438,7 +489,7 @@ _SPECTATOR_STATE_KEYS={
     'round_breakdown','round_end_reason','round_finish_flags','round_history','round_index','round_scores','round_team_scores',
     'server_boot','server_time_ms','settlement','spectator_count','started','starter_seat','state_version','stock_count',
     'team_mode','team_total_scores','total_scores','turbo','turbo_star_number','turbo_stars_on_table','turn_deadline_ms',
-    'turn_no','turn_seconds','variant','winner_seat','allow_spectators','spectator_chat',
+    'turn_no','turn_seconds','variant','winner_seat','allow_spectators','spectator_chat','spectate_policy',
 }
 _SPECTATOR_PLAYER_KEYS={
     'afk_bot','avatar_url','bot','bot_level','chips','connected','empty','explicit_bot','gifts_received','gift_badges','hand_count','left',
@@ -448,8 +499,25 @@ _SPECTATOR_PLAYER_KEYS={
 
 def _spectators_allowed(m:dict)->bool:
     if 'allow_spectators' in m:return bool(m['allow_spectators'])
-    # Özel ve şifreli masalar varsayılan olarak izlemeye kapalı.
+    # Özel ve şifreli masalar varsayılan olarak herkese kapalı (arkadaşlara açık).
     return bool(m.get('quick_match')) and not m.get('password_hash') and not m.get('practice')
+
+def _spectate_policy(m:dict)->str:
+    """open: herkes izler • friends: yalnız masadakilerin arkadaşları • closed.
+    Masa sahibi açıkça kapattıysa kimse izleyemez."""
+    if m.get('practice'):return 'closed'
+    if m.get('spectate_friends_only'):return 'friends'
+    if 'allow_spectators' in m:return 'open' if m['allow_spectators'] else 'closed'
+    if _spectators_allowed(m):return 'open'
+    return 'friends'
+
+def _can_spectate(m:dict,viewer_id:str|None)->bool:
+    policy=_spectate_policy(m)
+    if policy=='open':return True
+    if policy=='closed' or not viewer_id:return False
+    viewer=STORE.get(viewer_id) or {}
+    friends=set(viewer.get('friends') or [])
+    return any(pid in friends for pid in (m.get('player_ids') or {}).values() if pid)
 
 def _spectator_public_state(room_id:str)->dict:
     full=_state(room_id,0)
@@ -457,7 +525,7 @@ def _spectator_public_state(room_id:str)->dict:
     state['players']=[{k:v for k,v in p.items() if k in _SPECTATOR_PLAYER_KEYS}|{'hand':[]} for p in full.get('players',[])]
     m=_ensure_meta(room_id,legacy=True)
     # Masa sohbeti izleyiciye yalnız "herkes" ayarında görünür.
-    if str(m.get('spectator_chat') or 'spectators')!='all':state['chat']=[]
+    if str(m.get('spectator_chat') or 'all')!='all':state['chat']=[]
     state['spectator_chat_log']=[x for x in m.setdefault('spectator_messages',[])[-30:] if not x.get('deleted')]
     return state
 
@@ -512,7 +580,7 @@ async def _broadcast(room_id:str,skip_seat:int|None=None):
         payload={'type':'state','state':_state(room_id,seat)}
         for ws in list(sockets):
             refs.append((seat,ws))
-            jobs.append(asyncio.create_task(asyncio.wait_for(ws.send_json(payload),timeout=1.25)))
+            jobs.append(asyncio.create_task(asyncio.wait_for(ws.send_json(payload),timeout=SEND_TIMEOUT)))
     specs=SPECTATOR_SOCKETS.get(room_id) or {}
     spec_refs=[]
     if specs:
@@ -528,14 +596,29 @@ async def _broadcast(room_id:str,skip_seat:int|None=None):
             payload={'type':'spectator_state','state':st}
             for ws in list(sockets):
                 spec_refs.append((pid,ws))
-                jobs.append(asyncio.create_task(asyncio.wait_for(ws.send_json(payload),timeout=1.25)))
+                jobs.append(asyncio.create_task(asyncio.wait_for(ws.send_json(payload),timeout=SEND_TIMEOUT)))
     if not jobs:return
     results=await asyncio.gather(*jobs,return_exceptions=True)
     for (seat,ws),result in zip(refs,results[:len(refs)]):
-        if isinstance(result,BaseException):
-            if seat in seats and ws in seats[seat]:seats[seat].remove(ws)
+        if _send_failed(ws,result) and seat in seats and ws in seats[seat]:seats[seat].remove(ws)
     for (pid,ws),result in zip(spec_refs,results[len(refs):]):
-        if isinstance(result,BaseException) and pid in specs and ws in specs[pid]:specs[pid].remove(ws)
+        if _send_failed(ws,result) and pid in specs and ws in specs[pid]:specs[pid].remove(ws)
+
+# Yavaş bir mobil hatta tek bir gecikmiş gönderim yüzünden soketi listeden
+# düşürmek oyuncuyu "dondurur" (durum gelmez, sonra masadan düşmüş görünür).
+# Zaman aşımı arka arkaya 3 kez olursa ya da soket gerçekten kapandıysa düşür.
+SEND_TIMEOUT=3.0
+_SEND_STRIKES:dict[int,int]={}
+
+def _send_failed(ws,result)->bool:
+    key=id(ws)
+    if not isinstance(result,BaseException):
+        _SEND_STRIKES.pop(key,None);return False
+    if isinstance(result,(asyncio.TimeoutError,TimeoutError)):
+        n=_SEND_STRIKES.get(key,0)+1;_SEND_STRIKES[key]=n
+        if n<3:return False
+    _SEND_STRIKES.pop(key,None)
+    return True
 
 def _required_balance(entry_fee:int,turbo:bool)->int:
     stake=max(0,int(entry_fee));return stake*(10 if turbo else 1)
@@ -557,6 +640,7 @@ def _charge_entries(room_id:str)->tuple[bool,str]:
     return True,'stake_checked'
 
 
+DISCONNECT_GRACE_SECONDS=45
 ALLOWED_ENTRY_FEES=(500,1000,2000,5000,10000,20000,25000,50000,100000)
 QUICK_BOT_FILL_SECONDS=15
 BOT_NAMES={'easy':'Kolay Bot','medium':'Normal Bot','hard':'Zor Bot'}
@@ -974,7 +1058,7 @@ async def spectate_room(room_id:str,body:SpectatorIn):
     m=_ensure_meta(room_id,legacy=True);spectators=m.setdefault('spectators',{})
     if body.action=='join':
         if body.player_id in set(m.get('player_ids',{}).values()):raise HTTPException(409,'already_at_table')
-        if not _spectators_allowed(m):raise HTTPException(403,'spectating_closed')
+        if not _can_spectate(m,body.player_id):raise HTTPException(403,'spectating_closed')
         if len(spectators)>=200 and body.player_id not in spectators:raise HTTPException(409,'spectators_full')
         previous=spectators.get(body.player_id) or {}
         spectators[body.player_id]={
@@ -1013,7 +1097,7 @@ async def spectate_room(room_id:str,body:SpectatorIn):
         _touch(room_id);await _broadcast(room_id)
         return {'ok':True,'event':event,'state':_spectator_state(room_id,body.player_id)}
     if body.action=='chat':
-        mode=str(m.get('spectator_chat') or 'spectators')
+        mode=str(m.get('spectator_chat') or 'all')
         if mode=='off':raise HTTPException(403,'spectator_chat_off')
         from app.services.community import Community, CommunityError
         c=Community(STORE)
@@ -1251,6 +1335,7 @@ async def _execute_action(room_id:str,body:ActionIn):
     r=ROOMS.get(room_id)
     if not r:raise HTTPException(404,'room_not_found')
     m=_auth(room_id,body.seat,body.reconnect_token)
+    _HUMAN_ACTED.add(room_id)
     _rate_limit(m,body.reconnect_token)
     dedupe_key=f"{body.seat}:{body.request_id}" if body.request_id else None
     if dedupe_key and dedupe_key in m['dedupe']:
@@ -1360,10 +1445,10 @@ def _reset_seats_for_waiting(room_id:str,actor:int|None=None)->None:
     for seat in range(4):
         pid=m['player_ids'].get(seat)
         p=r.state.player(seat)
-        # Kısa kopukluk (ekran kapandı, ağ değişti) koltuğu kaybettirmez; 20 sn'den
+        # Kısa kopukluk (ekran kapandı, ağ değişti) koltuğu kaybettirmez; 45 sn'den
         # uzun kopuk olan ya da oyundan ayrılan oyuncunun koltuğu boşalır.
         gone_for=_now()-float(m.get('disconnect_at',{}).get(seat) or _now())
-        if pid and (seat==actor or m['connected'].get(seat,False) or gone_for<20):
+        if pid and (seat==actor or m['connected'].get(seat,False) or gone_for<DISCONNECT_GRACE_SECONDS):
             p.bot=False
             continue
         if seat in explicit and not pid:
@@ -1415,12 +1500,19 @@ async def manage_room(room_id:str,body:ManageRoomIn):
         return {'ok':True,'code':action,'state':_state(room_id,body.seat)}
     if action=='spectators':
         # İzleme izni maç sürerken de açılıp kapatılabilir (masa sahibi).
-        if body.allow_spectators is not None:
+        if body.spectate_policy in ('open','friends','closed'):
+            if body.spectate_policy=='friends':
+                m.pop('allow_spectators',None);m['spectate_friends_only']=True
+            else:
+                m.pop('spectate_friends_only',None);m['allow_spectators']=body.spectate_policy=='open'
+        elif body.allow_spectators is not None:
+            m.pop('spectate_friends_only',None)
             m['allow_spectators']=bool(body.allow_spectators)
-            if not m['allow_spectators']:
-                for pid in list(m.setdefault('spectators',{})):_kick_spectator(room_id,pid,'spectating_closed')
+        # Yeni politikada izleme hakkı kalmayanları çıkar.
+        for pid in list(m.setdefault('spectators',{})):
+            if not _can_spectate(m,pid):_kick_spectator(room_id,pid,'spectating_closed')
         if body.spectator_chat is not None:
-            m['spectator_chat']=body.spectator_chat if body.spectator_chat in ('off','spectators','all') else 'spectators'
+            m['spectator_chat']=body.spectator_chat if body.spectator_chat in ('off','spectators','all') else 'all'
         _touch(room_id);await _broadcast(room_id)
         return {'ok':True,'code':'spectators_updated','state':_state(room_id,body.seat)}
     if action=='settings':
@@ -1522,8 +1614,13 @@ async def leave_room(room_id:str,body:LeaveIn):
     # Waiting room / finished match / pre-deal intro: free exit. Countdown
     # is still pre-game, so Turbo lock has not started from the player's POV.
     intro_active=bool(getattr(r,'intro_until_ms',0) and int(time.time()*1000)<int(r.intro_until_ms))
-    if r.state.phase in ('waiting','finished') or intro_active:
-        if r.state.phase=='waiting' or intro_active:
+    leaver_name=str(r.state.player(body.seat).name or 'Oyuncu')
+    # Maç bittikten sonra (sonuç ekranı / bekleme odası) çıkış da ücretsizdir
+    # ve koltuk HEMEN boşalır: oyuncu bir daha bu masaya geri çekilmez,
+    # diğerleri de çıktığını görür. Eller arası (maç sürüyor) cezalıdır.
+    match_over=r.state.phase=='finished' and bool(r.state.match_finished)
+    if r.state.phase=='waiting' or intro_active or match_over:
+        if True:
             p=r.state.player(body.seat)
             p.bot=True;p.user_id=f'bot-seat-{body.seat}';p.name=['Sen','Deniz','Mert','Eylül'][body.seat]
             m['player_ids'].pop(body.seat,None);m['seat_tokens'].pop(body.seat,None);m.setdefault('bot_seats',set()).discard(body.seat);m.setdefault('ready_seats',set()).discard(body.seat)
@@ -1531,6 +1628,8 @@ async def leave_room(room_id:str,body:LeaveIn):
                 remaining=sorted(int(seat) for seat,pid in m.get('player_ids',{}).items() if pid)
                 if remaining:m['owner_seat']=remaining[0]
         m['connected'][body.seat]=False;m['disconnect_at'][body.seat]=_now()
+        m.setdefault('ready_seats',set()).discard(body.seat)
+        _announce_leave(m,leaver_name)
         _touch(room_id)
         await _broadcast(room_id)
         return {'ok':True,'code':'left_intro' if intro_active else 'left_free'}
@@ -1554,9 +1653,17 @@ async def leave_room(room_id:str,body:LeaveIn):
     m.setdefault('left_seats',set()).add(int(body.seat))
     m['player_ids'].pop(body.seat,None);m['seat_tokens'].pop(body.seat,None);m.setdefault('bot_seats',set()).discard(body.seat)
     m['connected'][body.seat]=False;m['disconnect_at'][body.seat]=_now()
+    _announce_leave(m,leaver_name,bot=True)
     _touch(room_id)
     await _broadcast(room_id)
     return {'ok':True,'code':'left_forfeit','forfeit':stake}
+
+def _announce_leave(m:dict,name:str,bot:bool=False)->None:
+    """Masadakilere sohbet akışında görünür bir sistem satırı."""
+    event={'id':uuid.uuid4().hex[:10],'seat':-1,'player_id':'','name':'Masa','kind':'text','system':True,
+           'value':f'{name} masadan ayrıldı'+(' • yerine bot oynuyor' if bot else ''),'created_at':int(_now())}
+    m.setdefault('chat',[]).append(event);m['chat']=m['chat'][-30:]
+    m.setdefault('chat_archive',[]).append(event);m['chat_archive']=m['chat_archive'][-1000:]
 
 @router.post('/game/{room_id}/chat')
 async def table_chat(room_id:str,body:ChatIn):
@@ -1773,6 +1880,7 @@ async def game_ws(ws:WebSocket,room_id:str,seat:int=0,reconnect_token:str|None=N
 async def room_watchdog():
     """AFK + reconnect monitor. Never let one broken room kill all auto-turns."""
     while True:
+        await _catch_up_after_deploy()
         now=_now()
         for rid,room in list(ROOMS.items()):
             try:
@@ -1787,7 +1895,9 @@ async def room_watchdog():
                     seat=room.state.current_seat;p=room.state.player(seat)
                     if not p.bot and seat in m['player_ids'] and not m['connected'].get(seat,False):
                         disc=m['disconnect_at'].get(seat)
-                        if disc and now-disc>=20:
+                        # Telefon kilitlenince/uygulama arka plana atılınca hemen bota
+                        # devretme: yeniden bağlanmak için 45 sn tanı.
+                        if disc and now-disc>=DISCONNECT_GRACE_SECONDS:
                             room.takeover_by_bot(seat,'afk');changed=True
                     if not p.bot and room.state.turn_deadline_ms and int(now*1000)>=room.state.turn_deadline_ms:
                         result=room.timeout_turn(seat)

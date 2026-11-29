@@ -823,6 +823,22 @@ class Room:
         if r.ok:self._cancel_four_pair_openers()
         return r
 
+    def manual_add_pairs(self,seat:int,pairs)->ActionResult:
+        """Istakada oyuncunun dizdiği çiftleri olduğu gibi işler (okeyin eşi dahil)."""
+        processed=0
+        for pair in list(pairs or [])[:12]:
+            if not isinstance(pair,(list,tuple)) or len(pair)!=2:continue
+            a,b=str(pair[0]),str(pair[1])
+            p=self.state.player(seat)
+            if not any(t.id==a for t in p.hand) or not any(t.id==b for t in p.hand):continue
+            r=self.service.layoff_pair(seat,a,b)
+            if not r.ok:
+                if processed:break
+                return r
+            processed+=2
+        if not processed:return ActionResult(False,'no_new_pair')
+        return ActionResult(True,'pair_processed',{'processed':processed})
+
     def auto_add_pairs(self,seat:int)->ActionResult:
         p=self.state.player(seat)
         if not p.opened:return ActionResult(False,'must_open_first')
@@ -1113,7 +1129,9 @@ class Room:
             elif kind=='open_pairs':
                 manual=payload.get('pairs')
                 r=self.service.open_pairs(seat,manual) if manual else self.auto_open_pairs(seat)
-            elif kind=='add_pairs':r=self.auto_add_pairs(seat)
+            elif kind=='add_pairs':
+                manual=payload.get('pairs')
+                r=self.manual_add_pairs(seat,manual) if manual else self.auto_add_pairs(seat)
             elif kind=='auto_layoff':r=self.service.auto_layoff(seat)
             elif kind=='layoff':
                 sw=payload.get('swap')
@@ -1412,6 +1430,8 @@ class Room:
                         left_useful_reason='AÇILIŞ YAPAR'
         pending_left_preview=self.pending_left_opening_preview(viewer) if s.assisted and s.variant!='duz' else None
         if s.variant=='duz':penalty_tiles=[];useful=[]
+        # Yardımsız masa: işler taş / işe yarar taş ipucu verilmez (101 ve Klasik).
+        if not s.assisted:penalty_tiles=[];useful=[]
         return {'room_id':s.room_id,'game_type':('duz' if s.variant=='duz' else 'okey101'),'duz_finish_tile_ids':duz_finish_ids if s.assisted else [],'duz_can_finish':bool(duz_finish_ids),'available_actions':self.available_actions(viewer),'left_opening_opportunity':left_opportunity,'pending_left_opening':pending_left_preview,'left_useful_tile_id':left_useful_tile_id,'left_useful_reason':left_useful_reason,'penalty_tile_ids':penalty_tiles,'opening_preview_score':preview_score,'opening_preview_used':preview_used,'opening_preview_pairs':preview_pairs,
                 'assisted_series_score':assist_score,'assisted_series_groups':[[t.id for t in g] for g in assist_groups],
                 'assisted_series_used_ids':list(assist_used),'current_seat':s.current_seat,'starter_seat':s.starter_seat,'phase':s.phase,'winner_seat':s.winner_seat,'turn_no':s.turn_no,'stock_count':s.stock_count,'useful_tile_ids':useful,'round_scores':{str(k):v for k,v in s.round_scores.items()},'round_team_scores':{str(k):v for k,v in self.team_score_map(s.round_scores).items()},'round_breakdown':{str(k):v for k,v in s.round_breakdown.items()},'round_end_reason':s.round_end_reason,

@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 
 import '../../core/app_theme.dart';
 import '../../core/api_endpoint.dart';
+import '../../widgets/gift_art.dart';
 import '../../widgets/tile_widget.dart';
 import '../../core/game_audio.dart';
 import '../../widgets/okx_kit.dart';
@@ -208,6 +209,8 @@ class _YanciTableScreenState extends State<YanciTableScreen> {
   Timer? _ping;
   bool _leaving = false;
   final TextEditingController _chatCtrl = TextEditingController();
+  final ScrollController _chatScroll = ScrollController();
+  String _tab = 'chat';
 
   @override
   void initState() {
@@ -226,6 +229,7 @@ class _YanciTableScreenState extends State<YanciTableScreen> {
     _ping?.cancel();
     unawaited(_socket?.close());
     _chatCtrl.dispose();
+    _chatScroll.dispose();
     unawaited(widget.api.spectate(widget.roomId, action: 'leave'));
     super.dispose();
   }
@@ -376,161 +380,414 @@ class _YanciTableScreenState extends State<YanciTableScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        backgroundColor: const Color(0xFF0A130E),
-        body: SafeArea(
-          child: _loading
-              ? const Center(child: CircularProgressIndicator())
-              : _state.isEmpty
-                  ? Center(child: Text(_message, style: const TextStyle(color: Colors.white70)))
-                  : LayoutBuilder(builder: (context, constraints) {
-                      final compact = constraints.maxHeight < 490;
-                      return OkxRoom(
-                        child: Stack(children: [
-                          Positioned.fill(left: compact ? 142 : 175, right: compact ? 142 : 175, top: 46, bottom: 86, child: _spectatorBoard(compact)),
-                          Positioned(left: 8, top: 8, child: Row(children: [
-                            _roundButton(Icons.arrow_back_rounded, () => Navigator.pop(context)),
-                            const SizedBox(width: 6),
-                            _statusPill(Icons.visibility_rounded, '${_integer(_state['spectator_count'])} YANCI', OkeyXColors.gold),
-                          ])),
-                          Positioned(top: 7, left: 0, right: 0, child: Center(child: _timerPill())),
-                          Positioned(right: 8, top: 8, child: _statusPill(Icons.stars_rounded, '${_integer(_state['spectator_points'])} PUAN', OkeyXColors.mint)),
-                          Positioned(left: 8, top: 52, bottom: 8, width: compact ? 126 : 156, child: _predictionPanel(compact)),
-                          Positioned(right: 8, top: 52, bottom: 8, width: compact ? 126 : 156, child: _totemPanel(compact)),
-                          Positioned(left: compact ? 148 : 182, right: compact ? 148 : 182, bottom: 7, child: _yanciBar()),
-                          if (_message.isNotEmpty) Positioned(left: 0, right: 0, bottom: 92, child: Center(child: _notice())),
-                          if (_busy) const Positioned(top: 12, right: 155, child: SizedBox(width: 17, height: 17, child: CircularProgressIndicator(strokeWidth: 2, color: OkeyXColors.ruby))),
+        backgroundColor: const Color(0xFF070D0A),
+        body: _loading
+            ? const Center(child: CircularProgressIndicator())
+            : _state.isEmpty
+                ? SafeArea(child: Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(_message, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70)))))
+                : LayoutBuilder(builder: (context, constraints) {
+                    final side = (constraints.maxWidth * .3).clamp(230.0, 320.0);
+                    return Stack(children: [
+                      // Loş salon ışığı: masanın üstünde sıcak bir spot.
+                      const Positioned.fill(
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: RadialGradient(center: Alignment(-.25, -.1), radius: 1.05, colors: [Color(0xFF1F3A2D), Color(0xFF0E1A14), Color(0xFF050907)]),
+                          ),
+                        ),
+                      ),
+                      SafeArea(
+                        child: Row(children: [
+                          Expanded(
+                            child: Stack(children: [
+                              Positioned.fill(top: 44, child: _arena()),
+                              Positioned(left: 8, top: 6, child: Row(children: [
+                                _roundButton(Icons.arrow_back_rounded, () => Navigator.pop(context)),
+                                const SizedBox(width: 6),
+                                _statusPill(Icons.visibility_rounded, '${_integer(_state['spectator_count'])} İZLEYİCİ', OkeyXColors.gold),
+                              ])),
+                              Positioned(top: 8, left: 0, right: 0, child: Center(child: _timerPill())),
+                              if (_message.isNotEmpty) Positioned(left: 0, right: 0, bottom: 10, child: Center(child: _notice())),
+                            ]),
+                          ),
+                          SizedBox(width: side, child: _sideDrawer()),
                         ]),
-                      );
-                    }),
-        ),
+                      ),
+                    ]);
+                  }),
       );
 
-  Widget _spectatorBoard(bool compact) => Container(
+  // ───────────────────────── 3D masa ─────────────────────────
+
+  /// Masa gerçek perspektifle (X ekseninde yatırılmış) çizilir: uzaktaki
+  /// oyuncu küçük, yakındaki büyük; ıstakalar ters taşlarla masada durur.
+  Widget _arena() => LayoutBuilder(builder: (context, c) {
+        final w = c.maxWidth, h = c.maxHeight;
+        final tableW = w * .86, tableH = h * .9;
+        return Stack(clipBehavior: Clip.none, children: [
+          Positioned(
+            left: (w - tableW) / 2,
+            top: (h - tableH) / 2 - h * .02,
+            width: tableW,
+            height: tableH,
+            child: Transform(
+              alignment: Alignment.center,
+              transform: Matrix4.identity()
+                ..setEntry(3, 2, .0011)
+                ..rotateX(-.62),
+              child: _felt(tableW, tableH),
+            ),
+          ),
+          // Oyuncular masanın kenarında, ekran düzleminde (okunaklı kalsın).
+          Positioned(top: h * .0, left: 0, right: 0, child: Center(child: _seatCard(_player(2), scale: .82))),
+          Positioned(left: w * .005, top: h * .36, child: _seatCard(_player(3), scale: .92)),
+          Positioned(right: w * .005, top: h * .36, child: _seatCard(_player(1), scale: .92)),
+          Positioned(bottom: 2, left: 0, right: 0, child: Center(child: _seatCard(_player(0), scale: 1))),
+        ]);
+      });
+
+  Widget _felt(double w, double h) {
+    final melds = _list(_state['melds']).map(_map).toList();
+    final indicator = _map(_state['indicator']);
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(h * .28),
+        gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF8A5A2B), Color(0xFF5A3714), Color(0xFF3B230C)]),
+        boxShadow: const [BoxShadow(color: Color(0xCC000000), blurRadius: 40, offset: Offset(0, 30))],
+      ),
+      padding: EdgeInsets.all(h * .045),
+      child: Container(
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(120),
-          gradient: const RadialGradient(colors: [Color(0xFF167A59), Color(0xFF155E43), Color(0xFF1B3227), Color(0xFF0F1D16)]),
-          border: Border.all(color: const Color(0xFFC09149), width: compact ? 5 : 7),
-          boxShadow: const [BoxShadow(color: Color(0x88000000), blurRadius: 25, offset: Offset(0, 12)), BoxShadow(color: Color(0x3300E2C0), blurRadius: 28)],
+          borderRadius: BorderRadius.circular(h * .24),
+          gradient: const RadialGradient(radius: .9, colors: [Color(0xFF1C9A70), Color(0xFF137052), Color(0xFF0B4733)]),
+          border: Border.all(color: const Color(0xFFD9A85A), width: 2),
         ),
-        child: Stack(alignment: Alignment.center, children: [
-          Padding(
-            padding: EdgeInsets.symmetric(horizontal: compact ? 70 : 96, vertical: compact ? 44 : 54),
-            child: Column(mainAxisSize: MainAxisSize.max, children: [
-              Text('${_state['room_name'] ?? 'OkeyX Masası'} • DESTE ${_integer(_state['stock_count'])} • ${_state['turbo'] == true ? '★ TURBO ×${_integer(_state['multiplier'])}' : 'STANDART'}',
-                  maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 8.5, color: Colors.white60, fontWeight: FontWeight.w900)),
-              const SizedBox(height: 5),
-              // Yere açılmış perler ve çiftler herkese açıktır; eller gizli.
-              Expanded(child: _meldsView()),
+        child: Stack(children: [
+          // Istakalar (ters taşlar): her oyuncunun önünde, eldeki taş sayısı kadar.
+          Positioned(left: 0, right: 0, bottom: h * .04, child: Center(child: _rackBacks(_player(0), horizontal: true, tileW: w * .03))),
+          Positioned(left: 0, right: 0, top: h * .04, child: Center(child: _rackBacks(_player(2), horizontal: true, tileW: w * .026))),
+          Positioned(top: 0, bottom: 0, left: w * .025, child: Center(child: _rackBacks(_player(3), horizontal: false, tileW: w * .026))),
+          Positioned(top: 0, bottom: 0, right: w * .025, child: Center(child: _rackBacks(_player(1), horizontal: false, tileW: w * .026))),
+          // Ortada deste + gösterge.
+          Align(
+            alignment: const Alignment(0, -.05),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              Stack(clipBehavior: Clip.none, children: [
+                for (var i = 0; i < 3; i++)
+                  Padding(padding: EdgeInsets.only(left: i * 2.0, top: (2 - i) * 2.0), child: SizedBox(width: w * .045, height: w * .062, child: TileWidget(tile: const GameTile(id: 'deck', number: 1, colorIndex: 2, faceDown: true)))),
+                Positioned(
+                  bottom: -16,
+                  left: -8,
+                  right: -8,
+                  child: Center(child: Text('${_integer(_state['stock_count'])}', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: OkeyXColors.cream))),
+                ),
+              ]),
+              SizedBox(width: w * .02),
+              if (indicator.isNotEmpty) SizedBox(width: w * .045, height: w * .062, child: TileWidget(tile: _tile(indicator))),
             ]),
           ),
-          Positioned(top: 3, child: _spectatorPlayer(_player(2), Alignment.topCenter)),
-          Positioned(right: 4, child: _spectatorPlayer(_player(1), Alignment.centerRight)),
-          Positioned(bottom: 3, child: _spectatorPlayer(_player(0), Alignment.bottomCenter)),
-          Positioned(left: 4, child: _spectatorPlayer(_player(3), Alignment.centerLeft)),
-        ]),
-      );
-
-  Widget _spectatorPlayer(Map<String, dynamic> player, Alignment alignment) {
-    final seat = _integer(player['seat']);
-    final active = seat == _integer(_state['current_seat']);
-    final selected = seat == _targetSeat;
-    final name = '${player['name'] ?? 'Oyuncu'}';
-    final oneTile = _integer(player['hand_count']) <= 1 && _state['started'] == true;
-    final streak = _integer(_map(player['public_stats'])['current_streak']);
-    return GestureDetector(
-      onTap: () => setState(() => _targetSeat = seat),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        width: 100,
-        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 5),
-        decoration: BoxDecoration(
-          color: const Color(0xF2182D23),
-          borderRadius: BorderRadius.circular(17),
-          border: Border.all(color: selected ? OkeyXColors.gold : active ? OkeyXColors.ruby : Colors.white24, width: selected || active ? 2 : 1),
-          boxShadow: streak >= 2 ? const [BoxShadow(color: Color(0x88FF723B), blurRadius: 14)] : active ? [BoxShadow(color: OkeyXColors.ruby.withValues(alpha: .23), blurRadius: 11)] : null,
-        ),
-        child: Row(children: [
-          Stack(clipBehavior: Clip.none, children: [
-            CircleAvatar(radius: 13, backgroundColor: active ? OkeyXColors.ruby : const Color(0xFF2F5744), child: Text(name.isEmpty ? 'O' : name.substring(0, 1).toUpperCase(), style: const TextStyle(fontSize: 8, fontWeight: FontWeight.w900, color: Color(0xFF15261E)))),
-            if (oneTile) const Positioned(right: -5, top: -6, child: Text('💧', style: TextStyle(fontSize: 10))),
-            if (streak >= 2) const Positioned(left: -6, bottom: -7, child: Text('🔥', style: TextStyle(fontSize: 11))),
-          ]),
-          const SizedBox(width: 6),
-          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-            Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 7.5, fontWeight: FontWeight.w900)),
-            Text('${_integer(player['hand_count'])} taş${player['opened'] == true ? ' • AÇTI' : ''}', style: TextStyle(fontSize: 5.6, color: active ? OkeyXColors.mint : Colors.white.withValues(alpha: .45), fontWeight: FontWeight.w800)),
-          ])),
-          if (_map(_map(_state['discards'])['$seat']).isNotEmpty)
-            SizedBox(width: 15, height: 21, child: TileWidget(tile: _tile(_map(_map(_state['discards'])['$seat'])))),
+          // Yere açılan perler: her oyuncunun kendi tarafına doğru.
+          for (final seat in const [0, 1, 2, 3])
+            Align(
+              alignment: const [Alignment(0, .5), Alignment(.62, 0), Alignment(0, -.52), Alignment(-.62, 0)][seat],
+              child: ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: seat.isEven ? w * .62 : w * .24),
+                child: Wrap(alignment: WrapAlignment.center, spacing: 4, runSpacing: 3, children: [
+                  for (final m in melds.where((m) => _integer(m['owner_seat']) == seat))
+                    Container(
+                      padding: const EdgeInsets.all(1.5),
+                      decoration: BoxDecoration(color: const Color(0x40000000), borderRadius: BorderRadius.circular(4)),
+                      child: Row(mainAxisSize: MainAxisSize.min, children: [
+                        for (final t in _list(m['tiles']).map(_map)) SizedBox(width: w * .024, height: w * .034, child: TileWidget(tile: _tile(t))),
+                      ]),
+                    ),
+                ]),
+              ),
+            ),
+          // Son atılan taşlar: her oyuncunun sağ yanında.
+          for (final seat in const [0, 1, 2, 3])
+            if (_map(_map(_state['discards'])['$seat']).isNotEmpty)
+              Align(
+                alignment: const [Alignment(.55, .78), Alignment(.86, .55), Alignment(-.55, -.78), Alignment(-.86, -.55)][seat],
+                child: Transform.rotate(angle: const [.08, -.1, .05, .12][seat], child: SizedBox(width: w * .036, height: w * .05, child: TileWidget(tile: _tile(_map(_map(_state['discards'])['$seat']))))),
+              ),
+          if (melds.isEmpty)
+            const Align(alignment: Alignment(0, .3), child: Text('Henüz açılan per yok', style: TextStyle(fontSize: 11, color: Colors.white38, fontWeight: FontWeight.w800))),
         ]),
       ),
     );
   }
 
-  Widget _predictionPanel(bool compact) {
+  Widget _rackBacks(Map<String, dynamic> player, {required bool horizontal, required double tileW}) {
+    final n = _integer(player['hand_count']).clamp(0, 22).toInt();
+    if (n == 0) return const SizedBox.shrink();
+    final tw = tileW, th = tileW * 1.38;
+    final tiles = [for (var i = 0; i < n; i++) SizedBox(width: horizontal ? tw : th, height: horizontal ? th : tw, child: RotatedBox(quarterTurns: horizontal ? 0 : 1, child: const TileWidget(tile: GameTile(id: 'b', number: 1, colorIndex: 2, faceDown: true))))];
+    return Container(
+      padding: const EdgeInsets.all(2),
+      decoration: BoxDecoration(color: const Color(0xFF3B230C), borderRadius: BorderRadius.circular(4), boxShadow: const [BoxShadow(color: Color(0x88000000), blurRadius: 6, offset: Offset(0, 3))]),
+      child: horizontal ? Row(mainAxisSize: MainAxisSize.min, children: tiles) : Column(mainAxisSize: MainAxisSize.min, children: tiles),
+    );
+  }
+
+  Widget _seatCard(Map<String, dynamic> player, {double scale = 1}) {
+    if (player.isEmpty) return const SizedBox.shrink();
+    final seat = _integer(player['seat']);
+    final active = seat == _integer(_state['current_seat']) && _state['started'] == true;
+    final selected = seat == _targetSeat;
+    final name = '${player['name'] ?? 'Oyuncu'}';
+    final total = _integer(_state['turn_seconds']).clamp(5, 300);
+    final left = _secondsLeft;
+    final oneTile = _integer(player['hand_count']) <= 1 && _state['started'] == true;
+    final streak = _integer(_map(player['public_stats'])['current_streak']);
+    final av = 40.0 * scale;
+    return GestureDetector(
+      onTap: () => setState(() => _targetSeat = seat),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        padding: EdgeInsets.fromLTRB(5, 4, 10 * scale, 4),
+        decoration: BoxDecoration(
+          color: const Color(0xE6101D17),
+          borderRadius: BorderRadius.circular(av),
+          border: Border.all(color: selected ? OkeyXColors.gold : active ? OkeyXColors.neon.withValues(alpha: .7) : Colors.white12, width: selected || active ? 1.6 : 1),
+          boxShadow: [const BoxShadow(color: Color(0x99000000), blurRadius: 12, offset: Offset(0, 5)), if (active) BoxShadow(color: OkeyXColors.neon.withValues(alpha: .18), blurRadius: 14)],
+        ),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Stack(clipBehavior: Clip.none, children: [
+            OkxAvatar(name: name, imageUrl: player['avatar_url'] == null ? null : '${player['avatar_url']}', size: av, ring: active && left > 0 ? left / total : null, online: player['connected'] != false && player['bot'] != true),
+            if (oneTile) Positioned(right: -4, top: -4, child: _miniTag(Icons.priority_high_rounded, OkeyXColors.danger)),
+            if (streak >= 2) Positioned(left: -4, bottom: -4, child: _miniTag(Icons.local_fire_department_rounded, const Color(0xFFFF8955))),
+          ]),
+          SizedBox(width: 7 * scale),
+          Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+            ConstrainedBox(constraints: BoxConstraints(maxWidth: 110 * scale), child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12 * scale, fontWeight: FontWeight.w900))),
+            Text(
+              '${_integer(player['hand_count'])} taş${player['opened'] == true ? (player['opening_mode'] == 'pairs' ? ' • ÇİFT AÇTI' : ' • AÇTI ${_integer(player['opening_score'])}') : ''}',
+              style: TextStyle(fontSize: 9.5 * scale, color: active ? OkeyXColors.neon : OkeyXColors.muted, fontWeight: FontWeight.w800),
+            ),
+          ]),
+        ]),
+      ),
+    );
+  }
+
+  Widget _miniTag(IconData icon, Color color) => Container(
+        width: 16,
+        height: 16,
+        decoration: BoxDecoration(color: const Color(0xFF0E1A14), shape: BoxShape.circle, border: Border.all(color: color)),
+        child: Icon(icon, size: 11, color: color),
+      );
+
+  // ───────────────────────── Yan çekmece ─────────────────────────
+
+  Widget _sideDrawer() => Container(
+        margin: const EdgeInsets.fromLTRB(0, 6, 6, 6),
+        decoration: BoxDecoration(
+          color: const Color(0xF20F1C16),
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: OkeyXColors.gold.withValues(alpha: .22)),
+          boxShadow: const [BoxShadow(color: Color(0x88000000), blurRadius: 18)],
+        ),
+        child: Column(children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(6, 6, 6, 2),
+            child: Row(children: [
+              for (final t in const [('chat', 'SOHBET', Icons.forum_rounded), ('predict', 'TAHMİN', Icons.psychology_alt_rounded), ('totem', 'TOTEM', Icons.auto_awesome_rounded)])
+                Expanded(
+                  child: GestureDetector(
+                    onTap: () => setState(() => _tab = t.$1),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 160),
+                      margin: const EdgeInsets.symmetric(horizontal: 2),
+                      padding: const EdgeInsets.symmetric(vertical: 7),
+                      decoration: BoxDecoration(
+                        color: _tab == t.$1 ? OkeyXColors.gold.withValues(alpha: .14) : Colors.transparent,
+                        borderRadius: BorderRadius.circular(11),
+                        border: Border.all(color: _tab == t.$1 ? OkeyXColors.gold.withValues(alpha: .6) : Colors.transparent),
+                      ),
+                      child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                        Icon(t.$3, size: 13, color: _tab == t.$1 ? OkeyXColors.gold : OkeyXColors.muted),
+                        const SizedBox(width: 4),
+                        Text(t.$2, style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900, color: _tab == t.$1 ? OkeyXColors.gold : OkeyXColors.muted)),
+                      ]),
+                    ),
+                  ),
+                ),
+            ]),
+          ),
+          const Divider(height: 8),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+              child: switch (_tab) {
+                'predict' => _predictionPanel(),
+                'totem' => _totemPanel(),
+                _ => _chatPanel(),
+              },
+            ),
+          ),
+        ]),
+      );
+
+  /// Oyuncuların masa sohbeti ve izleyici mesajları tek akışta. Masa
+  /// sahibi "oyuncularla" seçtiyse izleyici mesajları masada da görünür.
+  Widget _chatPanel() {
+    final mode = '${_state['spectator_chat'] ?? 'all'}';
+    final rows = <Map<String, dynamic>>[];
+    final seen = <String>{};
+    for (final m in [..._list(_state['chat']).map(_map), ..._list(_state['spectator_chat_log']).map(_map)]) {
+      final id = '${m['id'] ?? ''}';
+      if (id.isNotEmpty && !seen.add(id)) continue;
+      if ('${m['kind'] ?? 'text'}' != 'text' && '${m['kind']}' != 'emoji') continue;
+      rows.add(m);
+    }
+    rows.sort((a, b) => _integer(a['created_at']).compareTo(_integer(b['created_at'])));
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_chatScroll.hasClients && _chatScroll.position.maxScrollExtent - _chatScroll.offset < 80) {
+        _chatScroll.jumpTo(_chatScroll.position.maxScrollExtent);
+      }
+    });
+    return Column(children: [
+      Expanded(
+        child: rows.isEmpty
+            ? Center(
+                child: Text(
+                  mode == 'all' ? 'Oyuncular ve izleyiciler burada konuşur. İlk mesajı sen yaz!' : 'Henüz mesaj yok.',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(fontSize: 11, color: OkeyXColors.muted),
+                ),
+              )
+            : ListView.builder(
+                controller: _chatScroll,
+                itemCount: rows.length,
+                itemBuilder: (_, i) {
+                  final m = rows[i];
+                  final spectator = m['spectator'] == true;
+                  final mine = '${m['player_id'] ?? ''}' == widget.api.playerId;
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 3),
+                    child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Container(
+                        margin: const EdgeInsets.only(top: 2, right: 6),
+                        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: (spectator ? OkeyXColors.gold : OkeyXColors.neon).withValues(alpha: .14),
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: Text(spectator ? 'İZLEYİCİ' : 'OYUNCU', style: TextStyle(fontSize: 7.5, fontWeight: FontWeight.w900, color: spectator ? OkeyXColors.gold : OkeyXColors.neon)),
+                      ),
+                      Expanded(
+                        child: Text.rich(
+                          TextSpan(children: [
+                            TextSpan(text: mine ? 'Sen: ' : '${m['name'] ?? 'Oyuncu'}: ', style: TextStyle(fontWeight: FontWeight.w900, color: spectator ? OkeyXColors.gold : OkeyXColors.mint)),
+                            TextSpan(text: '${m['value'] ?? ''}'),
+                          ]),
+                          style: const TextStyle(fontSize: 11.5, height: 1.25, color: OkeyXColors.cream),
+                        ),
+                      ),
+                    ]),
+                  );
+                },
+              ),
+      ),
+      const SizedBox(height: 6),
+      if (mode == 'off')
+        Container(
+          padding: const EdgeInsets.all(9),
+          decoration: BoxDecoration(color: Colors.white.withValues(alpha: .04), borderRadius: BorderRadius.circular(12)),
+          child: const Text('Masa sahibi izleyici sohbetini kapattı.', textAlign: TextAlign.center, style: TextStyle(fontSize: 10.5, color: OkeyXColors.muted)),
+        )
+      else
+        Container(
+          height: 40,
+          padding: const EdgeInsets.only(left: 10, right: 2),
+          decoration: BoxDecoration(color: const Color(0xF2172A21), borderRadius: BorderRadius.circular(14), border: Border.all(color: OkeyXColors.gold.withValues(alpha: .35))),
+          child: Row(children: [
+            Expanded(
+              child: TextField(
+                controller: _chatCtrl,
+                maxLength: 120,
+                style: const TextStyle(fontSize: 12),
+                textInputAction: TextInputAction.send,
+                onSubmitted: (_) => unawaited(_sendChat()),
+                decoration: InputDecoration(
+                  isDense: true,
+                  counterText: '',
+                  border: InputBorder.none,
+                  hintText: mode == 'all' ? 'Masaya yaz, oyuncular görür…' : 'İzleyicilere yaz…',
+                  hintStyle: const TextStyle(fontSize: 11, color: Colors.white38),
+                ),
+              ),
+            ),
+            IconButton(onPressed: _busy ? null : () => unawaited(_sendChat()), icon: const Icon(Icons.send_rounded, size: 18, color: OkeyXColors.gold)),
+          ]),
+        ),
+    ]);
+  }
+
+  Widget _predictionPanel() {
     final prediction = _map(_state['spectator_prediction']);
     final settled = prediction['settled'] == true;
     final canPredict = _state['can_predict'] == true;
-    return _sidePanel(
-      title: 'TAHMİN',
-      icon: Icons.psychology_alt_rounded,
-      color: const Color(0xFFABD9BD),
-      child: Column(children: [
-        Text(settled ? (prediction['correct'] == true ? '+${_integer(prediction['reward'])} YANCI PUANI' : 'BU KEZ OLMADI') : canPredict ? 'Bu eli kim kazanır?' : 'Tahminler kilitlendi', textAlign: TextAlign.center, style: TextStyle(fontSize: 6.5, color: settled && prediction['correct'] == true ? OkeyXColors.mint : Colors.white54, fontWeight: FontWeight.w900)),
-        SizedBox(height: compact ? 4 : 7),
-        for (var seat = 0; seat < 4; seat++) ...[
-          _predictionButton('${_player(seat)['name'] ?? 'Oyuncu'}', 'winner:$seat', prediction, canPredict),
-          const SizedBox(height: 4),
-        ],
-        const Spacer(),
-        _predictionButton('OKEYLE BİTER', 'joker_finish', prediction, canPredict, accent: OkeyXColors.gold),
-        const SizedBox(height: 4),
-        _predictionButton('ÇİFTTEN BİTER', 'pair_finish', prediction, canPredict, accent: OkeyXColors.mint),
-        const SizedBox(height: 4),
-        const Text('Gerçek para/altın yok • yalnızca Yancı Puanı', textAlign: TextAlign.center, style: TextStyle(fontSize: 5, color: Colors.white30)),
+    return ListView(children: [
+      Row(children: [
+        Expanded(
+          child: Text(
+            settled ? (prediction['correct'] == true ? '+${_integer(prediction['reward'])} İZLEYİCİ PUANI' : 'Bu kez olmadı') : canPredict ? 'Bu eli kim kazanır?' : 'Tahminler kilitlendi',
+            style: TextStyle(fontSize: 11.5, color: settled && prediction['correct'] == true ? OkeyXColors.neon : OkeyXColors.cream, fontWeight: FontWeight.w900),
+          ),
+        ),
+        Text('${_integer(_state['spectator_points'])} puan', style: const TextStyle(fontSize: 10, color: OkeyXColors.gold, fontWeight: FontWeight.w900)),
       ]),
-    );
+      const SizedBox(height: 8),
+      for (var seat = 0; seat < 4; seat++) ...[
+        _predictionButton('${_player(seat)['name'] ?? 'Oyuncu'}', 'winner:$seat', prediction, canPredict),
+        const SizedBox(height: 5),
+      ],
+      const SizedBox(height: 4),
+      _predictionButton('OKEYLE BİTER', 'joker_finish', prediction, canPredict, accent: OkeyXColors.gold),
+      const SizedBox(height: 5),
+      _predictionButton('ÇİFTTEN BİTER', 'pair_finish', prediction, canPredict, accent: OkeyXColors.mint),
+      const SizedBox(height: 8),
+      const Text('Gerçek altın yok; yalnız izleyici puanı. Tahmin elin ilk iki turunda açıktır.', textAlign: TextAlign.center, style: TextStyle(fontSize: 9.5, color: Colors.white38)),
+    ]);
   }
 
   Widget _predictionButton(String label, String value, Map<String, dynamic> prediction, bool enabled, {Color accent = const Color(0xFFABD9BD)}) {
     final selected = '${prediction['value'] ?? ''}' == value;
     return SizedBox(
       width: double.infinity,
-      height: 25,
+      height: 34,
       child: OutlinedButton(
-        style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 5), side: BorderSide(color: selected ? accent : Colors.white12), backgroundColor: selected ? accent.withValues(alpha: .13) : Colors.transparent),
+        style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 8), side: BorderSide(color: selected ? accent : Colors.white12), backgroundColor: selected ? accent.withValues(alpha: .13) : Colors.transparent, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(11))),
         onPressed: enabled && !_busy ? () => _predict(value) : null,
-        child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 5.8, color: selected ? accent : Colors.white60, fontWeight: FontWeight.w900)),
+        child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11, color: selected ? accent : Colors.white70, fontWeight: FontWeight.w900)),
       ),
     );
   }
 
-  Widget _totemPanel(bool compact) => _sidePanel(
-        title: 'TOTEM & ÇAY',
-        icon: Icons.auto_awesome_rounded,
-        color: OkeyXColors.gold,
-        child: Column(children: [
-          Text('Desteklenen: ${_player(_targetSeat)['name'] ?? 'Oyuncu'}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 6.4, color: OkeyXColors.gold, fontWeight: FontWeight.w900)),
-          const SizedBox(height: 7),
-          Expanded(child: Row(children: [
-            Expanded(child: _totemButton('🧿', 'Nazar', 'nazar')),
-            const SizedBox(width: 5),
-            Expanded(child: _totemButton('🫖', 'Çay', 'tea')),
-          ])),
-          const SizedBox(height: 5),
-          Expanded(child: Row(children: [
-            Expanded(child: _totemButton('☕', 'Kahve', 'coffee')),
-            const SizedBox(width: 5),
-            Expanded(child: _totemButton('👏', 'Alkış', 'applause')),
-          ])),
-          const SizedBox(height: 7),
-          const Divider(height: 1),
-          const SizedBox(height: 6),
-          const Text('Yancı elleri göremez. Totemler yalnızca görseldir ve oyuna avantaj sağlamaz.', textAlign: TextAlign.center, style: TextStyle(fontSize: 5.4, height: 1.25, color: Colors.white38)),
-        ]),
-      );
+  Widget _totemPanel() => Column(children: [
+        Text('Kime: ${_player(_targetSeat)['name'] ?? 'Oyuncu'}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, color: OkeyXColors.gold, fontWeight: FontWeight.w900)),
+        const Text('Masada bir oyuncuya dokunarak seç', style: TextStyle(fontSize: 9.5, color: OkeyXColors.muted)),
+        const SizedBox(height: 8),
+        Expanded(
+          child: GridView.count(
+            crossAxisCount: 2,
+            mainAxisSpacing: 6,
+            crossAxisSpacing: 6,
+            childAspectRatio: 1.25,
+            children: [
+              _totemButton('nazar', 'Nazar', 'nazar'),
+              _totemButton('tea', 'Çay', 'tea'),
+              _totemButton('coffee', 'Kahve', 'coffee'),
+              _totemButton('applause', 'Alkış', 'applause'),
+            ],
+          ),
+        ),
+        const Text('İzleyici elleri göremez. Totemler yalnız görseldir, oyuna etki etmez.', textAlign: TextAlign.center, style: TextStyle(fontSize: 9.5, height: 1.25, color: Colors.white38)),
+      ]);
 
-  Widget _totemButton(String emoji, String title, String value) => Material(
+  Widget _totemButton(String art, String title, String value) => Material(
         color: Colors.white.withValues(alpha: .035),
         borderRadius: BorderRadius.circular(13),
         child: InkWell(
@@ -540,43 +797,13 @@ class _YanciTableScreenState extends State<YanciTableScreen> {
             padding: const EdgeInsets.all(5),
             decoration: BoxDecoration(borderRadius: BorderRadius.circular(13), border: Border.all(color: Colors.white10)),
             child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-              Text(emoji, style: const TextStyle(fontSize: 20)),
-              const SizedBox(height: 2),
-              Text(title, style: const TextStyle(fontSize: 6, fontWeight: FontWeight.w900, color: Colors.white70)),
+              GiftArtIcon(art, size: 34),
+              const SizedBox(height: 4),
+              Text(title, style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, color: Colors.white70)),
             ]),
           ),
         ),
       );
-
-  Widget _sidePanel({required String title, required IconData icon, required Color color, required Widget child}) => Container(
-        padding: const EdgeInsets.all(8),
-        decoration: BoxDecoration(color: const Color(0xE813241C), borderRadius: BorderRadius.circular(18), border: Border.all(color: color.withValues(alpha: .32)), boxShadow: const [BoxShadow(color: Color(0x44000000), blurRadius: 12)]),
-        child: Column(children: [
-          Row(children: [Icon(icon, size: 14, color: color), const SizedBox(width: 5), Text(title, style: TextStyle(fontSize: 7, color: color, fontWeight: FontWeight.w900, letterSpacing: .4))]),
-          const SizedBox(height: 6),
-          Expanded(child: child),
-        ]),
-      );
-
-  Widget _meldsView() {
-    final melds = _list(_state['melds']).map(_map).toList();
-    if (melds.isEmpty) {
-      return const Center(child: Text('Henüz açılan per yok', style: TextStyle(fontSize: 8, color: Colors.white38, fontWeight: FontWeight.w800)));
-    }
-    return SingleChildScrollView(
-      child: Wrap(spacing: 5, runSpacing: 4, alignment: WrapAlignment.center, children: [
-        for (final m in melds)
-          Container(
-            padding: const EdgeInsets.all(2),
-            decoration: BoxDecoration(color: const Color(0x33000000), borderRadius: BorderRadius.circular(5)),
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
-              for (final t in _list(m['tiles']).map(_map))
-                Padding(padding: const EdgeInsets.only(right: 1), child: SizedBox(width: 14, height: 20, child: TileWidget(tile: _tile(t)))),
-            ]),
-          ),
-      ]),
-    );
-  }
 
   GameTile _tile(Map<String, dynamic> json) => GameTile(
         id: '${json['id'] ?? 'tile'}',
@@ -587,62 +814,6 @@ class _YanciTableScreenState extends State<YanciTableScreen> {
         faceDown: json['face_down'] == true,
       );
 
-  /// İzleyici sohbeti: son birkaç mesaj + yazma alanı (masa ayarına bağlı).
-  Widget _yanciBar() {
-    final mode = '${_state['spectator_chat'] ?? 'spectators'}';
-    final log = _list(_state['spectator_chat_log']).map(_map).toList();
-    final last = log.length > 2 ? log.sublist(log.length - 2) : log;
-    return Column(mainAxisSize: MainAxisSize.min, children: [
-      for (final m in last)
-        Padding(
-          padding: const EdgeInsets.only(bottom: 2),
-          child: Text('${m['name']}: ${m['value']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 8, color: Colors.white70, fontWeight: FontWeight.w700)),
-        ),
-      if (mode == 'off')
-        _yanciInfoBar()
-      else
-        Container(
-          height: 36,
-          padding: const EdgeInsets.only(left: 10, right: 4),
-          decoration: BoxDecoration(color: const Color(0xF2172A21), borderRadius: BorderRadius.circular(15), border: Border.all(color: OkeyXColors.gold.withValues(alpha: .35))),
-          child: Row(children: [
-            Expanded(
-              child: TextField(
-                controller: _chatCtrl,
-                maxLength: 120,
-                style: const TextStyle(fontSize: 11),
-                textInputAction: TextInputAction.send,
-                onSubmitted: (_) => unawaited(_sendChat()),
-                decoration: InputDecoration(
-                  isDense: true,
-                  counterText: '',
-                  border: InputBorder.none,
-                  hintText: mode == 'all' ? 'Masaya yaz (oyuncular da görür)…' : 'İzleyicilere yaz…',
-                  hintStyle: const TextStyle(fontSize: 10, color: Colors.white38),
-                ),
-              ),
-            ),
-            IconButton(onPressed: _busy ? null : () => unawaited(_sendChat()), icon: const Icon(Icons.send_rounded, size: 16, color: OkeyXColors.gold)),
-          ]),
-        ),
-    ]);
-  }
-
-  Widget _yanciInfoBar() => Container(
-        height: 39,
-        padding: const EdgeInsets.symmetric(horizontal: 10),
-        decoration: BoxDecoration(color: const Color(0xF2172A21), borderRadius: BorderRadius.circular(15), border: Border.all(color: OkeyXColors.gold.withValues(alpha: .35))),
-        child: Row(children: [
-          const CircleAvatar(radius: 12, backgroundColor: Color(0xFF785A2B), child: Icon(Icons.chair_alt_rounded, size: 13, color: OkeyXColors.gold)),
-          const SizedBox(width: 7),
-          Expanded(child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('YANCI • ${widget.api.profile.displayName}', style: const TextStyle(fontSize: 7.5, fontWeight: FontWeight.w900)),
-            const Text('Eller gizli • adil izleyici modu', style: TextStyle(fontSize: 5.5, color: Colors.white38)),
-          ])),
-          Text('${_integer(_state['spectator_points'])} PUAN', style: const TextStyle(fontSize: 7, color: OkeyXColors.ruby, fontWeight: FontWeight.w900)),
-        ]),
-      );
-
   Widget _timerPill() {
     final left = _secondsLeft;
     final color = left <= 5 ? OkeyXColors.danger : left <= 12 ? OkeyXColors.gold : OkeyXColors.mint;
@@ -650,7 +821,7 @@ class _YanciTableScreenState extends State<YanciTableScreen> {
       duration: const Duration(milliseconds: 220),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(color: const Color(0xEE16281F), borderRadius: BorderRadius.circular(18), border: Border.all(color: color, width: left <= 5 ? 2 : 1), boxShadow: left <= 5 ? [BoxShadow(color: color.withValues(alpha: .28), blurRadius: 13)] : null),
-      child: Row(mainAxisSize: MainAxisSize.min, children: [Icon(Icons.timer_rounded, size: 14, color: color), const SizedBox(width: 5), Text('$left', style: TextStyle(fontSize: 11, color: color, fontWeight: FontWeight.w900)), const SizedBox(width: 5), const Text('SANİYE', style: TextStyle(fontSize: 5.5, color: Colors.white38, fontWeight: FontWeight.w900))]),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [Icon(Icons.timer_rounded, size: 14, color: color), const SizedBox(width: 5), Text('$left', style: TextStyle(fontSize: 13, color: color, fontWeight: FontWeight.w900)), const SizedBox(width: 5), const Text('SANİYE', style: TextStyle(fontSize: 8.5, color: Colors.white38, fontWeight: FontWeight.w900))]),
     );
   }
 
@@ -659,14 +830,14 @@ class _YanciTableScreenState extends State<YanciTableScreen> {
   Widget _statusPill(IconData icon, String text, Color color) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
         decoration: BoxDecoration(color: const Color(0xDD172A21), borderRadius: BorderRadius.circular(14), border: Border.all(color: color.withValues(alpha: .35))),
-        child: Row(mainAxisSize: MainAxisSize.min, children: [Icon(icon, size: 13, color: color), const SizedBox(width: 4), Text(text, style: TextStyle(fontSize: 6.5, color: color, fontWeight: FontWeight.w900))]),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [Icon(icon, size: 13, color: color), const SizedBox(width: 4), Text(text, style: TextStyle(fontSize: 10, color: color, fontWeight: FontWeight.w900))]),
       );
 
   Widget _notice() => Container(
         constraints: const BoxConstraints(maxWidth: 430),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
         decoration: BoxDecoration(color: const Color(0xF2182D23), borderRadius: BorderRadius.circular(14), border: Border.all(color: OkeyXColors.ruby.withValues(alpha: .35)), boxShadow: const [BoxShadow(color: Colors.black45, blurRadius: 10)]),
-        child: Text(_message, textAlign: TextAlign.center, style: const TextStyle(fontSize: 7, color: Colors.white70, fontWeight: FontWeight.w800)),
+        child: Text(_message, textAlign: TextAlign.center, style: const TextStyle(fontSize: 11, color: Colors.white70, fontWeight: FontWeight.w800)),
       );
 }
 
