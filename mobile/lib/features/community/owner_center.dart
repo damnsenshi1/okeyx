@@ -87,6 +87,7 @@ class _OwnerCenterScreenState extends State<OwnerCenterScreen> {
       if (_tab == 'tickets') list = await widget.api.staff2Get('tickets', q);
       if (_tab == 'roles') list = await widget.api.staff2Get('roles');
       if (_tab == 'audit') list = await widget.api.staff2Get('audit', {'limit': '200'});
+      if (_tab == 'store') list = await widget.api.staffStore();
       if (!mounted) return;
       setState(() {
         _summary = summary;
@@ -168,6 +169,7 @@ class _OwnerCenterScreenState extends State<OwnerCenterScreen> {
                 _tabBtn('complaints', 'ŞİKÂYETLER', _int(_summary['complaints_new'])),
                 _tabBtn('tickets', 'DESTEK', _int(_summary['tickets_new'])),
                 _tabBtn('roles', 'YETKİLİLER', 0),
+                _tabBtn('store', 'MAĞAZA', 0),
                 _tabBtn('audit', 'DENETİM', 0),
               ]),
               const SizedBox(height: 6),
@@ -178,6 +180,7 @@ class _OwnerCenterScreenState extends State<OwnerCenterScreen> {
                         ? Center(child: Text(_error, style: const TextStyle(color: OkeyXColors.muted)))
                         : switch (_tab) {
                             'roles' => _rolesView(),
+                            'store' => _storeView(),
                             'audit' => _auditView(),
                             _ => Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                                 SizedBox(width: 330, child: _queue()),
@@ -724,6 +727,154 @@ class _OwnerCenterScreenState extends State<OwnerCenterScreen> {
         Expanded(child: Text('${r['actor']} • ${extra.entries.where((e) => e.value != null).map((e) => '${e.key}: ${e.value}').join(' • ')}', style: const TextStyle(fontSize: 11, color: OkeyXColors.muted))),
       ]),
     );
+  }
+
+  // ───────── mağaza yönetimi ─────────
+  static const _catNames = <String, String>{
+    'rack': 'Istaka', 'tiles': 'Taş', 'cloth': 'Masa', 'music_kit': 'Müzik', 'frame': 'Çerçeve', 'avatar': 'Avatar',
+    'title': 'Unvan', 'sound_pack': 'Ses', 'victory_fx': 'Bitiş', 'spawn_fx': 'Giriş', 'emoji_pack': 'Emoji',
+  };
+  String _storeCat = 'rack';
+
+  Widget _storeView() {
+    final items = (_list['items'] as List? ?? const []).map((e) => Map<String, dynamic>.from(e as Map)).where((i) => '${i['category']}' == _storeCat).toList();
+    return _box(Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Row(children: [
+        Expanded(
+          child: SizedBox(
+            height: 30,
+            child: ListView(scrollDirection: Axis.horizontal, children: [
+              for (final c in _catNames.entries)
+                Padding(padding: const EdgeInsets.only(right: 5), child: ChoiceChip(visualDensity: VisualDensity.compact, label: Text(c.value, style: const TextStyle(fontSize: 10.5)), selected: _storeCat == c.key, onSelected: (_) => setState(() => _storeCat = c.key))),
+            ]),
+          ),
+        ),
+        OkxButton.green(label: 'YENİ ÜRÜN', icon: Icons.add_rounded, height: 30, fontSize: 10.5, padding: const EdgeInsets.symmetric(horizontal: 10), onTap: () => unawaited(_editItem({'category': _storeCat}))),
+      ]),
+      const SizedBox(height: 6),
+      Expanded(
+        child: ListView(children: [
+          for (final i in items)
+            Container(
+              margin: const EdgeInsets.only(bottom: 5),
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(borderRadius: BorderRadius.circular(10), color: Colors.white.withValues(alpha: i['archived'] == true ? .015 : .04)),
+              child: Row(children: [
+                if ('${i['image_url'] ?? ''}'.isNotEmpty)
+                  ClipRRect(borderRadius: BorderRadius.circular(6), child: Image.network('${i['image_url']}', width: 36, height: 36, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const SizedBox(width: 36)))
+                else
+                  const Icon(Icons.inventory_2_rounded, color: OkeyXColors.dim),
+                const SizedBox(width: 8),
+                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Row(children: [
+                    Flexible(child: Text('${i['name']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w900, color: i['archived'] == true ? OkeyXColors.dim : OkeyXColors.cream))),
+                    if (i['featured'] == true) ...[const SizedBox(width: 4), _pill('ÖNE ÇIKAN', OkeyXColors.gold)],
+                    if (i['archived'] == true) ...[const SizedBox(width: 4), _pill('ARŞİV', OkeyXColors.dim)] else if (i['on_sale'] != true) ...[const SizedBox(width: 4), _pill('SATIŞ DIŞI', OkeyXColors.amber)],
+                    if (i['default'] == true) ...[const SizedBox(width: 4), _pill('VARSAYILAN', OkeyXColors.mint)],
+                  ]),
+                  Text('${_int(i['price'])} ${i['currency'] == 'diamonds' ? 'elmas' : 'altın'}${_int(i['discount_percent']) > 0 ? ' • %${_int(i['discount_percent'])} indirim' : ''} • ${_int((i['sales'] as Map?)?['count'])} satış • ${_int(i['owners'])} sahip • sıra ${i['sort_order'] ?? '-'}',
+                      style: const TextStyle(fontSize: 10.5, color: OkeyXColors.muted)),
+                ])),
+                IconButton(tooltip: 'Düzenle', onPressed: () => unawaited(_editItem(i)), icon: const Icon(Icons.edit_rounded, size: 18)),
+                if (i['default'] != true)
+                  IconButton(
+                    tooltip: i['archived'] == true ? 'Arşivden çıkar' : 'Arşivle (sahipler korur)',
+                    onPressed: () async {
+                      try {
+                        await widget.api.staffStoreArchive('${i['id']}', i['archived'] != true);
+                        _toast(i['archived'] == true ? 'Tekrar satışta' : 'Arşivlendi • sahipleri kullanmaya devam eder');
+                        await _refresh();
+                      } catch (_) {
+                        _toast('İşlem yapılamadı');
+                      }
+                    },
+                    icon: Icon(i['archived'] == true ? Icons.unarchive_rounded : Icons.archive_rounded, size: 18),
+                  ),
+              ]),
+            ),
+        ]),
+      ),
+    ]));
+  }
+
+  Future<void> _editItem(Map<String, dynamic> item) async {
+    final creating = '${item['id'] ?? ''}'.isEmpty;
+    final c = <String, TextEditingController>{
+      for (final k in const ['name', 'description', 'image_url', 'track_url', 'campaign_url', 'price', 'discount_percent', 'sort_order'])
+        k: TextEditingController(text: item[k] == null ? '' : '${item[k]}'),
+    };
+    var currency = '${item['currency'] ?? 'coins'}';
+    var rarity = '${item['rarity'] ?? 'common'}';
+    var active = item['active'] != false;
+    var featured = item['featured'] == true;
+    DateTime? start = item['sale_starts_at'] == null ? null : DateTime.fromMillisecondsSinceEpoch(_int(item['sale_starts_at']) * 1000);
+    DateTime? end = item['sale_ends_at'] == null ? null : DateTime.fromMillisecondsSinceEpoch(_int(item['sale_ends_at']) * 1000);
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (d) => StatefulBuilder(builder: (d, set) => AlertDialog(
+        backgroundColor: const Color(0xFF14241C),
+        title: Text(creating ? 'Yeni ürün • ${_catNames[item['category']] ?? ''}' : 'Ürünü düzenle'),
+        content: SizedBox(
+          width: 520,
+          child: ListView(shrinkWrap: true, children: [
+            TextField(controller: c['name'], decoration: const InputDecoration(labelText: 'Ad')),
+            TextField(controller: c['description'], decoration: const InputDecoration(labelText: 'Açıklama')),
+            Row(children: [
+              Expanded(child: TextField(controller: c['price'], keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Fiyat'))),
+              const SizedBox(width: 8),
+              DropdownButton<String>(value: currency, items: const [DropdownMenuItem(value: 'coins', child: Text('Altın')), DropdownMenuItem(value: 'diamonds', child: Text('Elmas'))], onChanged: (v) => set(() => currency = v ?? currency)),
+              const SizedBox(width: 8),
+              Expanded(child: TextField(controller: c['discount_percent'], keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'İndirim %'))),
+            ]),
+            Row(children: [
+              DropdownButton<String>(value: rarity, items: const [DropdownMenuItem(value: 'common', child: Text('Sıradan')), DropdownMenuItem(value: 'rare', child: Text('Nadir')), DropdownMenuItem(value: 'epic', child: Text('Destansı')), DropdownMenuItem(value: 'legendary', child: Text('Efsanevi'))], onChanged: (v) => set(() => rarity = v ?? rarity)),
+              const SizedBox(width: 8),
+              Expanded(child: TextField(controller: c['sort_order'], keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Sıralama'))),
+            ]),
+            TextField(controller: c['image_url'], decoration: const InputDecoration(labelText: 'Görsel adresi (https://)')),
+            if ('${item['category']}' == 'music_kit') TextField(controller: c['track_url'], decoration: const InputDecoration(labelText: 'Uzun müzik parçası (https://, ana müziğin yerine çalar)')),
+            TextField(controller: c['campaign_url'], decoration: const InputDecoration(labelText: 'Kampanya bağlantısı (https://)')),
+            SwitchListTile(dense: true, contentPadding: EdgeInsets.zero, value: active, onChanged: (v) => set(() => active = v), title: const Text('Satışta (aktif)')),
+            SwitchListTile(dense: true, contentPadding: EdgeInsets.zero, value: featured, onChanged: (v) => set(() => featured = v), title: const Text('Öne çıkan')),
+            Row(children: [
+              Expanded(child: OutlinedButton(onPressed: () async { final p = await showDatePicker(context: d, firstDate: DateTime(2025), lastDate: DateTime(2030), initialDate: start ?? DateTime.now()); set(() => start = p); }, child: Text(start == null ? 'Satış başlangıcı: yok' : 'Başlangıç: ${start!.toString().substring(0, 10)}'))),
+              const SizedBox(width: 6),
+              Expanded(child: OutlinedButton(onPressed: () async { final p = await showDatePicker(context: d, firstDate: DateTime(2025), lastDate: DateTime(2030), initialDate: end ?? DateTime.now().add(const Duration(days: 7))); set(() => end = p); }, child: Text(end == null ? 'Satış bitişi: yok' : 'Bitiş: ${end!.toString().substring(0, 10)}'))),
+            ]),
+          ]),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('VAZGEÇ')),
+          FilledButton(onPressed: () => Navigator.pop(d, true), child: const Text('KAYDET')),
+        ],
+      )),
+    );
+    if (ok != true) return;
+    final payload = <String, dynamic>{
+      if (!creating) 'id': item['id'],
+      'category': item['category'],
+      'name': c['name']!.text.trim(),
+      'description': c['description']!.text.trim(),
+      'image_url': c['image_url']!.text.trim(),
+      'campaign_url': c['campaign_url']!.text.trim(),
+      if ('${item['category']}' == 'music_kit') 'track_url': c['track_url']!.text.trim(),
+      'price': int.tryParse(c['price']!.text.trim()) ?? 0,
+      'discount_percent': int.tryParse(c['discount_percent']!.text.trim()) ?? 0,
+      'sort_order': int.tryParse(c['sort_order']!.text.trim()) ?? 500,
+      'currency': currency,
+      'rarity': rarity,
+      'active': active,
+      'featured': featured,
+      'sale_starts_at': start == null ? null : start!.millisecondsSinceEpoch ~/ 1000,
+      'sale_ends_at': end == null ? null : end!.millisecondsSinceEpoch ~/ 1000,
+    };
+    try {
+      final out = await widget.api.staffStoreSave(payload);
+      _toast(out['ok'] == true ? 'Ürün kaydedildi' : 'Kaydedilemedi: ${out['code']}');
+      await _refresh();
+    } catch (e) {
+      _toast('$e'.contains('permission') ? 'Mağaza yönetim yetkin yok.' : 'Kaydedilemedi.');
+    }
   }
 
   // ───────── küçük parçalar ─────────

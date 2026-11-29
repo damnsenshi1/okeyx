@@ -562,6 +562,31 @@ class LobbyApiClient {
     return _post('/api/phase4/store/equip', {'player_id': profile.userId, 'item_id': itemId}, headers: _authHeaders);
   }
 
+  Future<Map<String, dynamic>> unequipCategory(String category) async {
+    await ensureBootstrap();
+    return _post('/api/phase4/${profile.userId}/unequip', {'category': category}, headers: _authHeaders);
+  }
+
+  Future<Map<String, dynamic>> inventory() async {
+    await ensureBootstrap();
+    return _get('/api/phase4/${profile.userId}/inventory', headers: _authHeaders);
+  }
+
+  Future<Map<String, dynamic>> staffStore() async {
+    await ensureBootstrap();
+    return _get('/api/phase4/staff/store', query: {'actor_id': profile.userId}, headers: _authHeaders);
+  }
+
+  Future<Map<String, dynamic>> staffStoreSave(Map<String, dynamic> item) async {
+    await ensureBootstrap();
+    return _post('/api/phase4/staff/store', {'actor_id': profile.userId, 'item': item}, headers: _authHeaders);
+  }
+
+  Future<Map<String, dynamic>> staffStoreArchive(String itemId, bool archived) async {
+    await ensureBootstrap();
+    return _post('/api/phase4/staff/store/archive', {'actor_id': profile.userId, 'item_id': itemId, 'archived': archived}, headers: _authHeaders);
+  }
+
   Future<Map<String, dynamic>> claimVipDaily() async {
     await ensureBootstrap();
     return _post('/api/phase4/vip/${profile.userId}/daily', const {}, headers: _authHeaders);

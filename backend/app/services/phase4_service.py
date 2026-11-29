@@ -33,6 +33,17 @@ def _tier_curve(max_level: int = 200) -> list[dict[str, int]]:
 RTP_MIN=85.0
 RTP_MAX=97.0
 
+COSMETIC_CATEGORIES={"rack","tiles","cloth","music_kit","frame","avatar","title","sound_pack","victory_fx","spawn_fx","emoji_pack"}
+
+def _store_visible(item:dict,now:int|None=None)->bool:
+    """Mağazada satılabilir mi? Arşivlenen, pasif, gizli ya da satış
+    penceresi dışındaki ürün satılmaz; sahipleri ürünü kullanmaya devam eder."""
+    if item.get("store_hidden") or item.get("archived") or item.get("active") is False:return False
+    t=int(now or time.time())
+    if item.get("sale_starts_at") and int(item["sale_starts_at"])>t:return False
+    if item.get("sale_ends_at") and int(item["sale_ends_at"])<=t:return False
+    return True
+
 def _effective_price(item:dict)->int:
     """İndirim uygulanmış mağaza fiyatı."""
     price=max(0,int(item.get("price",0) or 0))
@@ -479,6 +490,14 @@ class Phase4Service:
             claims = a.setdefault("live_event_claims", [])
             if str(event_id) in set(str(x) for x in claims):
                 return {"ok": False, "code": "event_already_claimed"}
+            req = ev.get("requirements") or {}
+            if int(a.get("level", 1) or 1) < int(req.get("min_level", 0) or 0):
+                return {"ok": False, "code": "event_level_required", "required": int(req.get("min_level", 0))}
+            if int((a.get("vip") or {}).get("level", 0) or 0) < int(req.get("min_vip", 0) or 0):
+                return {"ok": False, "code": "event_vip_required", "required": int(req.get("min_vip", 0))}
+            stats = self._global().setdefault("event_stats", {}).setdefault(str(event_id), {"claims": 0, "coins": 0, "diamonds": 0})
+            if int(ev.get("max_claims", 0) or 0) and stats["claims"] >= int(ev["max_claims"]):
+                return {"ok": False, "code": "event_claims_full"}
             cfg = ev.get("config") if isinstance(ev.get("config"), dict) else {}
             coins = max(0, min(2_000_000, int(cfg.get("reward_coins", 25_000) if cfg.get("reward_coins") is not None else 25_000)))
             diamonds = max(0, min(100, int(cfg.get("reward_diamonds", 0) or 0)))
@@ -486,6 +505,7 @@ class Phase4Service:
             a["diamonds"] = int(a.get("diamonds", 0)) + diamonds
             a.setdefault("stats", {})["chips_won"] = int(a.get("stats", {}).get("chips_won", 0)) + coins
             claims.append(str(event_id)); a["live_event_claims"] = claims[-100:]
+            stats["claims"] += 1; stats["coins"] += coins; stats["diamonds"] += diamonds; stats["last_at"] = _now()
             self.store.record_activity("event_reward", player_id, f"{a.get('name','Oyuncu')} etkinlik ödülünü aldı", {"event_id": str(event_id), "coins": coins, "diamonds": diamonds})
             self.store._save()
             return {"ok": True, "reward_coins": coins, "reward_diamonds": diamonds, "wallet": {"coins": a["chips"], "diamonds": a["diamonds"], "tickets": a.get("tickets", 0), "slot_vouchers": deepcopy(a.get("slot_vouchers", {}))}}
@@ -495,7 +515,7 @@ class Phase4Service:
             a = self._ensure_account(player_id)
             cfg = self._global()["config"]
             inventory = set(a["inventory"])
-            cosmetics = [{**deepcopy(item), "price": _effective_price(item), "original_price": int(item.get("price", 0) or 0), "discount_percent": int(item.get("discount_percent", 0) or 0), "owned": item["id"] in inventory, "equipped": a["equipped"].get(item["category"]) == item["id"]} for item in cfg.get("cosmetics", []) if (not item.get("store_hidden") or item["id"] in inventory)]
+            cosmetics = [{**deepcopy(item), "price": _effective_price(item), "original_price": int(item.get("price", 0) or 0), "discount_percent": int(item.get("discount_percent", 0) or 0), "owned": item["id"] in inventory, "equipped": a["equipped"].get(item["category"]) == item["id"]} for item in sorted(cfg.get("cosmetics", []), key=lambda x: (not x.get("featured"), int(x.get("sort_order", 500) or 500))) if (_store_visible(item) or item["id"] in inventory)]
             first_purchase_done = any(r.get("player_id") == player_id and r.get("status") == "verified" for r in self._global()["receipts"].values())
             offers = []
             for offer in cfg.get("offers", []):
@@ -552,10 +572,13 @@ class Phase4Service:
         with self.store._lock:
             a = self._ensure_account(player_id)
             item = next((x for x in self._global()["config"].get("cosmetics", []) if x["id"] == item_id), None)
-            if not item or item.get("store_hidden"):
+            if not item:
                 return {"ok": False, "code": "item_not_found"}
+            # Kalıcı ürün ikinci kez satın alınamaz (para çekilmez).
             if item_id in a["inventory"]:
                 return {"ok": True, "already_owned": True, "item": deepcopy(item)}
+            if not _store_visible(item):
+                return {"ok": False, "code": "item_not_on_sale"}
             price = _effective_price(item)
             currency = item.get("currency", "coins")
             key = "chips" if currency == "coins" else "diamonds"
@@ -565,8 +588,131 @@ class Phase4Service:
             if key == "chips":
                 a["stats"]["chips_spent"] = int(a["stats"].get("chips_spent", 0)) + price
             a["inventory"].append(item_id)
+            hist = a.setdefault("purchase_history", [])
+            hist.append({"item_id": item_id, "name": item.get("name"), "category": item.get("category"), "price": price, "currency": currency, "at": _now()})
+            a["purchase_history"] = hist[-200:]
+            sales = self._global().setdefault("cosmetic_sales", {}).setdefault(item_id, {"count": 0, "coins": 0, "diamonds": 0})
+            sales["count"] += 1
+            sales["coins" if currency == "coins" else "diamonds"] += price
+            sales["last_at"] = _now()
             self.store._save()
             return {"ok": True, "item": deepcopy(item), "wallet": {"coins": a["chips"], "diamonds": a["diamonds"], "tickets": a["tickets"]}}
+
+    def unequip(self, player_id: str, category: str) -> dict[str, Any]:
+        """Kategoriyi varsayılana döndürür (ör. müzik → OkeyX varsayılan müziği)."""
+        with self.store._lock:
+            a = self._ensure_account(player_id)
+            if category not in COSMETIC_CATEGORIES:
+                return {"ok": False, "code": "invalid_category"}
+            default = next((x["id"] for x in self._global()["config"].get("cosmetics", []) if x.get("category") == category and x.get("default")), None)
+            if default:
+                if default not in a["inventory"]:
+                    a["inventory"].append(default)
+                a["equipped"][category] = default
+            else:
+                a["equipped"].pop(category, None)
+            self.store._save()
+            return {"ok": True, "equipped": deepcopy(a["equipped"])}
+
+    def inventory_view(self, player_id: str) -> dict[str, Any]:
+        with self.store._lock:
+            a = self._ensure_account(player_id)
+            cat = {x["id"]: x for x in self._global()["config"].get("cosmetics", [])}
+            owned = []
+            for iid in a["inventory"]:
+                item = cat.get(iid)
+                if not item:
+                    continue
+                owned.append({**deepcopy(item), "equipped": a["equipped"].get(item["category"]) == iid, "on_sale": _store_visible(item)})
+            return {"ok": True, "items": owned, "equipped": deepcopy(a["equipped"]), "history": list(reversed(a.get("purchase_history", [])))[:100]}
+
+    # ───────── Mağaza yönetimi (CRUD) ─────────
+    def _require_store(self, actor: str) -> None:
+        from app.services.community import Community
+        if "store.manage" not in Community(self.store).perms_of(actor):
+            raise PermissionError("staff_permission_denied")
+
+    def staff_store_list(self, actor: str) -> dict[str, Any]:
+        self._require_store(actor)
+        with self.store._lock:
+            sales = self._global().get("cosmetic_sales", {})
+            owners: dict[str, int] = {}
+            for acc in self.store._data.get("accounts", {}).values():
+                for iid in acc.get("inventory", []) or []:
+                    owners[iid] = owners.get(iid, 0) + 1
+            items = []
+            for it in self._global()["config"].get("cosmetics", []):
+                items.append({**deepcopy(it), "on_sale": _store_visible(it), "sales": deepcopy(sales.get(it["id"], {"count": 0, "coins": 0, "diamonds": 0})), "owners": owners.get(it["id"], 0)})
+            items.sort(key=lambda x: (x.get("category", ""), not x.get("featured"), int(x.get("sort_order", 500) or 500)))
+            return {"ok": True, "items": items, "categories": sorted(COSMETIC_CATEGORIES)}
+
+    def staff_store_upsert(self, actor: str, payload: dict[str, Any]) -> dict[str, Any]:
+        self._require_store(actor)
+        cat = str(payload.get("category") or "")
+        item_id = str(payload.get("id") or "").strip()[:48]
+        with self.store._lock:
+            rows = self._global()["config"].setdefault("cosmetics", [])
+            item = next((x for x in rows if x.get("id") == item_id), None) if item_id else None
+            creating = item is None
+            if creating:
+                if cat not in COSMETIC_CATEGORIES:
+                    return {"ok": False, "code": "invalid_category"}
+                name = str(payload.get("name") or "").strip()
+                if len(name) < 2:
+                    return {"ok": False, "code": "name_required"}
+                item = {"id": item_id or f"{cat}_{uuid.uuid4().hex[:6]}", "category": cat, "name": name[:40], "currency": "coins", "price": 0, "rarity": "common", "created_at": _now()}
+                if any(x.get("id") == item["id"] for x in rows):
+                    return {"ok": False, "code": "id_taken"}
+            before = deepcopy(item)
+            if "name" in payload and str(payload["name"]).strip():
+                item["name"] = str(payload["name"]).strip()[:40]
+            for k, n in (("description", 240), ("image_url", 400), ("preview_url", 400), ("track_url", 400), ("campaign_url", 400), ("badge", 16)):
+                if k in payload:
+                    v = str(payload.get(k) or "").strip()[:n]
+                    if k.endswith("_url") and v and not v.startswith("https://"):
+                        return {"ok": False, "code": f"{k}_must_be_https"}
+                    item[k] = v
+            if "price" in payload:
+                item["price"] = max(0, min(1_000_000_000, int(payload["price"])))
+            if payload.get("currency") in ("coins", "diamonds"):
+                item["currency"] = payload["currency"]
+            if payload.get("rarity") in ("common", "rare", "epic", "legendary"):
+                item["rarity"] = payload["rarity"]
+            if "discount_percent" in payload:
+                item["discount_percent"] = max(0, min(90, int(payload["discount_percent"])))
+            for k in ("sale_starts_at", "sale_ends_at"):
+                if k in payload:
+                    item[k] = int(payload[k]) if payload[k] else None
+            if item.get("sale_starts_at") and item.get("sale_ends_at") and item["sale_ends_at"] <= item["sale_starts_at"]:
+                return {"ok": False, "code": "invalid_sale_window"}
+            for k in ("active", "featured", "store_hidden"):
+                if k in payload:
+                    item[k] = bool(payload[k])
+            if "sort_order" in payload:
+                item["sort_order"] = max(0, min(9999, int(payload["sort_order"])))
+            item["updated_at"] = _now()
+            if creating:
+                rows.append(item)
+            self._global()["config"]["version"] = int(self._global()["config"].get("version", 1)) + 1
+            self._audit(actor, "store_create" if creating else "store_update", item_id=item["id"], before=None if creating else before, after=deepcopy(item))
+            self.store._save()
+            return {"ok": True, "item": deepcopy(item), "created": creating}
+
+    def staff_store_archive(self, actor: str, item_id: str, archived: bool = True) -> dict[str, Any]:
+        """Arşiv: ürün satıştan kalkar, kimsenin envanterinden silinmez;
+        sahipleri kuşanmaya devam eder. Varsayılan ürün arşivlenemez."""
+        self._require_store(actor)
+        with self.store._lock:
+            item = next((x for x in self._global()["config"].get("cosmetics", []) if x.get("id") == item_id), None)
+            if not item:
+                return {"ok": False, "code": "item_not_found"}
+            if item.get("default") and archived:
+                return {"ok": False, "code": "cannot_archive_default"}
+            item["archived"] = bool(archived)
+            item["archived_at"] = _now() if archived else None
+            self._audit(actor, "store_archive" if archived else "store_unarchive", item_id=item_id)
+            self.store._save()
+            return {"ok": True, "item": deepcopy(item)}
 
     def equip(self, player_id: str, item_id: str) -> dict[str, Any]:
         with self.store._lock:
@@ -1098,6 +1244,12 @@ class Phase4Service:
             "kind": str(payload.get("kind") or "seasonal")[:32],
             "config": raw_config,
             "updated_at": now,
+            "image_url": str(payload.get("image_url") or "")[:400] if str(payload.get("image_url") or "").startswith("https://") else "",
+            "featured": bool(payload.get("featured", False)),
+            "mode": str(payload.get("mode") or "all")[:24],
+            "requirements": {"min_level": max(0, int((payload.get("requirements") or {}).get("min_level", 0) or 0)), "min_vip": max(0, int((payload.get("requirements") or {}).get("min_vip", 0) or 0))},
+            "max_claims": max(0, int(payload.get("max_claims") or 0)),
+            "tasks": [{"title": str((t or {}).get("title") or "")[:80], "target": max(1, int((t or {}).get("target", 1) or 1))} for t in (payload.get("tasks") or [])[:8] if isinstance(t, dict) and (t or {}).get("title")],
         }
         with self.store._lock:
             g = self._global()
@@ -1127,9 +1279,17 @@ class Phase4Service:
         with self.store._lock:
             g = self._global()
             before = len(g["live_events"])
+            # Silinen etkinlik anında kapanır ama kaydı ve verilen ödüllerin
+            # geçmişi korunur (arşive taşınır).
+            gone = [x for x in g["live_events"] if x.get("id") == event_id]
             g["live_events"] = [x for x in g["live_events"] if x.get("id") != event_id]
             if len(g["live_events"]) == before:
                 return {"ok": False, "code": "event_not_found"}
+            for ev in gone:
+                ev["deleted_at"] = _now(); ev["deleted_by"] = actor[:64]; ev["enabled"] = False
+                ev["stats"] = deepcopy(g.get("event_stats", {}).get(event_id, {}))
+                g.setdefault("event_archive", []).append(ev)
+            g["event_archive"] = g.get("event_archive", [])[-300:]
             g["admin_audit"].append({"id": uuid.uuid4().hex[:12], "actor": actor[:64], "action": "live_event_delete", "event_id": event_id, "created_at": _now()})
             g["admin_audit"] = g["admin_audit"][-300:]
             self.store._save()

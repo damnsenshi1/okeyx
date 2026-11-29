@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/app_theme.dart';
+import '../../core/live_hub.dart';
+import '../../core/net_probe.dart';
 import '../lobby/lobby_api.dart';
 
 /// Yönetici paneli • Sistem testi: sunucuda botlarla yüzlerce maç oynatır,
@@ -26,6 +28,8 @@ class _StaffSelfTestTabState extends State<StaffSelfTestTab> {
   Map<String, dynamic>? _result;
   String _error = '';
   Timer? _poll;
+  List<Map<String, dynamic>> _device = const [];
+  bool _showAll = false;
 
   @override
   void initState() {
@@ -65,7 +69,19 @@ class _StaffSelfTestTabState extends State<StaffSelfTestTab> {
     }
   }
 
+  /// Bu cihazdan yapılan kontroller: canlı hat, sunucu/internet erişimi, gecikme.
+  Future<void> _deviceChecks() async {
+    final rows = <Map<String, dynamic>>[];
+    rows.add({'group': 'Bu cihaz', 'name': 'Canlı hat bağlantısı', 'ok': LiveHub.instance.connected, 'detail': LiveHub.instance.connected ? 'bağlı • davet ve sohbet anında gelir' : 'bağlı değil • yedek yoklama çalışıyor'});
+    final sw = Stopwatch()..start();
+    final cause = await NetProbe.diagnose();
+    sw.stop();
+    rows.add({'group': 'Bu cihaz', 'name': 'Sunucu ve internet erişimi', 'ok': cause == NetCause.ok, 'detail': '${NetProbe.explain(cause)} (${sw.elapsedMilliseconds} ms)'});
+    if (mounted) setState(() => _device = rows);
+  }
+
   Future<void> _start() async {
+    unawaited(_deviceChecks());
     setState(() {
       _running = true;
       _result = null;
@@ -90,13 +106,46 @@ class _StaffSelfTestTabState extends State<StaffSelfTestTab> {
     final r = _result;
     if (r == null) return '';
     final b = StringBuffer('OKEYX SİSTEM TESTİ • ${r['ok'] == true ? 'HEPSİ GEÇTİ' : 'HATA VAR'} • ${r['seconds']} sn\n');
-    for (final c in _l(r['checks']).map(_m)) {
-      b.writeln('${c['ok'] == true ? '✓' : '✗'} ${c['name']}: ${c['detail']}');
+    for (final c in [..._device, ..._l(r['checks']).map(_m)]) {
+      b.writeln('${c['ok'] == true ? '✓' : '✗'} [${c['group'] ?? 'Sistem'}] ${c['name']}: ${c['detail']}');
       for (final f in _l(c['failures']).map(_m)) {
         b.writeln('   - ${f['mode']} • tohum ${f['seed']} • ${f['error']}');
       }
     }
     return b.toString();
+  }
+
+  /// Grup başına geçen/kalan özeti: neyin çalışıp neyin çalışmadığı tek bakışta.
+  List<Widget> _groupSummary(List<Map<String, dynamic>> checks) {
+    final groups = <String, List<Map<String, dynamic>>>{};
+    for (final c in checks) {
+      groups.putIfAbsent('${c['group'] ?? 'Sistem'}', () => []).add(c);
+    }
+    return [
+      const SizedBox(height: 8),
+      Wrap(spacing: 6, runSpacing: 6, children: [
+        for (final g in groups.entries)
+          Builder(builder: (_) {
+            final ok = g.value.where((c) => c['ok'] == true).length;
+            final all = g.value.length;
+            final good = ok == all;
+            final color = good ? OkeyXColors.mint : OkeyXColors.danger;
+            return Container(
+              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+              decoration: BoxDecoration(borderRadius: BorderRadius.circular(10), color: color.withValues(alpha: .08), border: Border.all(color: color.withValues(alpha: .4))),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Icon(good ? Icons.check_circle_rounded : Icons.error_rounded, size: 14, color: color),
+                const SizedBox(width: 5),
+                Text('${g.key}  $ok/$all', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: color)),
+              ]),
+            );
+          }),
+      ]),
+      Align(
+        alignment: Alignment.centerRight,
+        child: TextButton(onPressed: () => setState(() => _showAll = !_showAll), child: Text(_showAll ? 'YALNIZ HATALARI GÖSTER' : 'TÜM KONTROLLERİ GÖSTER', style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900))),
+      ),
+    ];
   }
 
   @override
@@ -109,7 +158,7 @@ class _StaffSelfTestTabState extends State<StaffSelfTestTab> {
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           const Text('SİSTEM TESTİ', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13, letterSpacing: 1)),
           const SizedBox(height: 4),
-          const Text('Sunucuda botlarla maçlar oynatılır; her hamleden sonra 106 taş, kopya taş ve yerdeki perlerin kurala uygunluğu denetlenir. Canlı masalara dokunmaz. Ayrıca veritabanı, masa kaydı ve sana bir test bildirimi denenir.', style: TextStyle(fontSize: 10, color: Colors.white70, height: 1.35)),
+          const Text('Önce özellik testleri çalışır: oyun kuralları (soldan per, seri/çift), izleyici gizliliği, roller ve cezalar, şikâyet ve destek merkezi, sohbetler, mağaza, müzik, canlı hat ve bildirimler. Sonra botlarla maçlar oynatılıp her hamlede kural bütünlüğü denetlenir. Gerçek veriye ve canlı masalara dokunmaz. Bu cihazın bağlantısı da ölçülür.', style: TextStyle(fontSize: 10, color: Colors.white70, height: 1.35)),
           const SizedBox(height: 10),
           Wrap(spacing: 8, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
             const Text('Maç sayısı:', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
@@ -148,7 +197,8 @@ class _StaffSelfTestTabState extends State<StaffSelfTestTab> {
             label: const Text('KOPYALA'),
           ),
         ]),
-        for (final c in _l(r['checks']).map(_m))
+        ..._groupSummary([..._device, ..._l(r['checks']).map(_m)]),
+        for (final c in [..._device, ..._l(r['checks']).map(_m)].where((c) => c['ok'] != true || _showAll))
           Container(
             margin: const EdgeInsets.only(top: 6),
             padding: const EdgeInsets.all(10),
@@ -157,7 +207,8 @@ class _StaffSelfTestTabState extends State<StaffSelfTestTab> {
               Row(children: [
                 Icon(c['ok'] == true ? Icons.check_circle_rounded : Icons.cancel_rounded, size: 16, color: c['ok'] == true ? OkeyXColors.mint : OkeyXColors.danger),
                 const SizedBox(width: 6),
-                Expanded(child: Text('${c['name']}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12))),
+                Expanded(child: Text('${c['group'] != null ? '${c['group']} • ' : ''}${c['name']}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12))),
+                if (c['ms'] != null) Text('${c['ms']} ms', style: const TextStyle(fontSize: 10, color: Colors.white38)),
               ]),
               const SizedBox(height: 3),
               Text('${c['detail']}', style: const TextStyle(fontSize: 11, color: Colors.white70)),

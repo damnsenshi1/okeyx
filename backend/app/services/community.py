@@ -999,6 +999,8 @@ class Community:
 
     # ───────────── yardımcılar ─────────────
     def _notify_staff(self, perm: str, event: dict) -> None:
+        if getattr(self.store, 'local_only', False):
+            return  # sistem testi deposu gerçek yetkilileri rahatsız etmez
         ids = [pid for pid in list(self._staff_roles()) if perm in self.perms_of(pid)]
         try:
             from app.core.config import settings

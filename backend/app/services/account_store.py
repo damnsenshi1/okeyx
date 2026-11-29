@@ -211,7 +211,10 @@ WEEKLY_MISSIONS=[
 PUSH_KINDS={'friend_request','friend','invite','gift_received','canak','vip','support','season','referral','tournament','daily_ready','event','admin','moderation','social_transfer','club_reward'}
 
 class AccountStore:
-    def __init__(self,path:Path=DATA_PATH,remote:'SupabaseKV|None'=None):
+    def __init__(self,path:Path=DATA_PATH,remote:'SupabaseKV|None'=None,local_only:bool=False):
+        # local_only=True: sistem testi gibi geçici depolar ASLA uzak veritabanına
+        # bağlanmaz (canlı veriye yazma riski sıfır).
+        self.local_only=local_only
         self.path=path
         self.path.parent.mkdir(parents=True,exist_ok=True)
         self._lock=threading.RLock()
@@ -219,7 +222,9 @@ class AccountStore:
         self._sync:RemoteSync|None=None
         self._remote_error:str|None=None
         # remote verilmezse ve ortamda Supabase service anahtarı varsa otomatik bağlanır.
-        if remote is None:
+        if local_only:
+            remote=None
+        elif remote is None:
             from app.core.config import settings
             if settings.remote_store_enabled:
                 remote=SupabaseKV(settings.supabase_url,settings.supabase_service_role_key)

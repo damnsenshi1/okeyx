@@ -434,7 +434,11 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
       groups.putIfAbsent('${item['category']}', () => <Map<String, dynamic>>[]).add(item);
     }
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      _title('ENVANTER'),
+      Row(children: [
+        _titleWidget('ENVANTER'),
+        const Spacer(),
+        TextButton.icon(onPressed: _busy ? null : () => unawaited(_showPurchaseHistory()), icon: const Icon(Icons.receipt_long_rounded, size: 15), label: const Text('SATIN ALMA GEÇMİŞİ', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900))),
+      ]),
       if (all.isEmpty)
         _emptyState(Icons.inventory_2_outlined, 'Envanterin henüz boş.', 'Mağazadan kozmetik alabilir veya Okey Pass ödüllerinden kazanabilirsin.'),
       for (final entry in groups.entries) ...[
@@ -452,6 +456,18 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
               Text('${item['name']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w900)),
               Text(item['equipped'] == true ? 'Masada aktif' : 'Kullanıma hazır', style: TextStyle(fontSize: 7, color: item['equipped'] == true ? OkeyXColors.mint : Colors.white54)),
             ])),
+            if ('${item['category']}' == 'music_kit')
+              IconButton(
+                tooltip: 'Dinle',
+                onPressed: () => unawaited(GameAudio.playMusicKit('${item['id']}.wav', enabled: true)),
+                icon: const Icon(Icons.play_circle_rounded, color: OkeyXColors.gold, size: 19),
+              ),
+            if (item['equipped'] == true && item['default'] != true)
+              IconButton(
+                tooltip: 'Çıkar (varsayılana dön)',
+                onPressed: _busy ? null : () => _unequip('${item['category']}'),
+                icon: const Icon(Icons.restart_alt_rounded, color: OkeyXColors.muted, size: 19),
+              ),
             IconButton(
               tooltip: item['equipped'] == true ? 'Aktif' : 'Kullan',
               onPressed: item['equipped'] == true || _busy ? null : () => _equip('${item['id']}'),
@@ -787,6 +803,46 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
         _toast(out['ok'] == true ? 'Masada kullanacağın kozmetik değişti.' : '${out['code']}');
         await _load();
       });
+
+  Future<void> _unequip(String category) => _run(() async {
+        final out = await widget.api.unequipCategory(category);
+        _toast(out['ok'] == true ? (category == 'music_kit' ? 'OkeyX varsayılan müziğine dönüldü.' : 'Varsayılana dönüldü.') : '${out['code']}');
+        await _load();
+      });
+
+  Future<void> _showPurchaseHistory() async {
+    try {
+      final out = await widget.api.inventory();
+      if (!mounted) return;
+      final rows = _list(out['history']).map(_map).toList();
+      await showDialog<void>(
+        context: context,
+        builder: (d) => AlertDialog(
+          backgroundColor: const Color(0xFF14241C),
+          title: const Text('Satın alma geçmişi'),
+          content: SizedBox(
+            width: 460,
+            height: 320,
+            child: rows.isEmpty
+                ? const Center(child: Text('Henüz mağazadan alım yok.'))
+                : ListView(children: [
+                    for (final r in rows)
+                      ListTile(
+                        dense: true,
+                        leading: _cosmeticIcon('${r['category']}'),
+                        title: Text('${r['name'] ?? r['item_id']}', style: const TextStyle(fontWeight: FontWeight.w800)),
+                        subtitle: Text(DateTime.fromMillisecondsSinceEpoch(_int(r['at']) * 1000).toString().substring(0, 16)),
+                        trailing: Text('${_int(r['price'])} ${r['currency'] == 'diamonds' ? 'elmas' : 'altın'}', style: const TextStyle(color: OkeyXColors.gold, fontWeight: FontWeight.w900)),
+                      ),
+                  ]),
+          ),
+          actions: [TextButton(onPressed: () => Navigator.pop(d), child: const Text('KAPAT'))],
+        ),
+      );
+    } catch (_) {
+      _toast('Geçmiş alınamadı.');
+    }
+  }
 
   Future<void> _claimVip() => _run(() async {
         final out = await widget.api.claimVipDaily();

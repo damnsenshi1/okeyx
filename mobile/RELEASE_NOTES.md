@@ -1,3 +1,11 @@
+OKEYX 20.11.1
+
+• Mağaza yönetimi (Yönetim Merkezi › MAĞAZA): ürün ekle/düzenle (ad, açıklama, görsel, fiyat, para birimi, kategori, indirim, satış tarihleri, aktif, öne çıkan, sıralama, kampanya bağlantısı), satış ve sahip sayısı; arşivlenen ürün satıştan kalkar ama sahipleri kullanmaya devam eder.
+• Envanter: SATIN ALMA GEÇMİŞİ, kuşanılanı çıkar (varsayılana dön), müzik kitini dinle. Kalıcı ürün ikinci kez alınamaz.
+• Müzik: kit seçimi yalnız seni etkiler (rakibin kiti varsayılan olarak çalmaz); kitin uzun parçası tanımlıysa ana müziğin yerine çalar, çıkarınca OkeyX müziğine döner.
+• Etkinlikler: seviye/VIP koşulu, ödül sınırı, öne çıkarma, görsel, görev listesi, istatistik; silinen etkinlik kapanır ama kaydı ve verilen ödüller arşivde kalır.
+• Sistem testi baştan yazıldı: oyun kuralları, izleyici gizliliği, roller ve cezalar, şikâyet ve destek, sohbet, mağaza, müzik, canlı hat, bildirim ve bu cihazın bağlantısı; grup grup geçti/kaldı. Gerçek veriye dokunmaz.
+
 OKEYX 20.11.0
 
 • Yeni CANLI ekranı: şu an oynanan ve boş koltuklu masalar, oyuncu avatarları, KATIL / İZLE, aktif etkinlik ve son hareketler. Kapanan masalar, biten/silinen etkinlikler ve eski duyurular gösterilmez.

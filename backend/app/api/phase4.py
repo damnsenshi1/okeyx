@@ -118,6 +118,12 @@ class LiveEventIn(BaseModel):
     kind: str = "seasonal"
     config: dict = {}
     actor: str = "admin"
+    image_url: str = ""
+    featured: bool = False
+    mode: str = "all"
+    requirements: dict = {}
+    max_claims: int = 0
+    tasks: list = []
 
 class StaffRewardConfigIn(BaseModel):
     actor_id:str
@@ -443,6 +449,13 @@ def _selftest_worker(actor_id: str, games: int, push: bool) -> None:
     checks: list[dict] = []
     started = _t.time()
     try:
+        # 0) Özellik testleri (kurallar, izleyici gizliliği, moderasyon, sohbet,
+        # destek, mağaza, müzik, canlı hat). Gerçek veriye dokunmaz.
+        try:
+            from app.services.feature_selftest import run_feature_checks
+            checks.extend(run_feature_checks())
+        except Exception as exc:  # noqa: BLE001
+            checks.append({'group': 'Sistem', 'name': 'Özellik testleri', 'ok': False, 'detail': f'{type(exc).__name__}: {str(exc)[:140]}'})
         # 1) Botlarla maç simülasyonu (canlı masalara dokunmaz). Her maçtan sonra
         # kısa mola: testi çalıştırmak gerçek oyuncuların hamlelerini bekletmesin.
         base = _r.randrange(1, 9_000_000)
@@ -525,3 +538,67 @@ def staff_selftest_status(player_id: str, x_account_token: str | None = Header(N
     except PermissionError:
         raise HTTPException(403, "staff_permission_denied")
     return {'ok': True, 'running': _SELFTEST['running'], 'progress': _SELFTEST['progress'], 'total': _SELFTEST['total'], 'result': _SELFTEST['result']}
+
+
+# ───────── Mağaza yönetimi ve envanter ─────────
+class StoreItemIn(BaseModel):
+    actor_id: str
+    item: dict = {}
+
+class StoreArchiveIn(BaseModel):
+    actor_id: str
+    item_id: str
+    archived: bool = True
+
+class UnequipIn(BaseModel):
+    category: str
+
+
+@router.get("/phase4/staff/store")
+def staff_store(actor_id: str, x_account_token: str | None = Header(None)):
+    _require(actor_id, x_account_token)
+    try:return _svc().staff_store_list(actor_id)
+    except PermissionError:raise HTTPException(403, "staff_permission_denied")
+
+
+@router.post("/phase4/staff/store")
+def staff_store_upsert(body: StoreItemIn, x_account_token: str | None = Header(None)):
+    _require(body.actor_id, x_account_token)
+    try:return _svc().staff_store_upsert(body.actor_id, body.item)
+    except PermissionError:raise HTTPException(403, "staff_permission_denied")
+
+
+@router.post("/phase4/staff/store/archive")
+def staff_store_archive(body: StoreArchiveIn, x_account_token: str | None = Header(None)):
+    _require(body.actor_id, x_account_token)
+    try:return _svc().staff_store_archive(body.actor_id, body.item_id, body.archived)
+    except PermissionError:raise HTTPException(403, "staff_permission_denied")
+
+
+@router.get("/phase4/{player_id}/inventory")
+def phase4_inventory(player_id: str, x_account_token: str | None = Header(None)):
+    _require(player_id, x_account_token)
+    return _svc().inventory_view(player_id)
+
+
+@router.post("/phase4/{player_id}/unequip")
+def phase4_unequip(player_id: str, body: UnequipIn, x_account_token: str | None = Header(None)):
+    _require(player_id, x_account_token)
+    return _svc().unequip(player_id, body.category)
+
+
+@router.get("/phase4/staff/events")
+def staff_events(actor_id: str, x_account_token: str | None = Header(None)):
+    _require(actor_id, x_account_token)
+    svc = _svc()
+    try:svc.require_staff(actor_id, "events")
+    except PermissionError:raise HTTPException(403, "staff_permission_denied")
+    g = svc._global()
+    stats = g.get("event_stats", {})
+    import time as _t
+    now = int(_t.time())
+    rows = []
+    for ev in g.get("live_events", []):
+        state = "active" if ev.get("enabled", True) and int(ev.get("starts_at", 0) or 0) <= now < int(ev.get("ends_at", 0) or 0) else ("ended" if int(ev.get("ends_at", 0) or 0) <= now else ("scheduled" if ev.get("enabled", True) else "disabled"))
+        rows.append({**ev, "state": state, "stats": stats.get(str(ev.get("id")), {"claims": 0, "coins": 0, "diamonds": 0})})
+    return {"ok": True, "events": rows, "archive": list(reversed(g.get("event_archive", [])))[:50]}

@@ -108,7 +108,7 @@ class UserPreferences {
     this.radioVolume = .34,
     this.ambienceVolume = .10,
     this.sfxVolume = .78,
-    this.opponentMusicKits = true,
+    this.opponentMusicKits = false,
     this.giftAnimations = true,
     this.tableAmbienceEnabled = false,
     this.tableTheme = 'green',
@@ -130,7 +130,8 @@ class UserPreferences {
         radioVolume: ((json['radio_volume'] as num?)?.toDouble() ?? .34).clamp(0.0,1.0).toDouble(),
         ambienceVolume: ((json['ambience_volume'] as num?)?.toDouble() ?? .10).clamp(0.0,1.0).toDouble(),
         sfxVolume: ((json['sfx_volume'] as num?)?.toDouble() ?? .78).clamp(0.0,1.0).toDouble(),
-        opponentMusicKits: json['opponent_music_kits'] != false,
+        // Müzik seçimi kişiseldir: rakibin kiti varsayılan olarak çalınmaz.
+        opponentMusicKits: json['opponent_music_kits'] == true,
         giftAnimations: json['gift_animations'] != false,
         tableAmbienceEnabled: json['table_ambience_enabled'] == true,
         tableTheme: '${json['table_theme'] ?? 'green'}',

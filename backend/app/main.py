@@ -115,6 +115,9 @@ _STORE.push_hook=push_to_player
 @app.on_event('startup')
 async def _start_background_ops():
     import asyncio, os
+    # Canlı hat, senkron uçlardan olayları bu döngüye güvenle aktarır.
+    from app.services import live_hub as _live_hub
+    _live_hub.attach_loop(asyncio.get_running_loop())
     from app.api.ops_extra import background_ops_loop
     if not os.environ.get('PYTEST_CURRENT_TEST'):
         asyncio.create_task(background_ops_loop())

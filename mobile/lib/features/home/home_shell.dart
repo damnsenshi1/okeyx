@@ -492,7 +492,16 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     }
   }
 
+  /// Kuşanılan müzik kitinin uzun parçası varsa ana müziğin yerine çalar;
+  /// yoksa (ya da kit çıkarılınca) OkeyX varsayılan müziğine döner.
+  void _applyMusicKit(Map<String,dynamic> hub) {
+    final kit = _list(hub['cosmetics']).map(_map).where((c) => '${c['category']}' == 'music_kit' && c['equipped'] == true).firstOrNull;
+    final url = kit == null ? '' : '${kit['track_url'] ?? ''}';
+    Future<void>.microtask(() => GameAudio.setLobbyTrack(url, enabled: _preferences.musicEnabled));
+  }
+
   Map<String,dynamic> _mergeStaffFallback(Map<String,dynamic> hub) {
+    if (hub.containsKey('cosmetics')) _applyMusicKit(hub);
     if (!_staffFallback) return hub;
     final current = _map(hub['staff']);
     if (current['enabled'] == true) return hub;
