@@ -268,9 +268,8 @@ class ProfileRepository {
     );
   }
 
-  /// Sunucu tablosunda henüz sütunu olmayan, yalnız bu cihazda tutulan
-  /// görünüm tercihleri. Yeni bir görünüm ayarı eklendiğinde veritabanı
-  /// değişikliği beklemeden çalışır ve kayıt hatasına yol açmaz.
+  /// Bu cihazda da yedeklenen görünüm tercihleri (sunucuya da yazılır;
+  /// sunucu şeması eskiyse kayıt yine düşmez).
   static const _deviceOnlyKeys = {'rack_size'};
   static const _deviceKey = 'okx_device_prefs_v1';
   static final Set<String> _unsupportedColumns = {};
@@ -317,7 +316,7 @@ class ProfileRepository {
     final json = preferences.toJson();
     await _writeDevicePrefs(json);
     final row = <String, dynamic>{'auth_user_id': user.id, ...json}
-      ..removeWhere((k, _) => _deviceOnlyKeys.contains(k) || _unsupportedColumns.contains(k));
+      ..removeWhere((k, _) => _unsupportedColumns.contains(k));
     // Tabloda olmayan bir sütun yüzünden (eski şema) tüm kayıt düşmesin:
     // sütunu ayıklayıp yeniden dene.
     for (var attempt = 0; attempt < 4; attempt++) {
