@@ -224,7 +224,7 @@ jobs:
           git config user.email "actions@users.noreply.github.com"
           echo "Çalıştırma: ${{ github.run_id }} • commit ${{ github.sha }}" > README.md
           git add -A && git commit -q -m "Ekran turu ${{ github.run_id }}"
-          git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" HEAD:${{ github.ref == 'refs/heads/main' && 'tur-sonuclari' || 'onizleme-sonuclari' }}
+          git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" HEAD:${{ github.ref == 'refs/heads/main' && 'tur-sonuclari' || format('onizleme-{0}', github.ref_name) }}
 
       - name: GitHub sürümü yayınla (uygulama içi güncelleme bunu okur)
         if: success() && env.SIGNED == '1' && github.ref == 'refs/heads/main'
