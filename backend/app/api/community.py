@@ -319,3 +319,29 @@ def staff_op(body: StaffOpIn, x_account_token: str | None = Header(None)):
 @router.get('/staff2/permissions')
 def permission_catalog():
     return {'permissions': PERMISSIONS}
+
+
+# ───────────────────────────── sesli sohbet sinyali ─────────────────────────────
+# WebRTC teklif/yanıt/ICE mesajları kendi canlı hattımızdan iletilir (Supabase
+# Realtime aboneliği bazı cihazlarda kurulamıyor, ses hiç bağlanmıyordu).
+class VoiceSignalIn(BaseModel):
+    player_id: str
+    room_id: str
+    to: str = ''
+    data: dict = Field(default_factory=dict)
+
+
+@router.post('/live/voice')
+def voice_signal(body: VoiceSignalIn, x_account_token: str | None = Header(None)):
+    _auth(body.player_id, x_account_token)
+    from app.api.game import ROOM_META
+    m = ROOM_META.get(body.room_id) or {}
+    seated = {str(p) for p in (m.get('player_ids') or {}).values() if p}
+    if body.player_id not in seated:
+        raise HTTPException(403, 'not_at_table')
+    if len(str(body.data)) > 12000:
+        raise HTTPException(413, 'signal_too_large')
+    targets = [body.to] if body.to else sorted(seated - {body.player_id})
+    targets = [t for t in targets if t in seated and t != body.player_id]
+    sent = live_hub.publish(targets, {'type': 'voice_signal', 'room_id': body.room_id, 'from': body.player_id, 'to': body.to, 'data': body.data})
+    return {'ok': True, 'delivered': sent}

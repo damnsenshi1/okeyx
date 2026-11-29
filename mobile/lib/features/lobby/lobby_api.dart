@@ -754,6 +754,13 @@ class LobbyApiClient {
     return _post('/api/staff2/op', {'actor_id': profile.userId, 'op': op, 'target': target, 'value': value, 'status': status, 'reason': reason, 'minutes': minutes, 'amount': amount, 'currency': currency, 'rank': rank, 'perms': perms}, headers: _authHeaders);
   }
 
+  /// Sesli sohbet sinyali (WebRTC teklif/yanıt/ICE) canlı hat üzerinden.
+  Future<void> voiceSignal(String roomId, {String to = '', required Map<String, dynamic> data}) async {
+    // Her ICE adayı için hesap sorgusu yapılmasın: oturum anahtarı varsa doğrudan gönder.
+    if ((accountToken ?? '').isEmpty) await ensureBootstrap();
+    await _post('/api/live/voice', {'player_id': profile.userId, 'room_id': roomId, 'to': to, 'data': data}, headers: _authHeaders);
+  }
+
   Future<Map<String, dynamic>> spectatorChat(String roomId, String text) => spectate(roomId, action: 'chat', value: text);
 
     Future<Map<String, dynamic>> setVoice({bool? enabled, String? mutePlayerId, bool? muted}) async {

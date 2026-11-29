@@ -283,8 +283,13 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
         .where((id) => id.isNotEmpty && id != widget.profile.userId);
   }
 
+  late final LobbyApiClient _voiceApi = LobbyApiClient(widget.profile);
+
   VoiceChatService _ensureVoice(String roomId) => _voiceChat ??= VoiceChatService(
         client: Supabase.instance.client,
+        sendSignal: (to, data) async {
+          await _voiceApi.voiceSignal(roomId, to: to, data: data);
+        },
         roomId: roomId,
         playerId: widget.profile.userId,
         onSpeakingChanged: (speaking) {

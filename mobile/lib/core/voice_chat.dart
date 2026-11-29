@@ -4,9 +4,13 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'live_hub.dart';
+
 /// Masa içi sesli sohbet (4 kişilik mesh).
 ///
-/// * Sinyalleşme Supabase Realtime broadcast ile, ses eşler arası (WebRTC).
+/// * Sinyalleşme OkeyX canlı hattı ile (HTTP gönder, canlı soketten al);
+///   ses eşler arası (WebRTC). Supabase Realtime aboneliği bazı cihazlarda
+///   kurulamadığı için iki taraf da birbirini duymuyordu.
 /// * [join] mikrofon izni istemeden masayı DİNLEMEYE başlar; böylece biri
 ///   konuştuğunda mikrofonunu açmamış oyuncular da duyar.
 /// * [setMic] mikrofonu açar/kapatır (bas-konuş ve sürekli açık için).
@@ -20,7 +24,11 @@ class VoiceChatService {
     required this.onSpeakingChanged,
     required this.onError,
     this.onRemoteMic,
+    required this.sendSignal,
   });
+
+  /// Sinyali sunucunun canlı hattına gönderir (to boşsa masadaki herkese).
+  final Future<void> Function(String to, Map<String, dynamic> data) sendSignal;
 
   /// Dinlemiyorken biri mikrofonunu açınca haber verir (ses moduna dokunmadan).
   final ValueChanged<String>? onRemoteMic;
@@ -36,7 +44,6 @@ class VoiceChatService {
   static const _turnCredential = String.fromEnvironment('OKEYX_TURN_CREDENTIAL');
 
   RealtimeChannel? _channel;
-  Completer<void>? _subscribed;
   MediaStream? _localStream;
   final Map<String, RTCPeerConnection> _peers = {};
   final Map<String, bool> _makingOffer = {};
@@ -155,7 +162,8 @@ class VoiceChatService {
     _localStream = null;
     final channel = _channel;
     _channel = null;
-    _subscribed = null;
+    await _liveSub?.cancel();
+    _liveSub = null;
     if (channel != null) {
       try {
         await client.removeChannel(channel);
@@ -216,31 +224,21 @@ class VoiceChatService {
     }
   }
 
+  StreamSubscription<Map<String, dynamic>>? _liveSub;
+
   Future<void> _subscribe() async {
-    if (_channel != null) {
-      await _subscribed?.future.timeout(const Duration(seconds: 8), onTimeout: () {});
-      return;
-    }
-    final done = Completer<void>();
-    _subscribed = done;
-    final channel = client.channel('okeyx_voice_$roomId');
-    channel.onBroadcast(
-      event: 'signal',
-      callback: (payload) {
-        unawaited(_handleSignal(Map<String, dynamic>.from(payload)));
-      },
-    );
-    channel.subscribe((status, error) {
-      if (status == RealtimeSubscribeStatus.subscribed) {
-        if (!done.isCompleted) done.complete();
-      } else if (status == RealtimeSubscribeStatus.channelError || status == RealtimeSubscribeStatus.timedOut) {
-        debugPrint('OKEYX_VOICE_CHANNEL $status $error');
-      }
+    if (_liveSub != null) return;
+    _liveSub = LiveHub.instance.events.listen((ev) {
+      if ('${ev['type']}' != 'voice_signal' || '${ev['room_id']}' != roomId) return;
+      unawaited(_handleSignal(Map<String, dynamic>.from(ev)));
     });
-    _channel = channel;
-    await done.future.timeout(const Duration(seconds: 8), onTimeout: () {
-      onError('Sesli sohbet sunucusuna bağlanılamadı.');
-    });
+    // Eski sürüm uyumluluğu için Supabase kanalını da DİNLE (göndermeyiz).
+    try {
+      final channel = client.channel('okeyx_voice_$roomId');
+      channel.onBroadcast(event: 'signal', callback: (payload) => unawaited(_handleSignal(Map<String, dynamic>.from(payload))));
+      channel.subscribe();
+      _channel = channel;
+    } catch (_) {}
   }
 
   Future<RTCPeerConnection> _createPeer(String remoteId) async {
@@ -383,18 +381,12 @@ class VoiceChatService {
       _broadcast({'to': remoteId, 'data': data});
 
   Future<void> _broadcast(Map<String, dynamic> message) async {
-    final channel = _channel;
-    if (channel == null) return;
-    await _subscribed?.future.timeout(const Duration(seconds: 8), onTimeout: () {});
-    await channel.sendBroadcastMessage(
-      event: 'signal',
-      payload: {
-        'from': playerId,
-        'to': message['to'] ?? '',
-        'data': message['data'] ?? message,
-        'at': DateTime.now().millisecondsSinceEpoch,
-      },
-    );
+    final data = message['data'] is Map ? Map<String, dynamic>.from(message['data'] as Map) : Map<String, dynamic>.from(message);
+    try {
+      await sendSignal('${message['to'] ?? ''}', data);
+    } catch (e) {
+      debugPrint('OKEYX_VOICE_SIGNAL $e');
+    }
   }
 
   void _startLevelMeter() {

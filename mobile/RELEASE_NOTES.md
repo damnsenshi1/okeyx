@@ -1,5 +1,6 @@
-OKEYX 20.11.3
+OKEYX 20.11.4 (20.11.3 dahil, tek paket)
 
+• Sesli sohbet: bağlantı mesajları artık OkeyX sunucusunun canlı hattından gidiyor; iki tarafın birbirini hiç duymaması düzeldi.
 • Masadan ayrılma: maç bitince MENÜ'ye dönmek koltuğu da bırakıyor; artık her girişte eski bekleme odasına geri çekilmiyorsun. Ayrılınca masadakilere "X masadan ayrıldı" yazıyor.
 • Oyundan düşme: yavaş hatta tek bir gecikmiş paket yüzünden bağlantı listeden düşmüyor; kopunca bot devralmadan önce 45 sn bekleniyor; sunucu güncellenirken masa ~95 sn boyunca aranıyor ve yeni sunucu eski sunucudaki masaları alıyor.
 • Seri puanı: çubuk ıstakada gerçekten dizdiğin perleri de sayıyor (96/101 yazıp SERİ AÇ demesi düzeldi). Puanlama sunucudaki 101 kuralıyla aynı.
