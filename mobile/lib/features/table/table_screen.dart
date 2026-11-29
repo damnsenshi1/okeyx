@@ -8095,7 +8095,7 @@ class _RoundResultDialogState extends State<_RoundResultDialog> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('$name${mine ? ' (sen)' : ''}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: OkeyXColors.cream)),
             Text(
-              'Kalan ${_i(row['remaining_count'])} taş • ${_i(row['remaining'])} puan${_i(row['opening_value']) > 0 ? ' • ${row['opening_mode'] == 'pairs' ? 'Çift' : 'Seri'} ${_i(row['opening_value'])}' : ''}',
+              'Kalan ${_i(row['remaining_count'])} taş • ${_i(row['remaining'])} puan${row['opening_mode'] == 'pairs' && _i(row['remaining']) > 0 ? ' ×2 (çift açtı)' : ''}${_i(row['opening_value']) > 0 ? ' • ${row['opening_mode'] == 'pairs' ? 'Çift' : 'Seri'} ${_i(row['opening_value'])}' : ''}',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: OkeyXColors.muted),

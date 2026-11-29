@@ -68,3 +68,22 @@ def test_stock_exhaustion_with_nobody_opened_scores_zero_plus_penalties():
     sc = room.state.round_scores
     assert sc[0] == sc[1] == sc[2] == 0
     assert sc[3] == 101 * room.state.multiplier
+
+
+def test_pair_opener_leftovers_doubled_and_x4_on_pair_finish():
+    room, safe, n = _setup('solo')
+    p = room.state.player(1)
+    p.opened = True
+    p.opening_mode = 'pairs'
+    p.hand = [Tile('a', safe, 7), Tile('b', safe, 9)]     # 16
+    room._finish_by_player(0, Tile('fin', safe, 3))
+    assert room.state.round_breakdown[1]['base'] == 32        # normal bitiş: x2
+    room2, safe2, _ = _setup('solo')
+    f = room2.state.player(0)
+    f.opening_mode = 'pairs'                                   # bitiren çiftle açmış: çift bitiş
+    q = room2.state.player(1)
+    q.opened = True
+    q.opening_mode = 'pairs'
+    q.hand = [Tile('a', safe2, 7), Tile('b', safe2, 9)]
+    room2._finish_by_player(0, Tile('fin', safe2, 3))
+    assert room2.state.round_breakdown[1]['base'] == 64       # çift bitiş: x4
