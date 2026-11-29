@@ -1,5 +1,7 @@
-OKEYX 20.11.6
+OKEYX 20.11.7 (20.11.6 dahil)
 
+• Puanlama kurallarla karşılaştırıldı ve düzeltildi: +101 cezalar bitiş katsayısıyla katlanmıyor; elden (direkt) bitiş yalnız masada kimse açmamışken sayılıyor ve rakipler 404 (okeyle 808) yazıyor; deste biter ve kimse açmamışsa el puanı yazılmıyor (yalnız cezalar kalıyor).
+• Hediye izleri (terlik tabanı, is, leke…) daha büyük; yine avatar dairesinin dışına taşmıyor.
 • Eşli puanlama (101 kuralı): eli bitirenin eşi o elde puan almaz (0). Önceden eş açmadıysa 202 yazıyordu; takım rakipler açmadığı hâlde kaybetmiş görünüyordu. Elde kalan okey 101 yazar ve hiçbir katsayıyla katlanmaz.
 • Yardımsız masa: HEPSİNİ İŞLE yok, işleme elle yapılır (çift ekleme de ıstakada dizdiğin çiftlerle). İşler taşın altında kırmızı yok, atarken uyarı yok.
 • Hediyeler: kasma giderildi (çizimler önbellekten), gönderince gecikme giderildi (sunucu yavaş bir oyuncuyu beklemiyor; taş hamleleri de hızlandı). Her hediyenin kendi sesi var (bomba patlaması, palyaço kornası, balon patlaması, öpücük, su sıçraması…). Terlik yüze çarpıp orada kalıyor, başka yöne sekmiyor.

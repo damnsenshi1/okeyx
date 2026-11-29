@@ -46,3 +46,25 @@ def test_leftover_okey_is_101_and_not_doubled_for_pair_opener():
     room._finish_by_player(0, Tile('fin', safe, 3))
     b = room.state.round_breakdown[1]
     assert b['base'] == 5 * 2 + 101
+
+
+def test_penalties_are_not_multiplied_by_finish():
+    room, safe, n = _setup('solo')
+    j = room.state.joker
+    p = room.state.player(1)
+    p.opened = True
+    p.penalty = 101
+    room._finish_by_player(0, Tile('okey-fin', j.joker_color, j.joker_number))   # okeyle bitiş (x2)
+    b = room.state.round_breakdown[1]
+    assert b['penalty'] == 101
+    assert b['base'] == (n + n + 1) * 2
+
+
+def test_stock_exhaustion_with_nobody_opened_scores_zero_plus_penalties():
+    room, safe, n = _setup('solo')
+    room.state.player(0).opened = False
+    room.state.player(3).penalty = 101
+    room._finish_stock()
+    sc = room.state.round_scores
+    assert sc[0] == sc[1] == sc[2] == 0
+    assert sc[3] == 101 * room.state.multiplier

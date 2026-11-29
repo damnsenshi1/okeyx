@@ -699,10 +699,15 @@ class Room:
             self.state.log.append('Deste bitti. Klasik Okey eli berabere.')
             self._commit_round();return
         scores={};breakdown={}
+        nobody_opened=not any(q.opened for q in self.state.players.values())
         for seat,p in self.state.players.items():
             rack=self._rack_value(seat)
             natural,jokers=self._rack_parts(seat)
-            if not p.opened:
+            if nobody_opened:
+                # Kural: deste bitti ve kimse açmadıysa el puanı yazılmaz; yalnız
+                # o elde yazılmış cezalar kalır.
+                base=0;note='Deste bitti, kimse açmadı: el puanı yok'
+            elif not p.opened:
                 base=202;note='El açmadı: sabit 202'
             elif p.opening_mode=='pairs':
                 base=natural*2+jokers*101;note='Çift açtı: elde kalan x2 (okey 101, katlanmaz)'
@@ -725,7 +730,8 @@ class Room:
         joker_finish=self.service.rules._is_joker(finishing_tile)
         fp=self.state.player(finisher)
         pair_finish=fp.opening_mode=='pairs'
-        finish_multiplier=(2 if joker_finish else 1)*(2 if elden_finish else 1)*(2 if pair_finish else 1)
+        # Direkt bitişte rakipler 404 (okeyle 808) yazar; çift katsayısı ayrıca eklenmez.
+        finish_multiplier=(2 if joker_finish else 1)*2 if elden_finish else (2 if joker_finish else 1)*(2 if pair_finish else 1)
         scores={};breakdown={}
         partner=(finisher+2)%4 if self.state.team_mode=='paired' else None
         for seat,p in self.state.players.items():
@@ -756,7 +762,8 @@ class Room:
             # yazılan +101 kural cezalarına da uygulanır. Elde kalan okeyin
             # 101'i katlanmaz.
             scored_base=(0 if seat==partner else base*finish_multiplier)+okey_points
-            scored_penalty=p.penalty*finish_multiplier
+            # +101 kural cezaları yazıldıkları gibi kalır; bitiş katsayısıyla katlanmaz.
+            scored_penalty=p.penalty
             raw_total=scored_base+scored_penalty
             total=raw_total*self.state.multiplier
             scores[seat]=total
@@ -792,7 +799,10 @@ class Room:
         if self.state.phase!='discard':return ActionResult(False,'must_draw_first')
         p=self.state.player(seat)
         finishing_tile=next((t for t in p.hand if t.id==tile_id),None)
-        elden_finish=bool(p.last_open_batch and not p.last_open_batch.get('prev_opened',False))
+        # Elden (direkt) bitiş: oyuncu tek turda açıp bitirdi VE o ana kadar
+        # masada başka kimse açmamıştı (kural).
+        elden_finish=bool(p.last_open_batch and not p.last_open_batch.get('prev_opened',False)
+                          and not any(q.opened for s2,q in self.state.players.items() if s2!=seat))
         r=self.service.discard(seat,tile_id)
         if r.ok:
             payload=r.payload or {}

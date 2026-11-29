@@ -811,6 +811,8 @@ class GiftTracePainter extends CustomPainter {
       canvas.save();
       // Aynı anda birden fazla iz: hafif farklı yerlere.
       canvas.translate(i == 0 ? 0 : (i.isOdd ? 12 : -12), i == 0 ? 0 : 8);
+      // İzler avatarın büyük kısmını kaplasın (daire dışına zaten taşmaz).
+      canvas.scale(i == 0 ? 1.55 : 1.3);
       _trace(canvas, ids[i], seed, fade);
       canvas.restore();
     }
