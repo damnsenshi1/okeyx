@@ -97,8 +97,11 @@ class ManageRoomIn(BaseModel):
     bot_level:str|None=None
     # None: değişmez; "": şifre kaldırılır; metin: yeni şifre (3-24 karakter).
     password:str|None=None
+    allow_spectators:bool|None=None
+    spectator_chat:str|None=None  # off | spectators | all
 
 SOCKETS:dict[str,dict[int,list[WebSocket]]]={}
+SPECTATOR_SOCKETS:dict[str,dict[str,list[WebSocket]]]={}
 # Sunucu her açılışta yeni kimlik alır; istemci yeniden başlatmayı anlayıp
 # sürüm sayacını sıfırlar (yoksa eski sayaçtan küçük yeni durumları yok sayar).
 SERVER_BOOT_ID=uuid.uuid4().hex[:8]
@@ -401,6 +404,8 @@ def _state(room_id:str,viewer:int)->dict:
     state['quick_match']=bool(m.get('quick_match',False))
     state['practice']=bool(m.get('practice',False))
     state['spectator_count']=len(m.setdefault('spectators',{}))
+    state['allow_spectators']=_spectators_allowed(m)
+    state['spectator_chat']=str(m.get('spectator_chat') or 'spectators')
     return state
 
 def _settle_spectator_predictions(room_id:str)->None:
@@ -421,6 +426,46 @@ def _settle_spectator_predictions(room_id:str)->None:
         row['prediction']=prediction;changed=True
     if changed:_persist_runtime()
 
+# İzleyiciye yalnız normal bir seyircinin görebileceği alanlar gider.
+# Beyaz liste: yeni eklenen her oyuncuya özel alan varsayılan olarak GİTMEZ.
+_SPECTATOR_STATE_KEYS={
+    'assisted','auto_rematch','bot_count','canak','chat','chat_enabled','current_seat','discard_meta','discard_trails','discards',
+    'empty_count','entry_fee','events','game_mode','game_type','gifts_enabled','human_count','indicator','intro_until_ms','joker',
+    'last_event','locked','log','match_finished','max_rounds','melds','min_opening_pairs','min_opening_score','multiplier',
+    'occupied_count','owner_seat','phase','players','pot','practice','quick_match','reactions','room_id','room_name',
+    'round_breakdown','round_end_reason','round_finish_flags','round_history','round_index','round_scores','round_team_scores',
+    'server_boot','server_time_ms','settlement','spectator_count','started','starter_seat','state_version','stock_count',
+    'team_mode','team_total_scores','total_scores','turbo','turbo_star_number','turbo_stars_on_table','turn_deadline_ms',
+    'turn_no','turn_seconds','variant','winner_seat','allow_spectators','spectator_chat',
+}
+_SPECTATOR_PLAYER_KEYS={
+    'afk_bot','avatar_url','bot','bot_level','chips','connected','empty','explicit_bot','gifts_received','hand_count','left',
+    'level','loadout','name','name_color','opened','opening_mode','opening_pairs','opening_score','penalty','player_id',
+    'profile_frame','public_stats','ready','seat','vip_badge','vip_level',
+}
+
+def _spectators_allowed(m:dict)->bool:
+    if 'allow_spectators' in m:return bool(m['allow_spectators'])
+    # Özel ve şifreli masalar varsayılan olarak izlemeye kapalı.
+    return bool(m.get('quick_match')) and not m.get('password_hash') and not m.get('practice')
+
+def _spectator_public_state(room_id:str)->dict:
+    full=_state(room_id,0)
+    state={k:v for k,v in full.items() if k in _SPECTATOR_STATE_KEYS}
+    state['players']=[{k:v for k,v in p.items() if k in _SPECTATOR_PLAYER_KEYS}|{'hand':[]} for p in full.get('players',[])]
+    m=_ensure_meta(room_id,legacy=True)
+    # Masa sohbeti izleyiciye yalnız "herkes" ayarında görünür.
+    if str(m.get('spectator_chat') or 'spectators')!='all':state['chat']=[]
+    state['spectator_chat_log']=[x for x in m.setdefault('spectator_messages',[])[-30:] if not x.get('deleted')]
+    return state
+
+def _kick_spectator(room_id:str,player_id:str,code:str)->None:
+    m=_ensure_meta(room_id,legacy=True)
+    m.setdefault('spectators',{}).pop(player_id,None)
+    for ws in list((SPECTATOR_SOCKETS.get(room_id) or {}).pop(player_id,[]) or []):
+        try:asyncio.get_event_loop().create_task(ws.send_json({'type':'kicked','code':code}))
+        except Exception:pass
+
 def _spectator_state(room_id:str,player_id:str)->dict:
     room=ROOMS.get(room_id)
     if not room:raise HTTPException(404,'room_not_found')
@@ -433,13 +478,7 @@ def _spectator_state(room_id:str,player_id:str)->dict:
     spectator=spectators.get(player_id)
     if not spectator:raise HTTPException(403,'spectator_not_joined')
     spectator['last_seen']=now
-    state=_state(room_id,0)
-    for p in state.get('players',[]):
-        p['hand']=[]
-        for key in ('pending_left_tile_id','rack_value','turbo_star_count','can_undo_layoff','can_undo_opening'):
-            p.pop(key,None)
-    for key in ('available_actions','left_opening_opportunity','left_useful_tile_id','left_useful_reason','penalty_tile_ids','opening_preview_score','opening_preview_used','opening_preview_pairs','assisted_series_score','assisted_series_groups','assisted_series_used_ids','useful_tile_ids','viewer_afk_bot','viewer_chips','required_balance'):
-        state.pop(key,None)
+    state=_spectator_public_state(room_id)
     state['viewer_seat']=-1
     state['spectator_points']=int(spectator.get('points',0) or 0)
     state['spectator_prediction']=dict(spectator.get('prediction') or {})
@@ -472,11 +511,29 @@ async def _broadcast(room_id:str,skip_seat:int|None=None):
         for ws in list(sockets):
             refs.append((seat,ws))
             jobs.append(asyncio.create_task(asyncio.wait_for(ws.send_json(payload),timeout=1.25)))
+    specs=SPECTATOR_SOCKETS.get(room_id) or {}
+    spec_refs=[]
+    if specs:
+        # İzleyici görünümü bir kez hesaplanır (gizli el içermez).
+        public=_spectator_public_state(room_id)
+        m=ROOM_META.get(room_id) or {}
+        for pid,sockets in list(specs.items()):
+            row=(m.get('spectators') or {}).get(pid)
+            if not row:continue
+            row['last_seen']=_now()
+            st=dict(public);st['viewer_seat']=-1;st['spectator_points']=int(row.get('points',0) or 0)
+            st['spectator_prediction']=dict(row.get('prediction') or {})
+            payload={'type':'spectator_state','state':st}
+            for ws in list(sockets):
+                spec_refs.append((pid,ws))
+                jobs.append(asyncio.create_task(asyncio.wait_for(ws.send_json(payload),timeout=1.25)))
     if not jobs:return
     results=await asyncio.gather(*jobs,return_exceptions=True)
-    for (seat,ws),result in zip(refs,results):
+    for (seat,ws),result in zip(refs,results[:len(refs)]):
         if isinstance(result,BaseException):
             if seat in seats and ws in seats[seat]:seats[seat].remove(ws)
+    for (pid,ws),result in zip(spec_refs,results[len(refs):]):
+        if isinstance(result,BaseException) and pid in specs and ws in specs[pid]:specs[pid].remove(ws)
 
 def _required_balance(entry_fee:int,turbo:bool)->int:
     stake=max(0,int(entry_fee));return stake*(10 if turbo else 1)
@@ -859,6 +916,8 @@ def _append_chat(room_id:str,seat:int,kind:str,value:str,to_seat:int|None=None)-
         reactions.append(event);m['reactions']=reactions[-20:]
     else:
         m['chat'].append(event);m['chat']=m['chat'][-30:]
+        # Görünüm son mesajlarla sınırlı; kalıcı geçmiş ayrıca tutulur.
+        m.setdefault('chat_archive',[]).append(event);m['chat_archive']=m['chat_archive'][-1000:]
     return event
 
 @router.get('/lobby/rooms')
@@ -913,6 +972,8 @@ async def spectate_room(room_id:str,body:SpectatorIn):
     m=_ensure_meta(room_id,legacy=True);spectators=m.setdefault('spectators',{})
     if body.action=='join':
         if body.player_id in set(m.get('player_ids',{}).values()):raise HTTPException(409,'already_at_table')
+        if not _spectators_allowed(m):raise HTTPException(403,'spectating_closed')
+        if len(spectators)>=200 and body.player_id not in spectators:raise HTTPException(409,'spectators_full')
         previous=spectators.get(body.player_id) or {}
         spectators[body.player_id]={
             'player_id':body.player_id,'name':str(account.get('name') or 'Yancı')[:24],
@@ -922,7 +983,7 @@ async def spectate_room(room_id:str,body:SpectatorIn):
         _touch(room_id)
         return {'ok':True,'state':_spectator_state(room_id,body.player_id)}
     if body.action=='leave':
-        spectators.pop(body.player_id,None);_touch(room_id)
+        _kick_spectator(room_id,body.player_id,'left');_touch(room_id)
         return {'ok':True}
     spectator=spectators.get(body.player_id)
     if not spectator:raise HTTPException(403,'spectator_not_joined')
@@ -947,6 +1008,25 @@ async def spectate_room(room_id:str,body:SpectatorIn):
         }
         m.setdefault('reactions',[]).append(event);m['reactions']=m['reactions'][-20:]
         m.setdefault('spectator_events',[]).append(event);m['spectator_events']=m['spectator_events'][-20:]
+        _touch(room_id);await _broadcast(room_id)
+        return {'ok':True,'event':event,'state':_spectator_state(room_id,body.player_id)}
+    if body.action=='chat':
+        mode=str(m.get('spectator_chat') or 'spectators')
+        if mode=='off':raise HTTPException(403,'spectator_chat_off')
+        from app.services.community import Community, CommunityError
+        c=Community(STORE)
+        try:
+            c.can_chat(body.player_id)
+            text=c._clean(body.value,120)
+            c._anti_spam(body.player_id,text,f'spec:{room_id}')
+        except CommunityError as e:
+            raise HTTPException(e.status,e.code)
+        event={'id':uuid.uuid4().hex[:10],'seat':-1,'player_id':body.player_id,'name':spectator['name'],'avatar_url':spectator.get('avatar_url'),
+               'kind':'text','value':text,'spectator':True,'created_at':int(_now())}
+        m.setdefault('spectator_messages',[]).append(event);m['spectator_messages']=m['spectator_messages'][-500:]
+        if mode=='all':
+            m['chat'].append(event);m['chat']=m['chat'][-30:]
+            m.setdefault('chat_archive',[]).append(event);m['chat_archive']=m['chat_archive'][-1000:]
         _touch(room_id);await _broadcast(room_id)
         return {'ok':True,'event':event,'state':_spectator_state(room_id,body.player_id)}
     if body.action=='predict':
@@ -1331,6 +1411,16 @@ async def manage_room(room_id:str,body:ManageRoomIn):
             m.setdefault('bot_seats',set()).add(target);p.bot=True;p.bot_level=level;p.user_id=f'bot-seat-{target}';p.name=['Mert','Ayşe','Kemal','Eylül'][target]
         _touch(room_id);await _broadcast(room_id)
         return {'ok':True,'code':action,'state':_state(room_id,body.seat)}
+    if action=='spectators':
+        # İzleme izni maç sürerken de açılıp kapatılabilir (masa sahibi).
+        if body.allow_spectators is not None:
+            m['allow_spectators']=bool(body.allow_spectators)
+            if not m['allow_spectators']:
+                for pid in list(m.setdefault('spectators',{})):_kick_spectator(room_id,pid,'spectating_closed')
+        if body.spectator_chat is not None:
+            m['spectator_chat']=body.spectator_chat if body.spectator_chat in ('off','spectators','all') else 'spectators'
+        _touch(room_id);await _broadcast(room_id)
+        return {'ok':True,'code':'spectators_updated','state':_state(room_id,body.seat)}
     if action=='settings':
         if r.state.phase!='waiting':raise HTTPException(409,'settings_waiting_only')
         if body.room_name is not None:
@@ -1358,6 +1448,12 @@ async def manage_room(room_id:str,body:ManageRoomIn):
         if body.chat_enabled is not None:m['chat_enabled']=bool(body.chat_enabled)
         if body.gifts_enabled is not None:m['gifts_enabled']=bool(body.gifts_enabled)
         if body.auto_rematch is not None:m['auto_rematch']=bool(body.auto_rematch)
+        if body.allow_spectators is not None:
+            m['allow_spectators']=bool(body.allow_spectators)
+            if not m['allow_spectators']:
+                for pid in list(m.setdefault('spectators',{})):_kick_spectator(room_id,pid,'spectating_closed')
+        if body.spectator_chat is not None:
+            m['spectator_chat']=body.spectator_chat if body.spectator_chat in ('off','spectators','all') else 'spectators'
         if body.password is not None:
             pw=body.password.strip()
             if not pw:m['password_hash']=None
@@ -1544,6 +1640,57 @@ async def table_chat(room_id:str,body:ChatIn):
             for key in list(cache)[:-60]:cache.pop(key,None)
     await _broadcast(room_id)
     return result
+
+@router.websocket('/game/{room_id}/spectate/ws')
+async def spectator_socket(ws:WebSocket,room_id:str,player_id:str='',token:str=''):
+    """İzleyici canlı akışı: yalnız seyirci görünümü (gizli el asla gönderilmez).
+    İzleyici hamle yapamaz; bu soket yalnız durum yayını ve ping alır."""
+    r=ROOMS.get(room_id)
+    if not r or not player_id or not STORE.verify(player_id,token):
+        await ws.close(code=4401);return
+    m=_ensure_meta(room_id,legacy=True)
+    if player_id not in m.setdefault('spectators',{}):
+        await ws.close(code=4403);return
+    await ws.accept()
+    SPECTATOR_SOCKETS.setdefault(room_id,{}).setdefault(player_id,[]).append(ws)
+    try:
+        await ws.send_json({'type':'spectator_state','state':_spectator_state(room_id,player_id)})
+        while True:
+            msg=await ws.receive_text()
+            if msg=='ping':
+                row=(m.get('spectators') or {}).get(player_id)
+                if not row:
+                    await ws.send_json({'type':'kicked','code':'spectator_not_joined'});break
+                row['last_seen']=_now()
+                await ws.send_text('pong')
+    except (WebSocketDisconnect,RuntimeError):
+        pass
+    finally:
+        rows=(SPECTATOR_SOCKETS.get(room_id) or {}).get(player_id)
+        if rows and ws in rows:rows.remove(ws)
+
+@router.get('/game/{room_id}/chat/history')
+def table_chat_history(room_id:str,seat:int,reconnect_token:str,before:str='',limit:int=30,channel:str='table'):
+    """Masa sohbetinin sayfalı geçmişi. Ekrandaki görünüm son mesajlarla
+    sınırlıdır; eski mesajlar buradan sayfa sayfa yüklenir (kayıt silinmez)."""
+    if not ROOMS.get(room_id):raise HTTPException(404,'room_not_found')
+    m=_auth(room_id,seat,reconnect_token)
+    rows=m.setdefault('spectator_messages',[]) if channel=='spectators' else m.setdefault('chat_archive',list(m.get('chat',[])))
+    viewer_pid=m.get('player_ids',{}).get(seat)
+    acc=STORE.get(viewer_pid) if viewer_pid else None
+    hidden=set((acc or {}).get('muted',[]))|set((acc or {}).get('blocked',[]))
+    limit=max(1,min(50,int(limit)))
+    end=len(rows)
+    if before:
+        idx=next((i for i,x in enumerate(rows) if x.get('id')==before),None)
+        if idx is not None:end=idx
+    out=[];i=end-1
+    while i>=0 and len(out)<limit:
+        x=rows[i]
+        if x.get('kind')!='gift' and x.get('player_id') not in hidden and not x.get('deleted'):out.append(x)
+        i-=1
+    out.reverse()
+    return {'messages':out,'has_more':i>=0}
 
 @router.websocket('/game/{room_id}/ws')
 async def game_ws(ws:WebSocket,room_id:str,seat:int=0,reconnect_token:str|None=None):

@@ -462,7 +462,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
                 bottom: f.y(6),
                 width: f.x(86),
                 height: f.y(76),
-                child: _tallButton('ÇİFT', 'DİZ', Icons.copy_all_rounded, (started && _assisted) ? () => _sortRackLocal(false) : null, f),
+                child: _tallButton('ÇİFT', 'DİZ', Icons.copy_all_rounded, started ? () => _sortRackLocal(false) : null, f),
               ),
               // Sağ sütun: mikrofon + emoji ve SERİ DİZ
               Positioned(
@@ -479,7 +479,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
                 bottom: f.y(6),
                 width: f.x(86),
                 height: f.y(76),
-                child: _tallButton('SERİ', 'DİZ', Icons.view_week_rounded, (started && _assisted) ? () => _sortRackLocal(true) : null, f),
+                child: _tallButton('SERİ', 'DİZ', Icons.view_week_rounded, started ? () => _sortRackLocal(true) : null, f),
               ),
               ..._chatBubbleWidgets(f),
             ],
@@ -1182,7 +1182,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       width: size,
       height: size,
       child: Stack(clipBehavior: Clip.none, children: [
-        _TurnGlow(active: active, reduced: _reducedFx, radius: size, circle: true, child: core),
+        core,
         if (stuck != null)
           Positioned(
             right: -size * .34,
@@ -9034,15 +9034,16 @@ class _TurnGlowState extends State<_TurnGlow> with TickerProviderStateMixin {
       builder: (context, child) {
         final b = widget.reduced ? .6 : _breath.value;
         final burst = widget.reduced ? 0.0 : Curves.easeOut.transform(1 - _burst.value) * (_burst.isAnimating ? 1 : 0);
-        final glow = OkeyXColors.neon.withValues(alpha: .35 + .35 * b + .3 * burst);
+        // Belirgin ama göz almayan: ince çizgi, yumuşak ve kısa ışık.
+        final glow = OkeyXColors.neon.withValues(alpha: .10 + .10 * b + .16 * burst);
         final deco = BoxDecoration(
           shape: widget.circle ? BoxShape.circle : BoxShape.rectangle,
           borderRadius: widget.circle ? null : BorderRadius.circular(widget.radius + 2),
-          border: Border.all(color: OkeyXColors.neon.withValues(alpha: .75 + .25 * b), width: 1.6 + burst),
-          boxShadow: [BoxShadow(color: glow, blurRadius: 10 + 10 * b + 14 * burst, spreadRadius: .5 + 2 * burst)],
+          border: Border.all(color: OkeyXColors.neon.withValues(alpha: .50 + .22 * b + .2 * burst), width: 1.3 + .6 * burst),
+          boxShadow: [BoxShadow(color: glow, blurRadius: 5 + 4 * b + 8 * burst)],
         );
         return Transform.scale(
-          scale: 1 + .05 * burst,
+          scale: 1 + .03 * burst,
           child: Stack(clipBehavior: Clip.none, children: [
             child!,
             Positioned(left: -2, right: -2, top: -2, bottom: -2, child: IgnorePointer(child: DecoratedBox(decoration: deco))),

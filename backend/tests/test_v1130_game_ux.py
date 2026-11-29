@@ -28,6 +28,8 @@ def _live_room(tmp_path, monkeypatch):
         asyncio.run(game.manage_room(created['room_id'], game.ManageRoomIn(seat=0, reconnect_token=created['reconnect_token'], action='add_bot', target_seat=seat, bot_level=level)))
     out = asyncio.run(game._execute_action(created['room_id'], game.ActionIn(seat=0, reconnect_token=created['reconnect_token'], kind='start_match', request_id='start-yanci')))
     assert out['ok'] is True
+    # Özel masalar varsayılan olarak izlemeye kapalı (§23); masa sahibi açar.
+    asyncio.run(game.manage_room(created['room_id'], game.ManageRoomIn(seat=0, reconnect_token=created['reconnect_token'], action='spectators', allow_spectators=True)))
     return store, created
 
 

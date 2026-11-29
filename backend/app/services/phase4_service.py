@@ -936,7 +936,11 @@ class Phase4Service:
         except Exception:pass
         return None
     def staff_me(self,pid):
-        role=self._staff_role(pid);return {"enabled":bool(role),"role":role,"permissions":sorted(self._STAFF_PERMISSIONS.get(role or "",set()))}
+        # Yetkiler tek kaynaktan (topluluk merkezi) gelir: ayrıntılı yetkiler
+        # ve eski kaba yetkiler (moderate, wallet…) birlikte döner.
+        from app.services.community import Community
+        me=Community(self.store).me(pid)
+        return {"enabled":me["enabled"],"role":me["role"],"role_name":me["role_name"],"rank":me["rank"],"permissions":sorted(set(me["legacy"])|set(me["permissions"]))}
     def require_staff(self,pid,permission):
         me=self.staff_me(pid)
         if not me["enabled"] or permission not in me["permissions"]:raise PermissionError("staff_permission_denied")
@@ -950,12 +954,8 @@ class Phase4Service:
             if len(rows)>=30:break
         return rows
     def active_sanctions(self,pid):
-        now=_now();active=[]
-        for x in self._global().setdefault("sanctions",[]):
-            if x.get("player_id")!=pid or not x.get("active",True):continue
-            if x.get("ends_at") and int(x["ends_at"])<=now:x["active"]=False;continue
-            active.append(deepcopy(x))
-        return {"banned":any(x.get("type")=="ban" for x in active),"muted":any(x.get("type")=="mute" for x in active),"chat_locked":any(x.get("type")=="chat_lock" for x in active),"gift_locked":any(x.get("type")=="gift_lock" for x in active),"invite_locked":any(x.get("type")=="invite_lock" for x in active),"rows":active}
+        from app.services.community import Community
+        return Community(self.store).active_sanctions(pid)
     def staff_delete_account(self,actor,pid,reason=""):
         """Yönetici bir oyuncu hesabını kalıcı siler (yalnız sahip yetkisi).
         Satın alma makbuzları ve denetim kayıtları ayrı tutulur, silinmez."""
@@ -971,17 +971,12 @@ class Phase4Service:
         return {"ok":bool(ok),"deleted":pid}
 
     def staff_sanction(self,actor,pid,typ,duration_minutes=0,reason=""):
-        self.require_staff(actor,"moderate")
-        if pid==actor:return {"ok":False,"code":"cannot_sanction_self"}
-        if pid not in self.store._data.get("accounts",{}):return {"ok":False,"code":"user_not_found"}
-        now=_now();rows=self._global().setdefault("sanctions",[])
-        if typ in {"unmute","unban","unchat_lock","ungift_lock","uninvite_lock"}:
-            target=typ[2:] if typ in {"unmute","unban"} else typ[2:]
-            for x in rows:
-                if x.get("player_id")==pid and x.get("type")==target and x.get("active",True):x["active"]=False;x["revoked_at"]=now;x["revoked_by"]=actor
-        elif typ in {"mute","ban","chat_lock","gift_lock","invite_lock"}:rows.append({"id":uuid.uuid4().hex[:14],"player_id":pid,"type":typ,"active":True,"reason":reason[:120] or "Yönetim kararı","starts_at":now,"ends_at":None if duration_minutes<=0 else now+min(int(duration_minutes),525600)*60,"actor":actor})
-        else:return {"ok":False,"code":"invalid_sanction"}
-        self._global()["admin_audit"].append({"actor":actor,"action":typ,"player_id":pid,"created_at":now});self.store.add_notification(pid,'Yönetim bildirimi',f'Hesabına {typ} işlemi uygulandı. {reason[:70]}','moderation');self.store._save();return {"ok":True}
+        from app.services.community import Community, CommunityError
+        try:
+            return Community(self.store).sanction(actor,pid,typ,int(duration_minutes or 0),reason or "Yönetim kararı")
+        except CommunityError as e:
+            if e.code=="staff_permission_denied":raise PermissionError(e.code)
+            return {"ok":False,"code":e.code}
     def staff_adjust_wallet(self,actor,pid,currency,amount,reason):
         self.require_staff(actor,"wallet")
         if pid not in self.store._data.get("accounts",{}):return {"ok":False,"code":"user_not_found"}

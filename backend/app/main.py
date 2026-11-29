@@ -108,6 +108,8 @@ app.include_router(phase4_router,prefix='/api')
 from app.api.ops_extra import router as ops_extra_router, push_to_player
 from app.services.account_store import STORE as _STORE
 app.include_router(ops_extra_router,prefix='/api')
+from app.api.community import router as community_router
+app.include_router(community_router,prefix='/api')
 _STORE.push_hook=push_to_player
 
 @app.on_event('startup')

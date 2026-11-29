@@ -68,6 +68,7 @@ class ReportIn(BaseModel):
     target_id:str
     reason:str='other'
     room_id:str|None=None
+    text:str=''
 
 class PushIn(BaseModel):
     player_id:str
@@ -232,12 +233,22 @@ def _require_social(player_id:str,token:str|None,lock:str|None=None):
     if san.get('banned'):raise HTTPException(403,'account_banned')
     if lock and san.get(lock):raise HTTPException(403,lock)
 
+def _with_restriction(player_id:str,account:dict)->dict:
+    """Banlı hesap girişte bunu öğrenir: istemci oyunu kapatıp gerekçe ve
+    bitiş tarihini gösterir. Sunucu tarafında da oyun/sohbet/mağaza uçları
+    ayrıca reddeder (istemciye güvenilmez)."""
+    san=_sanctions(player_id)
+    if san.get('banned') or san.get('muted'):
+        account=dict(account)
+        account['restriction']={'banned':bool(san.get('banned')),'ban':san.get('ban'),'muted':bool(san.get('muted')),'mute':san.get('mute')}
+    return account
+
 @router.post('/account/bootstrap')
 def bootstrap(body:BootstrapIn):
     if not STORE.ready:raise HTTPException(503,'storage_unavailable')
     a=STORE.bootstrap_guest(body.player_id,body.name,body.session_token)
     if not a:raise HTTPException(401,'invalid_account_token')
-    return a
+    return _with_restriction(body.player_id,a)
 
 @router.post('/account/bootstrap-google')
 async def bootstrap_google(body:GoogleBootstrapIn,user=Depends(_google_user)):
@@ -247,7 +258,7 @@ async def bootstrap_google(body:GoogleBootstrapIn,user=Depends(_google_user)):
     if body.device_id:
         STORE.track_device(user['id'],body.device_id)
         account=STORE.apply_welcome_policy(user['id'],body.device_id) or account
-    return account
+    return _with_restriction(user['id'],account)
 
 @router.post('/account/bootstrap-local')
 def bootstrap_local(body:LocalBootstrapIn,x_local_test_secret:str|None=Header(None)):
@@ -352,7 +363,7 @@ def read_notifications(player_id:str,x_account_token:str|None=Header(None)):
 def _presence_map():
     out={}
     try:
-        from app.api.game import ROOM_META,ROOMS
+        from app.api.game import ROOM_META,ROOMS,_spectators_allowed
         for room_id,m in ROOM_META.items():
             room=ROOMS.get(room_id);humans=sum(1 for pid in m.get('player_ids',{}).values() if pid);locked=bool(m.get('password_hash'))
             for seat,pid in m.get('player_ids',{}).items():
@@ -360,7 +371,10 @@ def _presence_map():
                 connected=bool(m.get('connected',{}).get(seat,False))
                 if not connected:continue  # bağlantısı kopan oyuncu "oyunda" görünmez
                 if room is not None and getattr(room.state,'match_finished',False):continue
-                if pid:out[pid]={'online':True,'status':'in_game','in_game':True,'room_id':room_id,'room_name':getattr(getattr(room,'state',None),'room_name','OkeyX Masası'),'locked':locked,'joinable':bool(room and humans<4 and not locked)}
+                joinable=bool(room and humans<4 and not locked)
+                # Dolu masada KATIL yerine İZLE (masa izlemeye açıksa).
+                spectate=bool(room and not joinable and _spectators_allowed(m) and getattr(room.state,'started',False))
+                if pid:out[pid]={'online':True,'status':'in_game','in_game':True,'room_id':room_id,'room_name':getattr(getattr(room,'state',None),'room_name','OkeyX Masası'),'locked':locked,'joinable':joinable,'can_spectate':spectate,'spectators':len(m.get('spectators') or {}),'variant':getattr(getattr(room,'state',None),'variant','non_fold'),'occupied':humans}
     except Exception:pass
     return out
 
@@ -589,7 +603,16 @@ def social_mute(body:TargetIn,x_account_token:str|None=Header(None)):
 @router.post('/social/report')
 def social_report(body:ReportIn,x_account_token:str|None=Header(None)):
     _require_social(body.player_id,x_account_token)
-    return STORE.report_player(body.player_id,body.target_id,body.reason,body.room_id)
+    # Şikâyetler tek merkezde toplanır (kanıt: ilgili masa sohbeti ve maç).
+    # Şikâyet otomatik ceza vermez; yetkili inceler.
+    from app.services.community import Community, CommunityError, COMPLAINT_CATEGORIES
+    category=body.reason if body.reason in COMPLAINT_CATEGORIES else 'other'
+    text=body.text or ('' if body.reason in COMPLAINT_CATEGORIES else body.reason)
+    try:
+        out=Community(STORE).file_complaint(body.player_id,body.target_id,category,text,body.room_id,'player')
+        return {'ok':True,'report_id':out['complaint_id'],'complaint_id':out['complaint_id']}
+    except CommunityError as e:
+        return {'ok':False,'code':e.code}
 
 @router.post('/account/push/register')
 def register_push(body:PushIn,x_account_token:str|None=Header(None)):
@@ -658,8 +681,14 @@ def club_weekly_claim(body:ClubJoinIn,x_account_token:str|None=Header(None)):
 
 @router.post('/clubs/chat')
 def club_chat(body:ClubChatIn,x_account_token:str|None=Header(None)):
-    _require(body.player_id,x_account_token)
-    return STORE.club_chat(body.player_id,body.text)
+    # Eski uç: yeni topluluk kanalına yönlendirilir (susturma, anti-spam,
+    # gerçek zamanlı yayın ve kalıcı geçmiş orada).
+    _require_social(body.player_id,x_account_token)
+    from app.services.community import Community, CommunityError
+    try:return Community(STORE).club_post(body.player_id,body.text)
+    except CommunityError as e:
+        if e.status==403:raise HTTPException(403,e.code)
+        return {'ok':False,'code':e.code}
 
 
 def _prev_week_key()->str:

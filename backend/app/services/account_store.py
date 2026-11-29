@@ -532,6 +532,12 @@ class AccountStore:
             n={'id':uuid.uuid4().hex[:12],'title':title,'message':message,'kind':kind,'data':data or {},'read':False,'created_at':_now()}
             a['notifications'].insert(0,n);a['notifications']=a['notifications'][:80]
             self._save();out=deepcopy(n)
+        # Uygulama açıksa bildirim canlı hattan anında gider (davetler dahil).
+        try:
+            from app.services import live_hub
+            live_hub.publish(player_id,{'type':'notification','notification':out})
+        except Exception:
+            pass
         hook=getattr(self,'push_hook',None)
         if hook and kind in PUSH_KINDS:
             # Ağ çağrısı kilit dışında ve arka planda: oyun akışı push yüzünden yavaşlamaz.
@@ -1202,6 +1208,8 @@ class AccountStore:
             a=self._data['accounts'][player_id];cid=a.get('club_id');clubs=self._data.setdefault('clubs',{})
             mine=deepcopy(clubs.get(cid)) if cid else None
             if mine:
+                # Görünüm son mesajlarla sınırlı; eskiler /chat/club ile sayfalı gelir.
+                mine['chat']=[({**m,'text':''} if m.get('deleted') else m) for m in (mine.get('chat') or [])[-40:]]
                 mine['member_profiles']=[self.public(pid) for pid in mine.get('members',[]) if self.public(pid)]
                 games=sum(self._data['accounts'][pid]['stats']['games'] for pid in mine.get('members',[]) if pid in self._data['accounts'])
                 wins=sum(self._data['accounts'][pid]['stats']['wins'] for pid in mine.get('members',[]) if pid in self._data['accounts'])

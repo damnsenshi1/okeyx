@@ -17,6 +17,8 @@ def env(tmp_path, monkeypatch):
     monkeypatch.setattr(acc_api, 'STORE', s)
     monkeypatch.setattr(p4_api, 'STORE', s)
     svc = Phase4Service(s)
+    # Yetkiler artık topluluk merkezinden gelir: test yetkilisine gerçek rol ver.
+    s._data.setdefault('phase4', {}).setdefault('staff_roles', {})['staff'] = 'admin'
     monkeypatch.setattr(Phase4Service, 'require_staff', lambda self, pid, perm: {'enabled': True})
     return s, svc
 

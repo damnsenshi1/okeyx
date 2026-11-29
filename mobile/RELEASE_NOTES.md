@@ -1,3 +1,10 @@
+OKEYX 20.10.9
+
+• Yeni OKEYX logosu (taşlar gerçek okey renklerinde) ve sade uygulama simgesi: üç taş + yeşil X.
+• SERİ DİZ / ÇİFT DİZ her masada basılabilir.
+• Sıra çerçevesi yumuşatıldı: belirgin ama göz almıyor; avatarda çift ışık kaldırıldı.
+• Sunucu: şikâyet merkezi, destek (ticket) merkezi, ayrıntılı rol/yetki sistemi, uyarı/susturma/ban geçmişi ve süre bitince otomatik kalkma, global sohbet, kulüp sohbeti geçmişi, canlı bildirim hattı, izleyici modu güvenliği (gizli el asla gönderilmez) ve izleyici sohbeti. Bu ekranların uygulama tarafı sonraki sürümde.
+
 OKEYX 20.10.8
 
 • Soldan alınan taşla yeni per: seriyle açmış oyuncu, iki 3 + soldan gelen 3 gibi yeni bir per kurabildiğinde YENİ PER düğmesi çıkar (önceden gizleniyordu).
