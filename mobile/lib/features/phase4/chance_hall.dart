@@ -1606,7 +1606,7 @@ class _DropBoardPainter extends CustomPainter{
 
 
 Widget _gameTile(BuildContext context, {required String title, required String subtitle, required String description, required IconData icon, required Color accent, required String badge, required VoidCallback onTap}) {
-  final kind = title.contains('REELS') ? 'slot' : title.contains('HİPODROM') ? 'horse' : title.contains('SİRK') ? 'circus' : title.contains('DROP') ? 'drop' : 'tower';
+  final kind = title.contains('REELS') ? 'slot' : title.contains('HİPODROM') ? 'horse' : title.contains('SİRK') ? 'circus' : title.contains('DROP') ? 'drop' : title.contains('KAZI') ? 'scratch' : title.contains('TAHMİN') ? 'guess' : 'tower';
   return Material(
     color: Colors.transparent,
     borderRadius: BorderRadius.circular(20),
@@ -1673,6 +1673,21 @@ class _ChanceArtPainter extends CustomPainter {
         canvas.drawCircle(Offset(c.dx + math.cos(a) * 31, c.dy + math.sin(a) * 31), 4.2, Paint()..color = accent.withValues(alpha: i == 2 ? .8 : .18));
       }
       canvas.drawCircle(c, 11, fill); canvas.drawCircle(c, 11, line);
+    } else if (kind == 'scratch') {
+      final r = RRect.fromRectAndRadius(Rect.fromLTWH(right.left, right.top + 4, right.width, right.height - 8), const Radius.circular(10));
+      canvas.drawRRect(r, fill);
+      canvas.drawRRect(r, line);
+      for (var i = 0; i < 9; i++) {
+        final cx = right.left + right.width * (.2 + (i % 3) * .3), cy = right.top + 4 + (right.height - 8) * (.2 + (i ~/ 3) * .3);
+        canvas.drawCircle(Offset(cx, cy), 6, i == 4 || i == 0 || i == 8 ? (Paint()..color = accent.withValues(alpha: .7)) : fill);
+      }
+      canvas.drawLine(Offset(right.left + 6, right.bottom - 10), Offset(right.right - 6, right.top + 10), Paint()..color = Colors.white.withValues(alpha: .25)..strokeWidth = 6..strokeCap = StrokeCap.round);
+    } else if (kind == 'guess') {
+      final r = RRect.fromRectAndRadius(Rect.fromCenter(center: right.center, width: right.height * .62, height: right.height * .9), const Radius.circular(8));
+      canvas.drawRRect(r, fill);
+      canvas.drawRRect(r, line);
+      final tp = TextPainter(text: TextSpan(text: '?', style: TextStyle(color: accent.withValues(alpha: .8), fontSize: 30, fontWeight: FontWeight.w900)), textDirection: TextDirection.ltr)..layout();
+      tp.paint(canvas, Offset(r.center.dx - tp.width / 2, r.center.dy - tp.height / 2));
     } else if (kind == 'drop') {
       for (var r = 0; r < 5; r++) {
         for (var c = 0; c < 6 + r; c++) {
