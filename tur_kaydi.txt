@@ -1,0 +1,67 @@
+[22:53:20] emülatör açılışı bekleniyor
+[22:53:23] uygulama başlatılıyor
+[22:53:49] ekran: 01_acilis.png (671106 bayt)
+[22:53:49] uygulama çalışıyor
+[22:54:01] ekran: 02_giris.png (671106 bayt)
+[22:54:05] dokun: MİSAFİR OYNA → 1832 634
+[22:54:34] pencere kapatıldı → 1263 372
+[22:54:39] pencere kapatıldı → 1263 372
+[22:54:46] pencere kapatıldı → 1263 372
+[22:54:51] pencere kapatıldı → 1263 372
+[22:55:02] pencere kapatıldı → 1263 372
+[22:55:07] pencere kapatıldı → 1263 372
+[22:55:14] pencere kapatıldı → 1263 372
+[22:55:20] pencere kapatıldı → 1263 372
+[22:55:26] ekran: 03_ana_sayfa.png (123293 bayt)
+[22:55:39] pencere kapatıldı → 1263 372
+[22:55:44] pencere kapatıldı → 1263 372
+[22:55:50] pencere kapatıldı → 1263 372
+[22:55:55] pencere kapatıldı → 1263 372
+[22:56:00] ekran: 04_ana_sayfa_2.png (123293 bayt)
+[22:56:27] BULUNAMADI: Eğlence Köyü EĞLENCE
+[22:56:51] BULUNAMADI: Masalar MASALAR
+[22:56:53] ekran: 05_masalar.png (123293 bayt)
+[22:57:21] BULUNAMADI: MASA KUR
+[22:57:51] BULUNAMADI: HIZLI OYNA OYNA
+[22:57:54] pencere kapatıldı → 1263 372
+[22:57:58] pencere kapatıldı → 1263 372
+[22:58:03] pencere kapatıldı → 1263 372
+[22:58:09] pencere kapatıldı → 1263 372
+[22:58:13] ekran: 06_bekleme_odasi.png (123293 bayt)
+[22:58:23] pencere kapatıldı → 1263 372
+[22:58:28] pencere kapatıldı → 1263 372
+[22:58:34] pencere kapatıldı → 1263 372
+[22:58:38] pencere kapatıldı → 1263 372
+[22:58:45] ekran: 07_masa_1.png (123293 bayt)
+[22:58:54] pencere kapatıldı → 1263 372
+[22:59:01] pencere kapatıldı → 1263 372
+[22:59:06] pencere kapatıldı → 1263 372
+[22:59:11] pencere kapatıldı → 1263 372
+[22:59:15] ekran: 08_masa_2.png (123293 bayt)
+[22:59:25] pencere kapatıldı → 1263 372
+[22:59:30] pencere kapatıldı → 1263 372
+[22:59:35] pencere kapatıldı → 1263 372
+[22:59:40] pencere kapatıldı → 1263 372
+[22:59:47] ekran: 09_masa_3.png (123293 bayt)
+[22:59:58] pencere kapatıldı → 1263 372
+[23:00:04] pencere kapatıldı → 1263 372
+[23:00:09] pencere kapatıldı → 1263 372
+[23:00:13] pencere kapatıldı → 1263 372
+[23:00:18] ekran: 10_masa_4.png (123293 bayt)
+[23:00:29] ekran: 11_masa_5.png (123293 bayt)
+[23:00:41] ekran: 12_masa_6.png (123293 bayt)
+[23:00:53] ekran: 13_masa_7.png (123293 bayt)
+[23:01:05] ekran: 14_masa_8.png (123293 bayt)
+[23:01:16] ekran: 15_masa_9.png (123293 bayt)
+[23:01:28] ekran: 16_masa_10.png (123293 bayt)
+[23:02:35] ekran: 17_son.png (123293 bayt)
+[23:02:36] kayıt alındı: tur_1.mp4
+[23:02:36] kayıt alındı: tur_2.mp4
+boot: OK
+ekran_goruntusu: 17/17 (en az 6)
+ana_sayfa: 0
+oyun_masasi: 0
+uygulama_sonda_acik: 1
+cokme_anr: 0
+flutter_yakalanmamis_hata: 0 (bilgi)
+[23:02:37] tur bitti: KAPI KALDI
