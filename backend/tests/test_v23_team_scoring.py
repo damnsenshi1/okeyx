@@ -57,7 +57,7 @@ def test_penalties_are_not_multiplied_by_finish():
     room._finish_by_player(0, Tile('okey-fin', j.joker_color, j.joker_number))   # okeyle bitiş (x2)
     b = room.state.round_breakdown[1]
     assert b['penalty'] == 101
-    assert b['base'] == (n + n + 1) * 2
+    assert b['base'] == (n + n + 1)          # seri açan: elde ne kaldıysa (okeyle bitiş katlamaz)
 
 
 def test_stock_exhaustion_unopened_202_even_if_nobody_opened():
@@ -71,7 +71,7 @@ def test_stock_exhaustion_unopened_202_even_if_nobody_opened():
     assert sc[3] == (202 + 101) * m
 
 
-def test_pair_opener_leftovers_doubled_and_x4_on_pair_finish():
+def test_pair_opener_leftovers_doubled_regardless_of_finish():
     room, safe, n = _setup('solo')
     p = room.state.player(1)
     p.opened = True
@@ -87,7 +87,7 @@ def test_pair_opener_leftovers_doubled_and_x4_on_pair_finish():
     q.opening_mode = 'pairs'
     q.hand = [Tile('a', safe2, 7), Tile('b', safe2, 9)]
     room2._finish_by_player(0, Tile('fin', safe2, 3))
-    assert room2.state.round_breakdown[1]['base'] == 64       # çift bitiş: x4
+    assert room2.state.round_breakdown[1]['base'] == 32       # çift açan: x2 (bitiş biçimi katlamaz)
 
 
 def test_single_hand_finish_opponents_write_hand_value_doubled():
@@ -96,5 +96,30 @@ def test_single_hand_finish_opponents_write_hand_value_doubled():
         room.state.player(seat).opened = False
     room._finish_by_player(0, Tile('fin', safe, 3), elden_finish=True)
     b = room.state.round_breakdown
-    assert room.state.round_scores[0] == -202 * room.state.multiplier
+    assert room.state.round_scores[0] == -404 * room.state.multiplier
     assert b[1]['base'] == (n + n + 1) * 2
+
+
+def test_user_rule_normal_and_okey_finish():
+    # Normal bitiş: bitiren −202, açmamış +202, açmış elindeki kadar.
+    room, safe, n = _setup('solo')
+    room.state.player(1).opened = True
+    room.state.player(1).opening_mode = 'series'
+    room.state.player(2).opened = False
+    room._finish_by_player(0, Tile('fin', safe, 3))
+    b = room.state.round_breakdown
+    m = room.state.multiplier
+    assert room.state.round_scores[0] == -202 * m
+    assert b[1]['base'] == n + n + 1
+    assert b[2]['base'] == 202
+    # Okeyle bitiş: bitiren −404, açmamış +404, açmış yine elindeki kadar.
+    room2, safe2, n2 = _setup('solo')
+    room2.state.player(1).opened = True
+    room2.state.player(1).opening_mode = 'series'
+    room2.state.player(2).opened = False
+    j = room2.state.joker
+    room2._finish_by_player(0, Tile('okey-fin', j.joker_color, j.joker_number))
+    b2 = room2.state.round_breakdown
+    assert room2.state.round_scores[0] == -404 * room2.state.multiplier
+    assert b2[1]['base'] == n2 + n2 + 1
+    assert b2[2]['base'] == 404

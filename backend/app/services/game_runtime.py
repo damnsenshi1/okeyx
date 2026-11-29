@@ -727,7 +727,9 @@ class Room:
         fp=self.state.player(finisher)
         pair_finish=fp.opening_mode=='pairs'
         # Direkt bitişte rakipler 404 (okeyle 808) yazar; çift katsayısı ayrıca eklenmez.
-        finish_multiplier=(2 if joker_finish else 1)*2 if elden_finish else (2 if joker_finish else 1)*(2 if pair_finish else 1)
+        # Oyun kuralı (kullanıcı kararı): bitiren −202, okeyle −404; açmamış
+        # rakip +202, okeyle bitişte +404. Tek elde bitiş ayrıca ×2.
+        finish_multiplier=(2 if joker_finish else 1)*(2 if elden_finish else 1)
         scores={};breakdown={}
         partner=(finisher+2)%4 if self.state.team_mode=='paired' else None
         for seat,p in self.state.players.items():
@@ -736,7 +738,7 @@ class Room:
             note=[]
             okey_points=0
             if seat==finisher:
-                base=-101
+                base=-202
                 note.append('Okey ile bitiş' if joker_finish else 'Normal bitiş')
                 if elden_finish:note.append('elden bitiş x2')
             elif seat==partner:
@@ -755,17 +757,20 @@ class Room:
                 if not p.opened:
                     base=202;note.append('El açmadı: 202')
                 else:
-                    base=natural;okey_points=jokers*101;note.append('Elde kalan')
-                    if jokers:note.append(f'elde {jokers} okey: {okey_points} (katlanmaz)')
-                if p.opening_mode=='pairs':
-                    base*=2;note.append('çift x2')
-                if pair_finish:note.append('çift bitiş x2')
-                if joker_finish:note.append('okey bitişi x2')
-                if elden_finish:note.append('elden bitiş x2')
+                    # Açmış oyuncu: seri açtıysa elinde ne kaldıysa o, çift
+                    # açtıysa ikiye katı yazılır. Bitiş biçimi bunu katlamaz.
+                    base=natural;okey_points=jokers*101
+                    note.append('Çift açtı: elde kalan x2' if p.opening_mode=='pairs' else 'Seri açtı: elde kalan')
+                    if jokers:note.append(f'elde {jokers} okey: {okey_points}')
+                if p.opened and p.opening_mode=='pairs':
+                    base*=2
+                if not p.opened and joker_finish:note.append('okey bitişi: 404')
             # Bitiş çarpanı yalnız elde kalan tabana değil, o elde daha önce
             # yazılan +101 kural cezalarına da uygulanır. Elde kalan okeyin
             # 101'i katlanmaz.
-            scored_base=(0 if seat==partner else base*finish_multiplier)+okey_points
+            if seat==partner:scored_base=0
+            elif seat==finisher or elden_finish or not p.opened:scored_base=base*finish_multiplier+okey_points
+            else:scored_base=base+okey_points
             # +101 kural cezaları yazıldıkları gibi kalır; bitiş katsayısıyla katlanmaz.
             scored_penalty=p.penalty
             raw_total=scored_base+scored_penalty

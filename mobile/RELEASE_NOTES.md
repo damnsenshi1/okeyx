@@ -1,5 +1,6 @@
-OKEYX 20.11.10 (20.11.6–20.11.9 dahil)
+OKEYX 20.11.11 (20.11.6–20.11.10 dahil)
 
+• Puanlama (oyun kuralı): eli bitiren −202, okeyle bitiren −404. Açmış rakip elinde kalan sayıyı yazar (çift açtıysa ×2); bitiş biçimi bunu katlamaz. Açmamış rakip normal bitişte +202, okeyle bitişte +404. Elde kalan okey 101.
 • Tek elde açıp bitirme: rakipler elindeki taşların değerini yazar (×2, okeyle bitişte ×4; elde kalan okey 101 ve katlanmaz). Bitiren −202 (okeyle −404).
 • Puanlama Altınstar 101 kurallarına göre: deste biterse herkes elindekini yazar, açmayan 202 (kimse açmamış olsa da).
 • Çift açanın elinde kalan taşlar ikiye katlanır (çiftle bitişte dört katı); sonuç ekranında "×2 (çift açtı)" olarak görünüyor.
