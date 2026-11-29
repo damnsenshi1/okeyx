@@ -104,7 +104,7 @@ jobs:
           set -o pipefail
           for i in 1 2 3 4; do
             BUILD=$(grep '^version:' pubspec.yaml | sed 's/.*+//'); VNAME=$(grep '^version:' pubspec.yaml | awk '{print $2}' | sed 's/+.*//')
-            flutter build apk --release --target-platform android-arm,android-arm64 --obfuscate --split-debug-info=build/sembol --dart-define-from-file=app_config.json --dart-define=OKEYX_BUILD=$BUILD --dart-define=OKEYX_VERSION=$VNAME 2>&1 | tee ../tour_out/derleme.txt && exit 0
+            flutter build apk --release --target-platform android-arm,android-arm64,android-x64 --obfuscate --split-debug-info=build/sembol --dart-define-from-file=app_config.json --dart-define=OKEYX_BUILD=$BUILD --dart-define=OKEYX_VERSION=$VNAME 2>&1 | tee ../tour_out/derleme.txt && exit 0
             echo "Derleme denemesi $i başarısız, $((i*60)) sn sonra tekrar"; sleep $((i*60))
           done
           exit 1 2>&1 | tee ../tour_out/derleme.txt
@@ -153,7 +153,7 @@ jobs:
           profile: pixel_6
           disable-animations: true
           emulator-boot-timeout: 900
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -memory 4096
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -memory 4096 -cores 4
           script: adb install -r mobile/build/app/outputs/flutter-apk/app-release.apk && OUT=$GITHUB_WORKSPACE/tour_out bash mobile/tool/screen_tour.sh
 
       - name: Emülatör turu (2. deneme)
@@ -168,7 +168,7 @@ jobs:
           profile: pixel_6
           disable-animations: true
           emulator-boot-timeout: 900
-          emulator-options: -no-window -gpu swangle_indirect -no-snapshot -noaudio -no-boot-anim -memory 4096
+          emulator-options: -no-window -gpu swangle_indirect -no-snapshot -noaudio -no-boot-anim -memory 4096 -cores 4
           script: mkdir -p tour_out/deneme1 && mv tour_out/ekran tour_out/ui tour_out/tur_kaydi.txt tour_out/kapi.txt tour_out/deneme1/ 2>/dev/null; adb install -r mobile/build/app/outputs/flutter-apk/app-release.apk && OUT=$GITHUB_WORKSPACE/tour_out bash mobile/tool/screen_tour.sh
 
       - name: Emülatör kapısı (geçmezse yayın yok)

@@ -26,7 +26,7 @@ wait_boot(){
 }
 
 shot(){ N=$((N+1)); local f; f="$OUT/ekran/$(printf '%02d_%s.png' "$N" "$1")"
-  a 30 exec-out screencap -p > "$f"
+  a 45 exec-out screencap -p > "$f"
   if [ "$(stat -c %s "$f" 2>/dev/null || echo 0)" -lt 2000 ]; then
     a 30 shell screencap -p /sdcard/_s.png && a 30 pull /sdcard/_s.png "$f" >/dev/null
   fi
@@ -85,7 +85,9 @@ a 10 logcat -c
 rec(){ adb shell screenrecord --bit-rate 6000000 --time-limit 175 "/sdcard/tur_$1.mp4" 2>>"$OUT/adb_hata.txt" & echo $! > "$OUT/.rec.pid"; }
 rec 1
 log "uygulama başlatılıyor"
-a 20 shell monkey -p $APP -c android.intent.category.LAUNCHER 1 >/dev/null
+# Emülatörün yazılım GPU'sunda Impeller çok yavaş: test için Skia ile aç
+# (yalnız bu turda; telefondaki uygulama varsayılan çiziciyi kullanır).
+a 40 shell am start -W -n $APP/.MainActivity --ez enable-impeller false >/dev/null || a 20 shell monkey -p $APP -c android.intent.category.LAUNCHER 1 >/dev/null
 sleep 15; shot acilis
 alive && log "uygulama çalışıyor" || log "UYARI: uygulama süreci yok"
 sleep 8; dismiss; shot giris
@@ -133,6 +135,10 @@ FLUTTER_ERR=$(grep -cE "E/flutter.*Unhandled Exception" "$OUT/logcat.txt" || tru
   echo "flutter_yakalanmamis_hata: $FLUTTER_ERR (bilgi)"
 } > "$OUT/kapi.txt"
 cat "$OUT/kapi.txt" | tee -a "$OUT/tur_kaydi.txt"
+# Çökme varsa nedenini iş kaydına yaz (yapıt indirilemese de görülsün).
+grep -A25 "FATAL EXCEPTION" "$OUT/logcat.txt" | grep -B2 -A22 "$APP" | head -40
+grep -E "E/flutter|F/libc|ANR in" "$OUT/logcat.txt" | head -20
+tail -15 "$OUT/adb_hata.txt" 2>/dev/null
 if [ "$GOOD" -ge 6 ] && [ "$HOME_OK" = 1 ] && [ "$TABLE_OK" = 1 ] && [ "$ALIVE_END" = 1 ] && [ "$CRASH" = 0 ]; then
   echo "SONUC: GECTI" | tee -a "$OUT/kapi.txt"; log "tur bitti: kapı geçti"; exit 0
 fi
