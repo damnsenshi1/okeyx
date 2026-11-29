@@ -177,9 +177,17 @@ class SupportIn(BaseModel):
 
 @router.post('/support/ticket')
 def support_ticket(body: SupportIn, x_account_token: str | None = Header(None)):
-    """Yanlış satın alma / iade / hesap sorunu için destek talebi."""
+    """Eski uç: yeni destek merkezine yönlendirilir (tek kayıt yeri)."""
     if not STORE.verify(body.player_id, x_account_token):
         raise HTTPException(401, 'invalid_account_token')
+    from app.services.community import Community, CommunityError
+    cat = {'purchase': 'payment', 'refund': 'payment', 'account': 'account', 'bug': 'bug'}.get(body.topic, 'other')
+    try:
+        out = Community(STORE).open_ticket(body.player_id, cat, '', body.message, body.order_id)
+        return {'ok': True, 'ticket_id': out['ticket_id']}
+    except CommunityError as e:
+        return {'ok': False, 'code': e.code}
+    # (eski kayıt yolu aşağıda; artık kullanılmıyor)
     from app.core.textfilter import mask
     with STORE._lock:
         tickets = STORE._data.setdefault('support_tickets', [])
@@ -354,8 +362,10 @@ def notify_started_events(now: float | None = None) -> int:
     """Başlamış ama henüz duyurulmamış canlı etkinlikleri push ile duyurur (bir kez)."""
     if not fcm():
         return 0
-    now_ms = int((time.time() if now is None else now) * 1000)
-    events = (STORE._data.get('phase4', {}).get('global', {}) or {}).get('live_events', []) or []
+    # Etkinlik saatleri saniye cinsindendir ve kök phase4 altında durur
+    # (eski kod 'global' alt anahtarında ve milisaniye arıyordu; hiç duyurmuyordu).
+    now_ms = int(time.time() if now is None else now)
+    events = (STORE._data.get('phase4', {}) or {}).get('live_events', []) or []
     tel = STORE._data.setdefault('telemetry', {})
     done = set(tel.get('announced_events', []))
     sent = 0

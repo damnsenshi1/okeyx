@@ -300,9 +300,100 @@ def public_account(player_id:str):
     if not a:raise HTTPException(404,'account_not_found')
     return a
 
+ACTIVITY_MAX_AGE=20*60
+
+def _active_event_ids()->set:
+    try:
+        from app.services.phase4_service import Phase4Service
+        return {str(e.get('id')) for e in Phase4Service(STORE)._active_events()}
+    except Exception:
+        return set()
+
+def _room_live(room_id:str|None,need_waiting:bool=False)->bool:
+    if not room_id:return False
+    try:
+        from app.api.game import ROOMS
+        r=ROOMS.get(room_id)
+        if r is None or r.state.match_finished or r.state.phase=='finished':return False
+        if need_waiting and r.state.started:return False
+        return True
+    except Exception:
+        return False
+
+def _valid_activity(rows:list,now:float|None=None)->list:
+    """Canlı akışta yalnız şu an geçerli olanlar: kapanan/başlamış masa
+    duyuruları, biten ya da silinen etkinlikler ve eski kayıtlar düşer."""
+    import time as _t
+    now=now or _t.time();events=None;out=[]
+    for row in rows:
+        if now-float(row.get('created_at',0) or 0)>ACTIVITY_MAX_AGE:continue
+        kind=str(row.get('kind') or '');meta=row.get('meta') or {}
+        if kind=='room_created' and not _room_live(meta.get('room_id'),need_waiting=True):continue
+        if kind in ('room_join','quick_play') and not _room_live(meta.get('room_id')):continue
+        if kind=='event':
+            if events is None:events=_active_event_ids()
+            if str(meta.get('event_id')) not in events:continue
+        out.append(row)
+    return out
+
 @router.get('/live/activity')
 def live_activity(limit:int=18):
-    return {'activity':STORE.activity_feed(limit)}
+    return {'activity':_valid_activity(STORE.activity_feed(40))[:max(1,min(int(limit),40))]}
+
+@router.get('/live/now')
+def live_now(player_id:str=''):
+    """Canlı vitrin: şu an oynanan ve katılınabilir masalar, aktif
+    etkinlikler ve son dakikaların geçerli hareketleri. Kapanan masa ve
+    biten etkinlik hiçbir zaman dönmez."""
+    import time as _t
+    from app.api.game import ROOMS,ROOM_META,_spectators_allowed
+    from app.services import live_hub
+    friends=set()
+    if player_id:
+        a=STORE.get(player_id) or {}
+        friends=set(a.get('friends',[]) or [])
+    tables=[];playing_players=0
+    for rid,r in list(ROOMS.items()):
+        st=r.state;m=ROOM_META.get(rid) or {}
+        if st.match_finished or st.phase=='finished' or m.get('practice'):continue
+        pids=m.get('player_ids',{}) or {}
+        connected=[seat for seat,pid in pids.items() if pid and (m.get('connected') or {}).get(seat)]
+        if not connected:continue
+        humans=sum(1 for pid in pids.values() if pid)
+        locked=bool(m.get('password_hash'))
+        players=[]
+        for seat in range(4):
+            p=st.players[seat];pid=pids.get(seat)
+            acc=STORE.get(pid) if pid else None
+            players.append({'seat':seat,'name':p.name,'bot':bool(p.bot and not pid),'player_id':pid,'avatar_url':(acc or {}).get('avatar_url'),'level':int((acc or {}).get('level',1) or 1),'friend':bool(pid and pid in friends)})
+        started=bool(st.started)
+        if started:playing_players+=humans
+        open_seats=4-humans if not started else 0
+        joinable=bool(not started and not locked and open_seats>0)
+        spectate=bool(started and _spectators_allowed(m))
+        if not started and not joinable:continue
+        tables.append({'room_id':rid,'name':st.room_name,'status':'playing' if started else 'waiting','variant':st.variant,'turbo':bool(st.turbo),
+                       'entry_fee':int(st.entry_fee),'round':int(st.round_index)+1,'max_rounds':int(st.max_rounds),'players':players,'humans':humans,
+                       'open_seats':open_seats,'joinable':joinable,'can_spectate':spectate,'spectators':len(m.get('spectators') or {}),
+                       'friends':sum(1 for x in players if x['friend']),'quick':bool(m.get('quick_match')),'multiplier':int(st.multiplier or 1)})
+    tables.sort(key=lambda t:(-t['friends'],not t['joinable'],-t['spectators'],-t['entry_fee']))
+    events=[]
+    try:
+        from app.services.phase4_service import Phase4Service
+        for ev in Phase4Service(STORE)._active_events():
+            events.append({k:ev.get(k) for k in ('id','title','subtitle','ends_at','starts_at','image_url','badge','mode')})
+    except Exception:pass
+    feed=_valid_activity(STORE.activity_feed(40))[:12]
+    return {'server_time':int(_t.time()),'tables':tables[:24],'events':events,'activity':feed,
+            'stats':{'online':max(live_hub.online_count(),len(PRESENCE_RECENT())),'playing':playing_players,'open_tables':sum(1 for t in tables if t['joinable']),'live_tables':sum(1 for t in tables if t['status']=='playing')}}
+
+def PRESENCE_RECENT()->list:
+    try:
+        from app.services.account_store import PRESENCE
+        import time as _t
+        now=_t.time();return [pid for pid,at in list(PRESENCE.items()) if now-float(at)<120]
+    except Exception:
+        return []
 
 @router.get('/account/{player_id}')
 def account(player_id:str,x_account_token:str|None=Header(None)):
@@ -352,7 +443,18 @@ def notifications(player_id:str,x_account_token:str|None=Header(None)):
     # rewards already have their own result/reward UI and would otherwise fill
     # the inbox after a few games. Keep legacy rows hidden too.
     hidden_kinds={'economy','win','reward','mission','wheel','chest'}
-    visible=[n for n in a['notifications'] if n.get('kind') not in hidden_kinds]
+    import time as _t
+    now=_t.time();events=None;visible=[]
+    for n in a['notifications']:
+        kind=n.get('kind')
+        if kind in hidden_kinds:continue
+        data=n.get('data') or {}
+        # Süresi geçmiş davet (15 dk) ya da kapanmış masaya davet gösterilmez.
+        if kind=='invite' and (now-float(n.get('created_at',0) or 0)>900 or not _room_live(data.get('room_id'))):continue
+        if kind=='event':
+            if events is None:events=_active_event_ids()
+            if str(data.get('event_id')) not in events:continue
+        visible.append(n)
     return {'notifications':visible[:50],'unread':sum(1 for n in visible if not n.get('read'))}
 
 @router.post('/account/{player_id}/notifications/read')

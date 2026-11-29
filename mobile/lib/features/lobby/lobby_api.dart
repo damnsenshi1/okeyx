@@ -264,6 +264,9 @@ class LobbyApiClient {
     return GameSession.fromJson(out);
   }
 
+  /// Canlı vitrin: şu an geçerli masalar, etkinlikler ve hareketler.
+  Future<Map<String, dynamic>> liveNow() => _get('/api/live/now', query: {'player_id': profile.userId});
+
   Future<List<Map<String, dynamic>>> liveActivity() async {
     final out = await _get('/api/live/activity', query: {'limit': '18'});
     return _list(out['activity']).map(_map).toList();
@@ -670,6 +673,63 @@ class LobbyApiClient {
     await ensureBootstrap();
     return _post('/api/support/ticket', {'player_id': profile.userId, 'topic': topic, 'message': message, 'order_id': orderId}, headers: _authHeaders);
   }
+
+  // ───────── Topluluk: sohbet, şikâyet, destek, yönetim ─────────
+  String get playerId => profile.userId;
+
+  Future<Map<String, dynamic>> chatHistory(String channel, {String before = '', int limit = 30}) async {
+    await ensureBootstrap();
+    return _get('/api/chat/$channel', query: {'player_id': profile.userId, 'before': before, 'limit': '$limit'}, headers: _authHeaders);
+  }
+
+  Future<Map<String, dynamic>> chatPost(String channel, String text) async {
+    await ensureBootstrap();
+    return _post('/api/chat/$channel', {'player_id': profile.userId, 'text': text}, headers: _authHeaders);
+  }
+
+  Future<Map<String, dynamic>> chatDelete(String channel, String messageId, {String reason = ''}) async {
+    await ensureBootstrap();
+    return _post('/api/chat/delete', {'player_id': profile.userId, 'channel': channel, 'message_id': messageId, 'reason': reason}, headers: _authHeaders);
+  }
+
+  Future<Map<String, dynamic>> chatReport(String channel, String messageId, {String category = 'chat', String text = ''}) async {
+    await ensureBootstrap();
+    return _post('/api/chat/report', {'player_id': profile.userId, 'channel': channel, 'message_id': messageId, 'category': category, 'text': text}, headers: _authHeaders);
+  }
+
+  Future<Map<String, dynamic>> fileComplaint(String targetId, String category, {String text = '', String? roomId}) async {
+    await ensureBootstrap();
+    return _post('/api/complaints', {'player_id': profile.userId, 'target_id': targetId, 'category': category, 'text': text, 'room_id': roomId}, headers: _authHeaders);
+  }
+
+  Future<Map<String, dynamic>> communityMeta() => _get('/api/complaints/meta');
+
+  Future<Map<String, dynamic>> openTicket({required String category, required String text, String subject = '', String orderId = '', String complaintId = ''}) async {
+    await ensureBootstrap();
+    return _post('/api/tickets', {'player_id': profile.userId, 'category': category, 'subject': subject, 'text': text, 'order_id': orderId, 'complaint_id': complaintId}, headers: _authHeaders);
+  }
+
+  Future<Map<String, dynamic>> myTickets() async {
+    await ensureBootstrap();
+    return _get('/api/tickets/mine', query: {'player_id': profile.userId}, headers: _authHeaders);
+  }
+
+  Future<Map<String, dynamic>> replyTicket(String ticketId, String text) async {
+    await ensureBootstrap();
+    return _post('/api/tickets/reply', {'player_id': profile.userId, 'ticket_id': ticketId, 'text': text}, headers: _authHeaders);
+  }
+
+  Future<Map<String, dynamic>> staff2Get(String path, [Map<String, String> query = const {}]) async {
+    await ensureBootstrap();
+    return _get('/api/staff2/$path', query: {'actor_id': profile.userId, ...query}, headers: _authHeaders);
+  }
+
+  Future<Map<String, dynamic>> staff2Op(String op, {String target = '', String value = '', String status = '', String reason = '', int minutes = 0, int amount = 0, String currency = '', int rank = 0, List<String> perms = const []}) async {
+    await ensureBootstrap();
+    return _post('/api/staff2/op', {'actor_id': profile.userId, 'op': op, 'target': target, 'value': value, 'status': status, 'reason': reason, 'minutes': minutes, 'amount': amount, 'currency': currency, 'rank': rank, 'perms': perms}, headers: _authHeaders);
+  }
+
+  Future<Map<String, dynamic>> spectatorChat(String roomId, String text) => spectate(roomId, action: 'chat', value: text);
 
     Future<Map<String, dynamic>> setVoice({bool? enabled, String? mutePlayerId, bool? muted}) async {
     await ensureBootstrap();

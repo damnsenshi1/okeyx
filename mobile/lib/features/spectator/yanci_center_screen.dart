@@ -1,10 +1,14 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/app_theme.dart';
+import '../../core/api_endpoint.dart';
+import '../../widgets/tile_widget.dart';
 import '../../core/game_audio.dart';
 import '../../widgets/okx_kit.dart';
 import '../lobby/lobby_api.dart';
@@ -200,6 +204,10 @@ class _YanciTableScreenState extends State<YanciTableScreen> {
   bool _loading = true;
   bool _busy = false;
   String _message = '';
+  WebSocket? _socket;
+  Timer? _ping;
+  bool _leaving = false;
+  final TextEditingController _chatCtrl = TextEditingController();
 
   @override
   void initState() {
@@ -212,8 +220,12 @@ class _YanciTableScreenState extends State<YanciTableScreen> {
 
   @override
   void dispose() {
+    _leaving = true;
     _poll?.cancel();
     _clock?.cancel();
+    _ping?.cancel();
+    unawaited(_socket?.close());
+    _chatCtrl.dispose();
     unawaited(widget.api.spectate(widget.roomId, action: 'leave'));
     super.dispose();
   }
@@ -223,9 +235,88 @@ class _YanciTableScreenState extends State<YanciTableScreen> {
       final out = await widget.api.spectate(widget.roomId, action: 'join');
       if (!mounted) return;
       setState(() { _state = _map(out['state']); _loading = false; });
-      _poll = Timer.periodic(const Duration(seconds: 2), (_) => unawaited(_refresh()));
+      // Canlı akış soketten gelir; soket koparsa yedek yoklama devreye girer.
+      unawaited(_connectSocket());
+      _poll = Timer.periodic(const Duration(seconds: 5), (_) {
+        if (_socket?.readyState != WebSocket.open) unawaited(_refresh());
+      });
+    } catch (error) {
+      final code = '$error';
+      if (mounted) {
+        setState(() {
+          _loading = false;
+          _message = code.contains('spectating_closed')
+              ? 'Bu masa izlemeye kapalı. Masa sahibi izlemeyi açarsa izleyebilirsin.'
+              : code.contains('already_at_table')
+                  ? 'Zaten bu masada oyuncusun.'
+                  : code.contains('account_banned')
+                      ? 'Hesabın kısıtlı olduğu için izleyemiyorsun.'
+                      : 'Bu masaya izleyici olarak bağlanılamadı.';
+        });
+      }
+    }
+  }
+
+  Future<void> _connectSocket() async {
+    if (_leaving) return;
+    try {
+      final base = Uri.parse(ApiEndpoint.baseUrl);
+      final uri = base.replace(
+        scheme: base.scheme == 'https' ? 'wss' : 'ws',
+        path: '/api/game/${widget.roomId}/spectate/ws',
+        queryParameters: {'player_id': widget.api.playerId, 'token': widget.api.accountToken ?? ''},
+      );
+      final ws = await WebSocket.connect(uri.toString()).timeout(const Duration(seconds: 6));
+      if (_leaving) { await ws.close(); return; }
+      _socket = ws;
+      _ping?.cancel();
+      _ping = Timer.periodic(const Duration(seconds: 15), (_) { try { _socket?.add('ping'); } catch (_) {} });
+      ws.listen((raw) {
+        if (raw is! String || raw == 'pong') return;
+        try {
+          final ev = jsonDecode(raw);
+          if (ev is! Map || !mounted) return;
+          if (ev['type'] == 'spectator_state') setState(() => _state = {..._map(ev['state']), 'spectator_points': _state['spectator_points'], 'can_predict': _map(ev['state'])['can_predict'] ?? _state['can_predict']});
+          if (ev['type'] == 'kicked') {
+            setState(() => _message = '${ev['code']}' == 'spectating_closed' ? 'Masa sahibi izlemeyi kapattı.' : 'İzleme sona erdi.');
+            Future<void>.delayed(const Duration(seconds: 2), () { if (mounted) Navigator.of(context).maybePop(); });
+          }
+        } catch (_) {}
+      }, onDone: _socketLost, onError: (_) => _socketLost(), cancelOnError: true);
     } catch (_) {
-      if (mounted) setState(() { _loading = false; _message = 'Bu masaya yancı olarak bağlanılamadı.'; });
+      _socketLost();
+    }
+  }
+
+  void _socketLost() {
+    _socket = null;
+    _ping?.cancel();
+    if (_leaving) return;
+    Future<void>.delayed(const Duration(seconds: 3), () => unawaited(_connectSocket()));
+  }
+
+  Future<void> _sendChat() async {
+    final text = _chatCtrl.text.trim();
+    if (text.isEmpty || _busy) return;
+    setState(() => _busy = true);
+    try {
+      final out = await widget.api.spectatorChat(widget.roomId, text);
+      if (!mounted) return;
+      _chatCtrl.clear();
+      if (out['ok'] == true) setState(() => _state = _map(out['state']));
+    } catch (error) {
+      final code = '$error';
+      if (mounted) {
+        setState(() => _message = code.contains('account_muted')
+            ? 'Susturulduğun için mesaj gönderemezsin.'
+            : code.contains('spectator_chat_off')
+                ? 'İzleyici sohbeti bu masada kapalı.'
+                : code.contains('slow_down') || code.contains('duplicate')
+                    ? 'Biraz yavaş: aynı mesajı tekrar gönderemezsin.'
+                    : 'Mesaj gönderilemedi.');
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
     }
   }
 
@@ -295,7 +386,7 @@ class _YanciTableScreenState extends State<YanciTableScreen> {
                       final compact = constraints.maxHeight < 490;
                       return OkxRoom(
                         child: Stack(children: [
-                          Positioned.fill(left: compact ? 142 : 175, right: compact ? 142 : 175, top: 46, bottom: 54, child: _spectatorBoard(compact)),
+                          Positioned.fill(left: compact ? 142 : 175, right: compact ? 142 : 175, top: 46, bottom: 86, child: _spectatorBoard(compact)),
                           Positioned(left: 8, top: 8, child: Row(children: [
                             _roundButton(Icons.arrow_back_rounded, () => Navigator.pop(context)),
                             const SizedBox(width: 6),
@@ -306,7 +397,7 @@ class _YanciTableScreenState extends State<YanciTableScreen> {
                           Positioned(left: 8, top: 52, bottom: 8, width: compact ? 126 : 156, child: _predictionPanel(compact)),
                           Positioned(right: 8, top: 52, bottom: 8, width: compact ? 126 : 156, child: _totemPanel(compact)),
                           Positioned(left: compact ? 148 : 182, right: compact ? 148 : 182, bottom: 7, child: _yanciBar()),
-                          if (_message.isNotEmpty) Positioned(left: 0, right: 0, bottom: 49, child: Center(child: _notice())),
+                          if (_message.isNotEmpty) Positioned(left: 0, right: 0, bottom: 92, child: Center(child: _notice())),
                           if (_busy) const Positioned(top: 12, right: 155, child: SizedBox(width: 17, height: 17, child: CircularProgressIndicator(strokeWidth: 2, color: OkeyXColors.ruby))),
                         ]),
                       );
@@ -322,14 +413,16 @@ class _YanciTableScreenState extends State<YanciTableScreen> {
           boxShadow: const [BoxShadow(color: Color(0x88000000), blurRadius: 25, offset: Offset(0, 12)), BoxShadow(color: Color(0x3300E2C0), blurRadius: 28)],
         ),
         child: Stack(alignment: Alignment.center, children: [
-          Column(mainAxisSize: MainAxisSize.min, children: [
-            Text('${_state['room_name'] ?? 'OkeyX Masası'}', style: const TextStyle(fontSize: 10, color: Colors.white54, fontWeight: FontWeight.w900)),
-            const SizedBox(height: 3),
-            Text('${_integer(_state['stock_count'])}', style: const TextStyle(fontSize: 31, height: .9, fontWeight: FontWeight.w900)),
-            const Text('KALAN TAŞ', style: TextStyle(fontSize: 6, color: OkeyXColors.gold, fontWeight: FontWeight.w900, letterSpacing: .7)),
-            const SizedBox(height: 7),
-            Text('${_list(_state['melds']).length} AÇIK PER • ${_state['turbo'] == true ? '★ TURBO ×${_integer(_state['multiplier'])}' : 'STANDART'}', style: const TextStyle(fontSize: 6.2, color: Colors.white60, fontWeight: FontWeight.w800)),
-          ]),
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: compact ? 70 : 96, vertical: compact ? 44 : 54),
+            child: Column(mainAxisSize: MainAxisSize.max, children: [
+              Text('${_state['room_name'] ?? 'OkeyX Masası'} • DESTE ${_integer(_state['stock_count'])} • ${_state['turbo'] == true ? '★ TURBO ×${_integer(_state['multiplier'])}' : 'STANDART'}',
+                  maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 8.5, color: Colors.white60, fontWeight: FontWeight.w900)),
+              const SizedBox(height: 5),
+              // Yere açılmış perler ve çiftler herkese açıktır; eller gizli.
+              Expanded(child: _meldsView()),
+            ]),
+          ),
           Positioned(top: 3, child: _spectatorPlayer(_player(2), Alignment.topCenter)),
           Positioned(right: 4, child: _spectatorPlayer(_player(1), Alignment.centerRight)),
           Positioned(bottom: 3, child: _spectatorPlayer(_player(0), Alignment.bottomCenter)),
@@ -367,6 +460,8 @@ class _YanciTableScreenState extends State<YanciTableScreen> {
             Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 7.5, fontWeight: FontWeight.w900)),
             Text('${_integer(player['hand_count'])} taş${player['opened'] == true ? ' • AÇTI' : ''}', style: TextStyle(fontSize: 5.6, color: active ? OkeyXColors.mint : Colors.white.withValues(alpha: .45), fontWeight: FontWeight.w800)),
           ])),
+          if (_map(_map(_state['discards'])['$seat']).isNotEmpty)
+            SizedBox(width: 15, height: 21, child: TileWidget(tile: _tile(_map(_map(_state['discards'])['$seat'])))),
         ]),
       ),
     );
@@ -463,7 +558,77 @@ class _YanciTableScreenState extends State<YanciTableScreen> {
         ]),
       );
 
-  Widget _yanciBar() => Container(
+  Widget _meldsView() {
+    final melds = _list(_state['melds']).map(_map).toList();
+    if (melds.isEmpty) {
+      return const Center(child: Text('Henüz açılan per yok', style: TextStyle(fontSize: 8, color: Colors.white38, fontWeight: FontWeight.w800)));
+    }
+    return SingleChildScrollView(
+      child: Wrap(spacing: 5, runSpacing: 4, alignment: WrapAlignment.center, children: [
+        for (final m in melds)
+          Container(
+            padding: const EdgeInsets.all(2),
+            decoration: BoxDecoration(color: const Color(0x33000000), borderRadius: BorderRadius.circular(5)),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              for (final t in _list(m['tiles']).map(_map))
+                Padding(padding: const EdgeInsets.only(right: 1), child: SizedBox(width: 14, height: 20, child: TileWidget(tile: _tile(t)))),
+            ]),
+          ),
+      ]),
+    );
+  }
+
+  GameTile _tile(Map<String, dynamic> json) => GameTile(
+        id: '${json['id'] ?? 'tile'}',
+        number: _integer(json['n']).clamp(1, 13).toInt(),
+        colorIndex: switch ('${json['c']}') { 'red' => 0, 'blue' => 1, 'black' => 2, 'yellow' => 3, _ => 2 },
+        isJoker: json['joker'] == true,
+        isFakeJoker: json['fake'] == true,
+        faceDown: json['face_down'] == true,
+      );
+
+  /// İzleyici sohbeti: son birkaç mesaj + yazma alanı (masa ayarına bağlı).
+  Widget _yanciBar() {
+    final mode = '${_state['spectator_chat'] ?? 'spectators'}';
+    final log = _list(_state['spectator_chat_log']).map(_map).toList();
+    final last = log.length > 2 ? log.sublist(log.length - 2) : log;
+    return Column(mainAxisSize: MainAxisSize.min, children: [
+      for (final m in last)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 2),
+          child: Text('${m['name']}: ${m['value']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 8, color: Colors.white70, fontWeight: FontWeight.w700)),
+        ),
+      if (mode == 'off')
+        _yanciInfoBar()
+      else
+        Container(
+          height: 36,
+          padding: const EdgeInsets.only(left: 10, right: 4),
+          decoration: BoxDecoration(color: const Color(0xF2172A21), borderRadius: BorderRadius.circular(15), border: Border.all(color: OkeyXColors.gold.withValues(alpha: .35))),
+          child: Row(children: [
+            Expanded(
+              child: TextField(
+                controller: _chatCtrl,
+                maxLength: 120,
+                style: const TextStyle(fontSize: 11),
+                textInputAction: TextInputAction.send,
+                onSubmitted: (_) => unawaited(_sendChat()),
+                decoration: InputDecoration(
+                  isDense: true,
+                  counterText: '',
+                  border: InputBorder.none,
+                  hintText: mode == 'all' ? 'Masaya yaz (oyuncular da görür)…' : 'İzleyicilere yaz…',
+                  hintStyle: const TextStyle(fontSize: 10, color: Colors.white38),
+                ),
+              ),
+            ),
+            IconButton(onPressed: _busy ? null : () => unawaited(_sendChat()), icon: const Icon(Icons.send_rounded, size: 16, color: OkeyXColors.gold)),
+          ]),
+        ),
+    ]);
+  }
+
+  Widget _yanciInfoBar() => Container(
         height: 39,
         padding: const EdgeInsets.symmetric(horizontal: 10),
         decoration: BoxDecoration(color: const Color(0xF2172A21), borderRadius: BorderRadius.circular(15), border: Border.all(color: OkeyXColors.gold.withValues(alpha: .35))),

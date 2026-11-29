@@ -207,7 +207,8 @@ WEEKLY_MISSIONS=[
     {'id':'weekly_rounds_20','title':'20 el tamamla','target':20,'metric':'rounds','reward_chips':10000,'reward_xp':850},
 ]
 
-PUSH_KINDS={'friend_request','friend','invite','gift_received','canak','vip','support','season','referral','tournament','daily_ready','event'}
+# Önemli bildirimler anında FCM ile gider (yedek yoklama Android'de 15+ dk gecikir).
+PUSH_KINDS={'friend_request','friend','invite','gift_received','canak','vip','support','season','referral','tournament','daily_ready','event','admin','moderation','social_transfer','club_reward'}
 
 class AccountStore:
     def __init__(self,path:Path=DATA_PATH,remote:'SupabaseKV|None'=None):

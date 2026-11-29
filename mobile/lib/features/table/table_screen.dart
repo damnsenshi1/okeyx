@@ -16,6 +16,7 @@ import '../../core/live_features.dart';
 import '../../core/voice_chat.dart';
 import '../../core/net_probe.dart';
 import '../../widgets/reconnect_splash.dart';
+import '../../widgets/chat_feed.dart';
 import '../../widgets/okx_kit.dart';
 import '../../widgets/tile_widget.dart';
 import '../../widgets/premium_radio_panel.dart';
@@ -54,6 +55,9 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
   bool _loading = true;
   bool _busy = false;
   bool _online = false;
+  // Sohbet paneli açıkken yeni mesajları canlı göstermek için.
+  final ValueNotifier<int> _chatTick = ValueNotifier<int>(0);
+  String _lastChatTickId = '';
   // Bağlantı koptuğu an (ms). 0 = bağlı. Yeniden bağlanma kartı buna bakar.
   int _offlineSinceMs = 0;
   NetCause _netCause = NetCause.unknown;
@@ -253,6 +257,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     WidgetsBinding.instance.removeObserver(this);
     _clock?.cancel();
     _nowMsNotifier.dispose();
+    _chatTick.dispose();
     unawaited(_api.dispose());
     unawaited(_voiceChat?.dispose());
     unawaited(GameAudio.setVoiceDucked(false));
@@ -2463,6 +2468,10 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     final lastEvent = _map(value['last_event']);
     final sequence = _integer(lastEvent['seq']);
     final chatRows = _list(value['chat']).map(_map).where((e) => '${e['kind']}' != 'gift').toList();
+    if (chatRows.isNotEmpty && '${chatRows.last['id']}' != '${_lastChatTickId}') {
+      _lastChatTickId = '${chatRows.last['id']}';
+      Future<void>.microtask(() => _chatTick.value++);
+    }
     if (chatRows.isNotEmpty) {
       _handleChatEvent(chatRows.last, rebuild: false);
     }
@@ -5187,6 +5196,43 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     };
   }
 
+  ChatLine _tableChatLine(Map<String, dynamic> e) {
+    final seat = _integer(e['seat'], fallback: -1);
+    final p = seat >= 0 ? _playerAtSeat(seat) : const <String, dynamic>{};
+    return ChatLine(
+      id: '${e['id'] ?? ''}',
+      playerId: '${e['player_id'] ?? ''}',
+      name: e['spectator'] == true ? 'İzleyici • ${e['name'] ?? ''}' : '${e['name'] ?? 'Oyuncu'}',
+      text: '${e['value'] ?? ''}',
+      at: _integer(e['created_at']),
+      avatarUrl: p.isEmpty ? (e['avatar_url'] == null ? null : '${e['avatar_url']}') : _avatarUrlOf(p),
+      mine: seat == _viewerSeat,
+    );
+  }
+
+  List<ChatLine> _tableChatLines() => _list(_state['chat']).map(_map).where((e) => '${e['kind']}' != 'gift').map(_tableChatLine).toList();
+
+  Future<void> _reportChatLine(ChatLine l) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('Mesajı şikâyet et'),
+        content: Text('"${l.text}"\n\n${l.name} hakkında sohbet şikâyeti oluşturulsun mu? Şikâyet yetkililerce incelenir; otomatik ceza verilmez.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('VAZGEÇ')),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('ŞİKÂYET ET')),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    try {
+      final out = await LobbyApiClient(widget.profile).fileComplaint(l.playerId, 'chat', text: 'Masa sohbeti: ${l.text}', roomId: _api.roomId);
+      _tableNotice(out['ok'] == true ? 'Şikâyetin alındı. Teşekkürler.' : 'Şikâyet gönderilemedi.');
+    } catch (_) {
+      _tableNotice('Şikâyet gönderilemedi.');
+    }
+  }
+
   Future<void> _showChatPanel() async {
     if (!mounted) return;
     if(_state['chat_enabled']==false){_tableNotice('Bu masada sohbet kapalı.');return;}
@@ -5223,7 +5269,6 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
             width: math.min(360.0, MediaQuery.sizeOf(sheetContext).width * .4),
             child: Material(color: Colors.transparent, child: StatefulBuilder(
           builder: (sheetContext, setSheetState) {
-            final chat = _list(_state['chat']).map(_map).where((e) => '${e['kind']}' != 'gift').toList().reversed.take(18).toList().reversed;
             return SafeArea(
               child: OkxLeather(
                 stitch: true,
@@ -5243,31 +5288,31 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
                           IconButton(onPressed: () => Navigator.pop(sheetContext), icon: const Icon(Icons.close_rounded)),
                         ],
                       ),
+                      // Mesajlar: sınırlı canlı görünüm + sayfalı geçmiş + yeni mesaj göstergesi.
                       Expanded(
+                        flex: 3,
+                        child: ValueListenableBuilder<int>(
+                          valueListenable: _chatTick,
+                          builder: (_, __, ___) => ChatFeed(
+                            compact: true,
+                            window: 30,
+                            live: _tableChatLines(),
+                            loadOlder: (before) async {
+                              final out = await _api.chatHistory(before: before);
+                              final rows = _list(out['messages']).map(_map).map(_tableChatLine).toList();
+                              return (rows, out['has_more'] == true);
+                            },
+                            onLongPress: (l) {
+                              if (!l.mine && l.playerId.isNotEmpty) unawaited(_reportChatLine(l));
+                            },
+                          ),
+                        ),
+                      ),
+                      const Divider(height: 10),
+                      Expanded(
+                        flex: 2,
                         child: ListView(
                           children: [
-                            if (chat.isEmpty)
-                              const Padding(
-                                padding: EdgeInsets.symmetric(vertical: 10),
-                                child: Text('Henüz mesaj yok.', style: TextStyle(color: Colors.white54, fontSize: 10)),
-                              ),
-                            for (final item in chat)
-                              Container(
-                                margin: const EdgeInsets.symmetric(vertical: 2),
-                                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
-                                decoration: BoxDecoration(
-                                  color: _integer(item['seat']) == _viewerSeat ? OkeyXColors.mint.withValues(alpha: .09) : Colors.white.withValues(alpha: .035),
-                                  borderRadius: BorderRadius.circular(10),
-                                ),
-                                child: Row(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text('${item['name'] ?? 'Oyuncu'}', style: TextStyle(fontSize: 9, fontWeight: FontWeight.w900, color: _integer(item['seat']) == _viewerSeat ? OkeyXColors.mint : OkeyXColors.gold)),
-                                    const SizedBox(width: 6),
-                                    Expanded(child: Text('${item['value'] ?? ''}', style: const TextStyle(fontSize: 9, color: Colors.white70))),
-                                  ],
-                                ),
-                              ),
                             const SizedBox(height: 10),
                             const Text('HAZIR SÖZLER', style: TextStyle(fontSize: 9, color: Colors.white54, fontWeight: FontWeight.w900)),
                             const SizedBox(height: 5),
@@ -6803,6 +6848,8 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
                   _menuRow(context, 'score', Icons.leaderboard_rounded, 'PUAN TABLOSU', 'El $roundIndex / $maxRounds'),
                   _menuRow(context, 'settings', Icons.settings_rounded, 'MASA AYARLARI', 'Ses, titreşim, hediye, sohbet'),
+                  if (_isOwner && !_isQuickMatch)
+                    _menuRow(context, 'spectators', Icons.visibility_rounded, 'İZLEYİCİLER', '${_integer(_state['spectator_count'])} izleyici • ${_state['allow_spectators'] == true ? 'açık' : 'kapalı'}'),
                   _menuRow(context, 'leave', Icons.logout_rounded, 'MASADAN ÇIK', null, danger: true),
                 ]),
               ),
@@ -6817,8 +6864,55 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
         await _showScoreTable();
       case 'settings':
         await _showTableMenu();
+      case 'spectators':
+        await _showSpectatorSettings();
       case 'leave':
         await _requestLeaveTable();
+    }
+  }
+
+  bool get _isOwner => _integer(_state['owner_seat']) == _viewerSeat;
+  bool get _isQuickMatch => _state['quick_match'] == true;
+
+  /// Masa sahibi: izlemeyi aç/kapat ve izleyici sohbetinin kimlere gideceği.
+  /// Özel ve şifreli masalar varsayılan olarak izlemeye kapalıdır.
+  Future<void> _showSpectatorSettings() async {
+    var allow = _state['allow_spectators'] == true;
+    var mode = '${_state['spectator_chat'] ?? 'spectators'}';
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => StatefulBuilder(builder: (c, setD) => AlertDialog(
+        backgroundColor: const Color(0xFF14241C),
+        title: const Row(children: [Icon(Icons.visibility_rounded, color: OkeyXColors.gold), SizedBox(width: 8), Text('İzleyiciler')]),
+        content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            value: allow,
+            onChanged: (v) => setD(() => allow = v),
+            title: const Text('Masa izlenebilsin', style: TextStyle(fontWeight: FontWeight.w800)),
+            subtitle: const Text('İzleyiciler elleri asla göremez; yalnız yere açılanları görür.', style: TextStyle(fontSize: 11)),
+          ),
+          const SizedBox(height: 6),
+          const Text('İzleyici sohbeti', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
+          for (final o in const [('off', 'Kapalı'), ('spectators', 'Yalnız izleyiciler arasında'), ('all', 'Oyuncular da görsün')])
+            RadioListTile<String>(contentPadding: EdgeInsets.zero, dense: true, value: o.$1, groupValue: mode, onChanged: allow ? (v) => setD(() => mode = v ?? mode) : null, title: Text(o.$2, style: const TextStyle(fontSize: 12))),
+          Text('Şu an ${_integer(_state['spectator_count'])} izleyici var.', style: const TextStyle(fontSize: 11, color: OkeyXColors.muted)),
+        ]),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('VAZGEÇ')),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('KAYDET')),
+        ],
+      )),
+    );
+    if (ok != true || !mounted) return;
+    try {
+      final out = await _api.setSpectators(allow: allow, chatMode: mode);
+      if (out['ok'] == true) {
+        _receiveState(_map(out['state']));
+        _tableNotice(allow ? 'Masa izlemeye açık.' : 'Masa izlemeye kapatıldı; izleyiciler çıkarıldı.');
+      }
+    } catch (_) {
+      _tableNotice('İzleme ayarı kaydedilemedi.');
     }
   }
 

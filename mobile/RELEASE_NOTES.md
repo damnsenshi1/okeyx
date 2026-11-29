@@ -1,3 +1,15 @@
+OKEYX 20.11.0
+
+• Yeni CANLI ekranı: şu an oynanan ve boş koltuklu masalar, oyuncu avatarları, KATIL / İZLE, aktif etkinlik ve son hareketler. Kapanan masalar, biten/silinen etkinlikler ve eski duyurular gösterilmez.
+• Yeni Bildirimler paneli: kategori filtreleri, okunmamış vurgusu, gün gruplama, davette KATIL, arkadaşlık isteğinde KABUL/REDDET. Süresi geçmiş davetler gizlenir.
+• Bildirimler artık anında: uygulama açıkken canlı hattan, kapalıyken önemli bildirimler (yönetim, uyarı, transfer) doğrudan telefona. Geç kalan eski bildirim kilit ekranına düşmez.
+• Masa daveti küçük köşe kartı: avatar, mod, kabul/ret, 40 sn; aynı davet tekrar gösterilmez.
+• Global sohbet ve kulüp sohbeti: canlı, sayfalı geçmiş, "yeni mesaj" göstergesi, şikâyet et, engelle; kulüp kurucusu/yöneticisi mesaj kaldırabilir.
+• Masa sohbeti düzenli: son mesajlar görünür, eski mesajlar sayfa sayfa, okurken zorla aşağı kaydırma yok; mesaja basılı tut → şikâyet.
+• Destek: talep aç, durumunu takip et, destekle yazış.
+• İzleyici modu: arkadaşın dolu masada oynuyorsa İZLE; yere açılan perler ve atılan taşlar canlı görünür, eller asla görünmez; izleyici sohbeti. Masa sahibi menüden izlemeyi açıp kapatır.
+• Yetkililer: Yönetim Merkezi (şikâyetler, destek talepleri, yetkililer ve roller, denetim kaydı).
+
 OKEYX 20.10.9
 
 • Yeni OKEYX logosu (taşlar gerçek okey renklerinde) ve sade uygulama simgesi: üç taş + yeşil X.

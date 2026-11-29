@@ -17,6 +17,13 @@ import '../../core/telemetry.dart';
 import '../../widgets/game_mode_picker.dart';
 import '../../widgets/okx_kit.dart';
 import '../../widgets/reconnect_splash.dart';
+import '../../widgets/invite_toast.dart';
+import '../../core/live_hub.dart';
+import '../live/live_screen.dart';
+import '../notifications/notifications_panel.dart';
+import '../community/support_screen.dart';
+import '../community/chat_screen.dart';
+import '../community/owner_center.dart';
 import '../../widgets/tile_widget.dart';
 import '../../widgets/premium_radio_panel.dart';
 import '../auth/auth_service.dart';
@@ -164,8 +171,14 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       if (mounted && !_busy && _selected == 1) unawaited(_refreshRooms());
     });
     // Davet / arkadaşlık bildirimleri için hızlı ve hafif yoklama (3 sn).
+    // Canlı hat bağlıyken davetler anında gelir; yoklama yalnız yedek
+    // (12 sn). Hat kopuksa eski hızlı yoklama (3 sn) sürer.
+    var alertTick = 0;
     _alertTimer = Timer.periodic(const Duration(seconds: 3), (_) {
-      if (mounted) unawaited(_pollAlerts());
+      alertTick++;
+      if (!mounted) return;
+      if (LiveHub.instance.connected && alertTick % 4 != 0) return;
+      unawaited(_pollAlerts());
     });
     _updateTimer = Timer.periodic(const Duration(minutes: 30), (_) {
       if (mounted) unawaited(AppUpdater.checkAndPrompt(context));
@@ -178,6 +191,33 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     _activityTimer = Timer.periodic(const Duration(seconds: 4), (_) {
       if (mounted && _activity.isNotEmpty) setState(() => _activityIndex = (_activityIndex + 1) % _activity.length);
     });
+    _liveSub = LiveHub.instance.events.listen(_onLiveEvent);
+  }
+
+  StreamSubscription<Map<String, dynamic>>? _liveSub;
+
+  void _startLiveHub() {
+    final token = _api.accountToken ?? '';
+    if (token.isNotEmpty) LiveHub.instance.start(_api.playerId, token);
+  }
+
+  /// Canlı hattan gelen olaylar: davet ve bildirim anında işlenir (yoklama
+  /// beklenmez). Aynı bildirim kimliği ikinci kez gösterilmez.
+  void _onLiveEvent(Map<String, dynamic> ev) {
+    if (!mounted) return;
+    final type = '${ev['type'] ?? ''}';
+    if (type == 'notification') {
+      final n = _map(ev['notification']);
+      if (n.isEmpty) return;
+      final rows = _notificationRows;
+      if (rows.any((x) => '${x['id']}' == '${n['id']}')) return;
+      setState(() => _notifications = {..._notifications, 'notifications': [n, ...rows]});
+      _notiTick.value++;
+      _checkInvites();
+      unawaited(_checkWalletEvents());
+    } else if (type == 'sanction') {
+      _flash('Yönetim hesabına bir işlem uyguladı. Bildirimlerine bak.');
+    }
   }
 
   @override
@@ -191,6 +231,8 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     _activityTimer?.cancel();
     _nowPlayingTimer?.cancel();
     _pushTapSub?.cancel();
+    _liveSub?.cancel();
+    LiveHub.instance.stop();
     _inviteEntry?.remove();
     _inviteEntry = null;
     _playerSearchController.dispose();
@@ -529,6 +571,14 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     await _setHomeRadio(selected);
   }
 
+  /// Dolu masayı izleyici olarak aç (koltuk almaz, hamle yapamaz).
+  void _watchRoom(String roomId) {
+    if (roomId.isEmpty) return;
+    unawaited(Navigator.of(context).push<void>(MaterialPageRoute(
+      builder: (_) => YanciTableScreen(api: _api, roomId: roomId, soundEnabled: _preferences.soundEnabled, vibrationEnabled: _preferences.vibrationEnabled),
+    )));
+  }
+
   void _openYanciCenter() {
     unawaited(Navigator.of(context).push<void>(MaterialPageRoute(
       builder: (_) => YanciCenterScreen(
@@ -574,6 +624,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         _message = '';
       });
       _autoResumeTable();
+      _startLiveHub();
       Future<void>.delayed(const Duration(milliseconds: 120), () {
         if (mounted) unawaited(_loadSecondaryHub());
       });
@@ -595,6 +646,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) LiveHub.instance.kick();
     if (state != AppLifecycleState.resumed || _tableOpen || !mounted) return;
     unawaited(() async {
       try {
@@ -1344,8 +1396,8 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
 
   Widget _tickerBar() {
     final row = _activity.isEmpty ? const <String, dynamic>{} : _activity[_activityIndex % _activity.length];
-    final text = row.isEmpty ? 'Canlı oyuncu hareketleri burada akacak.' : '${row['message'] ?? ''}';
-    return OkxLeather(
+    final text = row.isEmpty ? 'Şu an sakin • canlı masaları görmek için dokun' : '${row['message'] ?? ''}';
+    return GestureDetector(onTap: _openLive, child: OkxLeather(
       radius: 14,
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
       child: Row(children: [
@@ -1360,8 +1412,11 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
             child: Text(text, key: ValueKey('${row['id'] ?? text}'), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: OkeyXColors.cream, fontWeight: FontWeight.w600)),
           ),
         ),
+        const SizedBox(width: 8),
+        const Text('TÜMÜ', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: 1, color: OkeyXColors.gold)),
+        const Icon(Icons.chevron_right_rounded, size: 16, color: OkeyXColors.gold),
       ]),
-    );
+    ));
   }
 
   Widget _rewardsCard() {
@@ -1449,7 +1504,9 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         if (playing.isNotEmpty) ...[
           const SizedBox(height: 12),
           GestureDetector(
-            onTap: () => unawaited(_joinFriendRoom(playing.first)),
+            onTap: () => playing.first['joinable'] == true
+                ? unawaited(_joinFriendRoom(playing.first))
+                : (playing.first['can_spectate'] == true ? _watchRoom('${playing.first['room_id'] ?? ''}') : _flash('Bu masa dolu ve izlemeye kapalı.')),
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
               decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), color: const Color(0x123CCF8E), border: Border.all(color: const Color(0x403CCF8E))),
@@ -1457,7 +1514,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                 OkxAvatar(name: '${playing.first['name'] ?? 'O'}', size: 26),
                 const SizedBox(width: 10),
                 Expanded(child: Text('${playing.first['name'] ?? 'Arkadaşın'} ${playing.first['room_name'] ?? 'masada'} oynuyor', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: OkeyXColors.cream))),
-                Text(playing.first['joinable'] == true ? 'KATIL' : 'İZLE', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: OkeyXColors.mint)),
+                Text(playing.first['joinable'] == true ? 'KATIL' : (playing.first['can_spectate'] == true ? 'İZLE' : 'DOLU'), style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: OkeyXColors.mint)),
               ]),
             ),
           ),
@@ -2690,6 +2747,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
           padding: EdgeInsets.all(compact ? 11 : 18),
           children: [
             if (_socialLocked) _accountLinkGate() else _playerSearchPanel(),
+            const SizedBox(height: 10), _communityPanel(),
             if (!_socialLocked) ...[
               const SizedBox(height: 10), _friendsPanel(),
               const SizedBox(height: 10), _referralPanel(),
@@ -2751,7 +2809,11 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
               const SizedBox(height: 4),
               const Text('Moderasyon, cüzdan düzeltmeleri, RTP, etkinlik ve denetim kayıtları tek merkezde.', style: TextStyle(fontSize: 8.5, color: Colors.white60)),
             ])),
-            FilledButton.icon(onPressed: _openStaffConsole, icon: const Icon(Icons.dashboard_customize_rounded), label: const Text('PANELİ AÇ')),
+            Column(mainAxisSize: MainAxisSize.min, children: [
+              FilledButton.icon(onPressed: _openOwnerCenter, icon: const Icon(Icons.gavel_rounded), label: const Text('ŞİKÂYET & DESTEK')),
+              const SizedBox(height: 6),
+              FilledButton.tonalIcon(onPressed: _openStaffConsole, icon: const Icon(Icons.dashboard_customize_rounded), label: const Text('PANELİ AÇ')),
+            ]),
           ]),
         ),
       ],
@@ -2813,8 +2875,10 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
           _socialPersonRow(p, action: Row(mainAxisSize: MainAxisSize.min, children: [
             if (p['joinable'] == true)
               OkxButton.green(label: 'KATIL', icon: Icons.login_rounded, height: 34, fontSize: 11, padding: const EdgeInsets.symmetric(horizontal: 12), onTap: () => _joinFriendRoom(p))
+            else if (p['in_game'] == true && p['can_spectate'] == true)
+              OkxButton.ghost(label: 'İZLE', icon: Icons.visibility_rounded, height: 34, fontSize: 11, padding: const EdgeInsets.symmetric(horizontal: 12), onTap: () => _watchRoom('${p['room_id'] ?? ''}'))
             else if (p['in_game'] == true)
-              OkxButton.ghost(label: 'İZLE', icon: Icons.visibility_rounded, height: 34, fontSize: 11, padding: const EdgeInsets.symmetric(horizontal: 12), onTap: () => setState(() => _selected = 2))
+              const Padding(padding: EdgeInsets.symmetric(horizontal: 8), child: Text('OYUNDA', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, color: OkeyXColors.muted)))
             else if (_resumeSession != null && p['online'] == true)
               OkxButton(label: 'DAVET', icon: Icons.send_rounded, height: 34, fontSize: 11, padding: const EdgeInsets.symmetric(horizontal: 12), onTap: () => _inviteFriend('${p['id']}')),
             const SizedBox(width: 4),
@@ -2948,32 +3012,41 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     }
   }
 
-  /// Masa daveti: tam ekran duyuru (splash). Ses + titreşim + 30 sn süre.
+  /// Masa daveti: küçük köşe bildirimi (oyunu kapatmaz). Aynı gönderen +
+  /// aynı masa için ikinci davet gösterilmez; 40 sn sonra kendiliğinden kapanır.
+  final Map<String, int> _inviteKeys = <String, int>{};
+
   void _showInviteToast(Map<String, dynamic> n) {
     final data = _map(n['data']);
     final roomId = '${data['room_id'] ?? ''}';
     if (roomId.isEmpty) return;
-    unawaited(GameAudio.sfx('reveal', enabled: _preferences.soundEnabled, volume: .9));
-    if (_preferences.vibrationEnabled) {
-      unawaited(HapticFeedback.heavyImpact());
-      Future<void>.delayed(const Duration(milliseconds: 220), () => HapticFeedback.heavyImpact());
-    }
+    final key = '${data['from_id'] ?? ''}:$roomId';
+    final nowMs = DateTime.now().millisecondsSinceEpoch;
+    if (nowMs - (_inviteKeys[key] ?? 0) < 60000) return;
+    _inviteKeys[key] = nowMs;
+    unawaited(GameAudio.sfx('chat', enabled: _preferences.soundEnabled, volume: .8));
+    if (_preferences.vibrationEnabled) unawaited(HapticFeedback.mediumImpact());
     late OverlayEntry entry;
     void close() {
       if (_inviteEntry == entry) _inviteEntry = null;
       entry.remove();
+      Future<void>.delayed(const Duration(milliseconds: 200), () { if (mounted) _checkInvites(); });
     }
     final variant = '${data['variant'] ?? ''}';
-    final details = data['room_name'] == null
-        ? ''
-        : '${data['room_name']} • ${okxRuleSummary(variant: variant.isEmpty ? 'non_fold' : variant, turbo: data['turbo'] == true, assisted: data['assisted'] != false)} • ${okxShort(_integer(data['entry_fee']))} giriş';
+    final mode = data['room_name'] == null
+        ? 'Özel masa'
+        : '${okxRuleSummary(variant: variant.isEmpty ? 'non_fold' : variant, turbo: data['turbo'] == true, assisted: data['assisted'] != false)} • ${okxShort(_integer(data['entry_fee']))}';
     entry = OverlayEntry(
-      builder: (_) => _InviteSplash(
-        from: '${data['from_name'] ?? ''}'.trim().isEmpty ? 'Bir arkadaşın' : '${data['from_name']}',
+      builder: (_) => InviteToast(
+        fromName: '${data['from_name'] ?? ''}'.trim().isEmpty ? 'Bir arkadaşın' : '${data['from_name']}',
         avatarUrl: data['from_avatar'] == null ? null : '${data['from_avatar']}',
-        details: details,
-        onJoin: () {
+        mode: mode,
+        onAccept: () {
           close();
+          if (_tableOpen) {
+            _flash('Önce şu anki masadan çık, sonra davete katıl.');
+            return;
+          }
           unawaited(_runBusy(() async {
             final session = await _api.joinRoom(roomId);
             _resumeSession = session;
@@ -2985,7 +3058,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       ),
     );
     _inviteEntry = entry;
-    Overlay.of(context).insert(entry);
+    Overlay.of(context, rootOverlay: true).insert(entry);
   }
 
   /// Arkadaşlık isteği / kabul: üstten kayan bildirim.
@@ -3076,10 +3149,13 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         const Text('Kulüp görevleri', style: TextStyle(fontSize: 9, color: OkeyXColors.gold, fontWeight: FontWeight.w900)),
         for (final t in tasks) Padding(padding: const EdgeInsets.only(top: 4), child: Text('${t['title']} • ${_integer(t['progress'])}/${_integer(t['target'])}${t['complete'] == true ? ' ✓' : ''}', style: const TextStyle(fontSize: 8))),
         const SizedBox(height: 8),
-        const Text('Kulüp sohbeti', style: TextStyle(fontSize: 9, color: OkeyXColors.gold, fontWeight: FontWeight.w900)),
-        for (final m in chat.reversed.take(8).toList().reversed) Text('${m['name']}: ${m['text']}', style: const TextStyle(fontSize: 8, color: Colors.white70)),
-        const SizedBox(height: 5),
-        Row(children: [Expanded(child: TextField(onSubmitted: _clubChat, decoration: const InputDecoration(hintText: 'Kulübe mesaj yaz…', isDense: true))), const SizedBox(width: 7), const Icon(Icons.send_rounded, color: Colors.white38)]),
+        Row(children: [
+          const Expanded(child: Text('Kulüp sohbeti', style: TextStyle(fontSize: 11, color: OkeyXColors.gold, fontWeight: FontWeight.w900))),
+          OkxButton.green(label: 'SOHBETİ AÇ', icon: Icons.forum_rounded, height: 30, fontSize: 10.5, padding: const EdgeInsets.symmetric(horizontal: 10), onTap: () => _openChat(channel: 'club')),
+        ]),
+        // Önizleme: son 3 mesaj (tam sohbet canlı ekranda, geçmiş sayfalı).
+        for (final m in chat.reversed.take(3).toList().reversed)
+          Text(m['deleted'] == true ? '${m['name']}: (kaldırıldı)' : '${m['name']}: ${m['text']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: Colors.white70)),
         const SizedBox(height: 9),
         Row(children: [
           Expanded(child: Text('${tournament['title'] ?? 'KULÜPLER KUPASI'}', style: const TextStyle(fontSize: 9, color: OkeyXColors.gold, fontWeight: FontWeight.w900))),
@@ -4033,94 +4109,98 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   }
   Future<void> _joinClub(String id) => _runBusy(() async {final out = await _api.joinClub(id); _flash(out['ok'] == true ? 'Kulübe katıldın.' : 'Katılamadın: ${out['code']}'); await _refreshAccountBits();});
   Future<void> _leaveClub() => _runBusy(() async {await _api.leaveClub(); await _refreshAccountBits();});
-  Future<void> _clubChat(String text) async {if (text.trim().isEmpty) return; await _api.clubChat(text.trim()); await _refreshAccountBits();}
+
+  final ValueNotifier<int> _notiTick = ValueNotifier<int>(0);
 
   Future<void> _showNotifications() async {
-    await showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: const Color(0xFF14241C),
-      isScrollControlled: true,
-      builder: (sheetContext) => SafeArea(
-        child: SizedBox(
-          height: MediaQuery.sizeOf(sheetContext).height * .72,
-          child: Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.all(12),
-                child: Row(
-                  children: [
-                    const Text(
-                      'BİLDİRİMLER',
-                      style: TextStyle(fontWeight: FontWeight.w900, fontSize: 14),
-                    ),
-                    const Spacer(),
-                    TextButton(
-                      onPressed: () async {
-                        await _api.markNotificationsRead();
-                        await _refreshAccountBits();
-                        if (sheetContext.mounted) Navigator.pop(sheetContext);
-                      },
-                      child: const Text('TÜMÜ OKUNDU'),
-                    ),
-                  ],
-                ),
-              ),
-              Expanded(
-                child: ListView(
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  children: [
-                    if (_notificationRows.isEmpty)
-                      const Text(
-                        'Henüz bildirim yok.',
-                        style: TextStyle(color: Colors.white54),
-                      ),
-                    for (final n in _notificationRows)
-                      ListTile(
-                        dense: true,
-                        leading: Icon(
-                          n['read'] == true
-                              ? Icons.notifications_none_rounded
-                              : Icons.notifications_active_rounded,
-                          color: n['read'] == true
-                              ? Colors.white38
-                              : OkeyXColors.gold,
-                        ),
-                        title: Text(
-                          '${n['title']}',
-                          style: const TextStyle(
-                            fontSize: 10,
-                            fontWeight: FontWeight.w900,
-                          ),
-                        ),
-                        subtitle: Text(
-                          '${n['message']}',
-                          style: const TextStyle(fontSize: 8),
-                        ),
-                        trailing: n['kind'] == 'invite'
-                            ? TextButton(
-                                onPressed: () async {
-                                  final roomId =
-                                      '${_map(n['data'])['room_id'] ?? ''}';
-                                  if (roomId.isEmpty) return;
-                                  Navigator.pop(sheetContext);
-                                  await _runBusy(() async {
-                                    final session =
-                                        await _api.joinRoom(roomId);
-                                    await _openTable(session);
-                                  });
-                                },
-                                child: const Text('GİT'),
-                              )
-                            : null,
-                      ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
+    await showNotificationsPanel(
+      context,
+      rows: () => _notificationRows,
+      refresh: _notiTick,
+      onMarkAllRead: () async {
+        await _api.markNotificationsRead();
+        await _refreshAccountBits();
+        if (mounted) {
+          setState(() => _notifications = {
+                ..._notifications,
+                'unread': 0,
+                'notifications': _notificationRows.map((n) => {...n, 'read': true}).toList(),
+              });
+        }
+        _notiTick.value++;
+      },
+      onAction: (n, action) async {
+        final data = _map(n['data']);
+        switch (action) {
+          case 'join':
+            final roomId = '${data['room_id'] ?? ''}';
+            if (roomId.isEmpty) return;
+            if (mounted) Navigator.of(context).pop();
+            await _runBusy(() async {
+              final session = await _api.joinRoom(roomId);
+              _resumeSession = session;
+              await _openTable(session);
+            });
+          case 'accept':
+            await _acceptFriend('${data['from_id'] ?? ''}');
+          case 'decline':
+            await _declineFriend('${data['from_id'] ?? ''}');
+          case 'ticket':
+            if (mounted) Navigator.of(context).pop();
+            _openSupport(ticketId: '${data['ticket_id'] ?? ''}');
+        }
+        _notiTick.value++;
+      },
     );
+  }
+
+  void _openSupport({String ticketId = ''}) {
+    unawaited(Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => SupportScreen(api: _api, openTicketId: ticketId.isEmpty ? null : ticketId))));
+  }
+
+  void _openChat({String channel = 'global'}) {
+    final staff = _list(_map(_phase4Hub['staff'])['permissions']).map((e) => '$e').contains('chat.moderate');
+    unawaited(Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => CommunityChatScreen(api: _api, initialChannel: channel, staff: staff))));
+  }
+
+  void _openOwnerCenter() {
+    unawaited(Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => OwnerCenterScreen(api: _api))));
+  }
+
+  Widget _communityPanel() => _panel(
+        child: Row(children: [
+          const Icon(Icons.forum_rounded, color: OkeyXColors.gold, size: 20),
+          const SizedBox(width: 8),
+          const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('SOHBET VE DESTEK', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13)),
+            Text('Herkesle sohbet et, sorun yaşarsan destek talebi aç.', style: TextStyle(fontSize: 10.5, color: OkeyXColors.muted)),
+          ])),
+          OkxButton.green(label: 'GLOBAL SOHBET', icon: Icons.public_rounded, height: 34, fontSize: 11, padding: const EdgeInsets.symmetric(horizontal: 12), onTap: _openChat),
+          const SizedBox(width: 6),
+          OkxButton.ghost(label: 'DESTEK', icon: Icons.support_agent_rounded, height: 34, fontSize: 11, padding: const EdgeInsets.symmetric(horizontal: 12), onTap: _openSupport),
+        ]),
+      );
+
+  /// Canlı vitrin: yalnız şu an geçerli masalar ve hareketler.
+  void _openLive() {
+    unawaited(Navigator.of(context).push<void>(MaterialPageRoute(
+      builder: (_) => LiveScreen(
+        api: _api,
+        onJoin: (roomId) async {
+          Navigator.of(context).pop();
+          await _runBusy(() async {
+            final session = await _api.joinRoom(roomId);
+            _resumeSession = session;
+            await _openTable(session);
+          });
+        },
+        onWatch: _watchRoom,
+        onEvents: () {
+          Navigator.of(context).pop();
+          setState(() => _selected = 2);
+        },
+      ),
+    )));
   }
 
   Future<void> _runBusy(Future<void> Function() task) async {
@@ -4639,171 +4719,6 @@ class _InviteToastState extends State<_InviteToast> with TickerProviderStateMixi
   }
 }
 
-
-/// Masa daveti tam ekran duyurusu: karartılmış arka plan, büyüyerek gelen
-/// pirinç çerçeveli kart, davet edenin avatarı, büyük KATIL butonu ve 30 sn
-/// geri sayım halkası.
-class _InviteSplash extends StatefulWidget {
-  const _InviteSplash({required this.from, required this.details, required this.onJoin, required this.onDecline, required this.onTimeout, this.avatarUrl});
-
-  final String from;
-  final String details;
-  final String? avatarUrl;
-  final VoidCallback onJoin;
-  final VoidCallback onDecline;
-  final VoidCallback onTimeout;
-
-  @override
-  State<_InviteSplash> createState() => _InviteSplashState();
-}
-
-class _InviteSplashState extends State<_InviteSplash> with TickerProviderStateMixin {
-  late final AnimationController _life = AnimationController(vsync: this, duration: const Duration(seconds: 30))..forward();
-  late final AnimationController _in = AnimationController(vsync: this, duration: const Duration(milliseconds: 520))..forward();
-  late final AnimationController _pulse = AnimationController(vsync: this, duration: const Duration(milliseconds: 1400))..repeat(reverse: true);
-
-  @override
-  void initState() {
-    super.initState();
-    _life.addStatusListener((s) {
-      if (s == AnimationStatus.completed) widget.onTimeout();
-    });
-  }
-
-  @override
-  void dispose() {
-    _life.dispose();
-    _in.dispose();
-    _pulse.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final appear = CurvedAnimation(parent: _in, curve: Curves.easeOutBack);
-    final left = (30 * (1 - _life.value)).ceil();
-    final chips = widget.details.split('•').map((x) => x.trim()).where((x) => x.isNotEmpty).toList();
-    const chipColors = [Color(0xFF3DF2D0), Color(0xFFFFCB45), Color(0xFFFF7AC6), Color(0xFF8FB3FF), Color(0xFF99D1AF)];
-    return Positioned.fill(
-      child: Material(
-        color: Colors.transparent,
-        child: AnimatedBuilder(
-          animation: Listenable.merge([_in, _pulse, _life]),
-          builder: (context, _) => Stack(alignment: Alignment.center, children: [
-            // Renkli, kararan arka plan
-            Positioned.fill(
-              child: GestureDetector(
-                onTap: () {},
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: RadialGradient(
-                      radius: 1.1,
-                      colors: [const Color(0xFF387D5C).withValues(alpha: .70 * _in.value), const Color(0xFF0E1B15).withValues(alpha: .92 * _in.value)],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            // Dönen ışık hüzmeleri
-            IgnorePointer(
-              child: Transform.rotate(
-                angle: _life.value * math.pi * 1.5,
-                child: Opacity(opacity: .55 * _in.value, child: CustomPaint(size: const Size(760, 760), painter: _RaysPainter())),
-              ),
-            ),
-            Transform.scale(
-              scale: .55 + .45 * appear.value,
-              child: Opacity(
-                opacity: _in.value.clamp(0.0, 1.0),
-                child: Container(
-                  width: 500,
-                  constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * .92, maxHeight: MediaQuery.sizeOf(context).height * .94),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(30),
-                    gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF3C7057), Color(0xFF213E30), Color(0xFF0C3A5C)]),
-                    border: Border.all(color: Color.lerp(const Color(0xFFFFD54A), const Color(0xFFFF7AC6), _pulse.value)!, width: 2),
-                    boxShadow: [
-                      const BoxShadow(color: Color(0xCC000000), blurRadius: 44, offset: Offset(0, 22)),
-                      BoxShadow(color: const Color(0xFFFF7AC6).withValues(alpha: .25 + .25 * _pulse.value), blurRadius: 40, spreadRadius: 2),
-                    ],
-                  ),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(28),
-                    child: SingleChildScrollView(
-                      child: Column(mainAxisSize: MainAxisSize.min, children: [
-                        // Üst şerit
-                        Container(
-                          width: double.infinity,
-                          padding: const EdgeInsets.symmetric(vertical: 9),
-                          decoration: const BoxDecoration(gradient: LinearGradient(colors: [Color(0xFFFFD54A), Color(0xFFFF8A3D), Color(0xFFFF4D8D)])),
-                          child: const Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                            Text('🀄', style: TextStyle(fontSize: 16)),
-                            SizedBox(width: 8),
-                            Text('MASA DAVETİ', style: TextStyle(fontFamily: OkeyXFonts.number, fontSize: 16, letterSpacing: 2.5, color: Color(0xFF182D23))),
-                            SizedBox(width: 8),
-                            Text('🀄', style: TextStyle(fontSize: 16)),
-                          ]),
-                        ),
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(22, 16, 22, 18),
-                          child: Column(mainAxisSize: MainAxisSize.min, children: [
-                            Row(children: [
-                              // Geri sayım halkalı avatar
-                              SizedBox(
-                                width: 104,
-                                height: 104,
-                                child: Stack(alignment: Alignment.center, children: [
-                                  Container(width: 104, height: 104, decoration: BoxDecoration(shape: BoxShape.circle, boxShadow: [BoxShadow(color: const Color(0xFF3DF2D0).withValues(alpha: .35 + .3 * _pulse.value), blurRadius: 24)])),
-                                  SizedBox.expand(child: CircularProgressIndicator(value: 1 - _life.value, strokeWidth: 5, backgroundColor: const Color(0x22FFFFFF), color: Color.lerp(const Color(0xFFFF5470), const Color(0xFF3DF2D0), 1 - _life.value))),
-                                  OkxAvatar(name: widget.from, imageUrl: widget.avatarUrl, size: 78),
-                                ]),
-                              ),
-                              const SizedBox(width: 16),
-                              Expanded(
-                                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                                  Text(widget.from, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontFamily: OkeyXFonts.number, fontSize: 24, color: Colors.white, height: 1.1)),
-                                  const SizedBox(height: 4),
-                                  const Text('seni masasına çağırıyor!', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: Color(0xFFFFD9F0))),
-                                  const SizedBox(height: 8),
-                                  Wrap(spacing: 6, runSpacing: 6, children: [
-                                    for (var i = 0; i < chips.length; i++)
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                                        decoration: BoxDecoration(borderRadius: BorderRadius.circular(99), color: chipColors[i % chipColors.length].withValues(alpha: .16), border: Border.all(color: chipColors[i % chipColors.length].withValues(alpha: .6))),
-                                        child: Text(chips[i], style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: chipColors[i % chipColors.length])),
-                                      ),
-                                  ]),
-                                ]),
-                              ),
-                            ]),
-                            const SizedBox(height: 16),
-                            Row(children: [
-                              Expanded(child: OkxButton.ghost(label: 'REDDET', height: 50, expand: true, onTap: widget.onDecline)),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                flex: 2,
-                                child: Transform.scale(
-                                  scale: 1 + .04 * _pulse.value,
-                                  child: OkxButton.green(label: 'MASAYA OTUR  ($left)', icon: Icons.event_seat_rounded, height: 54, fontSize: 16, expand: true, onTap: widget.onJoin),
-                                ),
-                              ),
-                            ]),
-                            const SizedBox(height: 8),
-                            const Text('Masaya girince istediğin boş koltuğu seçebilirsin.', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xAAFFFFFF))),
-                          ]),
-                        ),
-                      ]),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ]),
-        ),
-      ),
-    );
-  }
-}
 
 class _RaysPainter extends CustomPainter {
   @override

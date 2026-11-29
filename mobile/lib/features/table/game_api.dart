@@ -181,6 +181,22 @@ class GameApiClient {
     return out;
   }
 
+  /// Masa sohbetinin sayfalı geçmişi (ekrandaki görünüm sınırlı, kayıt kalıcı).
+  Future<Map<String, dynamic>> chatHistory({String before = '', int limit = 30, String channel = 'table'}) async {
+    final id = roomId;
+    final token = reconnectToken;
+    if (id == null || token == null) throw const GameApiException('game_session_missing');
+    return _get('/api/game/$id/chat/history', {'seat': '$seat', 'reconnect_token': token, 'before': before, 'limit': '$limit', 'channel': channel});
+  }
+
+  /// Masa sahibi: izleme izni ve izleyici sohbeti (maç sürerken de).
+  Future<Map<String, dynamic>> setSpectators({bool? allow, String? chatMode}) async {
+    final id = roomId;
+    final token = reconnectToken;
+    if (id == null || token == null) throw const GameApiException('game_session_missing');
+    return _post('/api/game/$id/manage', {'seat': seat, 'reconnect_token': token, 'action': 'spectators', 'allow_spectators': allow, 'spectator_chat': chatMode});
+  }
+
   Future<Map<String, dynamic>> chat(
     String kind,
     String value, {

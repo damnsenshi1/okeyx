@@ -50,8 +50,9 @@ class OkxNotifyWorker(ctx: Context, params: WorkerParameters) : Worker(ctx, para
                             seen.add(id)
                             // Anlık bildirim (Firebase) açıksa bu türler zaten anında geldi; tekrar gösterme.
                             if (pushOk && PUSH_KINDS.contains(n.optString("kind"))) continue
-                            // Çok eski bildirimleri telefona düşürme (ilk kurulumda yığılmasın).
-                            if (nowSec - n.optLong("created_at", nowSec) > 6 * 3600) continue
+                            // Yedek yoklama Android'de 15+ dk gecikebilir: geç kalmış
+                            // bildirimi kilit ekranına düşürme (uygulama içindeki zilde durur).
+                            if (nowSec - n.optLong("created_at", nowSec) > 10 * 60) continue
                             notify(applicationContext, id.hashCode(), n.optString("title", "OKEYX"), n.optString("message", ""))
                         }
                     }
@@ -91,7 +92,7 @@ class OkxNotifyWorker(ctx: Context, params: WorkerParameters) : Worker(ctx, para
 
     companion object {
         private const val CHANNEL = "okeyx_genel"
-        private val PUSH_KINDS = setOf("friend_request", "friend", "invite", "canak", "vip", "support", "season", "referral", "tournament", "daily_ready", "event")
+        private val PUSH_KINDS = setOf("friend_request", "friend", "invite", "canak", "vip", "support", "season", "referral", "tournament", "daily_ready", "event", "admin", "moderation", "gift_received", "social_transfer", "club_reward")
 
         fun ensureChannel(ctx: Context) {
             if (Build.VERSION.SDK_INT >= 26) {
