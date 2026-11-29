@@ -23,8 +23,7 @@ android {
     }
 
     defaultConfig {
-        // OKEYX_ARM64_RELEASE
-        ndk { abiFilters += setOf("arm64-v8a") }
+        // ABI seçimi derleme komutunda: --target-platform android-arm,android-arm64
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
         applicationId = "com.senshilabs.okeyx_mobile"
         // You can update the following values to match your application needs.
@@ -48,6 +47,14 @@ android {
                 keyAlias = keystoreProps.getProperty("keyAlias")
                 keyPassword = keystoreProps.getProperty("keyPassword")
             }
+        }
+    }
+
+    // Yerel kütüphaneler APK içinde SIKIŞTIRILMIŞ dursun (indirme boyutu ~%40 küçülür;
+    // kurulumda açılır). Uygulama içi güncelleme indirmesi bu sayede hızlanır.
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true
         }
     }
 

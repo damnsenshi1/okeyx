@@ -6798,17 +6798,17 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
   }
 
   String _musicKitAsset(String id)=>switch(id){
-    'music_kit_anadolu'=>'music_kit_anadolu.wav',
-    'music_kit_retro'=>'music_kit_retro.wav',
-    'music_kit_tokyo'=>'music_kit_tokyo.wav',
-    'music_kit_istanbul'=>'music_kit_istanbul.wav',
-    'music_kit_ege'=>'music_kit_ege.wav',
-    'music_kit_bosphorus'=>'music_kit_bosphorus.wav',
-    'music_kit_arcade'=>'music_kit_arcade.wav',
-    'music_kit_sakura'=>'music_kit_sakura.wav',
-    'music_kit_finalboss'=>'music_kit_finalboss.wav',
-    'music_kit_karadeniz'||'music_kit_arabesk'||'music_kit_rumeli'||'music_kit_kahvehane'||'music_kit_lounge'||'music_kit_epic'||'music_kit_lofi'=>'$id.wav',
-    _=>'victory_soft.wav'
+    'music_kit_anadolu'=>'music_kit_anadolu.ogg',
+    'music_kit_retro'=>'music_kit_retro.ogg',
+    'music_kit_tokyo'=>'music_kit_tokyo.ogg',
+    'music_kit_istanbul'=>'music_kit_istanbul.ogg',
+    'music_kit_ege'=>'music_kit_ege.ogg',
+    'music_kit_bosphorus'=>'music_kit_bosphorus.ogg',
+    'music_kit_arcade'=>'music_kit_arcade.ogg',
+    'music_kit_sakura'=>'music_kit_sakura.ogg',
+    'music_kit_finalboss'=>'music_kit_finalboss.ogg',
+    'music_kit_karadeniz'||'music_kit_arabesk'||'music_kit_rumeli'||'music_kit_kahvehane'||'music_kit_lounge'||'music_kit_epic'||'music_kit_lofi'=>'$id.ogg',
+    _=>'victory_soft.ogg'
   };
   void _playWinnerKit(){if(_state['match_finished']!=true)return;final key='${_state['room_id']}-${_state['round_index']}-${_state['winner_seat']}';if(_playedMusicKitRoundKey==key)return;_playedMusicKitRoundKey=key;final settlement=_map(_state['settlement']);final ws=_integer(settlement['winner_seat'],fallback:_integer(_state['winner_seat'],fallback:-1));if(ws<0||(ws!=_viewerSeat&&!widget.preferences.opponentMusicKits))return;final winner=_list(_state['players']).map(_map).firstWhere((x)=>_integer(x['seat'])==ws,orElse:()=>const<String,dynamic>{});final kit='${_map(winner['loadout'])['music_kit']??'music_kit_classic'}';unawaited(GameAudio.playMusicKit(_musicKitAsset(kit),enabled:widget.preferences.musicEnabled||widget.preferences.radioEnabled));}
 

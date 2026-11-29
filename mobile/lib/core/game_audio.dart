@@ -22,9 +22,9 @@ class GameAudio {
   static String _assetFor(String name) {
     const swappable={'tile_pick','tile_drop','discard','take_left','rack_slide','turn'};
     // Klasik pakette her zaman gerçek melamin taş sesleri çalar (kaplamadan bağımsız).
-    if(!swappable.contains(name)||_soundPack=='sound_classic')return '$name.wav';
+    if(!swappable.contains(name)||_soundPack=='sound_classic')return '$name.ogg';
     final suffix=switch(_soundPack){'sound_wood'=>'wood','sound_retro'=>'retro','sound_soft'=>'soft',_=>''};
-    return suffix.isEmpty?'$name.wav':'${name}_$suffix.wav';
+    return suffix.isEmpty?'$name.ogg':'${name}_$suffix.ogg';
   }
   static void setSoundPack(String id){
     final next={'sound_classic','sound_wood','sound_retro','sound_soft'}.contains(id)?id:'sound_classic';
@@ -93,7 +93,7 @@ class GameAudio {
       await _voicePrompt.setAudioContext(_musicCtx);
       await _voicePrompt.setReleaseMode(ReleaseMode.stop);
       await _voicePrompt.setVolume((volume*_sfxVolume).clamp(.16,1).toDouble());
-      await _voicePrompt.play(AssetSource('sfx/${name.trim()}.wav'));
+      await _voicePrompt.play(AssetSource('sfx/${name.trim()}.ogg'));
       await Future.any([_voicePrompt.onPlayerComplete.first,Future.delayed(const Duration(seconds:5))]);
     }catch(e){debugPrint('OKEYX_AUDIO_VOICE[$name] $e');}
     finally{await setVoiceDucked(false);}
@@ -116,7 +116,7 @@ class GameAudio {
     }
   }
   static Future<void> startLobby({bool enabled=true}) async {
-    if(!enabled||_musicPlaying||_radioPlaying)return; try { if(!_musicPrepared){await _music.setAudioContext(_musicCtx);await _music.setReleaseMode(ReleaseMode.loop);var ok=false;if(_lobbyTrack.startsWith('https://')){try{await _music.setSource(UrlSource(_lobbyTrack));ok=true;}catch(e){debugPrint('OKEYX_MUSIC_KIT_TRACK $e');}}else if(_lobbyTrack.startsWith('asset:')){try{await _music.setSource(AssetSource(_lobbyTrack.substring(6)));ok=true;}catch(e){debugPrint('OKEYX_MUSIC_KIT_ASSET $e');}}if(!ok){try{await _music.setSource(AssetSource('music/lobby_theme.mp3'));}catch(_){await _music.setSource(AssetSource('sfx/lobby_loop_v2.wav'));}}_musicPrepared=true;} await _music.setVolume(_musicVolume);await _music.resume();_musicPlaying=true;}catch(e){debugPrint('OKEYX_MUSIC $e');}
+    if(!enabled||_musicPlaying||_radioPlaying)return; try { if(!_musicPrepared){await _music.setAudioContext(_musicCtx);await _music.setReleaseMode(ReleaseMode.loop);var ok=false;if(_lobbyTrack.startsWith('https://')){try{await _music.setSource(UrlSource(_lobbyTrack));ok=true;}catch(e){debugPrint('OKEYX_MUSIC_KIT_TRACK $e');}}else if(_lobbyTrack.startsWith('asset:')){try{await _music.setSource(AssetSource(_lobbyTrack.substring(6)));ok=true;}catch(e){debugPrint('OKEYX_MUSIC_KIT_ASSET $e');}}if(!ok){try{await _music.setSource(AssetSource('music/lobby_theme.mp3'));}catch(_){await _music.setSource(AssetSource('sfx/lobby_loop_v2.ogg'));}}_musicPrepared=true;} await _music.setVolume(_musicVolume);await _music.resume();_musicPlaying=true;}catch(e){debugPrint('OKEYX_MUSIC $e');}
   }
   static Future<void> stopLobby() async { if(_musicPlaying){try{await _music.pause();}catch(_){}} _musicPlaying=false; }
   static Future<void> startRadio({required String source,bool remote=false,bool enabled=true}) async {
@@ -146,7 +146,7 @@ class GameAudio {
     }
   }
   static Future<void> stopRadio({bool resumeLobby=false}) async { try{await _radio.pause();}catch(_){} _radioPlaying=false;if(resumeLobby)await startLobby(); }
-  static Future<void> startAmbience({String asset='table_ambience.wav',bool enabled=true}) async { if(!enabled)return;if(_ambiencePlaying&&_ambienceKey==asset)return;try{await _ambience.stop();await _ambience.setAudioContext(_musicCtx);await _ambience.setReleaseMode(ReleaseMode.loop);await _ambience.setSource(AssetSource('sfx/$asset'));await _ambience.setVolume(_ambienceVolume);await _ambience.resume();_ambiencePlaying=true;_ambienceKey=asset;}catch(e){debugPrint('OKEYX_AMBIENCE $e');}}
+  static Future<void> startAmbience({String asset='table_ambience.ogg',bool enabled=true}) async { if(!enabled)return;if(_ambiencePlaying&&_ambienceKey==asset)return;try{await _ambience.stop();await _ambience.setAudioContext(_musicCtx);await _ambience.setReleaseMode(ReleaseMode.loop);await _ambience.setSource(AssetSource('sfx/$asset'));await _ambience.setVolume(_ambienceVolume);await _ambience.resume();_ambiencePlaying=true;_ambienceKey=asset;}catch(e){debugPrint('OKEYX_AMBIENCE $e');}}
   static Future<void> stopAmbience() async {if(_ambiencePlaying){try{await _ambience.pause();}catch(_){}}_ambiencePlaying=false;}
   // Uygulama arka plana atılınca müzik/radyo/ortam sesi durur, dönünce kaldığı yerden devam eder.
   static bool _bgMusic=false,_bgRadio=false,_bgAmbience=false,_inBackground=false;

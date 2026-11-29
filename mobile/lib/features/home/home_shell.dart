@@ -990,7 +990,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       ),
       child: Row(
         children: [
-          Image.asset('assets/brand/okeyx_logo_transparent.png', height: compact ? 30 : 36, fit: BoxFit.contain),
+          Image.asset('assets/brand/okeyx_logo.webp', height: compact ? 30 : 36, fit: BoxFit.contain),
           SizedBox(width: compact ? 10 : 18),
           Flexible(
             child: GestureDetector(

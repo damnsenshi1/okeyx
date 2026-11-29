@@ -11,7 +11,7 @@ class BrandLogo extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final image = Image.asset(
-      'assets/brand/okeyx_logo_transparent.png',
+      'assets/brand/okeyx_logo.webp',
       width: size,
       height: size,
       fit: BoxFit.contain,

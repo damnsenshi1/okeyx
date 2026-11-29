@@ -469,7 +469,7 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
                 padding: const EdgeInsets.only(top: 6),
                 child: Wrap(spacing: 6, children: [
                   if ('${item['category']}' == 'music_kit')
-                    _miniAction(Icons.play_arrow_rounded, 'DİNLE', () => unawaited(GameAudio.playMusicKit('${item['id']}.wav', enabled: true))),
+                    _miniAction(Icons.play_arrow_rounded, 'DİNLE', () => unawaited(GameAudio.playMusicKit('${item['id']}.ogg', enabled: true))),
                   if ('${item['category']}' == 'victory_fx' || '${item['category']}' == 'spawn_fx')
                     _miniAction(Icons.visibility_rounded, 'ÖNİZLE', () => _previewFx(item)),
                   if (item['equipped'] == true && item['default'] != true)

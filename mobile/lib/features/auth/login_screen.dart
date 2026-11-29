@@ -175,7 +175,7 @@ class _LoginScreenState extends State<LoginScreen> {
             size: logoH * 1.15,
             child: Hero(
               tag: 'okeyx-brand',
-              child: Image.asset('assets/brand/okeyx_logo_3d.png', height: logoH, fit: BoxFit.contain, filterQuality: FilterQuality.medium),
+              child: Image.asset('assets/brand/okeyx_logo.webp', height: logoH, fit: BoxFit.contain, filterQuality: FilterQuality.medium),
             ),
           ),
           SizedBox(height: compact ? 6 : 10),

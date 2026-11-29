@@ -111,7 +111,7 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
                               child: Transform.scale(
                                 scale: 1 + math.sin(t * math.pi * 2) * .015,
                                 child: Image.asset(
-                                  'assets/brand/okeyx_logo_transparent.png',
+                                  'assets/brand/okeyx_logo.webp',
                                   height: tableH * .74,
                                   fit: BoxFit.contain,
                                   filterQuality: FilterQuality.medium,
