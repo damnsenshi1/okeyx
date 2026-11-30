@@ -56,6 +56,8 @@ void main() {
                   },
                   onRefresh: () async {},
                   onMessage: (_) {},
+                  soundEnabled: false,
+                  vibrationEnabled: false,
                 ),
               ),
             ),
@@ -71,7 +73,9 @@ void main() {
         );
 
         for (final game in _gameCards) {
-          await tester.tap(find.text(game.$1).first);
+          final title = find.text(game.$1).first;
+          await tester.ensureVisible(title);
+          await tester.tap(title);
           await tester.pump();
           await tester.pump(const Duration(milliseconds: 350));
           expect(
