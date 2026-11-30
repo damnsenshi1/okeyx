@@ -1,0 +1,97 @@
+[15:08:09] emülatör açılışı bekleniyor
+[15:08:15] uygulama başlatılıyor
+[15:08:42] ekran: 01_acilis.png (715216 bayt)
+[15:08:42] uygulama çalışıyor
+[15:08:54] pencere kapatıldı → 1832 634
+[15:09:03] ekran: 02_giris.png (808281 bayt)
+[15:09:14] araya giren pencere kapatıldı → 1284 891
+[15:09:23] araya giren pencere kapatıldı → 2125 139
+[15:09:31] araya giren pencere kapatıldı → 527 650
+[15:09:37] BULUNAMADI: MİSAFİR OYNA MISAFIR Misafir
+[15:09:37] dokun (yer): MİSAFİR OYNA → 1830 605
+[15:10:05] pencere kapatıldı → 517 650
+[15:10:10] pencere kapatıldı → 527 650
+[15:10:16] pencere kapatıldı → 517 650
+[15:10:21] pencere kapatıldı → 527 650
+[15:10:30] pencere kapatıldı → 517 650
+[15:10:36] pencere kapatıldı → 527 650
+[15:10:42] pencere kapatıldı → 517 650
+[15:10:48] pencere kapatıldı → 527 650
+[15:10:54] ekran: 03_ana_sayfa.png (867876 bayt)
+[15:11:07] pencere kapatıldı → 517 650
+[15:11:13] pencere kapatıldı → 527 650
+[15:11:20] pencere kapatıldı → 517 650
+[15:11:26] pencere kapatıldı → 527 650
+[15:11:30] ekran: 04_ana_sayfa_2.png (868244 bayt)
+[15:11:34] dokun: ÇEVİR → 2248 496
+[15:11:39] ekran: 05_cark_donuyor.png (863869 bayt)
+[15:11:51] ekran: 06_cark_odul.png (619524 bayt)
+[15:11:52] çark sonrası uygulama çalışıyor
+[15:11:59] ekran: 07_cark_sonrasi.png (865034 bayt)
+[15:12:04] dokun: KÖY → 1551 945
+[15:12:11] ekran: 08_eglence_koyu.png (583435 bayt)
+[15:12:15] dokun: KEDİ SAHİPLEN → 802 954
+[15:12:21] dokun: SAHİPLEN → 1408 859
+[15:12:27] ekran: 09_dost_odasi.png (668339 bayt)
+[15:12:31] dokun: BESLE → 1816 504
+[15:12:34] ekran: 10_dost_besleme.png (646283 bayt)
+[15:12:40] dokun: ÇİFTLİK → 683 68
+[15:12:49] ekran: 11_ciftlik.png (2699255 bayt)
+[15:12:49] köy sonrası uygulama çalışıyor
+[15:12:56] dokun: Şans → 220 1020
+[15:13:03] dokun: ŞANSLI TAŞLAR → 1355 593
+[15:13:12] ekran: 12_slot.png (1910933 bayt)
+[15:13:16] dokun: ÇEVİR → 2177 983
+[15:13:24] ekran: 13_slot_donuyor.png (2452537 bayt)
+[15:13:33] ekran: 14_slot_sonuc.png (2380650 bayt)
+[15:13:34] slot sonrası uygulama çalışıyor
+[15:13:41] dokun: Masalar → 220 409
+[15:13:51] ekran: 15_masalar.png (435562 bayt)
+[15:13:55] dokun: MASA KUR → 2201 236
+[15:14:05] ekran: 16_masa_kur_1.png (539354 bayt)
+[15:14:09] dokun: DEVAM ET → 2098 943
+[15:14:16] ekran: 17_masa_kur_2.png (581234 bayt)
+[15:14:38] dokun: GELİŞMİŞ AYARLAR → 1776 678
+[15:14:45] ekran: 18_masa_kur_gelismis.png (581234 bayt)
+[15:14:49] dokun: VAZGEÇ → 1732 943
+[15:14:55] dokun: VAZGEÇ → 1749 943
+[15:15:04] dokun: HIZLI OYNA → 1837 236
+[15:15:22] UYARI: ekran dökümü alınamadı
+[15:15:25] ekran: 19_bekleme_odasi.png (568518 bayt)
+[15:15:35] pencere kapatıldı → 410 58
+[15:15:41] pencere kapatıldı → 410 58
+[15:15:47] pencere kapatıldı → 410 58
+[15:15:52] pencere kapatıldı → 410 58
+[15:15:56] ekran: 20_masa_1.png (1483410 bayt)
+[15:16:09] pencere kapatıldı → 410 58
+[15:16:17] pencere kapatıldı → 410 58
+[15:16:27] pencere kapatıldı → 410 58
+[15:16:40] pencere kapatıldı → 410 58
+[15:16:45] ekran: 21_masa_2.png (871327 bayt)
+[15:16:55] pencere kapatıldı → 410 58
+[15:17:01] pencere kapatıldı → 410 58
+[15:17:11] pencere kapatıldı → 410 58
+[15:17:17] pencere kapatıldı → 410 58
+[15:17:21] ekran: 22_masa_3.png (1557047 bayt)
+[15:17:31] pencere kapatıldı → 410 58
+[15:17:41] pencere kapatıldı → 410 58
+[15:17:49] pencere kapatıldı → 410 58
+[15:17:57] pencere kapatıldı → 410 58
+[15:18:00] ekran: 23_masa_4.png (1560353 bayt)
+[15:18:12] ekran: 24_masa_5.png (1560694 bayt)
+[15:18:24] ekran: 25_masa_6.png (497215 bayt)
+[15:18:36] ekran: 26_masa_7.png (435796 bayt)
+[15:18:49] ekran: 27_masa_8.png (435796 bayt)
+[15:19:01] ekran: 28_masa_9.png (435796 bayt)
+[15:19:12] ekran: 29_masa_10.png (435796 bayt)
+[15:20:19] ekran: 30_son.png (435796 bayt)
+[15:20:20] kayıt alındı: tur_1.mp4
+[15:20:21] kayıt alındı: tur_2.mp4
+boot: OK
+ekran_goruntusu: 30/30 (en az 6)
+ana_sayfa: 1
+oyun_masasi: 1
+uygulama_sonda_acik: 1
+cokme_anr: 0
+flutter_yakalanmamis_hata: 0 (bilgi)
+[15:20:22] tur bitti: kapı geçti

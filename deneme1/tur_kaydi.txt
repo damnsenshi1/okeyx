@@ -1,0 +1,38 @@
+[14:59:58] emülatör açılışı bekleniyor
+[15:00:02] uygulama başlatılıyor
+[15:00:27] ekran: 01_acilis.png (719479 bayt)
+[15:00:27] uygulama çalışıyor
+[15:00:39] ekran: 02_giris.png (812373 bayt)
+[15:01:00] BULUNAMADI: MİSAFİR OYNA MISAFIR Misafir
+[15:01:00] dokun (yer): MİSAFİR OYNA → 1830 605
+[15:01:33] ekran: 03_ana_sayfa.png (809902 bayt)
+[15:01:43] ekran: 04_ana_sayfa_2.png (809902 bayt)
+[15:02:04] BULUNAMADI: ÇEVİR
+[15:02:24] BULUNAMADI: KÖY Eğlence Köyü EĞLENCE
+[15:02:45] BULUNAMADI: Şans ŞANS
+[15:03:05] BULUNAMADI: Masalar MASALAR
+[15:03:06] ekran: 05_masalar.png (810276 bayt)
+[15:03:27] BULUNAMADI: MASA KUR
+[15:03:51] BULUNAMADI: HIZLI OYNA OYNA
+[15:03:53] ekran: 06_bekleme_odasi.png (810389 bayt)
+[15:04:02] ekran: 07_masa_1.png (810306 bayt)
+[15:04:10] ekran: 08_masa_2.png (810319 bayt)
+[15:04:18] ekran: 09_masa_3.png (810319 bayt)
+[15:04:27] ekran: 10_masa_4.png (810319 bayt)
+[15:04:36] ekran: 11_masa_5.png (810319 bayt)
+[15:04:45] ekran: 12_masa_6.png (810319 bayt)
+[15:04:54] ekran: 13_masa_7.png (810102 bayt)
+[15:05:03] ekran: 14_masa_8.png (810311 bayt)
+[15:05:12] ekran: 15_masa_9.png (810311 bayt)
+[15:05:21] ekran: 16_masa_10.png (810311 bayt)
+[15:06:26] ekran: 17_son.png (810613 bayt)
+[15:06:26] kayıt alındı: tur_1.mp4
+[15:06:26] kayıt alındı: tur_2.mp4
+boot: OK
+ekran_goruntusu: 17/17 (en az 6)
+ana_sayfa: 0
+oyun_masasi: 0
+uygulama_sonda_acik: 0
+cokme_anr: 0
+flutter_yakalanmamis_hata: 0 (bilgi)
+[15:06:27] tur bitti: KAPI KALDI
