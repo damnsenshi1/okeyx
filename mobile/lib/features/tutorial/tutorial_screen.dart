@@ -208,7 +208,7 @@ class _TutorialScreenState extends State<TutorialScreen> {
                   ),
                 FilledButton(
                   onPressed: canContinue ? _next : null,
-                  style: FilledButton.styleFrom(backgroundColor: OkeyXColors.gold, foregroundColor: const Color(0xFF15271E)),
+                  style: FilledButton.styleFrom(backgroundColor: OkeyXColors.gold, foregroundColor: const Color(0xFF11172E)),
                   child: Text(_last ? 'ANTRENMANA BAŞLA' : 'DEVAM', style: const TextStyle(fontWeight: FontWeight.w900)),
                 ),
               ]),

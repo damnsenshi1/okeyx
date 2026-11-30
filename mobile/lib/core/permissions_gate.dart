@@ -104,7 +104,7 @@ class _PermissionsDialogState extends State<_PermissionsDialog> with WidgetsBind
     ];
     final allOk = rows.every((r) => _st[r.$1] == true);
     return AlertDialog(
-      backgroundColor: const Color(0xFF10241A),
+      backgroundColor: const Color(0xFF0F1428),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22), side: BorderSide(color: OkeyXColors.gold.withValues(alpha: .4))),
       title: const Row(children: [
         Icon(Icons.verified_user_rounded, color: OkeyXColors.gold),

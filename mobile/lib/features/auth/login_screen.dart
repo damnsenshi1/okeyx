@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../core/app_theme.dart';
 import '../../core/config.dart';
 import '../../core/remote_config.dart';
+import '../../design/okx_assets.dart';
 import '../../widgets/okx_kit.dart';
 import '../../widgets/tile_widget.dart';
 import 'auth_service.dart';
@@ -119,6 +120,8 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget build(BuildContext context) => Scaffold(
         backgroundColor: OkeyXColors.ink,
         body: OkxRoom(
+          background: OkxAssetIndex.firstAvailable(const [OkxAssets.authBackground, OkxAssets.lobbyBackground]),
+          dim: .4,
           child: Stack(children: [
             const Positioned.fill(child: IgnorePointer(child: _FloatingTiles())),
             SafeArea(
@@ -326,7 +329,7 @@ class _LoginScreenState extends State<LoginScreen> {
   }) {
     final dark = style == OkxButtonStyle.brass;
     final google = style == OkxButtonStyle.green;
-    final fg = google ? const Color(0xFF1D3529) : (dark ? okxTextDark : OkeyXColors.cream);
+    final fg = google ? const Color(0xFF18203E) : (dark ? okxTextDark : OkeyXColors.cream);
     return Opacity(
       opacity: onTap == null ? .55 : 1,
       child: GestureDetector(

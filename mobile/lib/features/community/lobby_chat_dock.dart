@@ -145,7 +145,7 @@ class _LobbyChatDockState extends State<LobbyChatDock> {
           margin: const EdgeInsets.only(right: 10, bottom: 10),
           padding: const EdgeInsets.fromLTRB(10, 7, 12, 7),
           decoration: BoxDecoration(
-            color: const Color(0xF0101E17),
+            color: const Color(0xF00D1223),
             borderRadius: BorderRadius.circular(18),
             border: Border.all(color: (_unread > 0 ? OkeyXColors.neon : OkeyXColors.gold).withValues(alpha: .5)),
             boxShadow: const [BoxShadow(color: Color(0x88000000), blurRadius: 14, offset: Offset(0, 6))],
@@ -183,7 +183,7 @@ class _LobbyChatDockState extends State<LobbyChatDock> {
           margin: const EdgeInsets.fromLTRB(0, 8, 8, 8),
           padding: const EdgeInsets.fromLTRB(10, 6, 8, 8),
           decoration: BoxDecoration(
-            color: const Color(0xF50E1A14),
+            color: const Color(0xF50C0F1E),
             borderRadius: BorderRadius.circular(18),
             border: Border.all(color: OkeyXColors.gold.withValues(alpha: .35)),
             boxShadow: const [BoxShadow(color: Color(0xAA000000), blurRadius: 22, offset: Offset(-4, 6))],
@@ -240,7 +240,7 @@ class _LobbyChatDockState extends State<LobbyChatDock> {
                     counterText: '',
                     isDense: true,
                     filled: true,
-                    fillColor: const Color(0xCC12201A),
+                    fillColor: const Color(0xCC0E1326),
                     hintText: 'Herkese yaz…',
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
                   ),

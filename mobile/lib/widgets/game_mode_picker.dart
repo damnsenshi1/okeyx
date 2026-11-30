@@ -60,7 +60,7 @@ class OkxModeTabs extends StatelessWidget {
       );
 }
 
-const okxTextDarkMode = Color(0xFF182D23);
+const okxTextDarkMode = Color(0xFF141B35);
 
 /// İki seçenekli, tam yazılı seçim: "Katlamasız | Katlamalı" gibi.
 /// Hiçbir zaman kayan şerit olmaz; dar alanda yazı ölçeklenir.

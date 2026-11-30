@@ -402,7 +402,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               child: Column(mainAxisSize: MainAxisSize.min, children: [
                 Container(
                   padding: const EdgeInsets.all(3),
-                  decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: OkeyXColors.gold, width: 3), boxShadow: const [BoxShadow(color: Color(0xFF13573F), spreadRadius: 3)]),
+                  decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: OkeyXColors.gold, width: 3), boxShadow: const [BoxShadow(color: Color(0xFF14235B), spreadRadius: 3)]),
                   child: OkxAvatar(name: _profile.displayName, imageUrl: _profile.avatarUrl, size: 80),
                 ),
                 const SizedBox(height: 8),
@@ -456,7 +456,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 const Row(children: [OkxLabel('OYUNCU SEVİYESİ', color: OkeyXColors.neon), Spacer(), Text('oynayarak XP', style: TextStyle(fontSize: 10, color: OkeyXColors.muted, fontWeight: FontWeight.w800))]),
                 const SizedBox(height: 6),
                 Row(children: [
-                  _acBadge('$_level', const Color(0xFF13573F), OkeyXColors.neon, OkeyXColors.cream),
+                  _acBadge('$_level', const Color(0xFF14235B), OkeyXColors.neon, OkeyXColors.cream),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -792,7 +792,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         child: DropdownButtonHideUnderline(
                           child: DropdownButton<String>(
                             isExpanded: true,
-                            dropdownColor: const Color(0xFA14251D),
+                            dropdownColor: const Color(0xFA10162B),
                             borderRadius: BorderRadius.circular(14),
                             value: _liveFeatures.radioStations.any((x) => x.id == _preferences.radioStation) ? _preferences.radioStation : _liveFeatures.radioStations.first.id,
                             style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: OkeyXColors.cream, fontFamily: OkeyXFonts.sans),

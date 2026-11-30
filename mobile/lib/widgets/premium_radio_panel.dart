@@ -136,7 +136,7 @@ class _PremiumRadioPanelState extends State<PremiumRadioPanel> {
         gradient: const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFF1B3227), Color(0xFF12211A), Color(0xFF0E1914)],
+          colors: [Color(0xFF161E3B), Color(0xFF0F1427), Color(0xFF0B0F1E)],
         ),
         border: Border.all(color: accent.withValues(alpha: .42)),
         boxShadow: const [BoxShadow(color: Color(0xB3000000), blurRadius: 36, offset: Offset(0, 15))],
@@ -173,7 +173,7 @@ class _PremiumRadioPanelState extends State<PremiumRadioPanel> {
             padding: EdgeInsets.symmetric(horizontal: short ? 10 : 14, vertical: short ? 8 : 10),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(19),
-              gradient: LinearGradient(colors: [accent.withValues(alpha: .22), const Color(0xEE162920), const Color(0xF20F1D16)]),
+              gradient: LinearGradient(colors: [accent.withValues(alpha: .22), const Color(0xEE121830), const Color(0xF20D1121)]),
               border: Border.all(color: accent.withValues(alpha: .45)),
               boxShadow: [BoxShadow(color: accent.withValues(alpha: .11), blurRadius: 20)],
             ),

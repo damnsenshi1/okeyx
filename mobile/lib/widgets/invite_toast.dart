@@ -75,7 +75,7 @@ class _InviteToastState extends State<InviteToast> with TickerProviderStateMixin
               margin: const EdgeInsets.only(top: 8, right: 10),
               padding: const EdgeInsets.fromLTRB(8, 8, 8, 6),
               decoration: BoxDecoration(
-                color: const Color(0xF2121E18),
+                color: const Color(0xF20E1325),
                 borderRadius: BorderRadius.circular(14),
                 border: Border.all(color: OkeyXColors.gold.withValues(alpha: .45)),
                 boxShadow: const [BoxShadow(color: Color(0x99000000), blurRadius: 18, offset: Offset(0, 8))],

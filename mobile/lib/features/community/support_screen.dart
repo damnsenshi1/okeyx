@@ -166,7 +166,7 @@ class _SupportScreenState extends State<SupportScreen> {
     );
   }
 
-  BoxDecoration get _box => BoxDecoration(color: const Color(0xCC0F1B15), borderRadius: BorderRadius.circular(16), border: Border.all(color: OkeyXColors.gold.withValues(alpha: .22)));
+  BoxDecoration get _box => BoxDecoration(color: const Color(0xCC0C1020), borderRadius: BorderRadius.circular(16), border: Border.all(color: OkeyXColors.gold.withValues(alpha: .22)));
 
   Widget _list() => Container(
         decoration: _box,
@@ -186,7 +186,7 @@ class _SupportScreenState extends State<SupportScreen> {
                         padding: const EdgeInsets.all(9),
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(12),
-                          color: '${r['id']}' == _selected && !_composing ? const Color(0xFF1A3B2B) : Colors.white.withValues(alpha: .03),
+                          color: '${r['id']}' == _selected && !_composing ? const Color(0xFF192141) : Colors.white.withValues(alpha: .03),
                           border: Border.all(color: '${r['id']}' == _selected && !_composing ? OkeyXColors.gold.withValues(alpha: .5) : Colors.transparent),
                         ),
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

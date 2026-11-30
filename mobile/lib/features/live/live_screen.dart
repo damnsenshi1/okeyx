@@ -178,7 +178,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(12),
-                    gradient: const LinearGradient(colors: [Color(0xFF1B4A35), Color(0xFF123224)]),
+                    gradient: const LinearGradient(colors: [Color(0xFF1C274E), Color(0xFF131A35)]),
                     border: Border.all(color: OkeyXColors.gold.withValues(alpha: .45)),
                   ),
                   child: Row(children: [
@@ -220,7 +220,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
   Widget _panel({required String title, required Widget child, Widget? trailing, bool fill = true}) => Container(
         padding: const EdgeInsets.fromLTRB(10, 9, 10, 10),
         decoration: BoxDecoration(
-          color: const Color(0xCC0F1B15),
+          color: const Color(0xCC0C1020),
           borderRadius: BorderRadius.circular(16),
           border: Border.all(color: OkeyXColors.gold.withValues(alpha: .22)),
         ),
@@ -258,7 +258,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
   Widget _stat(IconData icon, String value, String label, Color color) => Container(
         margin: const EdgeInsets.only(right: 6),
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-        decoration: BoxDecoration(color: const Color(0xCC12201A), borderRadius: BorderRadius.circular(14), border: Border.all(color: color.withValues(alpha: .3))),
+        decoration: BoxDecoration(color: const Color(0xCC0E1326), borderRadius: BorderRadius.circular(14), border: Border.all(color: color.withValues(alpha: .3))),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           Icon(icon, size: icon == Icons.circle ? 8 : 13, color: color),
           const SizedBox(width: 5),
@@ -302,7 +302,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
       );
 
   Widget _roundBtn(IconData icon, VoidCallback onTap) => Material(
-        color: const Color(0xCC14241C),
+        color: const Color(0xCC10162B),
         shape: const CircleBorder(),
         child: IconButton(onPressed: onTap, icon: Icon(icon, size: 20, color: OkeyXColors.cream)),
       );
@@ -329,7 +329,7 @@ class _TableCard extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(10, 9, 10, 9),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(14),
-          gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF173A2B), Color(0xFF10241B)]),
+          gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF171F3E), Color(0xFF0F1428)]),
           border: Border.all(color: friends > 0 ? OkeyXColors.neon.withValues(alpha: .45) : OkeyXColors.gold.withValues(alpha: .22)),
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

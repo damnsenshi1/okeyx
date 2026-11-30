@@ -159,7 +159,7 @@ class _CommunityChatScreenState extends State<CommunityChatScreen> {
   Future<void> _actions(ChatLine l) async {
     final choice = await showModalBottomSheet<String>(
       context: context,
-      backgroundColor: const Color(0xFF14241C),
+      backgroundColor: const Color(0xFF10162B),
       builder: (c) => SafeArea(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           ListTile(title: Text(l.name, style: const TextStyle(fontWeight: FontWeight.w900)), subtitle: Text(l.text, maxLines: 2)),
@@ -212,7 +212,7 @@ class _CommunityChatScreenState extends State<CommunityChatScreen> {
               Expanded(
                 child: Container(
                   padding: const EdgeInsets.fromLTRB(8, 4, 8, 4),
-                  decoration: BoxDecoration(color: const Color(0xCC0F1B15), borderRadius: BorderRadius.circular(16), border: Border.all(color: OkeyXColors.gold.withValues(alpha: .22))),
+                  decoration: BoxDecoration(color: const Color(0xCC0C1020), borderRadius: BorderRadius.circular(16), border: Border.all(color: OkeyXColors.gold.withValues(alpha: .22))),
                   child: _loaded[_channel] != true
                       ? const Center(child: CircularProgressIndicator(color: OkeyXColors.gold))
                       : err != null && rows.isEmpty
@@ -243,7 +243,7 @@ class _CommunityChatScreenState extends State<CommunityChatScreen> {
                       counterText: '',
                       isDense: true,
                       filled: true,
-                      fillColor: const Color(0xCC12201A),
+                      fillColor: const Color(0xCC0E1326),
                       hintText: _channel == 'global' ? 'Herkese yaz… (saygılı ol)' : 'Kulübüne yaz…',
                       border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
                     ),

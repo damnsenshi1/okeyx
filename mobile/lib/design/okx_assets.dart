@@ -99,6 +99,9 @@ abstract final class OkxAssetIndex {
   static void debugSet(Set<String>? assets) => _assets = assets;
 
   static bool has(String path) => _assets?.contains(path) ?? true;
+
+  /// Listedeki ilk mevcut görsel (ör. özel giriş arka planı yoksa lobi sahnesi).
+  static String firstAvailable(List<String> paths) => paths.firstWhere(has, orElse: () => paths.last);
 }
 
 /// Kayıt defterindeki bir görseli gösterir; yoksa [placeholder] çizer.

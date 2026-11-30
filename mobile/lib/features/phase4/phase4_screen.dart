@@ -139,7 +139,7 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
           Positioned.fill(
             child: IgnorePointer(
               child: ColoredBox(
-                color: const Color(0x660C1611),
+                color: const Color(0x660A0D1A),
                 child: Center(child: CircularProgressIndicator(color: _loading ? OkeyXColors.gold : OkeyXColors.mint)),
               ),
             ),
@@ -154,7 +154,7 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
     return Container(
       padding: EdgeInsets.all(widget.compact ? 10 : 14),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(colors: [Color(0xFF213E30), Color(0xFF101E17)]),
+        gradient: const LinearGradient(colors: [Color(0xFF1B2548), Color(0xFF0D1223)]),
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: OkeyXColors.gold.withValues(alpha: .28)),
         boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 18, offset: Offset(0, 8))],
@@ -203,7 +203,7 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
             child: Padding(
               padding: EdgeInsets.only(right: i == labels.length - 1 ? 0 : 5),
               child: Material(
-                color: _tab == i ? OkeyXColors.mint.withValues(alpha: .16) : const Color(0x99182D23),
+                color: _tab == i ? OkeyXColors.mint.withValues(alpha: .16) : const Color(0x99141B35),
                 borderRadius: BorderRadius.circular(13),
                 child: InkWell(
                   onTap: () => _switchTab(i),
@@ -267,7 +267,7 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
                 width: widget.compact ? 286 : 328,
                 padding: const EdgeInsets.all(11),
                 decoration: BoxDecoration(
-                  gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: isWelcome ? const [Color(0xFF305945), Color(0xFF234233), Color(0xFF101E17)] : const [Color(0xFF203C2F), Color(0xFF1C3328), Color(0xFF101E17)]),
+                  gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: isWelcome ? const [Color(0xFF283568), Color(0xFF1D274D), Color(0xFF0D1223)] : const [Color(0xFF1B2446), Color(0xFF171F3C), Color(0xFF0D1223)]),
                   borderRadius: BorderRadius.circular(16),
                   border: Border.all(color: (isWelcome ? OkeyXColors.gold : OkeyXColors.cyan).withValues(alpha: .45)),
                   boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 12, offset: Offset(0, 5))],
@@ -390,7 +390,7 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
     final id='${item['id']}';final category='${item['category']}';final accent=_cosmeticAccentForId(id);
     Widget content;
     if(category=='rack'){
-      content=Align(alignment:Alignment.center,child:Container(height:25,margin:const EdgeInsets.symmetric(horizontal:12),decoration:BoxDecoration(gradient:LinearGradient(colors:[accent.withValues(alpha:.95),accent.withValues(alpha:.42),const Color(0xFF0F1D16)]),borderRadius:BorderRadius.circular(8),border:Border.all(color:accent.withValues(alpha:.6))),child:Align(alignment:const Alignment(0,.48),child:Container(height:3,margin:const EdgeInsets.symmetric(horizontal:8),decoration:BoxDecoration(color:Colors.black54,borderRadius:BorderRadius.circular(9))))));
+      content=Align(alignment:Alignment.center,child:Container(height:25,margin:const EdgeInsets.symmetric(horizontal:12),decoration:BoxDecoration(gradient:LinearGradient(colors:[accent.withValues(alpha:.95),accent.withValues(alpha:.42),const Color(0xFF0D1121)]),borderRadius:BorderRadius.circular(8),border:Border.all(color:accent.withValues(alpha:.6))),child:Align(alignment:const Alignment(0,.48),child:Container(height:3,margin:const EdgeInsets.symmetric(horizontal:8),decoration:BoxDecoration(color:Colors.black54,borderRadius:BorderRadius.circular(9))))));
     }else if(category=='tiles'){
       content=Row(mainAxisAlignment:MainAxisAlignment.center,children:[for(final n in const [1,0,1]) Container(width:28,height:38,margin:const EdgeInsets.symmetric(horizontal:2),alignment:Alignment.center,decoration:BoxDecoration(gradient:LinearGradient(colors:[Colors.white,accent.withValues(alpha:.22)]),borderRadius:BorderRadius.circular(6),border:Border.all(color:accent.withValues(alpha:.62))),child:Text('$n',style:TextStyle(color:n==0?Colors.black:const Color(0xFFD32929),fontSize:14,fontWeight:FontWeight.w900)))]);
     }else if(category=='cloth'){
@@ -550,7 +550,7 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(20),
-          gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [accent.withValues(alpha: .22), const Color(0xFF13211A), const Color(0xFF0E1813)]),
+          gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [accent.withValues(alpha: .22), const Color(0xFF0F1428), const Color(0xFF0B0F1D)]),
           border: Border.all(color: accent.withValues(alpha: .55), width: 1.4),
           boxShadow: [BoxShadow(color: accent.withValues(alpha: .18), blurRadius: 22)],
         ),
@@ -565,7 +565,7 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
                 width: 52,
                 height: 52,
                 decoration: BoxDecoration(shape: BoxShape.circle, gradient: RadialGradient(colors: [accent, accent.withValues(alpha: .35)]), boxShadow: [BoxShadow(color: accent.withValues(alpha: .5), blurRadius: 16)]),
-                child: Icon(icon, color: const Color(0xFF14241C), size: 28),
+                child: Icon(icon, color: const Color(0xFF10162B), size: 28),
               ),
             ),
             const SizedBox(width: 12),
@@ -635,7 +635,7 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
         Container(
           width:double.infinity,
           padding:const EdgeInsets.all(12),
-          decoration:BoxDecoration(gradient:const LinearGradient(colors:[Color(0xFF2D5341),Color(0xFF8A5B1D),Color(0xFF182C22)]),borderRadius:BorderRadius.circular(16),border:Border.all(color:OkeyXColors.gold.withValues(alpha:.72))),
+          decoration:BoxDecoration(gradient:const LinearGradient(colors:[Color(0xFF253261),Color(0xFF8A5B1D),Color(0xFF141A34)]),borderRadius:BorderRadius.circular(16),border:Border.all(color:OkeyXColors.gold.withValues(alpha:.72))),
           child:Row(children:[
             const Icon(Icons.workspace_premium_rounded,color:OkeyXColors.gold,size:34),const SizedBox(width:10),
             const Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('OKEY PASS PREMIUM',style:TextStyle(fontSize:12,fontWeight:FontWeight.w900)),SizedBox(height:3),Text('Premium ödül yolunu aç • kazandığın seviyelerde iki ödülü birden topla.',maxLines:2,style:TextStyle(fontSize:7.5,color:Colors.white70))])),
@@ -707,7 +707,7 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
               width: 152,
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
-                color: unlocked ? const Color(0xCC203C2F) : const Color(0xAA112019),
+                color: unlocked ? const Color(0xCC1B2446) : const Color(0xAA0E1325),
                 borderRadius: BorderRadius.circular(14),
                 border: Border.all(color: unlocked ? OkeyXColors.gold.withValues(alpha: .42) : Colors.white10),
               ),
@@ -812,7 +812,7 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
   Widget _emptyState(IconData icon, String title, String subtitle) => Container(
         width: double.infinity,
         padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(color: const Color(0x88192F24), borderRadius: BorderRadius.circular(16), border: Border.all(color: Colors.white10)),
+        decoration: BoxDecoration(color: const Color(0x88151C37), borderRadius: BorderRadius.circular(16), border: Border.all(color: Colors.white10)),
         child: Row(children: [
           Icon(icon, color: OkeyXColors.mint, size: 25),
           const SizedBox(width: 10),
@@ -893,7 +893,7 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
     unawaited(showDialog<void>(
       context: context,
       builder: (d) => StatefulBuilder(builder: (d, set) => AlertDialog(
-        backgroundColor: const Color(0xFF0F2018),
+        backgroundColor: const Color(0xFF0E1224),
         title: Text('${item['name']}'),
         content: SizedBox(
           width: 420,
@@ -901,7 +901,7 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
           child: ClipRRect(
             borderRadius: BorderRadius.circular(16),
             child: Container(
-              decoration: const BoxDecoration(gradient: RadialGradient(colors: [Color(0xFF1F6B4C), Color(0xFF0C2A1E)])),
+              decoration: const BoxDecoration(gradient: RadialGradient(colors: [Color(0xFF213170), Color(0xFF0D132C)])),
               child: CosmeticFx(key: ValueKey(run), kind: kind, id: '${item['id']}'),
             ),
           ),
@@ -941,7 +941,7 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
       await showDialog<void>(
         context: context,
         builder: (d) => AlertDialog(
-          backgroundColor: const Color(0xFF14241C),
+          backgroundColor: const Color(0xFF10162B),
           title: const Text('Satın alma geçmişi'),
           content: SizedBox(
             width: 460,
@@ -1028,7 +1028,7 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text), duration: const Duration(seconds: 2)));
   }
 
-  Widget _card({required double width, required Widget child}) => Container(width: width, padding: const EdgeInsets.all(11), decoration: BoxDecoration(color: const Color(0xCC192F24), borderRadius: BorderRadius.circular(16), border: Border.all(color: Colors.white12), boxShadow: const [BoxShadow(color: Color(0x22000000), blurRadius: 10)]), child: child);
+  Widget _card({required double width, required Widget child}) => Container(width: width, padding: const EdgeInsets.all(11), decoration: BoxDecoration(color: const Color(0xCC151C37), borderRadius: BorderRadius.circular(16), border: Border.all(color: Colors.white12), boxShadow: const [BoxShadow(color: Color(0x22000000), blurRadius: 10)]), child: child);
   Widget _wallet(IconData icon, String value, Color color) => Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7), decoration: BoxDecoration(color: color.withValues(alpha: .08), borderRadius: BorderRadius.circular(11), border: Border.all(color: color.withValues(alpha: .22))), child: Row(children: [Icon(icon, size: 14, color: color), const SizedBox(width: 4), Text(value, style: TextStyle(fontSize: 8, color: color, fontWeight: FontWeight.w900))]));
   Widget _title(String text) => Padding(padding: const EdgeInsets.only(bottom: 6), child: _titleWidget(text));
   Widget _titleWidget(String text) => Text(text, style: const TextStyle(fontSize: 9, color: Colors.white60, fontWeight: FontWeight.w900, letterSpacing: 1.1));
