@@ -1223,7 +1223,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       height: heroH,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(30),
-        gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: colors),
+        color: const Color(0xFF07121B),
         border: Border.all(color: const Color(0x66FFFFFF), width: 1.2),
         boxShadow: [
           BoxShadow(color: colors[1].withValues(alpha: .55), blurRadius: 34, spreadRadius: -6, offset: const Offset(0, 14)),
@@ -1233,6 +1233,42 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       child: ClipRRect(
         borderRadius: BorderRadius.circular(29),
         child: Stack(children: [
+          const Positioned.fill(
+            child: Image(
+              image: AssetImage('assets/lobby/bosphorus_dusk.png'),
+              fit: BoxFit.cover,
+              alignment: Alignment.center,
+            ),
+          ),
+          Positioned.fill(
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 450),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.centerLeft,
+                  end: Alignment.centerRight,
+                  colors: [
+                    colors[0].withValues(alpha: .48),
+                    colors[1].withValues(alpha: .30),
+                    const Color(0xA607121B),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            right: compact ? -8 : 4,
+            top: compact ? 0 : 4,
+            width: heroH * .76,
+            height: heroH * .76,
+            child: const IgnorePointer(
+              child: Image(
+                image: AssetImage('assets/lobby/lobby_character.png'),
+                fit: BoxFit.contain,
+                alignment: Alignment.topCenter,
+              ),
+            ),
+          ),
           // Parlak üst ışık ve büyük filigran.
           Positioned.fill(child: IgnorePointer(child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.white.withValues(alpha: .18), Colors.white.withValues(alpha: 0), Colors.black.withValues(alpha: .18)], stops: const [0, .45, 1]))))),
           Positioned(right: compact ? 150 : 200, bottom: -30, child: IgnorePointer(child: Text(classic ? 'OKEY' : '101', style: TextStyle(fontFamily: OkeyXFonts.number, fontSize: compact ? 150 : 190, color: Colors.white.withValues(alpha: .07), height: 1)))),
