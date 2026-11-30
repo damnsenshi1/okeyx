@@ -2,14 +2,21 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../core/app_theme.dart';
 import '../../core/game_audio.dart';
 import '../lobby/lobby_api.dart';
-import '../../widgets/animated_frame.dart';
+import 'fun_art.dart';
+import 'fun_fx.dart';
 
-/// Eğlence Köyü: evcil dost (kedi/köpek) + çiftlik.
-/// Dost günlük ALTIN verir, çiftlik SALON JETONU (slot) verir.
+/// Eğlence Köyü: evcil dost (kedi/köpek) + çiftlik + mama/yem ekonomisi.
+///
+/// Döngü: mama/yem → (her gün ücretsiz 3+3, maç sonu, slot, mağaza)
+///   • Evcil dost mama ile beslenir; tok dost her gün ALTIN getirir, seviye atlar
+///     ve masada avatarının yanında oturur.
+///   • Çiftlik: buğday/mısır ek → hasatta YEM; tavuk/inek yemle beslenir →
+///     yumurta/süt → SALON JETONU.
 /// Bütün hesap sunucuda; ekran yalnız durumu gösterir ve eylem gönderir.
 class FunVillageScreen extends StatefulWidget {
   const FunVillageScreen({super.key, required this.api, this.soundEnabled = true, this.onWalletChanged, this.friends = const [], this.initialTab = 0});
@@ -37,7 +44,7 @@ String _money(int v) {
 String _dur(int s) {
   if (s <= 0) return 'HAZIR';
   if (s < 60) return '$s sn';
-  if (s < 3600) return '${s ~/ 60} dk ${s % 60 > 0 ? '${s % 60} sn' : ''}'.trim();
+  if (s < 3600) return '${s ~/ 60} dk';
   final h = s ~/ 3600, m = (s % 3600) ~/ 60;
   return m > 0 ? '$h sa $m dk' : '$h sa';
 }
@@ -55,21 +62,66 @@ String _err(String code) => switch (code) {
       'animal_max' => 'Bu hayvandan en fazla sayıya ulaştın.',
       'plot_max' => 'Bütün tarlalar açık.',
       'help_daily_limit' => 'Bugünkü yardım hakkın doldu.',
+      'no_pet_food' => 'Maman bitti! Mağazadan al ya da maç oynayarak kazan.',
+      'no_feed' => 'Yemin bitti! Buğday/mısır hasat et ya da mağazadan al.',
+      'animal_not_hungry' => 'Hayvanların tok.',
+      'food_full' => 'Ambarın dolu.',
+      'food_pack_invalid' => 'Bu paket artık yok.',
       _ => 'İşlem tamamlanamadı.',
     };
 
+(int, double) _petProgress(int xp) {
+  var lvl = 1, need = 120, left = xp;
+  while (left >= need && lvl < 50) {
+    left -= need;
+    lvl++;
+    need = 120 + (lvl - 1) * 40;
+  }
+  return (lvl, (left / need).clamp(0.0, 1.0));
+}
+
+/// Ekranda geçici efekt (parçacık / yükselen yazı), alana göre kesir konumlu.
+class _Fx {
+  _Fx(this.area, this.pos, this.child, this.size);
+  final String area; // 'stage' | 'farm' | 'top'
+  final Offset pos; // 0..1
+  final Widget child;
+  final Size size;
+  final Key key = UniqueKey();
+}
+
+const _cardBg = Color(0xE6122019);
+const _gold = Color(0xFFFFD86A);
+const _mint = Color(0xFF6CF2B4);
+const _violet = Color(0xFFC6A8FF);
+
+// Çiftlik sahnesindeki 9 tarlanın (sol, üst, sağ, alt) kesirleri: görsele göre ölçüldü.
+const _plotRects = <List<double>>[
+  [.2243, .3103, .4067, .4516], [.4169, .3103, .5861, .4516], [.5981, .3103, .7835, .4516],
+  [.1722, .4697, .3917, .6408], [.3989, .4697, .6112, .6408], [.6178, .4697, .8373, .6408],
+  [.1029, .6567, .3660, .8927], [.3738, .6567, .6292, .8927], [.6382, .6567, .8959, .8927],
+];
+// Hayvan yerleri (merkez x, ayak y): tavuklar kümesin önünde, inekler ahırın yanında.
+const _chickenSpots = <Offset>[Offset(.885, .50), Offset(.935, .585), Offset(.845, .615)];
+const _cowSpots = <Offset>[Offset(.075, .66), Offset(.115, .50)];
+const _sceneAspect = 1672 / 941;
+
 class _FunVillageScreenState extends State<FunVillageScreen> with TickerProviderStateMixin {
-  late final TabController _tabs = TabController(length: 2, vsync: this, initialIndex: widget.initialTab.clamp(0, 1));
-  // Tek "saat" denetleyicisi: bütün çizimler buna bağlı (setState yok, kasma yok).
-  late final AnimationController _clock = AnimationController(vsync: this, duration: const Duration(seconds: 6))..repeat();
+  late int _tab = widget.initialTab.clamp(0, 1);
+  late final AnimationController _clock = AnimationController(vsync: this, duration: const Duration(seconds: 8))..repeat();
   Map<String, dynamic> _pets = const {};
   Map<String, dynamic> _farm = const {};
+  Map<String, dynamic> _food = const {};
+  String _petKind = '';
   bool _busy = false;
-  String _reaction = '';
-  int _reactionKey = 0;
-  final List<_Burst> _bursts = [];
+  bool _loaded = false;
   Timer? _tick;
-  int _secondsSinceLoad = 0;
+  int _since = 0; // son yüklemeden beri geçen saniye (geri sayımlar için)
+  final List<_Fx> _fx = [];
+  // Evcil dost sahnesi tetikleyicisi
+  String _stageAction = '';
+  int _stageKey = 0;
+  DateTime _lastTouch = DateTime.now();
 
   @override
   void initState() {
@@ -77,8 +129,8 @@ class _FunVillageScreenState extends State<FunVillageScreen> with TickerProvider
     unawaited(_load());
     _tick = Timer.periodic(const Duration(seconds: 1), (_) {
       if (!mounted) return;
-      setState(() => _secondsSinceLoad++);
-      if (_secondsSinceLoad % 30 == 0) unawaited(_load(silent: true));
+      setState(() => _since++);
+      if (_since % 30 == 0) unawaited(_load(silent: true));
     });
   }
 
@@ -86,10 +138,10 @@ class _FunVillageScreenState extends State<FunVillageScreen> with TickerProvider
   void dispose() {
     _tick?.cancel();
     _clock.dispose();
-    _tabs.dispose();
     super.dispose();
   }
 
+  // ───────────────────────── veri ─────────────────────────
   Future<void> _load({bool silent = false}) async {
     try {
       final r = await Future.wait([widget.api.pets(), widget.api.farm()]);
@@ -97,17 +149,36 @@ class _FunVillageScreenState extends State<FunVillageScreen> with TickerProvider
       setState(() {
         _pets = r[0];
         _farm = r[1];
-        _secondsSinceLoad = 0;
+        final f = _m(r[1]['food']).isNotEmpty ? _m(r[1]['food']) : _m(r[0]['food']);
+        if (f.isNotEmpty) _food = f;
+        _since = 0;
+        _loaded = true;
+        final kinds = _l(_pets['pets']).map((p) => '${_m(p)['kind']}').toList();
+        if (!kinds.contains(_petKind)) _petKind = kinds.isNotEmpty ? kinds.first : '';
       });
-    } catch (e) {
-      if (!silent && mounted) _toast('Bağlantı kurulamadı.');
+    } catch (_) {
+      if (mounted) setState(() => _loaded = true);
+      if (!silent) _toast('Bağlantı kurulamadı.');
     }
+  }
+
+  void _takeFood(Map<String, dynamic> out) {
+    final f = _m(out['food']);
+    if (f.isNotEmpty) setState(() => _food = f);
+  }
+
+  int get _petFood => _i(_m(_food['inventory'])['pet_food']);
+  int get _feed => _i(_m(_food['inventory'])['feed']);
+  bool get _freeReady => _food.isNotEmpty && _food['free_claimed'] != true;
+  bool get _night {
+    final h = DateTime.now().hour;
+    return h >= 23 || h < 7;
   }
 
   void _toast(String text) {
     if (!mounted) return;
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text), behavior: SnackBarBehavior.floating, duration: const Duration(milliseconds: 1800)));
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text), behavior: SnackBarBehavior.floating, duration: const Duration(milliseconds: 1900)));
   }
 
   void _sfx(String name, [double v = .7]) => unawaited(GameAudio.sfx(name, enabled: widget.soundEnabled, volume: v));
@@ -117,32 +188,298 @@ class _FunVillageScreenState extends State<FunVillageScreen> with TickerProvider
     setState(() => _busy = true);
     try {
       final out = await call();
+      _takeFood(out);
       if (out['ok'] != true) {
-        _toast(_err('${out['code'] ?? ''}'));
+        final code = '${out['code'] ?? ''}';
+        _toast(_err(code));
+        if (code == 'no_pet_food' || code == 'no_feed') unawaited(_openShop());
         return null;
       }
       return out;
-    } catch (e) {
-      _toast(_err('$e'));
+    } catch (_) {
+      _toast('Bağlantı kurulamadı.');
       return null;
     } finally {
       if (mounted) setState(() => _busy = false);
     }
   }
 
-  void _burst(String kind, int amount) {
-    setState(() => _bursts.add(_Burst(kind, amount, UniqueKey())));
+  void _addFx(String area, Offset pos, Widget child, {Size size = const Size(160, 160)}) {
+    final fx = _Fx(area, pos, child, size);
+    setState(() => _fx.add(fx));
+    Future<void>.delayed(const Duration(milliseconds: 1700), () {
+      if (mounted) setState(() => _fx.remove(fx));
+    });
   }
+
+  void _particles(String area, Offset pos, String kind, {int count = 14, double size = 170}) =>
+      _addFx(area, pos, FunParticles(kind: kind, count: count), size: Size(size, size));
+
+  void _floater(String area, Offset pos, String text, {Color color = _gold, String? icon}) =>
+      _addFx(area, pos, FunFloater(text: text, color: color, icon: icon), size: const Size(260, 60));
+
+  List<Widget> _fxLayer(String area, Size box) => [
+        for (final f in _fx.where((x) => x.area == area))
+          Positioned(
+            key: f.key,
+            left: f.pos.dx * box.width - f.size.width / 2,
+            top: f.pos.dy * box.height - f.size.height / 2,
+            width: f.size.width,
+            height: f.size.height,
+            child: Center(child: f.child),
+          ),
+      ];
+
+  // ───────────────────────── mama / yem ─────────────────────────
+  Future<void> _claimFree() async {
+    final out = await _run(() => widget.api.claimFreeFood());
+    if (out == null) return;
+    HapticFeedback.mediumImpact();
+    _sfx('chest_open', .8);
+    final got = _m(out['got']);
+    _particles('top', const Offset(.5, .5), 'sparkles', count: 18, size: 220);
+    _floater('top', const Offset(.42, .9), '+${_i(got['pet_food'])}', icon: 'pet_food');
+    Future<void>.delayed(const Duration(milliseconds: 220), () {
+      if (mounted) _floater('top', const Offset(.58, .9), '+${_i(got['feed'])}', icon: 'feed');
+    });
+  }
+
+  Future<void> _openShop() async {
+    final packs = _l(_food['shop']).map(_m).toList();
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: const Color(0xFF10201A),
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
+      builder: (sheet) => StatefulBuilder(
+        builder: (sheet, setSheet) => SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Row(children: [
+                const Text('MAMA & YEM PAZARI', style: TextStyle(fontFamily: OkeyXFonts.number, fontSize: 18, color: _gold, letterSpacing: 1)),
+                const Spacer(),
+                _countPill('pet_food', _petFood),
+                const SizedBox(width: 6),
+                _countPill('feed', _feed),
+              ]),
+              const SizedBox(height: 4),
+              const Text(
+                'Her gün 3 mama + 3 yem hediye • Biten her maç +1 mama (kazanırsan +1 yem) • Slotta mama/yem düşebilir • Buğday ve mısır hasadı yem verir',
+                style: TextStyle(fontSize: 11, color: OkeyXColors.muted, height: 1.3),
+              ),
+              const SizedBox(height: 12),
+              Row(children: [
+                for (final p in packs)
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      child: _packCard(p, () async {
+                        Navigator.of(sheet).pop();
+                        final out = await _run(() => widget.api.buyFood('${p['id']}'));
+                        if (out == null) return;
+                        HapticFeedback.lightImpact();
+                        _sfx('coin_count', .8);
+                        widget.onWalletChanged?.call();
+                        _floater('top', const Offset(.5, .9), '+${_i(p['qty'])}', icon: '${p['item']}');
+                        unawaited(_load(silent: true));
+                      }),
+                    ),
+                  ),
+              ]),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _packCard(Map<String, dynamic> p, VoidCallback onBuy) {
+    final item = '${p['item']}';
+    return Container(
+      padding: const EdgeInsets.fromLTRB(8, 10, 8, 8),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF1F3A2C), Color(0xFF12241B)]),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: item == 'pet_food' ? const Color(0x66FF7A9A) : const Color(0x66F2C14E), width: 1.4),
+      ),
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
+          FunArt(item, size: 62),
+          Positioned(
+            right: -6,
+            bottom: -2,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+              decoration: BoxDecoration(color: const Color(0xFF0B1610), borderRadius: BorderRadius.circular(99), border: Border.all(color: _gold)),
+              child: Text('x${_i(p['qty'])}', style: const TextStyle(fontFamily: OkeyXFonts.number, fontSize: 13, color: _gold)),
+            ),
+          ),
+        ]),
+        const SizedBox(height: 6),
+        Text('${p['title']}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 12.5)),
+        const SizedBox(height: 6),
+        SizedBox(
+          width: double.infinity,
+          child: FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: const Color(0xFFE2B24A), foregroundColor: const Color(0xFF2A1A04), padding: const EdgeInsets.symmetric(vertical: 6), minimumSize: const Size(0, 32)),
+            onPressed: _busy ? null : onBuy,
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              const FunArt('coin', size: 16),
+              const SizedBox(width: 4),
+              Text(_money(_i(p['price'])), style: const TextStyle(fontFamily: OkeyXFonts.number, fontSize: 14)),
+            ]),
+          ),
+        ),
+      ]),
+    );
+  }
+
+  Widget _countPill(String item, int n, {VoidCallback? onTap}) => GestureDetector(
+        onTap: onTap,
+        child: Container(
+          height: 34,
+          padding: const EdgeInsets.fromLTRB(4, 2, 10, 2),
+          decoration: BoxDecoration(color: const Color(0xCC0B1610), borderRadius: BorderRadius.circular(99), border: Border.all(color: const Color(0x55FFD86A))),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            FunArt(item, size: 28),
+            const SizedBox(width: 3),
+            AnimatedSwitcher(
+              duration: const Duration(milliseconds: 350),
+              transitionBuilder: (c, a) => ScaleTransition(scale: a, child: c),
+              child: Text('$n', key: ValueKey('$item$n'), style: const TextStyle(fontFamily: OkeyXFonts.number, fontSize: 15, color: Colors.white)),
+            ),
+            if (onTap != null) ...[
+              const SizedBox(width: 4),
+              Container(width: 16, height: 16, decoration: const BoxDecoration(color: _gold, shape: BoxShape.circle), child: const Icon(Icons.add_rounded, size: 14, color: Color(0xFF2A1A04))),
+            ],
+          ]),
+        ),
+      );
+
+  // ───────────────────────── üst çubuk ─────────────────────────
+  Widget _topBar() {
+    Widget tab(int i, String label, IconData icon) {
+      final on = _tab == i;
+      return GestureDetector(
+        onTap: () {
+          if (_tab == i) return;
+          HapticFeedback.selectionClick();
+          _sfx('ui_tap', .5);
+          setState(() => _tab = i);
+        },
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 220),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+          decoration: BoxDecoration(
+            gradient: on ? const LinearGradient(colors: [Color(0xFFFFE08A), Color(0xFFE2B24A)]) : null,
+            borderRadius: BorderRadius.circular(99),
+          ),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Icon(icon, size: 16, color: on ? const Color(0xFF2A1A04) : OkeyXColors.muted),
+            const SizedBox(width: 5),
+            Text(label, style: TextStyle(fontWeight: FontWeight.w900, fontSize: 12.5, letterSpacing: .6, color: on ? const Color(0xFF2A1A04) : OkeyXColors.muted)),
+          ]),
+        ),
+      );
+    }
+
+    return LayoutBuilder(builder: (context, c) {
+      final box = Size(c.maxWidth, 52);
+      return SizedBox(
+        height: 52,
+        child: Stack(clipBehavior: Clip.none, children: [
+          Positioned.fill(
+            child: Row(children: [
+              IconButton(onPressed: () => Navigator.maybePop(context), icon: const Icon(Icons.arrow_back_rounded)),
+              ShaderMask(
+                shaderCallback: (r) => const LinearGradient(colors: [Color(0xFFFFF1A8), Color(0xFFFFC845)]).createShader(r),
+                child: const Text('EĞLENCE KÖYÜ', style: TextStyle(fontFamily: OkeyXFonts.number, fontSize: 17, color: Colors.white, letterSpacing: 1.2)),
+              ),
+              const SizedBox(width: 12),
+              Container(
+                padding: const EdgeInsets.all(3),
+                decoration: BoxDecoration(color: const Color(0xCC0B1610), borderRadius: BorderRadius.circular(99), border: Border.all(color: const Color(0x33FFFFFF))),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [tab(0, 'DOSTUM', Icons.pets_rounded), tab(1, 'ÇİFTLİK', Icons.agriculture_rounded)]),
+              ),
+              const Spacer(),
+              if (_freeReady) _freeGiftChip(),
+              const SizedBox(width: 8),
+              _countPill('pet_food', _petFood, onTap: () => unawaited(_openShop())),
+              const SizedBox(width: 6),
+              _countPill('feed', _feed, onTap: () => unawaited(_openShop())),
+              const SizedBox(width: 6),
+              IconButton(tooltip: 'Nasıl oynanır?', onPressed: _help, icon: const Icon(Icons.help_outline_rounded, color: OkeyXColors.muted)),
+            ]),
+          ),
+          ..._fxLayer('top', box),
+        ]),
+      );
+    });
+  }
+
+  Widget _freeGiftChip() => AnimatedBuilder(
+        animation: _clock,
+        builder: (context, child) {
+          final k = (math.sin(_clock.value * math.pi * 8) + 1) / 2;
+          return Transform.scale(scale: 1 + .05 * k, child: Container(
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(99), boxShadow: [BoxShadow(color: _gold.withValues(alpha: .25 + .35 * k), blurRadius: 10 + 8 * k)]),
+            child: child,
+          ));
+        },
+        child: GestureDetector(
+          onTap: _busy ? null : () => unawaited(_claimFree()),
+          child: Container(
+            height: 34,
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            decoration: BoxDecoration(gradient: const LinearGradient(colors: [Color(0xFFFF8FB0), Color(0xFFE2457A)]), borderRadius: BorderRadius.circular(99), border: Border.all(color: Colors.white70)),
+            child: const Row(mainAxisSize: MainAxisSize.min, children: [
+              Icon(Icons.card_giftcard_rounded, size: 17, color: Colors.white),
+              SizedBox(width: 5),
+              Text('GÜNLÜK HEDİYE', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 11.5, color: Colors.white, letterSpacing: .5)),
+            ]),
+          ),
+        ),
+      );
+
+  void _help() => showDialog<void>(
+        context: context,
+        builder: (c) => AlertDialog(
+          backgroundColor: const Color(0xFF13241B),
+          title: const Text('Eğlence Köyü nasıl işler?'),
+          content: const SingleChildScrollView(
+            child: Text(
+              '🐾 DOSTUM\n'
+              '• Dostunu mamayla besle, sev, oynat, yıka. Tok ve mutlu dost her gün ALTIN getirir.\n'
+              '• Bakıldıkça seviye atlar, günlük ödülü büyür.\n'
+              '• Tok dostun masada avatarının yanında oturur; herkes görür.\n\n'
+              '🌾 ÇİFTLİK\n'
+              '• Tarlaya ek, sula (%20 erken olgunlaşır), olunca topla → SALON JETONU.\n'
+              '• Buğday ve mısır hasadı YEM verir.\n'
+              '• Tavuk ve inek yemle beslenir: 1 yem = 3 yumurta ya da 2 süt. Toplayınca jeton gelir, sonra tekrar acıkırlar.\n\n'
+              '🎁 MAMA & YEM\n'
+              '• Her gün 3 mama + 3 yem hediye.\n'
+              '• Biten her maç +1 mama, kazanırsan +1 yem. Slotta da düşebilir.\n'
+              '• Daha fazlası pazarda altınla.',
+              style: TextStyle(height: 1.4),
+            ),
+          ),
+          actions: [TextButton(onPressed: () => Navigator.pop(c), child: const Text('TAMAM'))],
+        ),
+      );
 
   // ───────────────────────── EVCİL DOST ─────────────────────────
   Future<void> _adopt(String kind) async {
-    final ctrl = TextEditingController(text: kind == 'cat' ? 'Pamuk' : 'Karabaş');
+    final ctrl = TextEditingController(text: kind == 'cat' ? 'Pamuk' : 'Karamel');
     final name = await showDialog<String>(
       context: context,
       builder: (c) => AlertDialog(
         backgroundColor: const Color(0xFF16261E),
         title: Text(kind == 'cat' ? 'Kedini sahiplen' : 'Köpeğini sahiplen'),
-        content: TextField(controller: ctrl, maxLength: 16, decoration: const InputDecoration(labelText: 'Adı')),
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          Image.asset(kind == 'cat' ? 'assets/fun/cat_happy.webp' : 'assets/fun/dog_happy.webp', height: 110),
+          TextField(controller: ctrl, maxLength: 16, decoration: const InputDecoration(labelText: 'Adı ne olsun?')),
+        ]),
         actions: [
           TextButton(onPressed: () => Navigator.pop(c), child: const Text('VAZGEÇ')),
           FilledButton(onPressed: () => Navigator.pop(c, ctrl.text.trim()), child: const Text('SAHİPLEN')),
@@ -152,149 +489,414 @@ class _FunVillageScreenState extends State<FunVillageScreen> with TickerProvider
     if (name == null) return;
     final out = await _run(() => widget.api.adoptPet(kind, name));
     if (out != null) {
+      HapticFeedback.mediumImpact();
       _sfx('reward');
-      _react('love');
+      setState(() => _petKind = kind);
       await _load(silent: true);
+      _stage('love');
     }
   }
 
-  void _react(String kind) => setState(() {
-        _reaction = kind;
-        _reactionKey++;
+  void _stage(String action) => setState(() {
+        _stageAction = action;
+        _stageKey++;
+        _lastTouch = DateTime.now();
       });
 
   Future<void> _petAction(String kind, String action) async {
+    _lastTouch = DateTime.now();
     final out = await _run(() => widget.api.petAction(kind, action));
     if (out == null) return;
-    _react(switch (action) { 'feed' => 'food', 'play' => 'ball', 'bath' => 'bubbles', _ => 'love' });
-    _sfx(switch (action) { 'feed' => 'gift_coffee', 'play' => 'gift_pop', 'bath' => 'gift_splash', _ => 'gift_kiss' }, .65);
-    if (out['leveled_up'] == true) {
-      _toast('Dostun seviye atladı! Günlük ödülü büyüdü.');
-      _sfx('reward');
+    HapticFeedback.lightImpact();
+    _stage(action);
+    switch (action) {
+      case 'feed':
+        _sfx('gift_coffee', .6);
+        Future<void>.delayed(const Duration(milliseconds: 500), () => _sfx('gift_pop', .45));
+        _floater('stage', const Offset(.5, .28), '-1', icon: 'pet_food', color: Colors.white);
+      case 'play':
+        _sfx('drop_bounce', .7);
+      case 'bath':
+        _sfx('gift_splash', .65);
+      default:
+        _sfx('gift_kiss', .6);
     }
-    await _load(silent: true);
+    final pet = _m(out['pet']);
+    if (pet.isNotEmpty) {
+      setState(() {
+        final list = _l(_pets['pets']).map(_m).toList();
+        final idx = list.indexWhere((p) => p['kind'] == pet['kind']);
+        if (idx >= 0) list[idx] = pet;
+        _pets = {..._pets, 'pets': list};
+        _since = 0;
+      });
+    }
+    if (out['leveled_up'] == true) {
+      Future<void>.delayed(const Duration(milliseconds: 600), () {
+        if (!mounted) return;
+        _sfx('reward', .9);
+        HapticFeedback.heavyImpact();
+        _particles('stage', const Offset(.4, .45), 'sparkles', count: 24, size: 320);
+        _floater('stage', const Offset(.4, .25), 'SEVİYE ${_i(pet['level'])}!', color: _mint);
+      });
+    }
   }
 
   Future<void> _petCollect(String kind) async {
     final out = await _run(() => widget.api.petCollect(kind));
     if (out == null) return;
     final coins = _i(out['coins']);
-    _burst('coin', coins);
+    HapticFeedback.mediumImpact();
     _sfx('coin_shower', .8);
-    _toast('+${_money(coins)} altın');
+    _stage('love');
+    _particles('stage', const Offset(.4, .5), 'coins', count: 22, size: 300);
+    _floater('stage', const Offset(.4, .3), '+${_money(coins)}', icon: 'coin');
     widget.onWalletChanged?.call();
     await _load(silent: true);
   }
 
-  Widget _petsTab() {
+  Widget _petTab() {
     final pets = _l(_pets['pets']).map(_m).toList();
+    if (pets.isEmpty) return _adoptView(const ['cat', 'dog']);
+    final pet = pets.firstWhere((p) => p['kind'] == _petKind, orElse: () => pets.first);
+    final kind = '${pet['kind']}';
+    final mood = '${pet['mood']}';
+    final idle = DateTime.now().difference(_lastTouch).inSeconds;
+    final sleeping = kind == 'cat' && (_night || (idle > 25 && (mood == 'happy' || mood == 'ok')));
     final owned = pets.map((p) => '${p['kind']}').toSet();
-    return ListView(padding: const EdgeInsets.all(12), children: [
-      _infoStrip(Icons.pets_rounded, 'Dostunu besle, sev, oynat. Keyfi yerinde olursa her gün ALTIN getirir.', 'Bugün ${_money(_i(_pets['earned_today']))} / ${_money(_i(_pets['daily_cap']))}'),
-      const SizedBox(height: 10),
-      for (final p in pets) Padding(padding: const EdgeInsets.only(bottom: 12), child: _petCard(p)),
-      if (owned.length < 2)
-        Row(children: [
-          for (final k in const ['cat', 'dog'])
-            if (!owned.contains(k))
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 4),
-                  child: _adoptCard(k),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Expanded(
+          flex: 11,
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(22),
+            child: LayoutBuilder(builder: (context, c) {
+              final box = Size(c.maxWidth, c.maxHeight);
+              return Stack(children: [
+                Positioned.fill(child: CustomPaint(painter: PetRoomPainter(night: _night))),
+                Positioned.fill(
+                  child: _PetStage(
+                    kind: kind,
+                    mood: mood,
+                    sleeping: sleeping,
+                    clock: _clock,
+                    action: _stageAction,
+                    actionKey: _stageKey,
+                    onTap: () {
+                      _lastTouch = DateTime.now();
+                      _sfx(kind == 'cat' ? 'gift_squeak' : 'gift_pop', .5);
+                      HapticFeedback.selectionClick();
+                      _stage('tap');
+                      _particles('stage', const Offset(.4, .42), 'hearts', count: 6, size: 200);
+                    },
+                  ),
                 ),
-              ),
-        ]),
-    ]);
-  }
-
-  Widget _adoptCard(String kind) => _card(
-        child: Column(children: [
-          SizedBox(height: 120, child: _PetView(kind: kind, mood: 'happy', clock: _clock, reaction: '', reactionKey: 0)),
-          Text(kind == 'cat' ? 'KEDİ' : 'KÖPEK', style: const TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1)),
-          const SizedBox(height: 6),
-          FilledButton.icon(onPressed: _busy ? null : () => unawaited(_adopt(kind)), icon: const Icon(Icons.favorite_rounded, size: 16), label: const Text('SAHİPLEN')),
-        ]),
-      );
-
-  Widget _petCard(Map<String, dynamic> p) {
-    final kind = '${p['kind']}';
-    final mood = '${p['mood']}';
-    final cds = _m(p['cooldowns']);
-    int left(String a) => math.max(0, _i(cds[a]) - _secondsSinceLoad);
-    final moodText = switch (mood) { 'happy' => 'Çok mutlu', 'hungry' => 'Acıktı!', 'sad' => 'Canı sıkılıyor', _ => 'Keyfi yerinde' };
-    return _card(
-      glow: mood == 'happy' ? OkeyXColors.mint : mood == 'ok' ? OkeyXColors.gold : OkeyXColors.danger,
-      child: LayoutBuilder(builder: (context, c) {
-        final wide = c.maxWidth > 560;
-        final art = SizedBox(height: wide ? 210 : 180, child: _PetView(kind: kind, mood: mood, clock: _clock, reaction: _reaction, reactionKey: _reactionKey));
-        final info = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [
-            Expanded(child: Text('${p['name']}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900))),
-            _pill('SV ${_i(p['level'], fallback: 1)}', OkeyXColors.gold),
-          ]),
-          Text('${p['kind_name']} • $moodText', style: TextStyle(fontSize: 11, color: Colors.white.withValues(alpha: .6), fontWeight: FontWeight.w700)),
-          const SizedBox(height: 8),
-          _bar('TOKLUK', _d(p['hunger']) / 100, const Color(0xFFFFB14D)),
-          const SizedBox(height: 5),
-          _bar('KEYİF', _d(p['joy']) / 100, const Color(0xFFFF7AA8)),
-          const SizedBox(height: 10),
-          Wrap(spacing: 6, runSpacing: 6, children: [
-            _actionBtn(Icons.restaurant_rounded, 'BESLE', left('feed'), () => _petAction(kind, 'feed')),
-            _actionBtn(Icons.favorite_rounded, 'SEV', left('pet'), () => _petAction(kind, 'pet')),
-            _actionBtn(Icons.sports_baseball_rounded, 'OYNAT', left('play'), () => _petAction(kind, 'play')),
-            _actionBtn(Icons.bathtub_rounded, 'YIKA', left('bath'), () => _petAction(kind, 'bath')),
-          ]),
-          const SizedBox(height: 10),
-          SizedBox(
-            width: double.infinity,
-            child: FilledButton.icon(
-              style: FilledButton.styleFrom(backgroundColor: p['daily_claimed'] == true ? Colors.white12 : OkeyXColors.gold, foregroundColor: const Color(0xFF1B140A)),
-              onPressed: _busy || p['daily_claimed'] == true ? null : () => unawaited(_petCollect(kind)),
-              icon: const Icon(Icons.savings_rounded, size: 18),
-              label: Text(p['daily_claimed'] == true ? 'BUGÜN ALINDI' : 'GÜNLÜK HEDİYE • ${_money(_i(p['daily_reward']))} ALTIN', style: const TextStyle(fontWeight: FontWeight.w900)),
-            ),
+                // isim levhası
+                Positioned(
+                  left: 12,
+                  top: 10,
+                  child: Container(
+                    padding: const EdgeInsets.fromLTRB(10, 5, 12, 5),
+                    decoration: BoxDecoration(color: const Color(0xCC1A0F06), borderRadius: BorderRadius.circular(99), border: Border.all(color: const Color(0x66FFD86A))),
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      Icon(kind == 'cat' ? Icons.pets_rounded : Icons.pets_rounded, size: 15, color: _gold),
+                      const SizedBox(width: 5),
+                      Text('${pet['name']}', style: const TextStyle(fontFamily: OkeyXFonts.number, fontSize: 15, color: Colors.white)),
+                      const SizedBox(width: 6),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                        decoration: BoxDecoration(gradient: const LinearGradient(colors: [Color(0xFFFFE08A), Color(0xFFE2B24A)]), borderRadius: BorderRadius.circular(99)),
+                        child: Text('Sv ${_i(pet['level'])}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 11, color: Color(0xFF2A1A04))),
+                      ),
+                    ]),
+                  ),
+                ),
+                // dost seçici
+                Positioned(
+                  right: 10,
+                  top: 10,
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    for (final p in pets)
+                      _petSwitch('${p['kind']}', '${p['kind']}' == kind),
+                    for (final k in const ['cat', 'dog'])
+                      if (!owned.contains(k)) _adoptMini(k),
+                  ]),
+                ),
+                ..._fxLayer('stage', box),
+              ]);
+            }),
           ),
-        ]);
-        return wide
-            ? Row(children: [Expanded(flex: 5, child: art), const SizedBox(width: 12), Expanded(flex: 6, child: info)])
-            : Column(children: [art, const SizedBox(height: 8), info]);
-      }),
+        ),
+        const SizedBox(width: 10),
+        SizedBox(width: 290, child: _petPanel(pet, sleeping)),
+      ]),
     );
   }
 
-  Widget _actionBtn(IconData icon, String label, int wait, VoidCallback onTap) => SizedBox(
-        height: 38,
-        child: OutlinedButton.icon(
-          style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: BorderSide(color: wait > 0 ? Colors.white12 : OkeyXColors.mint.withValues(alpha: .55)), padding: const EdgeInsets.symmetric(horizontal: 10)),
-          onPressed: _busy || wait > 0 ? null : onTap,
-          icon: Icon(icon, size: 16),
-          label: Text(wait > 0 ? _dur(wait) : label, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w900)),
+  Widget _petSwitch(String kind, bool on) => GestureDetector(
+        onTap: () => setState(() {
+          _petKind = kind;
+          _lastTouch = DateTime.now();
+        }),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          margin: const EdgeInsets.only(left: 6),
+          width: 44,
+          height: 44,
+          padding: const EdgeInsets.all(3),
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: const Color(0xCC1A0F06),
+            border: Border.all(color: on ? _gold : Colors.white24, width: on ? 2.4 : 1.2),
+            boxShadow: on ? [BoxShadow(color: _gold.withValues(alpha: .45), blurRadius: 10)] : null,
+          ),
+          child: ClipOval(child: Image.asset(kind == 'cat' ? 'assets/fun/cat_happy.webp' : 'assets/fun/dog_happy.webp', fit: BoxFit.cover, alignment: Alignment.topCenter, cacheWidth: 140)),
+        ),
+      );
+
+  Widget _adoptMini(String kind) => GestureDetector(
+        onTap: _busy ? null : () => unawaited(_adopt(kind)),
+        child: Container(
+          margin: const EdgeInsets.only(left: 6),
+          width: 44,
+          height: 44,
+          decoration: BoxDecoration(shape: BoxShape.circle, color: const Color(0x991A0F06), border: Border.all(color: Colors.white38)),
+          child: Stack(alignment: Alignment.center, children: [
+            Opacity(opacity: .45, child: ClipOval(child: Image.asset(kind == 'cat' ? 'assets/fun/cat_happy.webp' : 'assets/fun/dog_happy.webp', fit: BoxFit.cover, alignment: Alignment.topCenter, cacheWidth: 140))),
+            const Icon(Icons.add_circle_rounded, color: _gold, size: 22),
+          ]),
+        ),
+      );
+
+  Widget _adoptView(List<String> kinds) => Padding(
+        padding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(22),
+          child: Stack(children: [
+            Positioned.fill(child: CustomPaint(painter: PetRoomPainter(night: false))),
+            Column(children: [
+              const SizedBox(height: 14),
+              const Text('BİR DOST SAHİPLEN', style: TextStyle(fontFamily: OkeyXFonts.number, fontSize: 22, color: Color(0xFF5A2E0E), letterSpacing: 1)),
+              const Text('Besle, sev, oynat • her gün altın getirsin • masada yanında otursun', style: TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF7A4A22), fontSize: 12)),
+              Expanded(
+                child: Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
+                  for (final k in kinds)
+                    GestureDetector(
+                      onTap: _busy ? null : () => unawaited(_adopt(k)),
+                      child: AnimatedBuilder(
+                        animation: _clock,
+                        builder: (context, child) {
+                          final ph = _clock.value * math.pi * 2 * 4 + (k == 'dog' ? 1.6 : 0);
+                          return Transform.translate(offset: Offset(0, -6 * math.sin(ph).abs()), child: child);
+                        },
+                        child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
+                          Image.asset(k == 'cat' ? 'assets/fun/cat_happy.webp' : 'assets/fun/dog_happy.webp', height: 170, cacheHeight: 420),
+                          const SizedBox(height: 6),
+                          FilledButton.icon(
+                            onPressed: _busy ? null : () => unawaited(_adopt(k)),
+                            style: FilledButton.styleFrom(backgroundColor: const Color(0xFFE2457A)),
+                            icon: const Icon(Icons.favorite_rounded, size: 16),
+                            label: Text(k == 'cat' ? 'KEDİ SAHİPLEN' : 'KÖPEK SAHİPLEN', style: const TextStyle(fontWeight: FontWeight.w900)),
+                          ),
+                          const SizedBox(height: 14),
+                        ]),
+                      ),
+                    ),
+                ]),
+              ),
+            ]),
+          ]),
+        ),
+      );
+
+  Widget _petPanel(Map<String, dynamic> pet, bool sleeping) {
+    final kind = '${pet['kind']}';
+    final mood = '${pet['mood']}';
+    final cds = _m(pet['cooldowns']);
+    int left(String a) => math.max(0, _i(cds[a]) - _since);
+    final (lvl, frac) = _petProgress(_i(pet['xp']));
+    final moodText = sleeping
+        ? 'Mışıl mışıl uyuyor… 💤'
+        : switch (mood) { 'happy' => 'Çok mutlu! 😻', 'hungry' => 'Karnı aç, mama istiyor!', 'sad' => 'Canı sıkılıyor, oyun ister', _ => 'Keyfi yerinde' };
+    final claimed = pet['daily_claimed'] == true;
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(color: _cardBg, borderRadius: BorderRadius.circular(22), border: Border.all(color: const Color(0x33FFD86A))),
+      child: SingleChildScrollView(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text(moodText, style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13.5, color: mood == 'hungry' ? const Color(0xFFFF9A8A) : mood == 'sad' ? const Color(0xFFFFC56B) : _mint)),
+          const SizedBox(height: 8),
+          _bar('Tokluk', _d(pet['hunger']) / 100, const [Color(0xFFFFB35C), Color(0xFFFF7A3D)], Icons.restaurant_rounded),
+          const SizedBox(height: 6),
+          _bar('Keyif', _d(pet['joy']) / 100, const [Color(0xFFFF8FB0), Color(0xFFE2457A)], Icons.favorite_rounded),
+          const SizedBox(height: 6),
+          _bar('Seviye $lvl', frac, const [Color(0xFF9CF7C9), Color(0xFF2FBF7A)], Icons.star_rounded),
+          const SizedBox(height: 10),
+          Row(children: [
+            Expanded(child: _actionBtn('BESLE', 'bowl_full', left('feed'), () => unawaited(_petAction(kind, 'feed')), badge: '$_petFood', hot: mood == 'hungry')),
+            const SizedBox(width: 6),
+            Expanded(child: _actionBtn('SEV', 'heart', left('pet'), () => unawaited(_petAction(kind, 'pet')))),
+          ]),
+          const SizedBox(height: 6),
+          Row(children: [
+            Expanded(child: _actionBtn('OYNAT', 'ball', left('play'), () => unawaited(_petAction(kind, 'play')), hot: mood == 'sad')),
+            const SizedBox(width: 6),
+            Expanded(child: _actionBtn('YIKA', 'bubble', left('bath'), () => unawaited(_petAction(kind, 'bath')))),
+          ]),
+          const SizedBox(height: 10),
+          _rewardButton(
+            claimed ? 'Yarın: +${_money(_i(pet['daily_reward']))}' : 'GÜNLÜK ÖDÜL  +${_money(_i(pet['daily_reward']))}',
+            claimed || _busy ? null : () => unawaited(_petCollect(kind)),
+            hot: !claimed,
+          ),
+          const SizedBox(height: 8),
+          Row(children: [
+            const Icon(Icons.info_outline_rounded, size: 14, color: OkeyXColors.muted),
+            const SizedBox(width: 5),
+            Expanded(
+              child: Text(
+                mood == 'hungry' ? 'Aç dost masaya gelmez. Besle, yanında otursun!' : 'Tok dostun masada avatarının yanında oturuyor.',
+                style: const TextStyle(fontSize: 10.5, color: OkeyXColors.muted, height: 1.25),
+              ),
+            ),
+          ]),
+        ]),
+      ),
+    );
+  }
+
+  Widget _bar(String label, double v, List<Color> colors, IconData icon) => Row(children: [
+        Icon(icon, size: 15, color: colors.last),
+        const SizedBox(width: 6),
+        SizedBox(width: 64, child: Text(label, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: OkeyXColors.muted))),
+        Expanded(
+          child: Container(
+            height: 12,
+            decoration: BoxDecoration(color: const Color(0x55000000), borderRadius: BorderRadius.circular(99), border: Border.all(color: Colors.white12)),
+            child: TweenAnimationBuilder<double>(
+              tween: Tween(end: v.clamp(0.0, 1.0)),
+              duration: const Duration(milliseconds: 700),
+              curve: Curves.easeOutCubic,
+              builder: (context, x, _) => FractionallySizedBox(
+                alignment: Alignment.centerLeft,
+                widthFactor: math.max(.04, x),
+                child: Container(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(colors: colors),
+                    borderRadius: BorderRadius.circular(99),
+                    boxShadow: [BoxShadow(color: colors.last.withValues(alpha: .5), blurRadius: 6)],
+                  ),
+                  child: Align(alignment: Alignment.topCenter, child: Container(height: 3, margin: const EdgeInsets.symmetric(horizontal: 4, vertical: 1.5), decoration: BoxDecoration(color: Colors.white38, borderRadius: BorderRadius.circular(9)))),
+                ),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: 6),
+        SizedBox(width: 30, child: Text('${(v * 100).clamp(0, 100).round()}', textAlign: TextAlign.right, style: const TextStyle(fontFamily: OkeyXFonts.number, fontSize: 12, color: Colors.white70))),
+      ]);
+
+  Widget _actionBtn(String label, String art, int wait, VoidCallback onTap, {String? badge, bool hot = false}) {
+    final ready = wait <= 0 && !_busy;
+    return GestureDetector(
+      onTap: ready ? onTap : (wait > 0 ? () => _toast('$label için ${_dur(wait)} bekle') : null),
+      child: AnimatedBuilder(
+        animation: _clock,
+        builder: (context, child) {
+          final k = hot && ready ? (math.sin(_clock.value * math.pi * 10) + 1) / 2 : 0.0;
+          return Transform.scale(scale: 1 + .04 * k, child: child);
+        },
+        child: Container(
+          height: 54,
+          decoration: BoxDecoration(
+            gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: ready ? (hot ? const [Color(0xFF3B6E4E), Color(0xFF1C4430)] : const [Color(0xFF2A4A38), Color(0xFF172E22)]) : const [Color(0xFF222A26), Color(0xFF181E1B)]),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: hot && ready ? _gold : (ready ? const Color(0x55FFFFFF) : Colors.white10), width: hot && ready ? 1.6 : 1),
+          ),
+          child: Stack(clipBehavior: Clip.none, children: [
+            Row(children: [
+              const SizedBox(width: 6),
+              Opacity(opacity: ready ? 1 : .45, child: art == 'bubble' ? const Icon(Icons.water_drop_rounded, size: 32, color: Color(0xFF8AD8FF)) : FunArt(art, size: 36)),
+              const SizedBox(width: 4),
+              Expanded(
+                child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(label, style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13, letterSpacing: .6, color: ready ? Colors.white : Colors.white38)),
+                  if (wait > 0) Text(_dur(wait), style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: OkeyXColors.muted)),
+                ]),
+              ),
+            ]),
+            if (badge != null)
+              Positioned(
+                right: 6,
+                top: 6,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                  decoration: BoxDecoration(color: const Color(0xFF0B1610), borderRadius: BorderRadius.circular(99), border: Border.all(color: _gold)),
+                  child: Text(badge, style: const TextStyle(fontFamily: OkeyXFonts.number, fontSize: 11, color: _gold)),
+                ),
+              ),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  Widget _rewardButton(String text, VoidCallback? onTap, {bool hot = false, String icon = 'coin'}) => GestureDetector(
+        onTap: onTap,
+        child: AnimatedBuilder(
+          animation: _clock,
+          builder: (context, child) {
+            final k = hot && onTap != null ? (math.sin(_clock.value * math.pi * 6) + 1) / 2 : 0.0;
+            return Container(
+              decoration: BoxDecoration(borderRadius: BorderRadius.circular(16), boxShadow: [if (k > 0) BoxShadow(color: _gold.withValues(alpha: .2 + .3 * k), blurRadius: 8 + 10 * k)]),
+              child: child,
+            );
+          },
+          child: Container(
+            height: 46,
+            decoration: BoxDecoration(
+              gradient: onTap != null ? const LinearGradient(colors: [Color(0xFFFFE08A), Color(0xFFE2B24A), Color(0xFFB9862A)]) : null,
+              color: onTap == null ? const Color(0xFF1B2620) : null,
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              FunArt(icon, size: 24),
+              const SizedBox(width: 6),
+              Flexible(child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontFamily: OkeyXFonts.number, fontSize: 14.5, color: onTap != null ? const Color(0xFF2A1A04) : OkeyXColors.muted))),
+            ]),
+          ),
         ),
       );
 
   // ───────────────────────── ÇİFTLİK ─────────────────────────
-  Future<void> _plotTap(int slot, Map<String, dynamic> plot) async {
+  int _plotLeft(Map<String, dynamic> p) => math.max(0, _i(p['seconds_left']) - _since);
+
+  Future<void> _plotTap(int slot, Map<String, dynamic> plot, Offset at) async {
     if (plot['empty'] == true) {
       final crop = await _pickCrop();
       if (crop == null) return;
       final out = await _run(() => widget.api.farmOp('plant', slot: slot, crop: crop));
       if (out != null) {
+        HapticFeedback.lightImpact();
         _sfx('tile_drop', .6);
+        _particles('farm', at, 'crumbs', count: 10, size: 120);
         await _load(silent: true);
       }
       return;
     }
-    final left = math.max(0, _i(plot['seconds_left']) - _secondsSinceLoad);
+    final left = _plotLeft(plot);
     if (left <= 0) {
       final out = await _run(() => widget.api.farmOp('harvest', slot: slot));
-      if (out != null) _afterHarvest(out);
+      if (out != null) _afterHarvest(out, at);
       return;
     }
     if (plot['watered'] != true) {
       final out = await _run(() => widget.api.farmOp('water', slot: slot));
       if (out != null) {
         _sfx('gift_splash', .6);
-        _toast('Sulandı • %20 daha erken olgunlaşacak');
+        _particles('farm', at, 'drops', count: 16, size: 150);
+        _floater('farm', at, '%20 HIZLI', color: const Color(0xFF8AD8FF));
         await _load(silent: true);
       }
     } else {
@@ -302,67 +904,180 @@ class _FunVillageScreenState extends State<FunVillageScreen> with TickerProvider
     }
   }
 
-  void _afterHarvest(Map<String, dynamic> out) {
+  void _afterHarvest(Map<String, dynamic> out, Offset at) {
     final got = _i(out['salon_chips_gained']);
-    _burst('chip', got);
+    final feed = _i(out['feed_gained']);
+    HapticFeedback.mediumImpact();
     _sfx('coin_shower', .75);
-    _toast(out['capped'] == true ? '+${_money(got)} salon jetonu • bugünkü sınıra ulaştın' : '+${_money(got)} salon jetonu');
+    _particles('farm', at, 'chips', count: 16, size: 200);
+    _floater('farm', at, '+${_money(got)}', icon: 'chip', color: _violet);
+    if (feed > 0) {
+      Future<void>.delayed(const Duration(milliseconds: 260), () {
+        if (mounted) _floater('farm', at + const Offset(0, .08), '+$feed', icon: 'feed');
+      });
+    }
+    if (out['capped'] == true) _toast('Bugünkü çiftlik jeton sınırına ulaştın; ürünler yine de toplandı.');
     widget.onWalletChanged?.call();
     unawaited(_load(silent: true));
   }
 
-  Future<String?> _pickCrop() => showModalBottomSheet<String>(
-        context: context,
-        backgroundColor: const Color(0xFF13211A),
-        builder: (c) => SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Text('NE EKELİM?', style: TextStyle(fontWeight: FontWeight.w900, color: OkeyXColors.gold, letterSpacing: 1)),
-              const SizedBox(height: 8),
-              for (final cr in _l(_farm['crops']).map(_m))
-                ListTile(
-                  dense: true,
-                  leading: SizedBox(width: 40, height: 40, child: CustomPaint(painter: _CropPainter('${cr['id']}', 1, 0))),
-                  title: Text('${cr['name']}', style: const TextStyle(fontWeight: FontWeight.w900)),
-                  subtitle: Text('${_dur(_i(cr['seconds']))} • +${_money(_i(cr['reward']))} salon jetonu'),
-                  onTap: () => Navigator.pop(c, '${cr['id']}'),
+  Future<String?> _pickCrop() {
+    final crops = _l(_farm['crops']).map(_m).toList();
+    return showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: const Color(0xFF10201A),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
+      builder: (c) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Text('NE EKELİM?', style: TextStyle(fontFamily: OkeyXFonts.number, fontSize: 18, color: _gold, letterSpacing: 1)),
+            const SizedBox(height: 10),
+            Row(children: [
+              for (final cr in crops)
+                Expanded(
+                  child: GestureDetector(
+                    onTap: () => Navigator.pop(c, '${cr['id']}'),
+                    child: Container(
+                      margin: const EdgeInsets.symmetric(horizontal: 4),
+                      padding: const EdgeInsets.fromLTRB(6, 8, 6, 8),
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF26452F), Color(0xFF14261C)]),
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: _i(cr['feed']) > 0 ? const Color(0x99F2C14E) : Colors.white12),
+                      ),
+                      child: Column(children: [
+                        SizedBox(width: 58, height: 58, child: CustomPaint(painter: FunArtPainter('crop:${cr['id']}', stage: 1))),
+                        Text('${cr['name']}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13)),
+                        Text(_dur(_i(cr['seconds'])), style: const TextStyle(fontSize: 11, color: OkeyXColors.muted, fontWeight: FontWeight.w700)),
+                        const SizedBox(height: 4),
+                        Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                          const FunArt('chip', size: 14),
+                          const SizedBox(width: 2),
+                          Text(_money(_i(cr['reward'])), style: const TextStyle(fontFamily: OkeyXFonts.number, fontSize: 12, color: _violet)),
+                        ]),
+                        if (_i(cr['feed']) > 0)
+                          Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                            const FunArt('feed', size: 16),
+                            const SizedBox(width: 2),
+                            Text('+${_i(cr['feed'])} yem', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 11, color: Color(0xFFF2C14E))),
+                          ]),
+                      ]),
+                    ),
+                  ),
                 ),
             ]),
-          ),
+          ]),
         ),
-      );
+      ),
+    );
+  }
 
   Future<void> _harvestAll() async {
     final out = await _run(() => widget.api.farmOp('harvest'));
-    if (out != null) _afterHarvest(out);
+    if (out != null) _afterHarvest(out, const Offset(.5, .55));
   }
 
-  Future<void> _collectAnimals() async {
-    final out = await _run(() => widget.api.farmOp('collect_animals'));
-    if (out != null) _afterHarvest(out);
-  }
-
-  Future<void> _buy(String op, {String kind = ''}) async {
-    final out = await _run(() => widget.api.farmOp(op, kind: kind));
-    if (out != null) {
-      _sfx('reward');
+  Future<void> _animalTap(Map<String, dynamic> a, Offset at) async {
+    final kind = '${a['kind']}';
+    if (_i(a['stored']) > 0) {
+      final out = await _run(() => widget.api.farmOp('collect_animals'));
+      if (out == null) return;
+      final items = _m(out['items']);
+      HapticFeedback.mediumImpact();
+      _sfx(kind == 'chicken' ? 'gift_egg' : 'coin_count', .75);
+      _particles('farm', at, kind == 'chicken' ? 'feathers' : 'sparkles', count: 12, size: 180);
+      _floater('farm', at - const Offset(0, .06), '+${_i(items['egg']) + _i(items['milk'])}', icon: kind == 'chicken' ? 'egg' : 'milk', color: Colors.white);
+      Future<void>.delayed(const Duration(milliseconds: 280), () {
+        if (mounted) _floater('farm', at + const Offset(0, .02), '+${_money(_i(out['salon_chips_gained']))}', icon: 'chip', color: _violet);
+      });
       widget.onWalletChanged?.call();
       await _load(silent: true);
+      return;
     }
+    if (a['hungry'] == true) {
+      final out = await _run(() => widget.api.farmOp('feed_animals', kind: '${a['id']}'));
+      if (out == null) return;
+      HapticFeedback.lightImpact();
+      _sfx(kind == 'chicken' ? 'gift_chicken' : 'gift_pop', .7);
+      _particles('farm', at, 'crumbs', count: 14, size: 150);
+      _floater('farm', at - const Offset(0, .05), '-1', icon: 'feed', color: Colors.white);
+      await _load(silent: true);
+      return;
+    }
+    _sfx(kind == 'chicken' ? 'gift_chicken' : 'gift_pop', .5);
+    _particles('farm', at, 'hearts', count: 5, size: 120);
+    final next = math.max(0, _i(a['seconds_to_next']) - _since);
+    _toast('${a['name']}: sıradaki ${kind == 'chicken' ? 'yumurta' : 'süt'} ${_dur(next)} sonra • yemde ${_i(a['left_in_feed'])} ürün kaldı');
+  }
+
+  Future<void> _feedAll() async {
+    final out = await _run(() => widget.api.farmOp('feed_animals'));
+    if (out == null) return;
+    HapticFeedback.lightImpact();
+    _sfx('gift_chicken', .7);
+    _floater('farm', const Offset(.5, .5), '-${_l(out['fed']).length}', icon: 'feed', color: Colors.white);
+    await _load(silent: true);
+  }
+
+  Future<void> _buyAnimal(String kind, int price) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        backgroundColor: const Color(0xFF16261E),
+        title: Text(kind == 'chicken' ? 'Tavuk al' : 'İnek al'),
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          Image.asset(kind == 'chicken' ? 'assets/fun/chicken.webp' : 'assets/fun/cow.webp', height: 110),
+          const SizedBox(height: 8),
+          Text(kind == 'chicken' ? '1 yem = 3 yumurta (saatte 1). İlk yemi hediye!' : '1 yem = 2 süt (4 saatte 1). İlk yemi hediye!', textAlign: TextAlign.center),
+        ]),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('VAZGEÇ')),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: Text('${_money(price)} ALTIN')),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    final out = await _run(() => widget.api.farmOp('buy_animal', kind: kind));
+    if (out == null) return;
+    HapticFeedback.mediumImpact();
+    _sfx(kind == 'chicken' ? 'gift_chicken' : 'reward', .8);
+    widget.onWalletChanged?.call();
+    await _load(silent: true);
+  }
+
+  Future<void> _buyPlot(int price) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        backgroundColor: const Color(0xFF16261E),
+        title: const Text('Yeni tarla aç'),
+        content: Text('${_money(price)} altına yeni bir tarla açılsın mı?'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('VAZGEÇ')),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('AÇ')),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    final out = await _run(() => widget.api.farmOp('buy_plot'));
+    if (out == null) return;
+    _sfx('reward', .8);
+    widget.onWalletChanged?.call();
+    await _load(silent: true);
   }
 
   Future<void> _helpFriend() async {
     if (widget.friends.isEmpty) {
-      _toast('Yardım etmek için önce arkadaş ekle.');
+      _toast('Komşu yardımı için önce arkadaş ekle.');
       return;
     }
     final id = await showModalBottomSheet<String>(
       context: context,
-      backgroundColor: const Color(0xFF13211A),
+      backgroundColor: const Color(0xFF10201A),
       builder: (c) => SafeArea(
         child: ListView(shrinkWrap: true, padding: const EdgeInsets.all(12), children: [
-          const Text('KİMİN TARLASINI SULAYALIM?', style: TextStyle(fontWeight: FontWeight.w900, color: OkeyXColors.gold)),
+          const Text('KİMİN TARLASINI SULAYALIM?', style: TextStyle(fontWeight: FontWeight.w900, color: _gold)),
           for (final f in widget.friends)
             ListTile(
               leading: const Icon(Icons.water_drop_rounded, color: Color(0xFF7FD3FF)),
@@ -376,686 +1091,776 @@ class _FunVillageScreenState extends State<FunVillageScreen> with TickerProvider
     final out = await _run(() => widget.api.farmOp('help', friendId: id));
     if (out != null) {
       _sfx('gift_splash');
-      _burst('chip', _i(out['salon_chips_gained']));
-      _toast('Arkadaşının tarlasını suladın • +${_money(_i(out['salon_chips_gained']))} salon jetonu');
+      _floater('farm', const Offset(.5, .5), '+${_money(_i(out['salon_chips_gained']))}', icon: 'chip', color: _violet);
+      _toast('Arkadaşının tarlasını suladın.');
     }
   }
 
   Widget _farmTab() {
     final plots = _l(_farm['plots']).map(_m).toList();
     final animals = _l(_farm['animals']).map(_m).toList();
-    final shop = _l(_farm['shop']).map(_m).toList();
-    final ready = plots.where((p) => p['empty'] != true && math.max(0, _i(p['seconds_left']) - _secondsSinceLoad) == 0).length;
-    final stored = animals.fold<int>(0, (a, x) => a + _i(x['stored']));
-    final nextPlot = _farm['next_plot_price'];
-    return ListView(padding: const EdgeInsets.all(12), children: [
-      _infoStrip(Icons.agriculture_rounded, 'Ek, sula, topla. Ürünler SALON JETONU getirir (şans salonunda oynanır).', 'Bugün ${_money(_i(_farm['earned_today']))} / ${_money(_i(_farm['daily_cap']))}'),
-      const SizedBox(height: 10),
-      Row(children: [
-        Expanded(child: FilledButton.icon(onPressed: _busy || ready == 0 ? null : () => unawaited(_harvestAll()), icon: const Icon(Icons.agriculture_rounded, size: 18), label: Text(ready > 0 ? 'HEPSİNİ TOPLA ($ready)' : 'OLGUN ÜRÜN YOK'))),
-        const SizedBox(width: 8),
-        OutlinedButton.icon(onPressed: _busy ? null : () => unawaited(_helpFriend()), icon: const Icon(Icons.water_drop_rounded, size: 16), label: const Text('ARKADAŞA YARDIM')),
-      ]),
-      const SizedBox(height: 10),
-      _card(
-        padding: const EdgeInsets.all(10),
-        child: LayoutBuilder(builder: (context, c) {
-          final cols = c.maxWidth > 520 ? 5 : 3;
-          return GridView.count(
-            crossAxisCount: cols,
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            mainAxisSpacing: 8,
-            crossAxisSpacing: 8,
-            childAspectRatio: .92,
-            children: [
-              for (var i = 0; i < plots.length; i++) _plotTile(i, plots[i]),
-              if (nextPlot != null)
-                InkWell(
-                  borderRadius: BorderRadius.circular(14),
-                  onTap: _busy ? null : () => unawaited(_buy('buy_plot')),
-                  child: Container(
-                    decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), border: Border.all(color: Colors.white24)),
-                    child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                      const Icon(Icons.add_rounded, color: Colors.white54),
-                      const Text('YENİ TARLA', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900)),
-                      Text('${_money(_i(nextPlot))} altın', style: const TextStyle(fontSize: 10, color: OkeyXColors.gold)),
-                    ]),
-                  ),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Expanded(
+          child: LayoutBuilder(builder: (context, c) {
+            var w = c.maxWidth, h = w / _sceneAspect;
+            if (h > c.maxHeight) {
+              h = c.maxHeight;
+              w = h * _sceneAspect;
+            }
+            final box = Size(w, h);
+            return Center(
+              child: SizedBox(
+                width: w,
+                height: h,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(20),
+                  child: Stack(clipBehavior: Clip.none, children: [
+                    Positioned.fill(child: Image.asset('assets/fun/farm_scene.webp', fit: BoxFit.fill, filterQuality: FilterQuality.medium)),
+                    for (var i = 0; i < _plotRects.length; i++) _plotWidget(i, plots, box),
+                    ..._animalWidgets(animals, box),
+                    ..._fxLayer('farm', box),
+                  ]),
                 ),
-            ],
-          );
-        }),
-      ),
-      const SizedBox(height: 12),
-      Row(children: [
-        const Expanded(child: Text('AHIR', style: TextStyle(fontWeight: FontWeight.w900, color: OkeyXColors.gold, letterSpacing: 1))),
-        FilledButton.tonalIcon(onPressed: _busy || stored == 0 ? null : () => unawaited(_collectAnimals()), icon: const Icon(Icons.egg_rounded, size: 16), label: Text(stored > 0 ? 'TOPLA ($stored)' : 'BEKLENİYOR')),
+              ),
+            );
+          }),
+        ),
+        const SizedBox(width: 10),
+        SizedBox(width: 214, child: _farmPanel(plots, animals)),
       ]),
-      const SizedBox(height: 6),
-      SizedBox(
-        height: 150,
-        child: ListView(scrollDirection: Axis.horizontal, children: [
-          for (final a in animals) _animalTile(a),
-          for (final s in shop)
-            if (_i(s['owned']) < _i(s['max'])) _shopTile(s),
-        ]),
-      ),
-    ]);
+    );
   }
 
-  Widget _plotTile(int i, Map<String, dynamic> p) {
-    final empty = p['empty'] == true;
-    final left = empty ? 0 : math.max(0, _i(p['seconds_left']) - _secondsSinceLoad);
-    final total = empty ? 1 : math.max(1, (_i(p['seconds_left']) / math.max(.001, 1 - _d(p['progress']))).round());
-    final prog = empty ? 0.0 : (1 - left / total).clamp(0.0, 1.0);
-    final ready = !empty && left == 0;
-    return GestureDetector(
-      onTap: _busy ? null : () => unawaited(_plotTap(i, p)),
-      child: Container(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(14),
-          gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF7A4E2B), Color(0xFF4E2F18)]),
-          border: Border.all(color: ready ? OkeyXColors.gold : p['watered'] == true ? const Color(0xFF7FD3FF) : const Color(0xFF2B1A0D), width: ready ? 2 : 1.2),
-          boxShadow: [if (ready) BoxShadow(color: OkeyXColors.gold.withValues(alpha: .35), blurRadius: 12)],
-        ),
-        child: Stack(children: [
-          Positioned.fill(child: CustomPaint(painter: _SoilPainter(watered: p['watered'] == true))),
-          if (!empty)
-            Positioned.fill(
-              child: AnimatedBuilder(
-                animation: _clock,
-                builder: (_, __) => CustomPaint(painter: _CropPainter('${p['crop']}', prog, _clock.value)),
+  Widget _plotWidget(int i, List<Map<String, dynamic>> plots, Size box) {
+    final r = _plotRects[i];
+    final rect = Rect.fromLTRB(r[0] * box.width, r[1] * box.height, r[2] * box.width, r[3] * box.height);
+    final center = Offset((r[0] + r[2]) / 2, (r[1] + r[3]) / 2);
+    Widget child;
+    VoidCallback? onTap;
+    if (i < plots.length) {
+      final p = plots[i];
+      final empty = p['empty'] == true;
+      final left = empty ? 0 : _plotLeft(p);
+      final total = empty ? 1 : math.max(1, (_i(p['seconds_left']) / math.max(.001, 1 - _d(p['progress']))).round());
+      final stage = empty ? 0.0 : (1 - left / total).clamp(0.0, 1.0);
+      final ready = !empty && left <= 0;
+      onTap = _busy ? null : () => unawaited(_plotTap(i, p, center));
+      child = _PlotView(
+        clock: _clock,
+        crop: empty ? '' : '${p['crop']}',
+        stage: ready ? 1.0 : stage,
+        ready: ready,
+        watered: p['watered'] == true,
+        empty: empty,
+        label: empty ? 'EK' : (ready ? 'TOPLA' : _dur(left)),
+        seed: i,
+      );
+    } else if (i == plots.length && _farm['next_plot_price'] != null) {
+      final price = _i(_farm['next_plot_price']);
+      onTap = _busy ? null : () => unawaited(_buyPlot(price));
+      child = _LockedPlot(price: price, buyable: true);
+    } else {
+      child = const _LockedPlot(price: 0, buyable: false);
+    }
+    return Positioned.fromRect(
+      rect: rect,
+      child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: onTap, child: child),
+    );
+  }
+
+  List<Widget> _animalWidgets(List<Map<String, dynamic>> animals, Size box) {
+    final out = <Widget>[];
+    final shop = {for (final s in _l(_farm['shop']).map(_m)) '${s['id']}': s};
+    for (final kind in const ['cow', 'chicken']) {
+      final mine = animals.where((a) => a['kind'] == kind).toList();
+      final spots = kind == 'cow' ? _cowSpots : _chickenSpots;
+      final hFrac = kind == 'cow' ? .21 : .14;
+      for (var j = 0; j < spots.length; j++) {
+        final spot = spots[j];
+        final ah = box.height * hFrac;
+        final aw = ah * (kind == 'cow' ? 484 / 560 : 444 / 560);
+        if (j < mine.length) {
+          final a = mine[j];
+          final at = Offset(spot.dx, spot.dy - hFrac * .55);
+          out.add(Positioned(
+            left: spot.dx * box.width - aw / 2 - 20,
+            top: spot.dy * box.height - ah - 34,
+            width: aw + 40,
+            height: ah + 34,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: _busy ? null : () => unawaited(_animalTap(a, at)),
+              child: _AnimalView(
+                kind: kind,
+                clock: _clock,
+                phase: j * 1.7 + (kind == 'cow' ? .5 : 0),
+                hungry: a['hungry'] == true,
+                stored: _i(a['stored']),
+                nextIn: math.max(0, _i(a['seconds_to_next']) - _since),
+                every: _i(a['every'], fallback: 3600),
+                width: aw,
+                height: ah,
               ),
             ),
-          Positioned(
-            left: 4,
-            right: 4,
-            bottom: 4,
-            child: Container(
-              padding: const EdgeInsets.symmetric(vertical: 2),
-              decoration: BoxDecoration(color: Colors.black.withValues(alpha: .45), borderRadius: BorderRadius.circular(8)),
-              child: Text(empty ? 'EK' : ready ? 'TOPLA!' : _dur(left), textAlign: TextAlign.center, style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900, color: ready ? OkeyXColors.gold : Colors.white)),
+          ));
+        } else if (j == mine.length && shop[kind] != null) {
+          final s = shop[kind]!;
+          final price = _i(s['price']);
+          out.add(Positioned(
+            left: spot.dx * box.width - aw / 2,
+            top: spot.dy * box.height - ah,
+            width: aw,
+            height: ah,
+            child: GestureDetector(
+              onTap: _busy ? null : () => unawaited(_buyAnimal(kind, price)),
+              child: Stack(alignment: Alignment.center, children: [
+                Opacity(opacity: .35, child: ColorFiltered(colorFilter: const ColorFilter.matrix(<double>[.33, .33, .33, 0, 0, .33, .33, .33, 0, 0, .33, .33, .33, 0, 0, 0, 0, 0, 1, 0]), child: Image.asset(kind == 'cow' ? 'assets/fun/cow.webp' : 'assets/fun/chicken.webp', cacheHeight: 300))),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                  decoration: BoxDecoration(color: const Color(0xE60B1610), borderRadius: BorderRadius.circular(99), border: Border.all(color: _gold)),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    const Icon(Icons.add_rounded, size: 13, color: _gold),
+                    const FunArt('coin', size: 13),
+                    const SizedBox(width: 2),
+                    Text(_money(price), style: const TextStyle(fontFamily: OkeyXFonts.number, fontSize: 11.5, color: _gold)),
+                  ]),
+                ),
+              ]),
             ),
+          ));
+        }
+      }
+    }
+    return out;
+  }
+
+  Widget _farmPanel(List<Map<String, dynamic>> plots, List<Map<String, dynamic>> animals) {
+    final ready = plots.where((p) => p['empty'] != true && _plotLeft(p) <= 0).length;
+    final hungry = animals.where((a) => a['hungry'] == true).length;
+    final earned = _i(_farm['earned_today']), cap = math.max(1, _i(_farm['daily_cap']));
+    return Container(
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(color: _cardBg, borderRadius: BorderRadius.circular(22), border: Border.all(color: const Color(0x33FFD86A))),
+      child: SingleChildScrollView(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(children: [
+            const Icon(Icons.agriculture_rounded, color: _gold, size: 18),
+            const SizedBox(width: 5),
+            Text('Çiftlik Sv ${_i(_farm['level'], fallback: 1)}', style: const TextStyle(fontFamily: OkeyXFonts.number, fontSize: 15, color: Colors.white)),
+          ]),
+          const SizedBox(height: 6),
+          _bar('Bugün', earned / cap, const [Color(0xFFD6C2FF), Color(0xFF8E5CF7)], Icons.stars_rounded),
+          Text('${_money(earned)} / ${_money(cap)} salon jetonu', style: const TextStyle(fontSize: 10.5, color: OkeyXColors.muted)),
+          const SizedBox(height: 10),
+          _rewardButton(ready > 0 ? 'HEPSİNİ TOPLA ($ready)' : 'OLGUN ÜRÜN YOK', ready > 0 && !_busy ? () => unawaited(_harvestAll()) : null, hot: ready > 0, icon: 'crop:wheat'),
+          const SizedBox(height: 6),
+          _rewardButton(hungry > 0 ? 'HAYVANLARI BESLE ($hungry)' : 'HAYVANLAR TOK', hungry > 0 && !_busy ? () => unawaited(_feedAll()) : null, hot: hungry > 0, icon: 'feed'),
+          const SizedBox(height: 6),
+          OutlinedButton.icon(
+            onPressed: _busy ? null : () => unawaited(_helpFriend()),
+            style: OutlinedButton.styleFrom(minimumSize: const Size(0, 40), side: const BorderSide(color: Color(0x557FD3FF))),
+            icon: const Icon(Icons.water_drop_rounded, size: 16, color: Color(0xFF7FD3FF)),
+            label: const Text('KOMŞUYA YARDIM', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 12)),
           ),
-          if (p['helped_by'] != null)
-            const Positioned(right: 4, top: 4, child: Icon(Icons.volunteer_activism_rounded, size: 14, color: Color(0xFF7FD3FF))),
+          const SizedBox(height: 10),
+          _chainRow(),
         ]),
       ),
     );
   }
 
-  Widget _animalTile(Map<String, dynamic> a) {
-    final stored = _i(a['stored']);
-    final maxStore = _i(a['max_store']);
-    final wait = math.max(0, _i(a['seconds_to_next']) - _secondsSinceLoad);
-    final status = stored >= maxStore ? 'DOLU • $stored' : '$stored/$maxStore • ${_dur(wait)}';
-    return _animalBox(a, stored, status);
+  Widget _chainRow() {
+    Widget step(String art, String label) => Column(mainAxisSize: MainAxisSize.min, children: [
+          art.startsWith('img:') ? Image.asset(art.substring(4), height: 26, cacheHeight: 80) : FunArt(art, size: 26),
+          Text(label, style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w800, color: OkeyXColors.muted)),
+        ]);
+    const arrow = Icon(Icons.chevron_right_rounded, size: 14, color: OkeyXColors.muted);
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
+      decoration: BoxDecoration(color: const Color(0x33000000), borderRadius: BorderRadius.circular(14)),
+      child: Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
+        step('crop:wheat', 'Ek'),
+        arrow,
+        step('feed', 'Yem'),
+        arrow,
+        step('img:assets/fun/chicken.webp', 'Besle'),
+        arrow,
+        step('egg', 'Ürün'),
+        arrow,
+        step('chip', 'Jeton'),
+      ]),
+    );
   }
 
-  Widget _animalBox(Map<String, dynamic> a, int stored, String status) => Container(
-        width: 120,
-        margin: const EdgeInsets.only(right: 8),
-        padding: const EdgeInsets.all(8),
-        decoration: BoxDecoration(color: const Color(0xFF1C2E24), borderRadius: BorderRadius.circular(14), border: Border.all(color: stored > 0 ? OkeyXColors.gold : Colors.white12)),
-        child: Column(children: [
-          Expanded(child: AnimatedBuilder(animation: _clock, builder: (_, __) => CustomPaint(size: Size.infinite, painter: _AnimalPainter('${a['kind']}', _clock.value, stored)))),
-          Text('${a['name']}', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w900)),
-          Text(status, style: TextStyle(fontSize: 9.5, color: Colors.white.withValues(alpha: .6))),
-        ]),
-      );
-
-  Widget _shopTile(Map<String, dynamic> s) => Container(
-        width: 120,
-        margin: const EdgeInsets.only(right: 8),
-        padding: const EdgeInsets.all(8),
-        decoration: BoxDecoration(color: const Color(0xFF14231B), borderRadius: BorderRadius.circular(14), border: Border.all(color: Colors.white12)),
-        child: Column(children: [
-          Expanded(child: Opacity(opacity: .55, child: CustomPaint(size: Size.infinite, painter: _AnimalPainter('${s['id']}', 0, 0)))),
-          Text('${s['name']} AL', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w900)),
-          Text('${_dur(_i(s['every']))}de +${_money(_i(s['reward']))}', style: TextStyle(fontSize: 9, color: Colors.white.withValues(alpha: .55))),
-          const SizedBox(height: 4),
-          SizedBox(height: 26, child: FilledButton(onPressed: _busy ? null : () => unawaited(_buy('buy_animal', kind: '${s['id']}')), child: Text('${_money(_i(s['price']))} altın', style: const TextStyle(fontSize: 10)))),
-        ]),
-      );
-
-  // ───────────────────────── ortak parçalar ─────────────────────────
-  Widget _card({required Widget child, Color? glow, EdgeInsets padding = const EdgeInsets.all(12)}) => AnimatedFrame(
-        radius: 18,
-        width: glow == null ? 1.4 : 2,
-        colors: glow == null
-            ? const [Color(0xFF6FBF8E), Color(0xFF2E6B48), Color(0xFF173826)]
-            : [Color.lerp(glow, Colors.white, .5)!, glow, Color.lerp(glow, Colors.black, .5)!],
-        period: Duration(milliseconds: glow == null ? 6000 : 3600),
-        background: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF1D3328), Color(0xFF111E17)]),
-        padding: padding,
-        child: child,
-      );
-
-  Widget _pill(String t, Color c) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-        decoration: BoxDecoration(color: c.withValues(alpha: .14), borderRadius: BorderRadius.circular(10), border: Border.all(color: c.withValues(alpha: .5))),
-        child: Text(t, style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900, color: c)),
-      );
-
-  Widget _bar(String label, double v, Color c) => Row(children: [
-        SizedBox(width: 56, child: Text(label, style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w900, color: Colors.white60))),
-        Expanded(
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(6),
-            child: TweenAnimationBuilder<double>(
-              tween: Tween(begin: 0, end: v.clamp(0.0, 1.0)),
-              duration: const Duration(milliseconds: 600),
-              curve: Curves.easeOutCubic,
-              builder: (_, x, __) => LinearProgressIndicator(value: x, minHeight: 9, backgroundColor: Colors.white10, valueColor: AlwaysStoppedAnimation(x < .25 ? OkeyXColors.danger : c)),
-            ),
-          ),
-        ),
-        const SizedBox(width: 6),
-        SizedBox(width: 30, child: Text('${(v * 100).round()}', textAlign: TextAlign.right, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w900))),
-      ]);
-
-  Widget _infoStrip(IconData icon, String text, String trailing) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-        decoration: BoxDecoration(color: Colors.white.withValues(alpha: .04), borderRadius: BorderRadius.circular(12)),
-        child: Row(children: [
-          Icon(icon, size: 18, color: OkeyXColors.mint),
-          const SizedBox(width: 8),
-          Expanded(child: Text(text, style: const TextStyle(fontSize: 11, color: Colors.white70))),
-          const SizedBox(width: 8),
-          Text(trailing, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w900, color: OkeyXColors.gold)),
-        ]),
-      );
-
+  // ───────────────────────── iskelet ─────────────────────────
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF0C1712),
-      appBar: AppBar(
-        backgroundColor: const Color(0xFF0F1D16),
-        title: const Text('EĞLENCE KÖYÜ', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1)),
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 12),
-            child: Center(child: Text('${_money(_i(_farm['coins']))} altın • ${_money(_i(_farm['salon_chips']))} jeton', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: OkeyXColors.gold))),
-          ),
-        ],
-        bottom: TabBar(controller: _tabs, indicatorColor: OkeyXColors.gold, tabs: const [Tab(text: 'EVCİL DOST'), Tab(text: 'ÇİFTLİK')]),
-      ),
-      body: Stack(children: [
-        TabBarView(controller: _tabs, children: [_petsTab(), _farmTab()]),
-        for (final b in _bursts)
-          Positioned.fill(
-            child: IgnorePointer(
-              child: _BurstFx(key: b.key, kind: b.kind, amount: b.amount, onDone: () => setState(() => _bursts.remove(b))),
+      backgroundColor: const Color(0xFF0B1410),
+      body: Container(
+        decoration: const BoxDecoration(
+          gradient: RadialGradient(center: Alignment(0, -.6), radius: 1.3, colors: [Color(0xFF1C3A2A), Color(0xFF0B1410)]),
+        ),
+        child: SafeArea(
+          child: Column(children: [
+            _topBar(),
+            Expanded(
+              child: !_loaded
+                  ? const Center(child: CircularProgressIndicator())
+                  : AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 320),
+                      transitionBuilder: (c, a) => FadeTransition(opacity: a, child: SlideTransition(position: Tween(begin: const Offset(.03, 0), end: Offset.zero).animate(a), child: c)),
+                      child: KeyedSubtree(key: ValueKey(_tab), child: _tab == 0 ? _petTab() : _farmTab()),
+                    ),
             ),
-          ),
-      ]),
+          ]),
+        ),
+      ),
     );
   }
 }
 
-class _Burst {
-  _Burst(this.kind, this.amount, this.key);
-  final String kind;
-  final int amount;
-  final Key key;
-}
-
-/// Ödül patlaması: altın/jeton yağmuru + büyük "+X" yazısı.
-class _BurstFx extends StatefulWidget {
-  const _BurstFx({super.key, required this.kind, required this.amount, required this.onDone});
-  final String kind;
-  final int amount;
-  final VoidCallback onDone;
-  @override
-  State<_BurstFx> createState() => _BurstFxState();
-}
-
-class _BurstFxState extends State<_BurstFx> with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1500))
-    ..forward().whenComplete(() {
-      if (mounted) widget.onDone();
-    });
-
-  @override
-  void dispose() {
-    _c.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => RepaintBoundary(
-        child: CustomPaint(painter: _BurstPainter(_c, widget.kind, widget.amount)),
-      );
-}
-
-class _BurstPainter extends CustomPainter {
-  _BurstPainter(this.anim, this.kind, this.amount) : super(repaint: anim);
-  final Animation<double> anim;
-  final String kind;
-  final int amount;
-
-  @override
-  void paint(Canvas canvas, Size s) {
-    final t = anim.value;
-    final c = Offset(s.width / 2, s.height * .45);
-    final rnd = math.Random(7);
-    final gold = kind == 'coin';
-    for (var i = 0; i < 26; i++) {
-      final a = rnd.nextDouble() * math.pi * 2;
-      final sp = 120 + rnd.nextDouble() * 200;
-      final p = Curves.easeOutCubic.transform(t);
-      final pos = c + Offset(math.cos(a) * sp * p, math.sin(a) * sp * p * .7 + 260 * t * t);
-      final r = 7 + rnd.nextDouble() * 6;
-      final alpha = (1 - t).clamp(0.0, 1.0);
-      canvas.drawCircle(pos, r, Paint()..color = (gold ? const Color(0xFFFFC93C) : const Color(0xFFB48CFF)).withValues(alpha: alpha));
-      canvas.drawCircle(pos, r * .55, Paint()..color = (gold ? const Color(0xFFFFF1A8) : const Color(0xFFE8DCFF)).withValues(alpha: alpha));
-    }
-    final tp = TextPainter(
-      text: TextSpan(text: '+${_money(amount)}', style: TextStyle(fontSize: 44, fontWeight: FontWeight.w900, color: (gold ? const Color(0xFFFFD86A) : const Color(0xFFD6C2FF)).withValues(alpha: (1 - t * t).clamp(0.0, 1.0)), shadows: const [Shadow(color: Colors.black54, blurRadius: 8)])),
-      textDirection: TextDirection.ltr,
-    )..layout();
-    final scale = .6 + .5 * Curves.elasticOut.transform((t / .5).clamp(0.0, 1.0));
-    canvas.save();
-    canvas.translate(c.dx, c.dy - 40 * t);
-    canvas.scale(scale);
-    tp.paint(canvas, Offset(-tp.width / 2, -tp.height / 2));
-    canvas.restore();
-  }
-
-  @override
-  bool shouldRepaint(covariant _BurstPainter old) => false;
-}
-
-/// Kedi/köpek: nefes alır, göz kırpar, kuyruk sallar; ruh haline göre yüz ifadesi.
-/// Eylemde tepki: kalpler (sev), mama kabı (besle), top (oynat), köpük (yıka).
-class _PetView extends StatefulWidget {
-  const _PetView({required this.kind, required this.mood, required this.clock, required this.reaction, required this.reactionKey});
+// ═══════════════════════ Evcil dost sahnesi ═══════════════════════
+class _PetStage extends StatefulWidget {
+  const _PetStage({required this.kind, required this.mood, required this.sleeping, required this.clock, required this.action, required this.actionKey, required this.onTap});
   final String kind;
   final String mood;
+  final bool sleeping;
   final Animation<double> clock;
-  final String reaction;
-  final int reactionKey;
+  final String action;
+  final int actionKey;
+  final VoidCallback onTap;
+
   @override
-  State<_PetView> createState() => _PetViewState();
+  State<_PetStage> createState() => _PetStageState();
 }
 
-class _PetViewState extends State<_PetView> with SingleTickerProviderStateMixin {
-  late final AnimationController _react = AnimationController(vsync: this, duration: const Duration(milliseconds: 1600));
+class _PetStageState extends State<_PetStage> with TickerProviderStateMixin {
+  late final AnimationController _act = AnimationController(vsync: this, duration: const Duration(milliseconds: 1800));
+  String _running = '';
+  final List<_Fx> _local = [];
 
   @override
-  void didUpdateWidget(covariant _PetView old) {
+  void didUpdateWidget(covariant _PetStage old) {
     super.didUpdateWidget(old);
-    if (old.reactionKey != widget.reactionKey && widget.reaction.isNotEmpty) _react.forward(from: 0);
+    if (old.actionKey != widget.actionKey && widget.action.isNotEmpty) {
+      _running = widget.action;
+      _act.duration = Duration(milliseconds: switch (widget.action) { 'feed' => 2200, 'play' => 1800, 'bath' => 1800, 'tap' => 650, _ => 1300 });
+      _act.forward(from: 0);
+      final kind = switch (widget.action) { 'bath' => 'bubbles', 'pet' || 'love' => 'hearts', 'play' => 'sparkles', _ => '' };
+      if (kind.isNotEmpty) {
+        final fx = _Fx('stage', const Offset(.4, .5), FunParticles(kind: kind, count: kind == 'bubbles' ? 22 : 12, duration: const Duration(milliseconds: 1600)), const Size(320, 320));
+        setState(() => _local.add(fx));
+        Future<void>.delayed(const Duration(milliseconds: 1800), () {
+          if (mounted) setState(() => _local.remove(fx));
+        });
+      }
+      if (widget.action == 'feed') {
+        Future<void>.delayed(const Duration(milliseconds: 700), () {
+          if (!mounted) return;
+          final fx = _Fx('stage', const Offset(.52, .78), const FunParticles(kind: 'crumbs', count: 12, duration: Duration(milliseconds: 1100)), const Size(160, 160));
+          setState(() => _local.add(fx));
+          Future<void>.delayed(const Duration(milliseconds: 1300), () {
+            if (mounted) setState(() => _local.remove(fx));
+          });
+        });
+      }
+    }
   }
 
   @override
   void dispose() {
-    _react.dispose();
+    _act.dispose();
     super.dispose();
   }
 
+  String get _image {
+    if (widget.kind == 'cat') {
+      if (widget.sleeping && _running != 'feed' && !_act.isAnimating) return 'assets/fun/cat_sleep.webp';
+      if (widget.mood == 'hungry' || widget.mood == 'sad') return 'assets/fun/cat_hungry.webp';
+      return 'assets/fun/cat_happy.webp';
+    }
+    return 'assets/fun/dog_happy.webp';
+  }
+
   @override
-  Widget build(BuildContext context) => RepaintBoundary(
-        child: CustomPaint(size: Size.infinite, painter: _PetPainter(widget.kind, widget.mood, widget.clock, _react, widget.reaction)),
+  Widget build(BuildContext context) {
+    return LayoutBuilder(builder: (context, c) {
+      final w = c.maxWidth, h = c.maxHeight;
+      final petH = h * .7;
+      final sad = widget.mood == 'hungry' || widget.mood == 'sad';
+      final dogSleep = widget.kind == 'dog' && widget.sleeping;
+      return Stack(clipBehavior: Clip.none, children: [
+        // gölge
+        Positioned(
+          left: w * .4 - petH * .42,
+          top: h * .9 - petH * .07,
+          width: petH * .84,
+          height: petH * .14,
+          child: const DecoratedBox(decoration: ShapeDecoration(shape: OvalBorder(), gradient: RadialGradient(colors: [Color(0x66000000), Color(0x00000000)]))),
+        ),
+        // dost
+        Positioned(
+          left: w * .4 - petH * .55,
+          top: h * .9 - petH,
+          width: petH * 1.1,
+          height: petH,
+          child: GestureDetector(
+            onTap: widget.onTap,
+            child: AnimatedBuilder(
+              animation: Listenable.merge([widget.clock, _act]),
+              builder: (context, child) {
+                final t = widget.clock.value;
+                final a = _act.value;
+                final breathe = math.sin(t * math.pi * 2 * (widget.sleeping ? 3 : 5));
+                var sx = 1 + .012 * breathe, sy = 1 - .018 * breathe;
+                var dy = 0.0, rot = 0.0, dx = 0.0;
+                if (_act.isAnimating || a > 0 && a < 1) {
+                  switch (_running) {
+                    case 'tap':
+                    case 'pet':
+                    case 'love':
+                      final j = math.sin(a * math.pi);
+                      dy = -petH * .12 * j;
+                      sy *= 1 + .08 * j;
+                      sx *= 1 - .05 * j;
+                      if (a < .15 || a > .85) {
+                        sy *= .92;
+                        sx *= 1.06;
+                      }
+                    case 'feed':
+                      // kaba eğil, ham ham
+                      final lean = a < .25 ? a / .25 : (a > .85 ? (1 - a) / .15 : 1.0);
+                      rot = .1 * lean;
+                      dx = petH * .06 * lean;
+                      dy = petH * .04 * lean + petH * .015 * math.sin(a * math.pi * 14) * lean;
+                    case 'play':
+                      final hop = (math.sin(a * math.pi * 3)).abs();
+                      dy = -petH * .16 * hop;
+                      rot = .08 * math.sin(a * math.pi * 3);
+                    case 'bath':
+                      rot = .07 * math.sin(a * math.pi * 10) * (1 - a);
+                  }
+                } else if (!widget.sleeping && !sad) {
+                  // arada bir kendiliğinden zıpla / kafa salla
+                  final ph = (t * 4) % 1;
+                  if (ph < .08) dy = -petH * .05 * math.sin(ph / .08 * math.pi);
+                  rot = .025 * math.sin(t * math.pi * 2 * 2);
+                } else if (sad) {
+                  rot = -.03;
+                  dy = petH * .02;
+                }
+                Widget img = child!;
+                if (widget.kind == 'dog' && (sad || dogSleep)) {
+                  img = ColorFiltered(
+                    colorFilter: ColorFilter.matrix(_saturation(dogSleep ? .55 : .5, dogSleep ? .8 : .92)),
+                    child: img,
+                  );
+                }
+                return Transform.translate(
+                  offset: Offset(dx, dy),
+                  child: Transform.rotate(
+                    angle: rot,
+                    alignment: Alignment.bottomCenter,
+                    child: Transform(alignment: Alignment.bottomCenter, transform: Matrix4.diagonal3Values(sx, sy, 1), child: img),
+                  ),
+                );
+              },
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 420),
+                transitionBuilder: (c, a) => FadeTransition(opacity: a, child: ScaleTransition(scale: Tween(begin: .94, end: 1.0).animate(a), child: c)),
+                child: Image.asset(_image, key: ValueKey(_image), fit: BoxFit.contain, alignment: Alignment.bottomCenter, cacheHeight: 700, filterQuality: FilterQuality.medium),
+              ),
+            ),
+          ),
+        ),
+        // mama kabı (besleme sırasında kayarak gelir)
+        AnimatedBuilder(
+          animation: _act,
+          builder: (context, _) {
+            if (_running != 'feed' || !_act.isAnimating) return const SizedBox.shrink();
+            final a = _act.value;
+            final slide = a < .18 ? Curves.easeOutBack.transform(a / .18) : (a > .88 ? 1 - (a - .88) / .12 : 1.0);
+            final full = a < .7;
+            final bw = petH * .34;
+            return Positioned(
+              left: w * .4 + petH * .1 + (1 - slide) * w * .5,
+              top: h * .9 - bw * .8,
+              width: bw,
+              height: bw,
+              child: FunArt(full ? 'bowl_full' : 'bowl_empty', size: bw),
+            );
+          },
+        ),
+        // top (oyun)
+        AnimatedBuilder(
+          animation: _act,
+          builder: (context, _) {
+            if (_running != 'play' || !_act.isAnimating) return const SizedBox.shrink();
+            final a = _act.value;
+            final bx = w * (.95 - a * .75);
+            final by = h * .88 - (math.sin(a * math.pi * 3)).abs() * h * .35;
+            final bs = petH * .16;
+            return Positioned(left: bx - bs / 2, top: by - bs, width: bs, height: bs, child: Transform.rotate(angle: -a * 12, child: FunArt('ball', size: bs)));
+          },
+        ),
+        // ruh hali balonu
+        Positioned(
+          left: w * .4 + petH * .3,
+          top: h * .9 - petH * 1.02,
+          child: AnimatedBuilder(
+            animation: widget.clock,
+            builder: (context, _) {
+              final t = widget.clock.value;
+              final bob = math.sin(t * math.pi * 2 * 3) * 4;
+              if (widget.sleeping) {
+                return Transform.translate(offset: Offset(0, bob), child: _zzz(t));
+              }
+              if (!sad) return const SizedBox.shrink();
+              return Transform.translate(
+                offset: Offset(0, bob),
+                child: _bubble(widget.mood == 'hungry' ? const FunArt('bowl_empty', size: 34) : const FunArt('ball', size: 30)),
+              );
+            },
+          ),
+        ),
+        for (final f in _local)
+          Positioned(
+            key: f.key,
+            left: f.pos.dx * w - f.size.width / 2,
+            top: f.pos.dy * h - f.size.height / 2,
+            width: f.size.width,
+            height: f.size.height,
+            child: f.child,
+          ),
+      ]);
+    });
+  }
+
+  static List<double> _saturation(double s, double bright) {
+    const rw = .2126, gw = .7152, bw = .0722;
+    final a = (1 - s) * rw, b = (1 - s) * gw, c = (1 - s) * bw;
+    return <double>[
+      (a + s) * bright, b * bright, c * bright, 0, 0,
+      a * bright, (b + s) * bright, c * bright, 0, 0,
+      a * bright, b * bright, (c + s) * bright, 0, 0,
+      0, 0, 0, 1, 0,
+    ];
+  }
+
+  Widget _bubble(Widget child) => Container(
+        padding: const EdgeInsets.all(7),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(18),
+          boxShadow: const [BoxShadow(color: Color(0x55000000), blurRadius: 8, offset: Offset(0, 3))],
+        ),
+        child: child,
+      );
+
+  Widget _zzz(double t) => SizedBox(
+        width: 70,
+        height: 60,
+        child: Stack(children: [
+          for (var i = 0; i < 3; i++)
+            Builder(builder: (context) {
+              final ph = ((t * 3) + i / 3) % 1;
+              return Positioned(
+                left: 6 + ph * 40 + i * 4,
+                top: 44 - ph * 44,
+                child: Opacity(
+                  opacity: (ph < .2 ? ph / .2 : (1 - ph)).clamp(0.0, 1.0),
+                  child: Text('Z', style: TextStyle(fontFamily: OkeyXFonts.number, fontSize: 14 + ph * 12, color: const Color(0xFFBFD8FF), shadows: const [Shadow(color: Colors.black54, blurRadius: 4)])),
+                ),
+              );
+            }),
+        ]),
       );
 }
 
-class _PetPainter extends CustomPainter {
-  _PetPainter(this.kind, this.mood, this.clock, this.react, this.reaction) : super(repaint: Listenable.merge([clock, react]));
-  final String kind;
-  final String mood;
+// ═══════════════════════ Tarla ═══════════════════════
+class _PlotView extends StatelessWidget {
+  const _PlotView({required this.clock, required this.crop, required this.stage, required this.ready, required this.watered, required this.empty, required this.label, required this.seed});
   final Animation<double> clock;
-  final Animation<double> react;
-  final String reaction;
-
-  @override
-  void paint(Canvas canvas, Size s) {
-    final t = clock.value * 6; // saniye
-    final rt = react.value;
-    final u = math.min(s.width, s.height) / 200;
-    final c = Offset(s.width / 2, s.height * .58);
-    final cat = kind == 'cat';
-    final body = cat ? const Color(0xFFF2A65A) : const Color(0xFFC98B52);
-    final dark = cat ? const Color(0xFFC57A33) : const Color(0xFF8E5A2E);
-    final light = cat ? const Color(0xFFFFE2BF) : const Color(0xFFF2D9B8);
-    final happy = mood == 'happy' || (reaction.isNotEmpty && rt > 0 && rt < 1);
-    final sad = mood == 'sad' || mood == 'hungry';
-    final breathe = 1 + .025 * math.sin(t * 2.2);
-    final hop = reaction == 'ball' && rt > 0 && rt < 1 ? -math.sin(rt * math.pi * 3).abs() * 22 * u : 0.0;
-
-    // gölge
-    canvas.drawOval(Rect.fromCenter(center: c + Offset(0, 62 * u), width: 150 * u * (1 + hop / (120 * u)), height: 18 * u), Paint()..color = Colors.black.withValues(alpha: .28));
-    canvas.save();
-    canvas.translate(0, hop);
-
-    // kuyruk
-    final wag = math.sin(t * (happy ? 9 : 2.5)) * (happy ? .5 : .2);
-    canvas.save();
-    canvas.translate(c.dx + 52 * u, c.dy + 20 * u);
-    canvas.rotate(-.9 + wag);
-    final tail = Path()
-      ..moveTo(0, 0)
-      ..quadraticBezierTo(18 * u, -30 * u, cat ? 6 * u : 14 * u, cat ? -62 * u : -44 * u);
-    canvas.drawPath(tail, Paint()
-      ..color = dark
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = (cat ? 11 : 13) * u
-      ..strokeCap = StrokeCap.round);
-    canvas.restore();
-
-    // gövde
-    canvas.save();
-    canvas.translate(c.dx, c.dy);
-    canvas.scale(1, breathe);
-    canvas.drawOval(Rect.fromCenter(center: Offset(0, 22 * u), width: 120 * u, height: 92 * u), Paint()..shader = RadialGradient(colors: [light, body, dark], stops: const [0, .55, 1]).createShader(Rect.fromCenter(center: Offset(-10 * u, 10 * u), width: 150 * u, height: 120 * u)));
-    canvas.drawOval(Rect.fromCenter(center: Offset(0, 34 * u), width: 58 * u, height: 54 * u), Paint()..color = light.withValues(alpha: .9));
-    // ayaklar
-    for (final x in [-30.0, 30.0]) {
-      canvas.drawOval(Rect.fromCenter(center: Offset(x * u, 62 * u), width: 30 * u, height: 16 * u), Paint()..color = light);
-    }
-    canvas.restore();
-
-    // kafa
-    final tilt = sad ? .08 : math.sin(t * 1.3) * .05;
-    canvas.save();
-    canvas.translate(c.dx, c.dy - 46 * u);
-    canvas.rotate(tilt);
-    if (cat) {
-      for (final sx in [-1.0, 1.0]) {
-        final ear = Path()..addPolygon([Offset(sx * 18 * u, -26 * u), Offset(sx * 44 * u, -56 * u), Offset(sx * 48 * u, -14 * u)], true);
-        canvas.drawPath(ear, Paint()..color = body);
-        final inner = Path()..addPolygon([Offset(sx * 26 * u, -28 * u), Offset(sx * 42 * u, -48 * u), Offset(sx * 43 * u, -20 * u)], true);
-        canvas.drawPath(inner, Paint()..color = const Color(0xFFFFB3B3));
-      }
-    } else {
-      final flop = math.sin(t * 3) * .08;
-      for (final sx in [-1.0, 1.0]) {
-        canvas.save();
-        canvas.translate(sx * 40 * u, -18 * u);
-        canvas.rotate(sx * (.35 + flop) + (sad ? sx * .25 : 0));
-        canvas.drawOval(Rect.fromCenter(center: Offset(0, 22 * u), width: 26 * u, height: 54 * u), Paint()..color = dark);
-        canvas.restore();
-      }
-    }
-    canvas.drawCircle(Offset.zero, 46 * u, Paint()..shader = RadialGradient(colors: [light, body]).createShader(Rect.fromCircle(center: Offset(-12 * u, -14 * u), radius: 60 * u)));
-    if (!cat) canvas.drawOval(Rect.fromCenter(center: Offset(0, 14 * u), width: 54 * u, height: 40 * u), Paint()..color = light);
-    if (cat) {
-      // çizgiler
-      for (final dx in [-10.0, 0.0, 10.0]) {
-        canvas.drawLine(Offset(dx * u, -44 * u), Offset(dx * u * 1.2, -32 * u), Paint()
-          ..color = dark
-          ..strokeWidth = 3 * u
-          ..strokeCap = StrokeCap.round);
-      }
-    }
-    // gözler (kırpma)
-    final blink = (t % 3.7) < .14;
-    for (final sx in [-1.0, 1.0]) {
-      final e = Offset(sx * 17 * u, -4 * u);
-      if (blink || (happy && reaction == 'love' && rt > 0 && rt < 1)) {
-        canvas.drawArc(Rect.fromCenter(center: e, width: 16 * u, height: 12 * u), math.pi, math.pi, false, Paint()
-          ..color = const Color(0xFF2A1A10)
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 3 * u
-          ..strokeCap = StrokeCap.round);
-      } else {
-        canvas.drawOval(Rect.fromCenter(center: e, width: 15 * u, height: (sad ? 13 : 18) * u), Paint()..color = const Color(0xFF2A1A10));
-        canvas.drawCircle(e + Offset(-3 * u, -4 * u), 3.2 * u, Paint()..color = Colors.white);
-        if (sad) {
-          canvas.drawLine(e + Offset(-sx * 9 * u, -14 * u), e + Offset(sx * 6 * u, -10 * u), Paint()
-            ..color = dark
-            ..strokeWidth = 3 * u
-            ..strokeCap = StrokeCap.round);
-        }
-      }
-    }
-    // burun + ağız
-    canvas.drawPath(Path()..addPolygon([Offset(-6 * u, 9 * u), Offset(6 * u, 9 * u), Offset(0, 16 * u)], true), Paint()..color = cat ? const Color(0xFFE5737A) : const Color(0xFF2A1A10));
-    final mouth = Paint()
-      ..color = const Color(0xFF2A1A10)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.6 * u
-      ..strokeCap = StrokeCap.round;
-    if (sad) {
-      canvas.drawArc(Rect.fromCenter(center: Offset(0, 28 * u), width: 20 * u, height: 12 * u), math.pi * 1.1, math.pi * .8, false, mouth);
-    } else {
-      canvas.drawArc(Rect.fromCenter(center: Offset(-6 * u, 17 * u), width: 12 * u, height: 12 * u), .1, math.pi * .8, false, mouth);
-      canvas.drawArc(Rect.fromCenter(center: Offset(6 * u, 17 * u), width: 12 * u, height: 12 * u), math.pi * .1, math.pi * .8, false, mouth);
-      if (happy && !cat) canvas.drawOval(Rect.fromCenter(center: Offset(4 * u, 28 * u), width: 11 * u, height: 14 * u), Paint()..color = const Color(0xFFFF7A95));
-    }
-    // yanaklar
-    for (final sx in [-1.0, 1.0]) {
-      canvas.drawCircle(Offset(sx * 30 * u, 12 * u), 7 * u, Paint()..color = const Color(0xFFFF8FA0).withValues(alpha: happy ? .5 : .25));
-    }
-    if (cat) {
-      for (final sx in [-1.0, 1.0]) {
-        for (final dy in [-2.0, 4.0]) {
-          canvas.drawLine(Offset(sx * 24 * u, (12 + dy) * u), Offset(sx * 52 * u, (8 + dy * 1.6) * u), Paint()
-            ..color = Colors.white.withValues(alpha: .7)
-            ..strokeWidth = 1.4 * u);
-        }
-      }
-    }
-    canvas.restore();
-    canvas.restore();
-
-    // açlık/üzüntü göstergesi
-    if (mood == 'hungry' && (reaction.isEmpty || rt >= 1)) {
-      final bob = math.sin(t * 2) * 4 * u;
-      _bubble(canvas, c + Offset(70 * u, -110 * u + bob), u, 'food');
-    }
-
-    // tepki
-    if (rt > 0 && rt < 1) {
-      switch (reaction) {
-        case 'love':
-          for (var i = 0; i < 6; i++) {
-            final q = ((rt - i * .08) / .7).clamp(0.0, 1.0);
-            if (q <= 0) continue;
-            final pos = c + Offset((i - 2.5) * 22 * u + math.sin(q * 6 + i) * 8 * u, -90 * u - q * 90 * u);
-            _heart(canvas, pos, (10 + i % 3 * 3) * u * (1 - q * .3), (1 - q).clamp(0.0, 1.0));
-          }
-        case 'food':
-          final bowl = c + Offset(-80 * u, 54 * u);
-          canvas.drawOval(Rect.fromCenter(center: bowl, width: 52 * u, height: 22 * u), Paint()..color = const Color(0xFFE5222E));
-          canvas.drawOval(Rect.fromCenter(center: bowl + Offset(0, -6 * u), width: 44 * u, height: 12 * u), Paint()..color = const Color(0xFF8E5A2E));
-          for (var i = 0; i < 4; i++) {
-            final q = ((rt - i * .1) / .6).clamp(0.0, 1.0);
-            canvas.drawCircle(bowl + Offset((i - 1.5) * 9 * u, -10 * u - q * 30 * u), 4 * u, Paint()..color = const Color(0xFFC98B52).withValues(alpha: 1 - q));
-          }
-        case 'ball':
-          final q = rt;
-          final bx = c.dx - 110 * u + q * 220 * u;
-          final by = c.dy + 50 * u - (math.sin(q * math.pi * 3)).abs() * 60 * u;
-          canvas.drawCircle(Offset(bx, by), 12 * u, Paint()..color = const Color(0xFF4FA3F7));
-          canvas.drawArc(Rect.fromCircle(center: Offset(bx, by), radius: 12 * u), q * 12, math.pi, false, Paint()
-            ..color = Colors.white
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 3 * u);
-        case 'bubbles':
-          final rnd = math.Random(3);
-          for (var i = 0; i < 12; i++) {
-            final q = ((rt - rnd.nextDouble() * .3) / .7).clamp(0.0, 1.0);
-            if (q <= 0) continue;
-            final pos = c + Offset((rnd.nextDouble() - .5) * 140 * u, -20 * u - q * 120 * u);
-            canvas.drawCircle(pos, (5 + rnd.nextDouble() * 8) * u, Paint()
-              ..color = const Color(0xFFBFE8FF).withValues(alpha: (1 - q) * .9)
-              ..style = PaintingStyle.stroke
-              ..strokeWidth = 2 * u);
-          }
-      }
-    }
-  }
-
-  void _heart(Canvas c, Offset at, double s, double a) {
-    final p = Path()
-      ..moveTo(at.dx, at.dy + s * .35)
-      ..cubicTo(at.dx - s * .9, at.dy - s * .15, at.dx - s * .45, at.dy - s * .85, at.dx, at.dy - s * .38)
-      ..cubicTo(at.dx + s * .45, at.dy - s * .85, at.dx + s * .9, at.dy - s * .15, at.dx, at.dy + s * .35)
-      ..close();
-    c.drawPath(p, Paint()..color = const Color(0xFFFF4D7A).withValues(alpha: a));
-  }
-
-  void _bubble(Canvas c, Offset at, double u, String what) {
-    c.drawCircle(at, 22 * u, Paint()..color = Colors.white.withValues(alpha: .92));
-    c.drawCircle(at + Offset(-20 * u, 24 * u), 5 * u, Paint()..color = Colors.white.withValues(alpha: .92));
-    c.drawOval(Rect.fromCenter(center: at + Offset(0, 4 * u), width: 26 * u, height: 10 * u), Paint()..color = const Color(0xFFE5222E));
-    c.drawCircle(at + Offset(0, -4 * u), 5 * u, Paint()..color = const Color(0xFFC98B52));
-  }
-
-  @override
-  bool shouldRepaint(covariant _PetPainter old) => old.kind != kind || old.mood != mood || old.reaction != reaction;
-}
-
-class _SoilPainter extends CustomPainter {
-  _SoilPainter({required this.watered});
-  final bool watered;
-  @override
-  void paint(Canvas canvas, Size s) {
-    final p = Paint()
-      ..color = Colors.black.withValues(alpha: .18)
-      ..strokeWidth = 2
-      ..strokeCap = StrokeCap.round;
-    for (var i = 1; i < 4; i++) {
-      final y = s.height * (.25 + i * .14);
-      canvas.drawLine(Offset(s.width * .12, y), Offset(s.width * .88, y), p);
-    }
-    if (watered) {
-      canvas.drawRRect(RRect.fromRectAndRadius(Offset.zero & s, const Radius.circular(14)), Paint()..color = const Color(0xFF2E6FA8).withValues(alpha: .18));
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _SoilPainter old) => old.watered != watered;
-}
-
-/// Ekin: büyüme evresine göre filiz → fide → olgun ürün; olgunken parlar ve hafifçe sallanır.
-class _CropPainter extends CustomPainter {
-  _CropPainter(this.crop, this.progress, this.t);
   final String crop;
-  final double progress;
-  final double t;
+  final double stage;
+  final bool ready;
+  final bool watered;
+  final bool empty;
+  final String label;
+  final int seed;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(builder: (context, c) {
+      final w = c.maxWidth, h = c.maxHeight;
+      return Stack(clipBehavior: Clip.none, children: [
+        Positioned.fill(
+          child: Padding(
+            padding: EdgeInsets.symmetric(horizontal: w * .05, vertical: h * .08),
+            child: RepaintBoundary(child: CustomPaint(painter: _SoilOnly(watered && !empty))),
+          ),
+        ),
+        if (!empty)
+          Positioned.fill(
+            child: AnimatedBuilder(
+              animation: clock,
+              builder: (context, _) {
+                final t = clock.value;
+                final sway = math.sin(t * math.pi * 2 * 2 + seed) * .04;
+                final bounce = ready ? (math.sin(t * math.pi * 2 * 6 + seed)).abs() * h * .05 : 0.0;
+                return Transform.translate(
+                  offset: Offset(0, -bounce),
+                  child: CustomPaint(painter: _CropRow(crop, stage, sway)),
+                );
+              },
+            ),
+          ),
+        if (ready)
+          Positioned.fill(
+            child: IgnorePointer(
+              child: AnimatedBuilder(
+                animation: clock,
+                builder: (context, _) => CustomPaint(painter: _Twinkle(clock.value, seed)),
+              ),
+            ),
+          ),
+        if (empty)
+          Center(
+            child: AnimatedBuilder(
+              animation: clock,
+              builder: (context, child) {
+                final k = (math.sin(clock.value * math.pi * 2 * 4 + seed) + 1) / 2;
+                return Transform.scale(scale: .92 + .1 * k, child: Opacity(opacity: .75 + .25 * k, child: child));
+              },
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(color: const Color(0xCC0B1610), borderRadius: BorderRadius.circular(99), border: Border.all(color: const Color(0xFF9CF7C9))),
+                child: const Row(mainAxisSize: MainAxisSize.min, children: [
+                  Icon(Icons.add_rounded, size: 15, color: Color(0xFF9CF7C9)),
+                  Text('EK', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 12, color: Color(0xFF9CF7C9))),
+                ]),
+              ),
+            ),
+          ),
+        if (!empty)
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: -2,
+            child: Center(
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                decoration: BoxDecoration(
+                  gradient: ready ? const LinearGradient(colors: [Color(0xFFFFE08A), Color(0xFFE2B24A)]) : null,
+                  color: ready ? null : const Color(0xD90B1610),
+                  borderRadius: BorderRadius.circular(99),
+                  border: Border.all(color: ready ? Colors.white : Colors.white24),
+                ),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  if (!ready) ...[
+                    SizedBox(width: 11, height: 11, child: CircularProgressIndicator(value: stage, strokeWidth: 2.2, color: const Color(0xFF9CF7C9), backgroundColor: Colors.white12)),
+                    const SizedBox(width: 4),
+                  ],
+                  Text(label, style: TextStyle(fontWeight: FontWeight.w900, fontSize: 10.5, color: ready ? const Color(0xFF2A1A04) : Colors.white)),
+                ]),
+              ),
+            ),
+          ),
+        if (!empty && !ready && !watered)
+          Positioned(
+            right: w * .04,
+            top: h * .02,
+            child: AnimatedBuilder(
+              animation: clock,
+              builder: (context, child) => Transform.translate(offset: Offset(0, math.sin(clock.value * math.pi * 2 * 5 + seed) * 3), child: child),
+              child: Container(
+                width: 24,
+                height: 24,
+                decoration: BoxDecoration(color: const Color(0xFF2B8BD8), shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 1.5), boxShadow: const [BoxShadow(color: Color(0x66000000), blurRadius: 4)]),
+                child: const Icon(Icons.water_drop_rounded, size: 14, color: Colors.white),
+              ),
+            ),
+          ),
+      ]);
+    });
+  }
+}
+
+class _SoilOnly extends CustomPainter {
+  _SoilOnly(this.wet);
+  final bool wet;
+  @override
+  void paint(Canvas canvas, Size size) => paintSoil(canvas, Offset.zero & size, wet: wet);
+  @override
+  bool shouldRepaint(covariant _SoilOnly old) => old.wet != wet;
+}
+
+class _CropRow extends CustomPainter {
+  _CropRow(this.crop, this.stage, this.sway);
+  final String crop;
+  final double stage;
+  final double sway;
 
   @override
   void paint(Canvas canvas, Size s) {
-    final base = Offset(s.width / 2, s.height * .72);
-    final u = s.shortestSide / 100;
-    final sway = math.sin(t * math.pi * 2 * 2 + base.dx) * (progress >= 1 ? .08 : .04);
-    final leaf = Paint()..color = const Color(0xFF5FBF4A);
-    final stem = Paint()
-      ..color = const Color(0xFF3E8E35)
-      ..strokeWidth = 4 * u
-      ..strokeCap = StrokeCap.round;
-    if (progress < .2) {
-      canvas.drawOval(Rect.fromCenter(center: base, width: 14 * u, height: 8 * u), Paint()..color = const Color(0xFF3A2414));
-      canvas.drawOval(Rect.fromCenter(center: base + Offset(0, -4 * u), width: 6 * u, height: 10 * u), leaf);
-      return;
-    }
-    final h = (18 + 42 * progress.clamp(0.0, 1.0)) * u;
-    canvas.save();
-    canvas.translate(base.dx, base.dy);
-    canvas.rotate(sway);
-    canvas.drawLine(Offset.zero, Offset(0, -h), stem);
-    for (final sx in [-1.0, 1.0]) {
+    final cw = s.width * .3, ch = s.height * .86;
+    for (var i = 0; i < 3; i++) {
+      final cx = s.width * (.2 + i * .3);
       canvas.save();
-      canvas.translate(0, -h * .45);
-      canvas.rotate(sx * .9);
-      canvas.drawOval(Rect.fromCenter(center: Offset(0, -9 * u), width: 9 * u, height: 20 * u), leaf);
+      canvas.translate(cx, s.height * .84);
+      canvas.rotate(sway * (i.isEven ? 1 : -1));
+      canvas.translate(-cw / 2, -ch);
+      paintCrop(canvas, Size(cw, ch), crop, stage);
       canvas.restore();
     }
-    if (progress >= .6) {
-      final ripe = progress >= 1;
-      final k = ripe ? 1.0 : (progress - .6) / .4 * .7 + .3;
-      final top = Offset(0, -h);
-      switch (crop) {
-        case 'wheat':
-          for (var i = 0; i < 5; i++) {
-            canvas.drawOval(Rect.fromCenter(center: top + Offset((i.isEven ? -1 : 1) * 4 * u, i * 5 * u), width: 8 * u * k, height: 11 * u * k), Paint()..color = ripe ? const Color(0xFFE8C14A) : const Color(0xFFB9C95A));
-          }
-        case 'tomato':
-          for (final o in [Offset(-9 * u, 6 * u), Offset(8 * u, 10 * u), Offset(0, -2 * u)]) {
-            canvas.drawCircle(top + o, 8 * u * k, Paint()..color = ripe ? const Color(0xFFE53935) : const Color(0xFF9CCC65));
-          }
-        case 'corn':
-          canvas.drawOval(Rect.fromCenter(center: top + Offset(6 * u, 12 * u), width: 13 * u * k, height: 30 * u * k), Paint()..color = ripe ? const Color(0xFFFFD54F) : const Color(0xFFDCE775));
-          canvas.drawOval(Rect.fromCenter(center: top + Offset(9 * u, 14 * u), width: 9 * u * k, height: 32 * u * k), leaf);
-        case 'strawberry':
-          for (final o in [Offset(-8 * u, 8 * u), Offset(9 * u, 6 * u)]) {
-            final p = Path()
-              ..moveTo(top.dx + o.dx - 7 * u * k, top.dy + o.dy)
-              ..quadraticBezierTo(top.dx + o.dx, top.dy + o.dy + 16 * u * k, top.dx + o.dx + 7 * u * k, top.dy + o.dy)
-              ..close();
-            canvas.drawPath(p, Paint()..color = ripe ? const Color(0xFFE5223F) : const Color(0xFFF8BBD0));
-          }
-        default: // sunflower
-          for (var i = 0; i < 10; i++) {
-            final a = i / 10 * math.pi * 2;
-            canvas.drawOval(Rect.fromCenter(center: top + Offset(math.cos(a) * 11 * u * k, math.sin(a) * 11 * u * k), width: 9 * u * k, height: 9 * u * k), Paint()..color = const Color(0xFFFFC93C));
-          }
-          canvas.drawCircle(top, 8 * u * k, Paint()..color = const Color(0xFF6B4423));
-      }
-      if (ripe) {
-        final tw = (math.sin(t * math.pi * 4) + 1) / 2;
-        canvas.drawPath(_star(top + Offset(14 * u, -10 * u), 5 * u * (.6 + .4 * tw)), Paint()..color = Colors.white.withValues(alpha: .6 + .4 * tw));
-      }
-    }
-    canvas.restore();
-  }
-
-  Path _star(Offset at, double r) {
-    final p = Path();
-    for (var i = 0; i < 8; i++) {
-      final a = -math.pi / 2 + i * math.pi / 4;
-      final rr = i.isEven ? r : r * .35;
-      final q = at + Offset(math.cos(a) * rr, math.sin(a) * rr);
-      i == 0 ? p.moveTo(q.dx, q.dy) : p.lineTo(q.dx, q.dy);
-    }
-    return p..close();
   }
 
   @override
-  bool shouldRepaint(covariant _CropPainter old) => old.progress != progress || old.t != t || old.crop != crop;
+  bool shouldRepaint(covariant _CropRow old) => old.crop != crop || old.stage != stage || old.sway != sway;
 }
 
-class _AnimalPainter extends CustomPainter {
-  _AnimalPainter(this.kind, this.t, this.stored);
-  final String kind;
+class _Twinkle extends CustomPainter {
+  _Twinkle(this.t, this.seed);
   final double t;
-  final int stored;
-
+  final int seed;
   @override
   void paint(Canvas canvas, Size s) {
-    final u = s.shortestSide / 100;
-    final c = Offset(s.width / 2, s.height * .55);
-    final peck = kind == 'chicken' ? (math.sin(t * math.pi * 2 * 3) > .7 ? 6 * u : 0.0) : 0.0;
-    if (kind == 'chicken') {
-      canvas.drawOval(Rect.fromCenter(center: c, width: 54 * u, height: 42 * u), Paint()..color = Colors.white);
-      canvas.drawCircle(c + Offset(-22 * u, -16 * u + peck), 14 * u, Paint()..color = Colors.white);
-      canvas.drawCircle(c + Offset(-24 * u, -30 * u + peck), 6 * u, Paint()..color = const Color(0xFFE5222E));
-      canvas.drawPath(Path()..addPolygon([c + Offset(-36 * u, -16 * u + peck), c + Offset(-46 * u, -12 * u + peck), c + Offset(-36 * u, -10 * u + peck)], true), Paint()..color = const Color(0xFFF08C00));
-      canvas.drawCircle(c + Offset(-26 * u, -19 * u + peck), 2.4 * u, Paint()..color = Colors.black);
-      for (var i = 0; i < stored; i++) {
-        canvas.drawOval(Rect.fromCenter(center: c + Offset((14 + i * 12) * u, 24 * u), width: 10 * u, height: 13 * u), Paint()..color = const Color(0xFFFFF3DC));
-      }
-    } else {
-      final chew = math.sin(t * math.pi * 2 * 2) * 2 * u;
-      canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: c, width: 70 * u, height: 40 * u), Radius.circular(16 * u)), Paint()..color = Colors.white);
-      canvas.drawCircle(c + Offset(-8 * u, -4 * u), 9 * u, Paint()..color = const Color(0xFF2A2A2A));
-      canvas.drawCircle(c + Offset(18 * u, 8 * u), 7 * u, Paint()..color = const Color(0xFF2A2A2A));
-      canvas.drawOval(Rect.fromCenter(center: c + Offset(-40 * u, -8 * u), width: 30 * u, height: 26 * u), Paint()..color = Colors.white);
-      canvas.drawOval(Rect.fromCenter(center: c + Offset(-46 * u, -2 * u + chew), width: 18 * u, height: 12 * u), Paint()..color = const Color(0xFFFFB3C1));
-      canvas.drawCircle(c + Offset(-38 * u, -14 * u), 2.4 * u, Paint()..color = Colors.black);
-      for (final x in [-24.0, 24.0]) {
-        canvas.drawRect(Rect.fromLTWH(c.dx + x * u - 4 * u, c.dy + 16 * u, 8 * u, 14 * u), Paint()..color = Colors.white);
-      }
-      for (var i = 0; i < stored; i++) {
-        canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(c.dx + (22 + i * 12) * u, c.dy - 34 * u, 9 * u, 15 * u), Radius.circular(2 * u)), Paint()..color = const Color(0xFFEAF4FF));
-      }
+    final rnd = math.Random(seed * 31 + 7);
+    for (var i = 0; i < 5; i++) {
+      final ph = (t * 4 + rnd.nextDouble()) % 1;
+      final a = math.sin(ph * math.pi);
+      paintSparkle(canvas, Offset(s.width * (.1 + rnd.nextDouble() * .8), s.height * (.05 + rnd.nextDouble() * .6)), 4 + 5 * a, const Color(0xFFFFF1A8), alpha: a);
     }
   }
 
   @override
-  bool shouldRepaint(covariant _AnimalPainter old) => old.t != t || old.stored != stored || old.kind != kind;
+  bool shouldRepaint(covariant _Twinkle old) => old.t != t;
+}
+
+class _LockedPlot extends StatelessWidget {
+  const _LockedPlot({required this.price, required this.buyable});
+  final int price;
+  final bool buyable;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.all(4),
+        child: DecoratedBox(
+          decoration: BoxDecoration(color: buyable ? const Color(0x33000000) : const Color(0x55000000), borderRadius: BorderRadius.circular(14)),
+          child: Center(
+            child: buyable
+                ? Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                    decoration: BoxDecoration(color: const Color(0xE60B1610), borderRadius: BorderRadius.circular(99), border: Border.all(color: _gold)),
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      const Icon(Icons.lock_open_rounded, size: 14, color: _gold),
+                      const SizedBox(width: 3),
+                      const FunArt('coin', size: 13),
+                      const SizedBox(width: 2),
+                      Text(_money(price), style: const TextStyle(fontFamily: OkeyXFonts.number, fontSize: 12, color: _gold)),
+                    ]),
+                  )
+                : const Icon(Icons.lock_rounded, size: 18, color: Colors.white54),
+          ),
+        ),
+      );
+}
+
+// ═══════════════════════ Çiftlik hayvanı ═══════════════════════
+class _AnimalView extends StatelessWidget {
+  const _AnimalView({required this.kind, required this.clock, required this.phase, required this.hungry, required this.stored, required this.nextIn, required this.every, required this.width, required this.height});
+  final String kind;
+  final Animation<double> clock;
+  final double phase;
+  final bool hungry;
+  final int stored;
+  final int nextIn;
+  final int every;
+  final double width;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    final chicken = kind == 'chicken';
+    return AnimatedBuilder(
+      animation: clock,
+      builder: (context, child) {
+        final t = clock.value * math.pi * 2;
+        // gezinme: ileri-geri, yön değiştirirken döner
+        final walk = math.sin(t + phase);
+        final dir = math.cos(t + phase) >= 0 ? 1.0 : -1.0;
+        final dx = hungry ? 0.0 : walk * width * (chicken ? .18 : .1);
+        final step = hungry ? 0.0 : (math.sin(t * (chicken ? 14 : 8) + phase)).abs();
+        final peck = chicken && !hungry && ((clock.value * 3 + phase) % 1) < .12;
+        return Stack(clipBehavior: Clip.none, children: [
+          // gölge
+          Positioned(
+            left: 20 + dx + width * .12,
+            bottom: 0,
+            width: width * .76,
+            height: height * .09,
+            child: const DecoratedBox(decoration: ShapeDecoration(shape: OvalBorder(), gradient: RadialGradient(colors: [Color(0x55000000), Color(0x00000000)]))),
+          ),
+          Positioned(
+            left: 20 + dx,
+            bottom: height * .02 + step * height * .035,
+            width: width,
+            height: height,
+            child: Transform.rotate(
+              angle: peck ? .35 * dir : (hungry ? -.04 : 0),
+              alignment: Alignment.bottomCenter,
+              child: Transform(
+                alignment: Alignment.center,
+                transform: Matrix4.diagonal3Values(dir, 1, 1),
+                child: hungry
+                    ? ColorFiltered(colorFilter: const ColorFilter.matrix(<double>[.75, .2, .05, 0, 0, .1, .8, .05, 0, 0, .1, .2, .65, 0, 0, 0, 0, 0, 1, 0]), child: child)
+                    : child,
+              ),
+            ),
+          ),
+          // durum balonu
+          Positioned(
+            left: 20 + dx + width / 2 - 26,
+            top: -2 + math.sin(t * 3 + phase) * 3,
+            width: 52,
+            height: 34,
+            child: Center(child: _status()),
+          ),
+        ]);
+      },
+      child: Image.asset(chicken ? 'assets/fun/chicken.webp' : 'assets/fun/cow.webp', fit: BoxFit.contain, alignment: Alignment.bottomCenter, cacheHeight: 360, filterQuality: FilterQuality.medium),
+    );
+  }
+
+  Widget _status() {
+    if (stored > 0) {
+      return Container(
+        padding: const EdgeInsets.fromLTRB(3, 2, 7, 2),
+        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(99), boxShadow: const [BoxShadow(color: Color(0x66000000), blurRadius: 5, offset: Offset(0, 2))]),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          FunArt(kind == 'chicken' ? 'egg' : 'milk', size: 22),
+          Text('$stored', style: const TextStyle(fontFamily: OkeyXFonts.number, fontSize: 13, color: Color(0xFF2A1A04))),
+        ]),
+      );
+    }
+    if (hungry) {
+      return Container(
+        padding: const EdgeInsets.fromLTRB(3, 2, 7, 2),
+        decoration: BoxDecoration(color: const Color(0xFFFFF1E0), borderRadius: BorderRadius.circular(99), border: Border.all(color: const Color(0xFFE2457A), width: 1.4)),
+        child: const Row(mainAxisSize: MainAxisSize.min, children: [
+          FunArt('feed', size: 20),
+          Text('AÇ', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 10.5, color: Color(0xFFB0163F))),
+        ]),
+      );
+    }
+    final frac = every <= 0 ? 0.0 : (1 - nextIn / every).clamp(0.0, 1.0);
+    return Container(
+      padding: const EdgeInsets.all(2),
+      decoration: const BoxDecoration(color: Color(0xCC0B1610), shape: BoxShape.circle),
+      child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(value: frac, strokeWidth: 2.6, color: const Color(0xFF9CF7C9), backgroundColor: Colors.white12)),
+    );
+  }
 }

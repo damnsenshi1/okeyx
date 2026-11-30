@@ -32,6 +32,8 @@ PET_ACTIONS = {
 PET_DECAY_PER_HOUR = {"hunger": 4.0, "joy": 3.0}
 PET_DAILY_CAP = 40_000  # altın / gün (tüm hayvanlar)
 
+# Hasatta ambara giren yem (hayvanlar bununla beslenir): buğday ve mısır yem verir.
+CROP_FEED = {"wheat": 1, "tomato": 0, "corn": 3, "strawberry": 0, "sunflower": 4}
 CROPS = {
     # id: (ad, büyüme sn, salon jetonu, çiftlik xp)
     "wheat": ("Buğday", 5 * 60, 300, 2),
@@ -237,7 +239,7 @@ class FunWorld:
             cds = p.setdefault("cooldowns", {})
             if int(cds.get(action, 0)) > now:
                 return {"ok": False, "code": "pet_cooldown", "wait": int(cds[action]) - now}
-            if action == "feed" and FOOD.FOOD_REQUIRED and not FOOD.take(a, "pet_food", 1):
+            if action == "feed" and FOOD.FOOD_REQUIRED and not FOOD.take(a, "pet_food", 1, now):
                 return {"ok": False, "code": "no_pet_food", "food": FOOD.view(a, now)}
             dh, dj, xp, cd = PET_ACTIONS[action]
             before = self._pet_level(int(p.get("xp", 0)))
@@ -285,13 +287,33 @@ class FunWorld:
         name, _, reward, _ = CROPS[plot["crop"]]
         total = max(1, int(plot["ready_at"]) - int(plot["planted_at"]))
         left = max(0, int(plot["ready_at"]) - now)
-        return {"empty": False, "crop": plot["crop"], "name": name, "ready": left == 0, "seconds_left": left, "progress": round(1 - left / total, 3), "watered": bool(plot.get("watered")), "reward": reward, "helped_by": plot.get("helped_by")}
+        return {"empty": False, "crop": plot["crop"], "name": name, "ready": left == 0, "seconds_left": left, "progress": round(1 - left / total, 3), "watered": bool(plot.get("watered")), "reward": reward, "feed": CROP_FEED.get(plot["crop"], 0), "helped_by": plot.get("helped_by")}
+
+    # Hayvan: 1 yem = en fazla max_store ürün (tavuk 3 yumurta, inek 2 süt), her biri
+    # "every" saniyede olgunlaşır. Ürünler toplanınca kota biter, hayvan yeniden acıkır.
+    @staticmethod
+    def _animal_state(an: dict, now: int) -> tuple[int, int, int]:
+        """(kota, üretilen, alınan). Eski kayıtlar ilk seferde tok sayılır (kimse kaybetmesin)."""
+        _, _, every, _, _, max_store = ANIMALS[an["kind"]]
+        if "quota" not in an:
+            an["quota"] = max_store
+            an["fed_at"] = int(an.get("since", now))
+            an["taken"] = 0
+        quota = int(an.get("quota", 0) or 0)
+        if quota <= 0:
+            return 0, 0, 0
+        produced = min(quota, max(0, now - int(an["fed_at"])) // every)
+        return quota, int(produced), int(an.get("taken", 0) or 0)
 
     def _animal_view(self, an: dict, now: int) -> dict:
         name, _, every, reward, _, max_store = ANIMALS[an["kind"]]
-        stored = min(max_store, max(0, now - int(an["since"])) // every)
-        nxt = 0 if stored >= max_store else every - (max(0, now - int(an["since"])) % every)
-        return {"id": an["id"], "kind": an["kind"], "name": name, "stored": int(stored), "max_store": max_store, "seconds_to_next": int(nxt), "reward_each": reward}
+        quota, produced, taken = self._animal_state(an, now)
+        stored = max(0, produced - taken)
+        hungry = quota <= 0
+        nxt = 0 if hungry or produced >= quota else every - (max(0, now - int(an["fed_at"])) % every)
+        return {"id": an["id"], "kind": an["kind"], "name": name, "stored": int(stored), "max_store": max_store,
+                "seconds_to_next": int(nxt), "reward_each": reward, "hungry": hungry,
+                "left_in_feed": max(0, quota - produced) if not hungry else 0, "every": every}
 
     def farm_view(self, pid: str, now: int | None = None, viewer: str | None = None) -> dict:
         now = int(now or _now())
@@ -305,7 +327,8 @@ class FunWorld:
                 "animals": [self._animal_view(x, now) for x in f["animals"]],
                 "xp": int(f["xp"]), "level": 1 + int(f["xp"]) // 100,
                 "next_plot_price": PLOT_PRICES[plots - PLOT_START] if plots < PLOT_MAX else None,
-                "crops": [{"id": k, "name": v[0], "seconds": self._grow_seconds(a, k), "reward": v[2]} for k, v in CROPS.items()],
+                "crops": [{"id": k, "name": v[0], "seconds": self._grow_seconds(a, k), "reward": v[2], "feed": CROP_FEED.get(k, 0)} for k, v in CROPS.items()],
+                "food": FOOD.view(a, now),
                 "shop": [{"id": k, "name": v[0], "price": v[1], "every": v[2], "reward": v[3], "max": v[4], "owned": sum(1 for x in f["animals"] if x["kind"] == k)} for k, v in ANIMALS.items()],
                 "daily_cap": FARM_DAILY_CAP, "earned_today": int(self._earn_day(a, "farm", now)["farm"]),
                 "salon_chips": int(a["salon_chips"]), "coins": int(a.get("chips", 0)),
@@ -357,7 +380,7 @@ class FunWorld:
             a = self._acc(pid)
             f = self._farm(a, now)
             idx = range(len(f["plots"])) if slot is None else [int(slot)]
-            got, xp, count = 0, 0, 0
+            got, xp, count, feed_got = 0, 0, 0, 0
             for i in idx:
                 if not (0 <= i < len(f["plots"])):
                     continue
@@ -367,6 +390,7 @@ class FunWorld:
                 _, _, reward, cxp = CROPS[p["crop"]]
                 got += reward
                 xp += cxp
+                feed_got += CROP_FEED.get(p["crop"], 0)
                 count += 1
                 f["plots"][i] = None
             if not count:
@@ -375,7 +399,8 @@ class FunWorld:
             a["salon_chips"] = int(a["salon_chips"]) + give
             f["xp"] = int(f["xp"]) + xp
             self.store._save()
-            return {"ok": True, "harvested": count, "salon_chips_gained": give, "capped": give < got, "wallet": self._wallet(a)}
+            feed_added = FOOD.add(a, "feed", feed_got) if feed_got else 0
+            return {"ok": True, "harvested": count, "salon_chips_gained": give, "feed_gained": feed_added, "capped": give < got, "wallet": self._wallet(a), "food": FOOD.view(a, now)}
 
     def buy_plot(self, pid: str, now: int | None = None) -> dict:
         now = int(now or _now())
@@ -408,7 +433,8 @@ class FunWorld:
                 return {"ok": False, "code": "insufficient_coins", "required": price}
             a["chips"] = int(a["chips"]) - price
             a["stats"]["chips_spent"] = int(a["stats"].get("chips_spent", 0)) + price
-            f["animals"].append({"id": f"{kind}-{len(f['animals']) + 1}-{now}", "kind": kind, "since": now})
+            # İlk yem hediye: yeni hayvan tok gelir.
+            f["animals"].append({"id": f"{kind}-{len(f['animals']) + 1}-{now}", "kind": kind, "since": now, "quota": ANIMALS[kind][5], "fed_at": now, "taken": 0})
             self.store._save()
             return {"ok": True, "animals": [self._animal_view(x, now) for x in f["animals"]], "wallet": self._wallet(a)}
 
@@ -418,21 +444,48 @@ class FunWorld:
             a = self._acc(pid)
             f = self._farm(a, now)
             got = 0
+            items = {"egg": 0, "milk": 0}
             for an in f["animals"]:
                 _, _, every, reward, _, max_store = ANIMALS[an["kind"]]
-                stored = min(max_store, max(0, now - int(an["since"])) // every)
+                quota, produced, taken = self._animal_state(an, now)
+                stored = produced - taken
                 if stored <= 0:
                     continue
                 got += stored * reward
-                # Birikim sınırına dolduysa sayaç şimdi sıfırlanır; dolmadıysa artık süre korunur.
-                an["since"] = now if stored >= max_store else int(an["since"]) + stored * every
+                items["egg" if an["kind"] == "chicken" else "milk"] += stored
+                an["taken"] = taken + stored
+                if an["taken"] >= quota:
+                    an["quota"] = 0  # yemi bitti: acıktı
             if got <= 0:
                 return {"ok": False, "code": "nothing_ready"}
             give = self._cap(a, "farm", FARM_DAILY_CAP, got, now)
             a["salon_chips"] = int(a["salon_chips"]) + give
             f["xp"] = int(f["xp"]) + got // 400
             self.store._save()
-            return {"ok": True, "salon_chips_gained": give, "capped": give < got, "wallet": self._wallet(a)}
+            return {"ok": True, "salon_chips_gained": give, "items": items, "capped": give < got, "wallet": self._wallet(a), "animals": [self._animal_view(x, now) for x in f["animals"]]}
+
+    def feed_animals(self, pid: str, animal_id: str = "", now: int | None = None) -> dict:
+        """Aç hayvan(lar)ı besler: her biri 1 yem. animal_id boşsa bütün aç hayvanlar."""
+        now = int(now or _now())
+        with self.store._lock:
+            a = self._acc(pid)
+            f = self._farm(a, now)
+            targets = [x for x in f["animals"] if (not animal_id or x["id"] == animal_id) and self._animal_state(x, now)[0] <= 0]
+            if not targets:
+                return {"ok": False, "code": "animal_not_hungry", "animals": [self._animal_view(x, now) for x in f["animals"]]}
+            fed = []
+            for an in targets:
+                if FOOD.FOOD_REQUIRED and not FOOD.take(a, "feed", 1, now):
+                    break
+                an["quota"] = ANIMALS[an["kind"]][5]
+                an["fed_at"] = now
+                an["taken"] = 0
+                fed.append(an["id"])
+            if not fed:
+                return {"ok": False, "code": "no_feed", "food": FOOD.view(a, now), "animals": [self._animal_view(x, now) for x in f["animals"]]}
+            f["xp"] = int(f["xp"]) + len(fed)
+            self.store._save()
+            return {"ok": True, "fed": fed, "food": FOOD.view(a, now), "animals": [self._animal_view(x, now) for x in f["animals"]]}
 
     def help_friend(self, pid: str, friend_id: str, now: int | None = None) -> dict:
         """Arkadaşın bir tarlasını sular (büyümeyi hızlandırır); yardım eden ödül alır."""
@@ -535,7 +588,7 @@ class FunWorld:
         pets = self.pets(pid, now)
         farm = self.farm_view(pid, now)
         ready_plots = sum(1 for p in farm["plots"] if not p.get("empty") and p.get("ready"))
-        ready_animals = sum(x["stored"] for x in farm["animals"])
+        ready_animals = sum(x["stored"] for x in farm["animals"]) + sum(1 for x in farm["animals"] if x.get("hungry"))
         pet_claims = sum(1 for p in pets["pets"] if not p["daily_claimed"])
         needs = sum(1 for p in pets["pets"] if p["mood"] in ("hungry", "sad"))
         free_food = 0 if pets["food"]["free_claimed"] else 1

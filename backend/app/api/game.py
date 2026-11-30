@@ -390,6 +390,7 @@ def _state(room_id:str,viewer:int)->dict:
             p['profile_frame']=str((acc.get('equipped') or {}).get('frame') or '')
             p['loadout']=dict(acc.get('equipped') or {})
             p['elite']=bool(acc.get('elite'))
+            p['pet']=acc.get('pet')
             stats=acc.get('stats') or {}
             league=acc.get('league') or {}
             p['public_stats']={
@@ -494,7 +495,7 @@ _SPECTATOR_STATE_KEYS={
 }
 _SPECTATOR_PLAYER_KEYS={
     'afk_bot','avatar_url','bot','bot_level','chips','connected','empty','explicit_bot','gifts_received','gift_badges','hand_count','left',
-    'elite','level','loadout','name','name_color','opened','opening_mode','opening_pairs','opening_score','penalty','player_id',
+    'elite','level','loadout','name','pet','name_color','opened','opening_mode','opening_pairs','opening_score','penalty','player_id',
     'profile_frame','public_stats','ready','seat','vip_badge','vip_level',
 }
 

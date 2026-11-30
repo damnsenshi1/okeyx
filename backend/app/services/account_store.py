@@ -238,6 +238,25 @@ WEEKLY_MISSIONS=[
 # Önemli bildirimler anında FCM ile gider (yedek yoklama Android'de 15+ dk gecikir).
 PUSH_KINDS={'friend_request','friend','invite','gift_received','canak','vip','support','season','referral','tournament','daily_ready','event','admin','moderation','social_transfer','club_reward'}
 
+
+def _table_pet(a:dict)->dict|None:
+    """Masada avatarın yanında oturan evcil dost: yalnız tok (beslenmiş) olanı gelir."""
+    best=None
+    now=_now()
+    for p in (a.get('pets') or {}).values():
+        try:
+            hours=max(0,now-int(p.get('tick_at',now) or now))/3600.0
+            hunger=float(p.get('hunger',0))-4.0*hours
+            joy=float(p.get('joy',0))-3.0*hours
+        except Exception:
+            continue
+        if hunger<20:continue
+        xp=int(p.get('xp',0) or 0)
+        cand={'kind':str(p.get('kind') or ''),'name':str(p.get('name') or '')[:16],'xp':xp,'mood':'happy' if hunger>=70 and joy>=70 else ('sad' if joy<20 else 'ok')}
+        if best is None or xp>best['xp']:best=cand
+    if best:best.pop('xp',None)
+    return best
+
 class AccountStore:
     def __init__(self,path:Path=DATA_PATH,remote:'SupabaseKV|None'=None,local_only:bool=False):
         # local_only=True: sistem testi gibi geçici depolar ASLA uzak veritabanına
@@ -515,6 +534,7 @@ class AccountStore:
                 'gifts_received':list((a.get('gifts_received') or [])[:8]),
                 'gift_badges':gift_badges(a),
                 'elite':int((a.get('elite_member') or {}).get('until',0) or 0)>_now(),
+                'pet':_table_pet(a),
             }
 
     def public(self,player_id:str)->dict|None:

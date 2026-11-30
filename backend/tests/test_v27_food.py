@@ -89,23 +89,97 @@ def test_slot_spin_through_service_never_breaks(env, tmp_path):
     assert s.get('a')['chips'] == 100_000  # gerçek altın değişmez
 
 
-def test_feed_requires_food_when_enabled(env, monkeypatch):
+def test_feed_uses_food_and_auto_free(env):
     s, fw = env
     fw.adopt('a', 'cat', now=T0)
-    monkeypatch.setattr(FOOD, 'FOOD_REQUIRED', True)
-    r = fw.pet_action('a', 'cat', 'feed', now=T0)
-    assert r['code'] == 'no_pet_food'
-    fw.claim_free_food('a', now=T0)
+    assert FOOD.FOOD_REQUIRED is True
+    # Envanter boş: bugünkü ücretsiz pay otomatik gelir, 1 mama harcanır.
     ok = fw.pet_action('a', 'cat', 'feed', now=T0)
-    assert ok['ok'] and ok['food']['inventory']['pet_food'] == 2
+    assert ok['ok'] and ok['food']['inventory']['pet_food'] == 2 and ok['food']['free_claimed']
+    s._data['accounts']['a']['food']['pet_food'] = 0
+    r = fw.pet_action('a', 'cat', 'feed', now=T0 + 3600)
+    assert r['code'] == 'no_pet_food'
+    # Ertesi gün yeni ücretsiz pay
+    assert fw.pet_action('a', 'cat', 'feed', now=T0 + 86_400)['ok']
 
 
-def test_feed_free_while_flag_off(env):
+def test_other_pet_actions_free(env):
     s, fw = env
     fw.adopt('a', 'dog', now=T0)
-    assert FOOD.FOOD_REQUIRED is False
-    assert fw.pet_action('a', 'dog', 'feed', now=T0)['ok']
-    assert fw.food('a', now=T0)['inventory']['pet_food'] == 0
+    s._data['accounts']['a'].setdefault('food', {})['free_day'] = '9999-12-31'
+    assert fw.pet_action('a', 'dog', 'pet', now=T0)['ok']
+    assert fw.pet_action('a', 'dog', 'play', now=T0)['ok']
+
+
+def test_animal_needs_feed_cycle(env):
+    s, fw = env
+    assert fw.buy_animal('a', 'chicken', now=T0)['ok']
+    v = fw.farm_view('a', now=T0)['animals'][0]
+    assert not v['hungry'] and v['stored'] == 0 and v['seconds_to_next'] == 3600
+    # 5 saat sonra 3 yumurta (kota 3), daha fazlası yok
+    v = fw.farm_view('a', now=T0 + 5 * 3600)['animals'][0]
+    assert v['stored'] == 3
+    out = fw.collect_animals('a', now=T0 + 5 * 3600)
+    assert out['ok'] and out['items']['egg'] == 3 and out['salon_chips_gained'] == 3 * 400
+    v = fw.farm_view('a', now=T0 + 6 * 3600)['animals'][0]
+    assert v['hungry'] and v['stored'] == 0
+    assert fw.collect_animals('a', now=T0 + 9 * 3600)['code'] == 'nothing_ready'
+    # yemle besle (ücretsiz pay otomatik)
+    fed = fw.feed_animals('a', now=T0 + 9 * 3600)
+    assert fed['ok'] and fed['food']['inventory']['feed'] == 2
+    assert fw.feed_animals('a', now=T0 + 9 * 3600)['code'] == 'animal_not_hungry'
+    v = fw.farm_view('a', now=T0 + 10 * 3600)['animals'][0]
+    assert v['stored'] == 1 and not v['hungry']
+
+
+def test_animal_partial_collect_keeps_remaining(env):
+    s, fw = env
+    fw.buy_animal('a', 'chicken', now=T0)
+    assert fw.collect_animals('a', now=T0 + 3600)['items']['egg'] == 1
+    v = fw.farm_view('a', now=T0 + 3600)['animals'][0]
+    assert not v['hungry'] and v['left_in_feed'] == 2
+    assert fw.collect_animals('a', now=T0 + 3 * 3600)['items']['egg'] == 2
+    assert fw.farm_view('a', now=T0 + 3 * 3600)['animals'][0]['hungry']
+
+
+def test_old_animal_record_migrates_fed(env):
+    s, fw = env
+    f = s._data['accounts']['a'].setdefault('farm', {})
+    fw.farm_view('a', now=T0)
+    f['animals'].append({'id': 'cow-1-old', 'kind': 'cow', 'since': T0})
+    v = fw.farm_view('a', now=T0 + 8 * 3600)['animals'][0]
+    assert not v['hungry'] and v['stored'] == 2
+
+
+def test_no_feed_when_empty(env):
+    s, fw = env
+    s._data['accounts']['a']['chips'] = 1_000_000
+    assert fw.buy_animal('a', 'cow', now=T0)['ok']
+    fw.collect_animals('a', now=T0 + 9 * 3600)
+    food = s._data['accounts']['a'].setdefault('food', {})
+    food['free_day'] = '2027-01-15'
+    food['feed'] = 0
+    r = fw.feed_animals('a', now=T0 + 9 * 3600)
+    assert r['code'] == 'no_feed'
+
+
+def test_harvest_gives_feed(env):
+    s, fw = env
+    fw.plant('a', 0, 'corn', now=T0)
+    fw.plant('a', 1, 'wheat', now=T0)
+    out = fw.harvest('a', now=T0 + 3 * 3600)
+    assert out['ok'] and out['feed_gained'] == 4
+    assert out['food']['inventory']['feed'] == 4
+
+
+def test_table_pet_only_when_fed(env):
+    s, fw = env
+    assert s.table_view('a')['pet'] is None
+    fw.adopt('a', 'cat', 'Pamuk')
+    tv = s.table_view('a')['pet']
+    assert tv['kind'] == 'cat' and tv['name'] == 'Pamuk'
+    s._data['accounts']['a']['pets']['cat']['hunger'] = 5.0
+    assert s.table_view('a')['pet'] is None
 
 
 def test_summary_badge_counts_free_food(env):

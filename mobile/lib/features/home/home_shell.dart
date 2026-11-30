@@ -5091,52 +5091,27 @@ class _MiniVillageArtState extends State<_MiniVillageArt> with SingleTickerProvi
   }
 
   @override
-  Widget build(BuildContext context) => RepaintBoundary(child: CustomPaint(painter: _MiniVillagePainter(_c)));
+  // Gerçek köy görselleri: çiftlik sahnesi üstünde zıplayan kedi.
+  Widget build(BuildContext context) => RepaintBoundary(
+        child: LayoutBuilder(builder: (context, c) {
+          final s = c.maxHeight;
+          return Stack(clipBehavior: Clip.none, children: [
+            Positioned.fill(
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(s * .24),
+                child: Image.asset('assets/fun/farm_scene.webp', fit: BoxFit.cover, alignment: const Alignment(-.2, 0), cacheWidth: 220),
+              ),
+            ),
+            AnimatedBuilder(
+              animation: _c,
+              builder: (context, child) {
+                final k = math.sin(_c.value * math.pi * 2).abs();
+                return Positioned(left: s * .08, right: s * .08, bottom: -s * .06 + s * .1 * k, child: child!);
+              },
+              child: Image.asset('assets/fun/cat_happy.webp', height: s * .82, cacheHeight: 180),
+            ),
+          ]);
+        }),
+      );
 }
 
-class _MiniVillagePainter extends CustomPainter {
-  _MiniVillagePainter(this.a) : super(repaint: a);
-  final Animation<double> a;
-  @override
-  void paint(Canvas canvas, Size s) {
-    final t = a.value * math.pi * 2;
-    final u = s.shortestSide / 50;
-    canvas.drawRRect(RRect.fromRectAndRadius(Offset.zero & s, Radius.circular(12 * u)), Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF6CC3F0), Color(0xFFB9E7FF)]).createShader(Offset.zero & s));
-    canvas.drawRect(Rect.fromLTWH(0, s.height * .66, s.width, s.height * .34), Paint()..color = const Color(0xFF5DAE4B));
-    // güneş
-    canvas.drawCircle(Offset(s.width * .8, s.height * .2), 6 * u, Paint()..color = const Color(0xFFFFD54F));
-    // ekinler
-    for (var i = 0; i < 3; i++) {
-      final x = s.width * (.12 + i * .12);
-      final sway = math.sin(t + i) * 2 * u;
-      canvas.drawLine(Offset(x, s.height * .8), Offset(x + sway, s.height * .58), Paint()..color = const Color(0xFF2E7D32)..strokeWidth = 2 * u);
-      canvas.drawCircle(Offset(x + sway, s.height * .56), 3 * u, Paint()..color = const Color(0xFFE53935));
-    }
-    // kedi
-    final c = Offset(s.width * .7, s.height * .72);
-    final breathe = 1 + .04 * math.sin(t * 2);
-    canvas.drawOval(Rect.fromCenter(center: c, width: 18 * u, height: 13 * u * breathe), Paint()..color = const Color(0xFFF2A65A));
-    final h = c + Offset(-8 * u, -8 * u);
-    canvas.drawCircle(h, 7 * u, Paint()..color = const Color(0xFFF2A65A));
-    for (final sx in [-1.0, 1.0]) {
-      canvas.drawPath(Path()..addPolygon([h + Offset(sx * 2 * u, -5 * u), h + Offset(sx * 7 * u, -11 * u), h + Offset(sx * 7 * u, -3 * u)], true), Paint()..color = const Color(0xFFF2A65A));
-    }
-    final blink = (a.value % 1) > .93;
-    for (final sx in [-1.0, 1.0]) {
-      if (blink) {
-        canvas.drawLine(h + Offset(sx * 2.6 * u - 1.4 * u, 0), h + Offset(sx * 2.6 * u + 1.4 * u, 0), Paint()..color = Colors.black87..strokeWidth = 1.2 * u);
-      } else {
-        canvas.drawCircle(h + Offset(sx * 2.6 * u, 0), 1.3 * u, Paint()..color = Colors.black87);
-      }
-    }
-    final wag = math.sin(t * 3) * .5;
-    canvas.save();
-    canvas.translate(c.dx + 8 * u, c.dy);
-    canvas.rotate(-1 + wag);
-    canvas.drawLine(Offset.zero, Offset(0, -10 * u), Paint()..color = const Color(0xFFC57A33)..strokeWidth = 3 * u..strokeCap = StrokeCap.round);
-    canvas.restore();
-  }
-
-  @override
-  bool shouldRepaint(covariant _MiniVillagePainter old) => false;
-}
