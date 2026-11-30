@@ -398,6 +398,7 @@ class _LoginScreenState extends State<LoginScreen> {
           textAlign: TextAlign.center,
           style: TextStyle(color: _messageIsError ? OkeyXColors.danger : OkeyXColors.mint, fontSize: 12, fontWeight: FontWeight.w700),
         ),
+        ),
       );
 
   Widget _modeButton(String label, bool selected, VoidCallback onTap) => GestureDetector(
