@@ -388,6 +388,15 @@ class _SlotDialogState extends State<SlotDialog> {
   int get _totalBet => _bet * _activeLines.length;
   int get _voucherCount => _int(_vouchers['$_totalBet']);
 
+  // Slotta düşen mama/yem (sunucu "food_drop" döner).
+  String _foodDropText(Map<String, dynamic> drop) {
+    final parts = <String>[
+      if (_int(drop['pet_food']) > 0) '+${_int(drop['pet_food'])} MAMA',
+      if (_int(drop['feed']) > 0) '+${_int(drop['feed'])} YEM',
+    ];
+    return parts.isEmpty ? '' : '  •  ${parts.join('  ')}';
+  }
+
   Future<void> _spin() async {
     if (_spinning) return;
     if (!_useVoucher && _int(_wallet['coins']) < _totalBet) {
@@ -452,7 +461,7 @@ class _SlotDialogState extends State<SlotDialog> {
           'push' => 'Oyun miktarın geri geldi.',
           'partial' => '${_compact(payout)} altın geri döndü.',
           _ => 'Bu tur ödül çıkmadı.',
-        } + (diamonds > 0 ? '  •  +$diamonds ELMAS' : '') + _winsExplained(_wins);
+        } + (diamonds > 0 ? '  •  +$diamonds ELMAS' : '') + _foodDropText(_map(out['food_drop'])) + _winsExplained(_wins);
       });
       if (mult >= 2 && payout > 0) _startWinCount(payout, resultClass);
       if (resultClass == 'win' || resultClass == 'big' || resultClass == 'mega' || resultClass == 'jackpot') {
