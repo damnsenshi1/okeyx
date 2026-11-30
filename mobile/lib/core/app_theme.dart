@@ -93,10 +93,10 @@ ThemeData buildOkeyXTheme() {
       titleTextStyle: const TextStyle(fontFamily: OkeyXFonts.serif, fontWeight: FontWeight.w700, fontSize: 20, color: OkeyXColors.cream),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(22),
-        side: const BorderSide(color: OkeyXColors.line2, width: 1.2),
+        side: const BorderSide(color: Color(0xCCE7B54C), width: 2),
       ),
     ),
-    bottomSheetTheme: const BottomSheetThemeData(backgroundColor: Color(0xFA0B1436), modalBackgroundColor: Color(0xFA0B1436)),
+    bottomSheetTheme: BottomSheetThemeData(backgroundColor: const Color(0xFA0B1436), modalBackgroundColor: const Color(0xFA0B1436), shape: RoundedRectangleBorder(borderRadius: const BorderRadius.vertical(top: Radius.circular(22)), side: const BorderSide(color: Color(0xCCE7B54C), width: 2))),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: const Color(0x66000000),
