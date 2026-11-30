@@ -213,10 +213,10 @@ class _ProfileBlock extends StatelessWidget {
               Row(mainAxisSize: MainAxisSize.min, children: [
                 Text('Lv ${data.level}', style: OkxText.label.copyWith(fontSize: 11)),
                 const SizedBox(width: 6),
-                SizedBox(width: narrow ? 64 : 112, child: OkxXpBar(value: data.xpProgress, height: 9)),
+                Flexible(child: SizedBox(width: narrow ? 64 : 112, child: OkxXpBar(value: data.xpProgress, height: 9))),
                 if (!narrow) ...[
                   const SizedBox(width: 6),
-                  Text(data.xpText, style: OkxText.subtitle.copyWith(fontSize: 9.5)),
+                  Flexible(child: Text(data.xpText, maxLines: 1, overflow: TextOverflow.ellipsis, style: OkxText.subtitle.copyWith(fontSize: 9.5))),
                 ],
               ]),
             ],
