@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="okx_notification">#FFC845</color>
+    <color name="okx_icon_bg">#0A2A1C</color>
 </resources>

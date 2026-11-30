@@ -1,3 +1,8 @@
+OKEYX 20.11.16
+
+• Yeni OKEYX logosu: oyun içinde (açılış, giriş, ana sayfa) ve uygulama ikonu olarak aynı altın çerçeveli, defne dallı logo.
+• İkon artık telefonun ikon şekline (daire, yuvarlak kare) uyuyor; kenarlarda siyah boşluk ya da kesik kalmıyor.
+
 OKEYX 20.11.15
 
 • Eğlence Köyü artık hep elinin altında: sol menüde KÖY düğmesi ve ana sayfada animasyonlu Eğlence Köyü kartı (toplanacak ödül varsa rozet çıkar).
