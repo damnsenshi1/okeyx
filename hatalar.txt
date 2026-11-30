@@ -1,0 +1,400 @@
+11-30 06:39:52.308 E/KeyguardUpdateMonitorLog(  840): java.lang.Exception: Called by
+11-30 06:39:52.529 W/MediaProvider( 1849): java.io.IOException: Failed to update quota type for /storage/emulated/0/tur_1.mp4
+11-30 06:39:52.774 W/MediaProvider( 1849): java.io.IOException: Failed to update quota type for /storage/emulated/0/tur_1.mp4
+11-30 06:39:54.715 W/WellbeingSettingsProvid( 1492): java.util.concurrent.TimeoutException: Waited 5000 milliseconds (plus 173957 nanoseconds delay) for let@cc85d67[status=PENDING, setFuture=[lea@26f5714[status=PENDING, info=[inputFuture=[leu@3685bbd[status=PENDING, info=[inputFuture=[leu@90d5b2[status=PENDING, info=[inputFuture=[lfp@8736903[status=PENDING, info=[futures=[leu@e74d080[status=PENDING, info=[inputFuture=[leu@243f6b9[status=PENDING, info=[inputFuture=[lgo@8329afe[status=PENDING, info=[delegate=[lht@739925f[status=PENDING, setFuture=[leu@29674ac[status=PENDING, info=[inputFuture=[let@aa44575[status=PENDING, info=[inputFuture=[lgo@299690a[status=PENDING, info=[delegate=[lht@10ef57b[status=PENDING, setFuture=[let@a4c2f98[status=PENDING, info=[function=[propagating=[cdc@80c3f1]]]]]]]]]], function=[propagating=[bvw@fed0bd6]]]]], function=[propagating=[bvt@f9b5114]]]]]]]]]], function=[propagating=[bvg@f0d6e57]]]]], function=[propagating=[cvu@ea0ad44]]]]]]]], function=[propagating=[ddo@6232b03]]]]], function=[propagating=[bvx@5ccae2d]]]]], exceptionType=[class java.lang.Throwable], fallback=[propagating=[bvt@e0e88b9]]]]]]
+11-30 06:39:54.984 W/WindowManager(  516): android.os.DeadObjectException
+11-30 06:39:55.139 E/AppWidgetServiceImpl(  516): android.os.DeadObjectException
+11-30 06:39:55.241 W/WindowManager(  516): Exception thrown during dispatchAppVisibility Window{5774f9f u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity EXITING}
+11-30 06:39:55.241 W/WindowManager(  516): android.os.DeadObjectException
+11-30 06:39:55.478 W/FontLog ( 1163): java.util.concurrent.TimeoutException: Waited 10000 milliseconds (plus 2 milliseconds, 698148 nanoseconds delay) for dlrl@4990eed[status=PENDING]
+11-30 06:39:55.627 W/FontLog ( 1163): java.util.concurrent.TimeoutException: Waited 10000 milliseconds (plus 46 milliseconds, 677591 nanoseconds delay) for dlrl@7eac170[status=PENDING]
+11-30 06:39:55.728 W/ProcessCpuTracker(  516): Failed to stat(/proc/3906): android.system.ErrnoException: stat failed: ENOENT (No such file or directory)
+11-30 06:39:55.728 W/ProcessCpuTracker(  516): Failed to stat(/proc/3908): android.system.ErrnoException: stat failed: ENOENT (No such file or directory)
+11-30 06:39:56.674 E/SystemServiceRegistry( 1025): android.os.ServiceManager$ServiceNotFoundException: No service published for: ethernet
+11-30 06:39:56.723 W/Bugle   ( 1938): java.lang.RuntimeException: fetchFonts result is not OK. (2)
+11-30 06:39:57.624 I/flutter ( 3934): [IMPORTANT:flutter/shell/platform/android/android_context_gl_impeller.cc(105)] Using the Impeller rendering backend (OpenGLES).
+11-30 06:39:57.642 E/GmsCoreLogger( 1436): java.util.concurrent.ExecutionException: java.util.concurrent.TimeoutException
+11-30 06:39:57.642 E/GmsCoreLogger( 1436): Caused by: java.util.concurrent.TimeoutException
+11-30 06:39:59.003 E/OverlaySController( 1994): android.os.DeadObjectException
+11-30 06:39:59.070 I/KeyboardDefManager( 1707): java.util.concurrent.CancellationException: Task was cancelled.
+11-30 06:40:00.737 E/AssistantConnector( 2400): java.lang.IllegalStateException: Failed to query AGSA value. This is most likely caused by a Google signature check failure. Please make sure both of the AGSA app and the client app are either release or dev builds.
+11-30 06:40:03.946 W/AiAiAutofill( 1832): java.lang.SecurityException: caller is not user's Augmented Autofill Service
+11-30 06:40:05.542 W/FontLog ( 1163): java.util.concurrent.TimeoutException: Waited 10000 milliseconds (plus 24 milliseconds, 99627 nanoseconds delay) for dlrl@9767c32[status=PENDING]
+11-30 06:40:06.674 W/Conscrypt( 1163): Could not set socket write timeout: java.net.SocketException: Socket closed
+11-30 06:40:07.277 W/Conscrypt( 1163): Could not set socket write timeout: java.net.SocketException: Socket closed
+11-30 06:40:07.686 E/dlpn    ( 1163): RuntimeException while executing runnable dlqc{qze@5ec5d0c} with executor MoreExecutors.directExecutor()
+11-30 06:40:07.686 E/dlpn    ( 1163): java.lang.NullPointerException: Attempt to get length of null array
+11-30 06:40:08.011 W/A       ( 1994): Exception while fetching versionCode for package[com.google.android.apps.tv.dreamx].
+11-30 06:40:08.011 W/A       ( 1994): android.content.pm.PackageManager$NameNotFoundException: com.google.android.apps.tv.dreamx
+11-30 06:40:08.012 W/A       ( 1994): Exception while fetching versionCode for package[com.google.android.apps.tv.launcherx].
+11-30 06:40:08.012 W/A       ( 1994): android.content.pm.PackageManager$NameNotFoundException: com.google.android.apps.tv.launcherx
+11-30 06:40:09.195 W/UnsafeUtil( 1048): platform method missing - proto runtime falling back to safer methods: java.lang.NoSuchMethodException: sun.misc.Unsafe.copyMemory [class java.lang.Object, long, class java.lang.Object, long, long]
+11-30 06:40:09.310 E/constellation( 1436): java.io.IOException: AUTHENTICATION_FAILED
+11-30 06:40:09.434 W/cr_AWNetworkFetcherTask( 4229): IOException during downloadToFile.
+11-30 06:40:09.434 W/cr_AWNetworkFetcherTask( 4229): java.io.IOException: Cleartext HTTP traffic to edgedl.me.gvt1.com not permitted
+11-30 06:40:09.458 W/Bugle   ( 1938): java.io.IOException: AUTHENTICATION_FAILED
+11-30 06:40:09.521 W/Conscrypt( 1436): Could not set socket write timeout: java.net.SocketException: Socket closed
+11-30 06:40:09.628 W/cr_AWNetworkFetcherTask( 4229): IOException during downloadToFile.
+11-30 06:40:09.628 W/cr_AWNetworkFetcherTask( 4229): java.io.IOException: Cleartext HTTP traffic to edgedl.me.gvt1.com not permitted
+11-30 06:40:09.686 W/cr_AWNetworkFetcherTask( 4229): IOException during downloadToFile.
+11-30 06:40:09.686 W/cr_AWNetworkFetcherTask( 4229): java.io.IOException: Cleartext HTTP traffic to edgedl.me.gvt1.com not permitted
+11-30 06:40:09.686 W/cr_AWNetworkFetcherTask( 4229): IOException during downloadToFile.
+11-30 06:40:09.686 W/cr_AWNetworkFetcherTask( 4229): java.io.IOException: Cleartext HTTP traffic to redirector.gvt1.com not permitted
+11-30 06:40:09.793 W/Conscrypt( 1436): Could not set socket write timeout: java.net.SocketException: Socket closed
+11-30 06:40:10.126 I/NearbyDiscovery( 1163): java.util.concurrent.TimeoutException: Timed out waiting for Task
+11-30 06:40:10.130 W/Bugle   ( 1938): java.io.IOException: AUTHENTICATION_FAILED
+11-30 06:40:10.133 E/FirebaseMessaging( 3934): Topic sync or token retrieval failed on hard failure exceptions: java.util.concurrent.ExecutionException: java.io.IOException: AUTHENTICATION_FAILED. Won't retry the operation.
+11-30 06:40:10.207 W/AiAiAutofill( 1832): java.lang.SecurityException: caller is not user's Augmented Autofill Service
+11-30 06:40:10.836 W/Conscrypt( 1436): Could not set socket write timeout: java.net.SocketException: Socket closed
+11-30 06:40:11.157 W/Conscrypt( 1436): Could not set socket write timeout: java.net.SocketException: Socket closed
+11-30 06:40:11.238 W/ModernMediaScanner( 1849): android.database.sqlite.SQLiteConstraintException: UNIQUE constraint failed: files._data (code 2067 SQLITE_CONSTRAINT_UNIQUE)
+11-30 06:40:12.092 I/NearbyDiscovery( 1163): java.util.concurrent.TimeoutException: Timed out waiting for Task
+11-30 06:40:12.672 D/StrictMode( 1938): 	at android.os.Parcel.readExceptionCode(Parcel.java:2956)
+11-30 06:40:12.672 D/StrictMode( 1938): 	at android.database.DatabaseUtils.readExceptionFromParcel(DatabaseUtils.java:139)
+11-30 06:40:12.846 W/Conscrypt( 1163): Could not set socket write timeout: java.net.SocketException: Socket closed
+11-30 06:40:12.869 W/Conscrypt( 1163): Could not set socket write timeout: java.net.SocketException: Socket closed
+11-30 06:40:12.948 W/GLSUser ( 1163): [AppCertManager] Exception while requesting key: 
+11-30 06:40:12.948 W/GLSUser ( 1163): java.io.IOException: Invalid device key response.
+11-30 06:40:13.085 W/Conscrypt( 1163): Could not set socket write timeout: java.net.SocketException: Socket closed
+11-30 06:40:13.130 W/Binder  (  516): Caught a RuntimeException from the binder stub implementation.
+11-30 06:40:13.130 W/Binder  (  516): java.lang.ArrayIndexOutOfBoundsException: Array index out of range: 0
+11-30 06:40:13.297 W/Conscrypt( 1163): Could not set socket write timeout: java.net.SocketException: Socket closed
+11-30 06:40:13.395 W/Conscrypt( 1163): Could not set socket write timeout: java.net.SocketException: Socket closed
+11-30 06:40:13.587 W/BugleNetwork( 1938): RegistrationProvider: Got error in StatusRuntimeException. Notifying tachyon registration error listeners, error: 1, status: INVALID_ARGUMENT
+11-30 06:40:13.728 W/Conscrypt( 1163): Could not set socket write timeout: java.net.SocketException: Socket closed
+11-30 06:40:14.218 W/UnsafeUtil( 1243): platform method missing - proto runtime falling back to safer methods: java.lang.NoSuchMethodException: sun.misc.Unsafe.copyMemory [class java.lang.Object, long, class java.lang.Object, long, long]
+11-30 06:40:14.235 W/Conscrypt( 1163): Could not set socket write timeout: java.net.SocketException: Socket closed
+11-30 06:40:14.252 W/SemanticLocation( 1163): java.util.concurrent.TimeoutException: Waited 5000 milliseconds (plus 2 milliseconds, 346353 nanoseconds delay) for dlnx@9389f4b[status=PENDING, info=[function=[bzrs@ca6dd28]]]
+11-30 06:40:14.268 W/Conscrypt( 1163): Could not set socket write timeout: java.net.SocketException: Socket closed
+11-30 06:40:15.448 I/SemanticLocation( 1163): java.io.FileNotFoundException: /data/user/0/com.google.android.gms/files/default_model_bundle_metadata.pb: open failed: ENOENT (No such file or directory)
+11-30 06:40:15.448 I/SemanticLocation( 1163): Caused by: android.system.ErrnoException: open failed: ENOENT (No such file or directory)
+11-30 06:40:15.538 I/SemanticLocation( 1163): java.io.FileNotFoundException: /data/user/0/com.google.android.gms/files/model_bundle_metadata.pb: open failed: ENOENT (No such file or directory)
+11-30 06:40:15.538 I/SemanticLocation( 1163): Caused by: android.system.ErrnoException: open failed: ENOENT (No such file or directory)
+11-30 06:40:15.936 I/SemanticLocation( 1163): java.io.FileNotFoundException: /data/user/0/com.google.android.gms/files/model_bundle_metadata.pb: open failed: ENOENT (No such file or directory)
+11-30 06:40:15.936 I/SemanticLocation( 1163): Caused by: android.system.ErrnoException: open failed: ENOENT (No such file or directory)
+11-30 06:40:15.948 E/RecoverySnapshotStorage(  516): java.io.FileNotFoundException: /data/system/recoverablekeystore/snapshots/10119.xml: open failed: ENOENT (No such file or directory)
+11-30 06:40:15.948 E/RecoverySnapshotStorage(  516): Caused by: android.system.ErrnoException: open failed: ENOENT (No such file or directory)
+11-30 06:40:16.195 E/RecoverySnapshotStorage(  516): java.io.FileNotFoundException: /data/system/recoverablekeystore/snapshots/10119.xml: open failed: ENOENT (No such file or directory)
+11-30 06:40:16.195 E/RecoverySnapshotStorage(  516): Caused by: android.system.ErrnoException: open failed: ENOENT (No such file or directory)
+11-30 06:40:16.201 W/RecoverableKeyStoreGms( 1436): [WrappingKeyManager] InternalRecoveryServiceException during wrapping key generation [CONTEXT service_id=172 ]
+11-30 06:40:16.201 W/RecoverableKeyStoreGms( 1436): android.security.keystore.recovery.InternalRecoveryServiceException: Failed to import secret key.
+11-30 06:40:16.201 W/RecoverableKeyStoreGms( 1436): 	at android.security.keystore.recovery.RecoveryController.wrapUnexpectedServiceSpecificException(RecoveryController.java:773)
+11-30 06:40:16.201 W/RecoverableKeyStoreGms( 1436): Caused by: android.os.ServiceSpecificException: Failed to import secret key. (code 22)
+11-30 06:40:16.201 W/RecoverableKeyStoreGms( 1436): 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3025)
+11-30 06:40:16.201 W/RecoverableKeyStoreGms( 1436): 	at android.os.Parcel.createException(Parcel.java:2995)
+11-30 06:40:16.201 W/RecoverableKeyStoreGms( 1436): 	at android.os.Parcel.readException(Parcel.java:2978)
+11-30 06:40:16.201 W/RecoverableKeyStoreGms( 1436): 	at android.os.Parcel.readException(Parcel.java:2920)
+11-30 06:40:16.535 W/NetworkScheduler( 1163): java.lang.IllegalArgumentException: Only the following extra parameter types are supported: Integer, Long, Double, String, Boolean, and nested Bundles with the same restrictions.
+11-30 06:40:16.578 E/Vision  ( 1436): Couldn't read checkbot setting: android.provider.Settings$SettingNotFoundException: multi_cb
+11-30 06:40:17.375 W/FontLog ( 1163): java.lang.IllegalStateException: Cannot perform this operation because the connection pool has been closed.
+11-30 06:40:17.589 W/Conscrypt( 1163): Could not set socket write timeout: java.net.SocketException: Socket closed
+11-30 06:40:17.679 E/bwel    ( 1163): java.util.concurrent.TimeoutException: Timed out waiting for Task
+11-30 06:40:17.689 W/Conscrypt( 1163): Could not set socket write timeout: java.net.SocketException: Socket closed
+11-30 06:40:17.760 W/Conscrypt( 1436): Could not set socket write timeout: java.net.SocketException: Socket closed
+11-30 06:40:17.760 W/Conscrypt( 1436): Could not set socket write timeout: java.net.SocketException: Socket closed
+11-30 06:40:17.786 W/ModernMediaScanner( 1849): android.database.sqlite.SQLiteConstraintException: UNIQUE constraint failed: files._data (code 2067 SQLITE_CONSTRAINT_UNIQUE)
+11-30 06:40:17.892 W/err     ( 4616): java.lang.IllegalArgumentException: Component class com.google.android.apps.docs.sync.syncadapter.DocsSyncAdapterService does not exist in com.google.android.apps.docs
+11-30 06:40:17.892 W/err     ( 4616): 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3015)
+11-30 06:40:17.892 W/err     ( 4616): 	at android.os.Parcel.createException(Parcel.java:2995)
+11-30 06:40:17.892 W/err     ( 4616): 	at android.os.Parcel.readException(Parcel.java:2978)
+11-30 06:40:17.892 W/err     ( 4616): 	at android.os.Parcel.readException(Parcel.java:2920)
+11-30 06:40:17.892 W/err     ( 4616): Caused by: android.os.RemoteException: Remote stack trace:
+11-30 06:40:17.892 W/err     ( 4616): java.lang.IllegalArgumentException: Component class com.google.android.apps.docs.sync.syncadapter.DocsSyncAdapterService does not exist in com.google.android.apps.docs
+11-30 06:40:17.892 W/err     ( 4616): 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3015)
+11-30 06:40:17.892 W/err     ( 4616): 	at android.os.Parcel.createException(Parcel.java:2995)
+11-30 06:40:17.892 W/err     ( 4616): 	at android.os.Parcel.readException(Parcel.java:2978)
+11-30 06:40:17.892 W/err     ( 4616): 	at android.os.Parcel.readException(Parcel.java:2920)
+11-30 06:40:17.892 W/err     ( 4616): Caused by: android.os.RemoteException: Remote stack trace:
+11-30 06:40:17.915 W/err     ( 4616): java.lang.IllegalArgumentException: Component class com.google.android.apps.docs.drive.directsharing.ChooserTargetService does not exist in com.google.android.apps.docs
+11-30 06:40:17.915 W/err     ( 4616): 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3015)
+11-30 06:40:17.915 W/err     ( 4616): 	at android.os.Parcel.createException(Parcel.java:2995)
+11-30 06:40:17.915 W/err     ( 4616): 	at android.os.Parcel.readException(Parcel.java:2978)
+11-30 06:40:17.915 W/err     ( 4616): 	at android.os.Parcel.readException(Parcel.java:2920)
+11-30 06:40:17.915 W/err     ( 4616): java.lang.IllegalArgumentException: Component class com.google.android.apps.docs.drive.directsharing.ChooserTargetService does not exist in com.google.android.apps.docs
+11-30 06:40:17.915 W/err     ( 4616): 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3015)
+11-30 06:40:17.915 W/err     ( 4616): 	at android.os.Parcel.createException(Parcel.java:2995)
+11-30 06:40:17.915 W/err     ( 4616): 	at android.os.Parcel.readException(Parcel.java:2978)
+11-30 06:40:17.915 W/err     ( 4616): 	at android.os.Parcel.readException(Parcel.java:2920)
+11-30 06:40:17.954 W/err     ( 4616): java.lang.IllegalArgumentException: Component class com.google.android.apps.docs.editors.shared.documentcreation.WidgetDocumentCreatorActivity does not exist in com.google.android.apps.docs
+11-30 06:40:17.954 W/err     ( 4616): 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3015)
+11-30 06:40:17.954 W/err     ( 4616): 	at android.os.Parcel.createException(Parcel.java:2995)
+11-30 06:40:17.954 W/err     ( 4616): 	at android.os.Parcel.readException(Parcel.java:2978)
+11-30 06:40:17.954 W/err     ( 4616): 	at android.os.Parcel.readException(Parcel.java:2920)
+11-30 06:40:17.954 W/err     ( 4616): java.lang.IllegalArgumentException: Component class com.google.android.apps.docs.editors.shared.documentcreation.WidgetDocumentCreatorActivity does not exist in com.google.android.apps.docs
+11-30 06:40:17.954 W/err     ( 4616): 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3015)
+11-30 06:40:17.954 W/err     ( 4616): 	at android.os.Parcel.createException(Parcel.java:2995)
+11-30 06:40:17.954 W/err     ( 4616): 	at android.os.Parcel.readException(Parcel.java:2978)
+11-30 06:40:17.954 W/err     ( 4616): 	at android.os.Parcel.readException(Parcel.java:2920)
+11-30 06:40:17.960 W/err     ( 4616): java.lang.IllegalArgumentException: Component class com.google.android.apps.docs.editors.shared.documentcreation.ExternalDocumentCreatorActivity does not exist in com.google.android.apps.docs
+11-30 06:40:17.960 W/err     ( 4616): 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3015)
+11-30 06:40:17.960 W/err     ( 4616): 	at android.os.Parcel.createException(Parcel.java:2995)
+11-30 06:40:17.960 W/err     ( 4616): 	at android.os.Parcel.readException(Parcel.java:2978)
+11-30 06:40:17.960 W/err     ( 4616): 	at android.os.Parcel.readException(Parcel.java:2920)
+11-30 06:40:17.960 W/err     ( 4616): java.lang.IllegalArgumentException: Component class com.google.android.apps.docs.editors.shared.documentcreation.ExternalDocumentCreatorActivity does not exist in com.google.android.apps.docs
+11-30 06:40:17.960 W/err     ( 4616): 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3015)
+11-30 06:40:17.960 W/err     ( 4616): 	at android.os.Parcel.createException(Parcel.java:2995)
+11-30 06:40:17.960 W/err     ( 4616): 	at android.os.Parcel.readException(Parcel.java:2978)
+11-30 06:40:17.960 W/err     ( 4616): 	at android.os.Parcel.readException(Parcel.java:2920)
+11-30 06:40:17.961 W/err     ( 4616): java.lang.IllegalArgumentException: Component class com.google.android.apps.docs.editors.shared.widgets.NewDocumentWidgetActivity does not exist in com.google.android.apps.docs
+11-30 06:40:17.961 W/err     ( 4616): 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3015)
+11-30 06:40:17.961 W/err     ( 4616): 	at android.os.Parcel.createException(Parcel.java:2995)
+11-30 06:40:17.961 W/err     ( 4616): 	at android.os.Parcel.readException(Parcel.java:2978)
+11-30 06:40:17.961 W/err     ( 4616): 	at android.os.Parcel.readException(Parcel.java:2920)
+11-30 06:40:17.961 W/err     ( 4616): java.lang.IllegalArgumentException: Component class com.google.android.apps.docs.editors.shared.widgets.NewDocumentWidgetActivity does not exist in com.google.android.apps.docs
+11-30 06:40:17.961 W/err     ( 4616): 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3015)
+11-30 06:40:17.961 W/err     ( 4616): 	at android.os.Parcel.createException(Parcel.java:2995)
+11-30 06:40:17.961 W/err     ( 4616): 	at android.os.Parcel.readException(Parcel.java:2978)
+11-30 06:40:17.961 W/err     ( 4616): 	at android.os.Parcel.readException(Parcel.java:2920)
+11-30 06:40:17.962 W/err     ( 4616): java.lang.IllegalArgumentException: Component class com.google.android.apps.docs.editors.shared.export.FileContentProvider does not exist in com.google.android.apps.docs
+11-30 06:40:17.962 W/err     ( 4616): 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3015)
+11-30 06:40:17.962 W/err     ( 4616): 	at android.os.Parcel.createException(Parcel.java:2995)
+11-30 06:40:17.962 W/err     ( 4616): 	at android.os.Parcel.readException(Parcel.java:2978)
+11-30 06:40:17.962 W/err     ( 4616): 	at android.os.Parcel.readException(Parcel.java:2920)
+11-30 06:40:17.962 W/err     ( 4616): java.lang.IllegalArgumentException: Component class com.google.android.apps.docs.editors.shared.export.FileContentProvider does not exist in com.google.android.apps.docs
+11-30 06:40:17.962 W/err     ( 4616): 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3015)
+11-30 06:40:17.962 W/err     ( 4616): 	at android.os.Parcel.createException(Parcel.java:2995)
+11-30 06:40:17.962 W/err     ( 4616): 	at android.os.Parcel.readException(Parcel.java:2978)
+11-30 06:40:17.962 W/err     ( 4616): 	at android.os.Parcel.readException(Parcel.java:2920)
+11-30 06:40:17.963 W/err     ( 4616): java.lang.IllegalArgumentException: Component class com.google.android.apps.docs.editors.shared.copypaste.AndroidClipboardContentProvider does not exist in com.google.android.apps.docs
+11-30 06:40:17.963 W/err     ( 4616): 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3015)
+11-30 06:40:17.963 W/err     ( 4616): 	at android.os.Parcel.createException(Parcel.java:2995)
+11-30 06:40:17.963 W/err     ( 4616): 	at android.os.Parcel.readException(Parcel.java:2978)
+11-30 06:40:17.963 W/err     ( 4616): 	at android.os.Parcel.readException(Parcel.java:2920)
+11-30 06:40:17.963 W/err     ( 4616): java.lang.IllegalArgumentException: Component class com.google.android.apps.docs.editors.shared.copypaste.AndroidClipboardContentProvider does not exist in com.google.android.apps.docs
+11-30 06:40:17.963 W/err     ( 4616): 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3015)
+11-30 06:40:17.963 W/err     ( 4616): 	at android.os.Parcel.createException(Parcel.java:2995)
+11-30 06:40:17.963 W/err     ( 4616): 	at android.os.Parcel.readException(Parcel.java:2978)
+11-30 06:40:17.963 W/err     ( 4616): 	at android.os.Parcel.readException(Parcel.java:2920)
+11-30 06:40:17.966 W/err     ( 4616): java.lang.IllegalArgumentException: Component class com.google.android.apps.docs.editors.shared.copypaste.AndroidImageContentProvider does not exist in com.google.android.apps.docs
+11-30 06:40:17.966 W/err     ( 4616): 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3015)
+11-30 06:40:17.966 W/err     ( 4616): 	at android.os.Parcel.createException(Parcel.java:2995)
+11-30 06:40:17.966 W/err     ( 4616): 	at android.os.Parcel.readException(Parcel.java:2978)
+11-30 06:40:17.966 W/err     ( 4616): 	at android.os.Parcel.readException(Parcel.java:2920)
+11-30 06:40:17.966 W/err     ( 4616): java.lang.IllegalArgumentException: Component class com.google.android.apps.docs.editors.shared.copypaste.AndroidImageContentProvider does not exist in com.google.android.apps.docs
+11-30 06:40:17.966 W/err     ( 4616): 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3015)
+11-30 06:40:17.966 W/err     ( 4616): 	at android.os.Parcel.createException(Parcel.java:2995)
+11-30 06:40:17.966 W/err     ( 4616): 	at android.os.Parcel.readException(Parcel.java:2978)
+11-30 06:40:17.966 W/err     ( 4616): 	at android.os.Parcel.readException(Parcel.java:2920)
+11-30 06:40:17.967 W/err     ( 4616): java.lang.IllegalArgumentException: Component class com.google.android.apps.docs.editors.shared.inserttool.clipboard.InsertToolClipboardContentProvider does not exist in com.google.android.apps.docs
+11-30 06:40:17.967 W/err     ( 4616): 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3015)
+11-30 06:40:17.967 W/err     ( 4616): 	at android.os.Parcel.createException(Parcel.java:2995)
+11-30 06:40:17.967 W/err     ( 4616): 	at android.os.Parcel.readException(Parcel.java:2978)
+11-30 06:40:17.967 W/err     ( 4616): 	at android.os.Parcel.readException(Parcel.java:2920)
+11-30 06:40:17.967 W/err     ( 4616): java.lang.IllegalArgumentException: Component class com.google.android.apps.docs.editors.shared.inserttool.clipboard.InsertToolClipboardContentProvider does not exist in com.google.android.apps.docs
+11-30 06:40:17.967 W/err     ( 4616): 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3015)
+11-30 06:40:17.967 W/err     ( 4616): 	at android.os.Parcel.createException(Parcel.java:2995)
+11-30 06:40:17.967 W/err     ( 4616): 	at android.os.Parcel.readException(Parcel.java:2978)
+11-30 06:40:17.967 W/err     ( 4616): 	at android.os.Parcel.readException(Parcel.java:2920)
+11-30 06:40:17.967 W/err     ( 4616): java.lang.IllegalArgumentException: Component class com.google.android.apps.docs.editors.shared.inserttool.clipboard.InsertToolImageContentProvider does not exist in com.google.android.apps.docs
+11-30 06:40:17.967 W/err     ( 4616): 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3015)
+11-30 06:40:17.967 W/err     ( 4616): 	at android.os.Parcel.createException(Parcel.java:2995)
+11-30 06:40:17.967 W/err     ( 4616): 	at android.os.Parcel.readException(Parcel.java:2978)
+11-30 06:40:17.967 W/err     ( 4616): 	at android.os.Parcel.readException(Parcel.java:2920)
+11-30 06:40:17.968 W/err     ( 4616): java.lang.IllegalArgumentException: Component class com.google.android.apps.docs.editors.shared.inserttool.clipboard.InsertToolImageContentProvider does not exist in com.google.android.apps.docs
+11-30 06:40:17.968 W/err     ( 4616): 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3015)
+11-30 06:40:17.968 W/err     ( 4616): 	at android.os.Parcel.createException(Parcel.java:2995)
+11-30 06:40:17.968 W/err     ( 4616): 	at android.os.Parcel.readException(Parcel.java:2978)
+11-30 06:40:17.968 W/err     ( 4616): 	at android.os.Parcel.readException(Parcel.java:2920)
+11-30 06:40:17.968 W/err     ( 4616): java.lang.IllegalArgumentException: Component class com.google.android.apps.docs.editors.kix.conversion.KixOnlineImportActivity does not exist in com.google.android.apps.docs
+11-30 06:40:17.968 W/err     ( 4616): 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3015)
+11-30 06:40:17.968 W/err     ( 4616): 	at android.os.Parcel.createException(Parcel.java:2995)
+11-30 06:40:17.968 W/err     ( 4616): 	at android.os.Parcel.readException(Parcel.java:2978)
+11-30 06:40:17.968 W/err     ( 4616): 	at android.os.Parcel.readException(Parcel.java:2920)
+11-30 06:40:17.969 W/err     ( 4616): java.lang.IllegalArgumentException: Component class com.google.android.apps.docs.editors.kix.conversion.KixOnlineImportActivity does not exist in com.google.android.apps.docs
+11-30 06:40:17.969 W/err     ( 4616): 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3015)
+11-30 06:40:17.969 W/err     ( 4616): 	at android.os.Parcel.createException(Parcel.java:2995)
+11-30 06:40:17.969 W/err     ( 4616): 	at android.os.Parcel.readException(Parcel.java:2978)
+11-30 06:40:17.969 W/err     ( 4616): 	at android.os.Parcel.readException(Parcel.java:2920)
+11-30 06:40:17.970 W/err     ( 4616): java.lang.IllegalArgumentException: Component class com.google.android.apps.docs.editors.ritz.conversion.RitzOnlineImportActivity does not exist in com.google.android.apps.docs
+11-30 06:40:17.970 W/err     ( 4616): 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3015)
+11-30 06:40:17.970 W/err     ( 4616): 	at android.os.Parcel.createException(Parcel.java:2995)
+11-30 06:40:17.970 W/err     ( 4616): 	at android.os.Parcel.readException(Parcel.java:2978)
+11-30 06:40:17.970 W/err     ( 4616): 	at android.os.Parcel.readException(Parcel.java:2920)
+11-30 06:40:17.970 W/err     ( 4616): java.lang.IllegalArgumentException: Component class com.google.android.apps.docs.editors.ritz.conversion.RitzOnlineImportActivity does not exist in com.google.android.apps.docs
+11-30 06:40:17.970 W/err     ( 4616): 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3015)
+11-30 06:40:17.970 W/err     ( 4616): 	at android.os.Parcel.createException(Parcel.java:2995)
+11-30 06:40:17.970 W/err     ( 4616): 	at android.os.Parcel.readException(Parcel.java:2978)
+11-30 06:40:17.970 W/err     ( 4616): 	at android.os.Parcel.readException(Parcel.java:2920)
+11-30 06:40:17.972 W/err     ( 4616): java.lang.IllegalArgumentException: Component class com.google.android.apps.docs.editors.punch.conversion.PunchOnlineImportActivity does not exist in com.google.android.apps.docs
+11-30 06:40:17.972 W/err     ( 4616): 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3015)
+11-30 06:40:17.972 W/err     ( 4616): 	at android.os.Parcel.createException(Parcel.java:2995)
+11-30 06:40:17.972 W/err     ( 4616): 	at android.os.Parcel.readException(Parcel.java:2978)
+11-30 06:40:17.972 W/err     ( 4616): 	at android.os.Parcel.readException(Parcel.java:2920)
+11-30 06:40:17.972 W/err     ( 4616): java.lang.IllegalArgumentException: Component class com.google.android.apps.docs.editors.punch.conversion.PunchOnlineImportActivity does not exist in com.google.android.apps.docs
+11-30 06:40:17.972 W/err     ( 4616): 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3015)
+11-30 06:40:17.972 W/err     ( 4616): 	at android.os.Parcel.createException(Parcel.java:2995)
+11-30 06:40:17.972 W/err     ( 4616): 	at android.os.Parcel.readException(Parcel.java:2978)
+11-30 06:40:17.972 W/err     ( 4616): 	at android.os.Parcel.readException(Parcel.java:2920)
+11-30 06:40:17.979 W/Conscrypt( 1436): Could not set socket write timeout: java.net.SocketException: Socket closed
+11-30 06:40:17.983 W/Conscrypt( 1436): Could not set socket write timeout: java.net.SocketException: Socket closed
+11-30 06:40:18.127 W/Conscrypt( 1436): Could not set socket write timeout: java.net.SocketException: Socket closed
+11-30 06:40:18.870 E/SystemServiceRegistry( 1025): android.os.ServiceManager$ServiceNotFoundException: No service published for: ethernet
+11-30 06:40:18.979 W/Conscrypt( 1436): Could not set socket write timeout: java.net.SocketException: Socket closed
+11-30 06:40:19.096 W/Telephony( 1081): registerMmTelCapabilityCallback: registration failed, no ImsService available. Exception: ImsService is not available for the subscription specified. (code: 1)
+11-30 06:40:19.502 W/Telephony( 1081): registerMmTelCapabilityCallback: registration failed, no ImsService available. Exception: ImsService is not available for the subscription specified. (code: 1)
+11-30 06:40:19.553 W/Telephony( 1081): registerImsRegistrationCallback: registration failed, no ImsService available. Exception: ImsService is not available for the subscription specified. (code: 1)
+11-30 06:40:19.841 W/Telephony( 1081): registerMmTelCapabilityCallback: registration failed, no ImsService available. Exception: ImsService is not available for the subscription specified. (code: 1)
+11-30 06:40:22.226 E/PhenotypeFlagCommitter( 4797): java.util.concurrent.TimeoutException: Timed out waiting for Task
+11-30 06:40:22.492 E/RecoverySnapshotStorage(  516): java.io.FileNotFoundException: /data/system/recoverablekeystore/snapshots/10119.xml: open failed: ENOENT (No such file or directory)
+11-30 06:40:22.492 E/RecoverySnapshotStorage(  516): Caused by: android.system.ErrnoException: open failed: ENOENT (No such file or directory)
+11-30 06:40:22.497 W/RecoverableKeyStoreGms( 1436): [WrappingKeyManager] InternalRecoveryServiceException during wrapping key generation [CONTEXT service_id=172 ]
+11-30 06:40:22.497 W/RecoverableKeyStoreGms( 1436): android.security.keystore.recovery.InternalRecoveryServiceException: Failed to import secret key.
+11-30 06:40:22.497 W/RecoverableKeyStoreGms( 1436): 	at android.security.keystore.recovery.RecoveryController.wrapUnexpectedServiceSpecificException(RecoveryController.java:773)
+11-30 06:40:22.497 W/RecoverableKeyStoreGms( 1436): Caused by: android.os.ServiceSpecificException: Failed to import secret key. (code 22)
+11-30 06:40:22.497 W/RecoverableKeyStoreGms( 1436): 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3025)
+11-30 06:40:22.497 W/RecoverableKeyStoreGms( 1436): 	at android.os.Parcel.createException(Parcel.java:2995)
+11-30 06:40:22.497 W/RecoverableKeyStoreGms( 1436): 	at android.os.Parcel.readException(Parcel.java:2978)
+11-30 06:40:22.497 W/RecoverableKeyStoreGms( 1436): 	at android.os.Parcel.readException(Parcel.java:2920)
+11-30 06:40:22.662 W/NetworkScheduler( 1163): java.lang.IllegalArgumentException: Only the following extra parameter types are supported: Integer, Long, Double, String, Boolean, and nested Bundles with the same restrictions.
+11-30 06:40:23.245 W/ModernMediaScanner( 1849): android.database.sqlite.SQLiteConstraintException: UNIQUE constraint failed: files._data (code 2067 SQLITE_CONSTRAINT_UNIQUE)
+11-30 06:40:23.840 W/MediaProvider( 1849): java.io.IOException: Failed to update quota type for /storage/emulated/0/Android
+11-30 06:40:23.842 W/MediaProvider( 1849): java.io.IOException: Failed to update quota type for /storage/emulated/0/Android/media
+11-30 06:40:24.308 W/GnpSdk  ( 4797): java.lang.NullPointerException: Unable to get GrowthKit Component from host app: com.google.android.calendar
+11-30 06:40:25.720 W/SnapshotHandler( 1994): java.io.FileNotFoundException: /data/user/0/com.google.android.googlequicksearchbox/files/phenotype/shared/com.google.android.libraries.notifications#com.google.android.googlequicksearchbox.pb: open failed: ENOENT (No such file or directory)
+11-30 06:40:25.720 W/SnapshotHandler( 1994): Caused by: android.system.ErrnoException: open failed: ENOENT (No such file or directory)
+11-30 06:40:25.780 W/SnapshotHandler( 1994): java.io.FileNotFoundException: /data/user/0/com.google.android.googlequicksearchbox/files/phenotype/shared/com.google.android.libraries.notifications.platform#com.google.android.googlequicksearchbox.pb: open failed: ENOENT (No such file or directory)
+11-30 06:40:25.780 W/SnapshotHandler( 1994): Caused by: android.system.ErrnoException: open failed: ENOENT (No such file or directory)
+11-30 06:40:27.321 E/PhenotypeFlagCommitter( 5239): java.util.concurrent.TimeoutException: Timed out waiting for Task
+11-30 06:40:27.751 D/AndroidRuntime( 5446): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+11-30 06:40:27.768 I/AndroidRuntime( 5446): Using default boot image
+11-30 06:40:27.768 I/AndroidRuntime( 5446): Leaving lock profiling enabled
+11-30 06:40:28.041 D/AndroidRuntime( 5446): Calling main entry com.android.commands.uiautomator.Launcher
+11-30 06:40:28.049 E/SystemServiceRegistry( 1243): android.os.ServiceManager$ServiceNotFoundException: No service published for: ethernet
+11-30 06:40:29.549 D/AndroidRuntime( 5446): Shutting down VM
+11-30 06:40:33.125 W/FileUtils(  516): android.system.ErrnoException: chmod failed: ENOENT (No such file or directory)
+11-30 06:40:33.474 D/AndroidRuntime( 5639): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+11-30 06:40:33.481 I/AndroidRuntime( 5639): Using default boot image
+11-30 06:40:33.481 I/AndroidRuntime( 5639): Leaving lock profiling enabled
+11-30 06:40:33.911 D/AndroidRuntime( 5639): Calling main entry com.android.commands.uiautomator.Launcher
+11-30 06:40:35.571 W/PhenotypeRegOp( 1436): java.util.concurrent.TimeoutException: Timed out waiting for Task
+11-30 06:40:36.491 D/AndroidRuntime( 5639): Shutting down VM
+11-30 06:40:36.651 E/RecoverySnapshotStorage(  516): java.io.FileNotFoundException: /data/system/recoverablekeystore/snapshots/10119.xml: open failed: ENOENT (No such file or directory)
+11-30 06:40:36.651 E/RecoverySnapshotStorage(  516): Caused by: android.system.ErrnoException: open failed: ENOENT (No such file or directory)
+11-30 06:40:36.680 W/RecoverableKeyStoreGms( 1436): [WrappingKeyManager] InternalRecoveryServiceException during wrapping key generation [CONTEXT service_id=172 ]
+11-30 06:40:36.680 W/RecoverableKeyStoreGms( 1436): android.security.keystore.recovery.InternalRecoveryServiceException: Failed to import secret key.
+11-30 06:40:36.680 W/RecoverableKeyStoreGms( 1436): 	at android.security.keystore.recovery.RecoveryController.wrapUnexpectedServiceSpecificException(RecoveryController.java:773)
+11-30 06:40:36.680 W/RecoverableKeyStoreGms( 1436): Caused by: android.os.ServiceSpecificException: Failed to import secret key. (code 22)
+11-30 06:40:36.680 W/RecoverableKeyStoreGms( 1436): 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3025)
+11-30 06:40:36.680 W/RecoverableKeyStoreGms( 1436): 	at android.os.Parcel.createException(Parcel.java:2995)
+11-30 06:40:36.680 W/RecoverableKeyStoreGms( 1436): 	at android.os.Parcel.readException(Parcel.java:2978)
+11-30 06:40:36.680 W/RecoverableKeyStoreGms( 1436): 	at android.os.Parcel.readException(Parcel.java:2920)
+11-30 06:40:40.182 E/PhenotypeFlagCommitter( 1436): java.util.concurrent.TimeoutException: Timed out waiting for Task
+11-30 06:40:40.303 D/AndroidRuntime( 5981): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+11-30 06:40:40.315 I/AndroidRuntime( 5981): Using default boot image
+11-30 06:40:40.321 I/AndroidRuntime( 5981): Leaving lock profiling enabled
+11-30 06:40:40.684 D/AndroidRuntime( 5981): Calling main entry com.android.commands.uiautomator.Launcher
+11-30 06:40:42.150 E/RoleControllerManager(  516): java.util.concurrent.TimeoutException
+11-30 06:40:42.652 E/cr_CronetUrlRequestContext( 1994): Exception in upload method
+11-30 06:40:43.243 D/AndroidRuntime( 5981): Shutting down VM
+11-30 06:40:48.453 D/AndroidRuntime( 6137): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+11-30 06:40:48.511 I/AndroidRuntime( 6137): Using default boot image
+11-30 06:40:48.511 I/AndroidRuntime( 6137): Leaving lock profiling enabled
+11-30 06:40:48.964 D/AndroidRuntime( 6137): Calling main entry com.android.commands.uiautomator.Launcher
+11-30 06:40:49.222 E/enyj    ( 1436): java.lang.RuntimeException: ManagedChannel allocation site
+11-30 06:40:49.222 E/enyj    ( 1436): java.lang.RuntimeException: ManagedChannel allocation site
+11-30 06:40:50.563 D/AndroidRuntime( 6137): Shutting down VM
+11-30 06:40:51.938 W/ChimeraConfigurator( 1436): Error syncing flags: zgv: SYNC_TIMEOUT, java.util.concurrent.TimeoutException: Timed out waiting for Task
+11-30 06:40:51.938 I/GmsDebugLogger( 1436): [79] SYNC_TIMEOUT, java.util.concurrent.TimeoutException: Timed out waiting for Task
+11-30 06:40:52.645 W/SliceDataConverter( 1243): java.lang.IllegalStateException: Invalid preference controller: com.android.settings.network.NetworkProviderSimsCategoryController
+11-30 06:40:52.645 W/SliceDataConverter( 1243): Caused by: java.lang.NoSuchMethodException: com.android.settings.network.NetworkProviderSimsCategoryController.<init> [class android.content.Context, class java.lang.String]
+11-30 06:40:52.905 E/PhenotypeFlagCommitter( 1436): java.util.concurrent.TimeoutException: Timed out waiting for Task
+11-30 06:40:52.928 W/SliceDataConverter( 1243): java.lang.IllegalStateException: Invalid preference controller: com.android.settings.accessibility.VibrationMainSwitchPreferenceController
+11-30 06:40:52.928 W/SliceDataConverter( 1243): Caused by: java.lang.reflect.InvocationTargetException
+11-30 06:40:52.928 W/SliceDataConverter( 1243): Caused by: java.lang.RuntimeException: Can't create handler inside thread Thread[binder:1243_6,5,main] that has not called Looper.prepare()
+11-30 06:40:52.956 I/NearbyDiscovery( 1163): java.util.concurrent.TimeoutException: Timed out waiting for Task
+11-30 06:40:53.123 W/GmsPipelineLogger( 1436): java.lang.NullPointerException
+11-30 06:40:54.444 E/SystemServiceRegistry( 1243): android.os.ServiceManager$ServiceNotFoundException: No service published for: ethernet
+11-30 06:40:54.956 W/PeoplePU( 1436): java.lang.IllegalArgumentException: Unknown component: ComponentInfo{com.google.android.syncadapters.contacts/com.google.android.syncadapters.contacts.ProxyGalProvider}
+11-30 06:40:54.956 W/PeoplePU( 1436): 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3015)
+11-30 06:40:54.956 W/PeoplePU( 1436): 	at android.os.Parcel.createException(Parcel.java:2995)
+11-30 06:40:54.956 W/PeoplePU( 1436): 	at android.os.Parcel.readException(Parcel.java:2978)
+11-30 06:40:54.956 W/PeoplePU( 1436): 	at android.os.Parcel.readException(Parcel.java:2920)
+11-30 06:40:54.956 W/PeoplePU( 1436): Caused by: android.os.RemoteException: Remote stack trace:
+11-30 06:40:55.340 W/PeoplePU( 1436): android.content.pm.PackageManager$NameNotFoundException: ComponentInfo{com.google.android.gms/com.google.android.gms.people.sync.focus.ContactsSyncAdapterService}
+11-30 06:40:57.630 W/SliceDataConverter( 1243): java.lang.IllegalStateException: Invalid preference controller: com.android.settings.applications.appinfo.ManageAppLocalePreferenceController
+11-30 06:40:57.630 W/SliceDataConverter( 1243): Caused by: java.lang.ClassNotFoundException: com.android.settings.applications.appinfo.ManageAppLocalePreferenceController
+11-30 06:40:57.630 W/SliceDataConverter( 1243): Caused by: java.lang.ClassNotFoundException: com.android.settings.applications.appinfo.ManageAppLocalePreferenceController
+11-30 06:40:58.169 D/AndroidRuntime( 6240): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+11-30 06:40:58.198 I/AndroidRuntime( 6240): Using default boot image
+11-30 06:40:58.198 I/AndroidRuntime( 6240): Leaving lock profiling enabled
+11-30 06:40:58.852 D/AndroidRuntime( 6240): Calling main entry com.android.commands.uiautomator.Launcher
+11-30 06:40:59.603 E/A       ( 1994): java.util.concurrent.CancellationException: Task was cancelled.
+11-30 06:41:00.674 E/BgTaskExecutorImpl( 1994): java.util.concurrent.CancellationException: Task was cancelled.
+11-30 06:41:01.640 D/AndroidRuntime( 6240): Shutting down VM
+11-30 06:41:05.943 W/CheckboxUtil( 1163): java.util.concurrent.TimeoutException: Timed out waiting for Task
+11-30 06:41:06.689 W/Conscrypt( 1436): Could not set socket write timeout: java.net.SocketException: Socket closed
+11-30 06:41:07.053 D/AndroidRuntime( 6397): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+11-30 06:41:07.064 I/AndroidRuntime( 6397): Using default boot image
+11-30 06:41:07.064 I/AndroidRuntime( 6397): Leaving lock profiling enabled
+11-30 06:41:07.410 W/Conscrypt( 1436): Could not set socket write timeout: java.net.SocketException: Socket closed
+11-30 06:41:07.645 D/AndroidRuntime( 6397): Calling main entry com.android.commands.uiautomator.Launcher
+11-30 06:41:08.331 I/SemanticLocation( 1163): java.io.FileNotFoundException: /data/user/0/com.google.android.gms/files/model_bundle_metadata.pb: open failed: ENOENT (No such file or directory)
+11-30 06:41:08.331 I/SemanticLocation( 1163): Caused by: android.system.ErrnoException: open failed: ENOENT (No such file or directory)
+11-30 06:41:08.368 I/SemanticLocation( 1163): java.io.FileNotFoundException: /data/user/0/com.google.android.gms/files/model_bundle_metadata.pb: open failed: ENOENT (No such file or directory)
+11-30 06:41:08.368 I/SemanticLocation( 1163): Caused by: android.system.ErrnoException: open failed: ENOENT (No such file or directory)
+11-30 06:41:09.352 D/AndroidRuntime( 6397): Shutting down VM
+11-30 06:41:14.409 D/AndroidRuntime( 6462): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+11-30 06:41:14.543 I/AndroidRuntime( 6462): Using default boot image
+11-30 06:41:14.543 I/AndroidRuntime( 6462): Leaving lock profiling enabled
+11-30 06:41:15.236 D/AndroidRuntime( 6462): Calling main entry com.android.commands.uiautomator.Launcher
+11-30 06:41:16.823 W/AsyncOperation( 1163): OperationException[Status{statusCode=unknown status code: 29503, resolution=null}]
+11-30 06:41:17.476 D/AndroidRuntime( 6462): Shutting down VM
+11-30 06:41:23.232 D/AndroidRuntime( 6557): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+11-30 06:41:23.262 I/AndroidRuntime( 6557): Using default boot image
+11-30 06:41:23.265 I/AndroidRuntime( 6557): Leaving lock profiling enabled
+11-30 06:41:23.933 D/AndroidRuntime( 6557): Calling main entry com.android.commands.uiautomator.Launcher
+11-30 06:41:25.673 D/AndroidRuntime( 6557): Shutting down VM
+11-30 06:41:26.323 E/cr_CronetUrlRequestContext( 1994): Exception in upload method
+11-30 06:41:39.895 W/GLSUser ( 1163): [AppCertManager] Exception while requesting key: 
+11-30 06:41:39.895 W/GLSUser ( 1163): java.io.IOException: Invalid device key response.
+11-30 06:41:42.063 I/AndroidRuntime( 5121): VM exiting with result code 0, cleanup skipped.
+11-30 06:41:43.923 I/AndroidRuntime( 6746): VM exiting with result code 0, cleanup skipped.
+11-30 06:41:49.088 E/PhenotypeFlagCommitter( 1163): java.util.concurrent.TimeoutException: Timed out waiting for Task
+11-30 06:41:50.447 W/BugleDataModel( 1938): android.app.BackgroundServiceStartNotAllowedException: Not allowed to start service Intent { cmp=com.google.android.apps.messaging/.shared.datamodel.action.execution.ActionExecutorImpl$EmptyService (has extras) }: app is in background uid UidRecord{f8d95c7 u0a111 CEM  bg:+1m7s202ms idle change:procadj procs:0 seq(89022,69681)}
+11-30 06:41:50.453 W/BugleDataModel( 1938): android.app.BackgroundServiceStartNotAllowedException: Not allowed to start service Intent { cmp=com.google.android.apps.messaging/.shared.datamodel.action.execution.ActionExecutorImpl$EmptyService (has extras) }: app is in background uid UidRecord{f8d95c7 u0a111 CEM  bg:+1m7s222ms idle change:procadj procs:0 seq(89022,69681)}
+11-30 06:41:51.307 E/bwel    ( 1163): java.util.concurrent.TimeoutException: Timed out waiting for Task
+11-30 06:41:55.359 W/ChimeraConfigurator( 1436): Error syncing flags: zgv: SYNC_TIMEOUT, java.util.concurrent.TimeoutException: Timed out waiting for Task
+11-30 06:41:55.360 I/GmsDebugLogger( 1436): [79] SYNC_TIMEOUT, java.util.concurrent.TimeoutException: Timed out waiting for Task
+11-30 06:41:57.233 D/AndroidRuntime( 6884): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+11-30 06:41:57.250 I/AndroidRuntime( 6884): Using default boot image
+11-30 06:41:57.250 I/AndroidRuntime( 6884): Leaving lock profiling enabled
+11-30 06:41:58.075 D/AndroidRuntime( 6884): Calling main entry com.android.commands.uiautomator.Launcher
+11-30 06:42:00.485 D/AndroidRuntime( 6884): Shutting down VM
+11-30 06:42:04.508 D/AndroidRuntime( 6937): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+11-30 06:42:04.518 I/AndroidRuntime( 6937): Using default boot image
+11-30 06:42:04.520 I/AndroidRuntime( 6937): Leaving lock profiling enabled
+11-30 06:42:05.081 D/AndroidRuntime( 6937): Calling main entry com.android.commands.uiautomator.Launcher
+11-30 06:42:07.279 D/AndroidRuntime( 6937): Shutting down VM
+11-30 06:42:11.440 D/AndroidRuntime( 6993): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+11-30 06:42:11.450 I/AndroidRuntime( 6993): Using default boot image
+11-30 06:42:11.450 I/AndroidRuntime( 6993): Leaving lock profiling enabled
+11-30 06:42:12.023 D/AndroidRuntime( 6993): Calling main entry com.android.commands.uiautomator.Launcher
+11-30 06:42:12.656 W/t       ( 1994): iq: Exception in CronetUrlRequest: net::ERR_INTERNET_DISCONNECTED, ErrorCode=2, InternalErrorCode=-106, Retryable=false
+11-30 06:42:14.496 D/AndroidRuntime( 6993): Shutting down VM
+11-30 06:42:17.562 I/netd    (  311): networkAddRouteParcel(102, RouteInfoParcel{destination: fe80::/64, ifName: wlan0, nextHop: , mtu: 0}) -> ServiceSpecificException(64, "Machine is not on the network") <0.07ms>
+11-30 06:42:18.281 I/netd    (  311): networkAddRouteParcel(102, RouteInfoParcel{destination: fec0::/64, ifName: wlan0, nextHop: , mtu: 0}) -> ServiceSpecificException(64, "Machine is not on the network") <0.06ms>
+11-30 06:42:18.282 I/netd    (  311): networkAddRouteParcel(102, RouteInfoParcel{destination: 10.0.2.0/24, ifName: wlan0, nextHop: , mtu: 0}) -> ServiceSpecificException(64, "Machine is not on the network") <0.03ms>
+11-30 06:42:18.284 E/ConnectivityService(  516): Exception in networkAddRouteParcel for non-gateway: android.os.ServiceSpecificException: Machine is not on the network (code 64)
+11-30 06:42:18.284 I/netd    (  311): networkAddRouteParcel(102, RouteInfoParcel{destination: ::/0, ifName: wlan0, nextHop: fe80::2, mtu: 0}) -> ServiceSpecificException(64, "Machine is not on the network") <0.02ms>
+11-30 06:42:18.284 I/netd    (  311): networkAddRouteParcel(102, RouteInfoParcel{destination: 0.0.0.0/0, ifName: wlan0, nextHop: 10.0.2.2, mtu: 0}) -> ServiceSpecificException(64, "Machine is not on the network") <0.01ms>
+11-30 06:42:18.285 E/ConnectivityService(  516): Exception in networkAddRouteParcel for gateway: android.os.ServiceSpecificException: Machine is not on the network (code 64)
+11-30 06:42:19.491 I/ChimeraSrvcProxy( 1163): NullBinder for android.net.action.RECOMMEND_NETWORKS triggering remote TransactionTooLargeException due to Service without Chimera impl
+11-30 06:42:19.872 D/AndroidRuntime( 7214): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+11-30 06:42:19.890 I/AndroidRuntime( 7214): Using default boot image
+11-30 06:42:19.890 I/AndroidRuntime( 7214): Leaving lock profiling enabled
+11-30 06:42:20.474 D/AndroidRuntime( 7214): Calling main entry com.android.commands.uiautomator.Launcher
+11-30 06:42:22.687 D/AndroidRuntime( 7214): Shutting down VM
+11-30 06:42:22.688 W/Conscrypt( 1163): Could not set socket write timeout: java.net.SocketException: Socket closed
+11-30 06:42:22.839 W/Conscrypt( 1163): Could not set socket write timeout: java.net.SocketException: Socket closed
+11-30 06:42:23.173 I/ChimeraSrvcProxy( 1163): NullBinder for android.net.action.RECOMMEND_NETWORKS triggering remote TransactionTooLargeException due to Service without Chimera impl
+11-30 06:42:23.292 I/ChimeraSrvcProxy( 1163): NullBinder for android.net.action.RECOMMEND_NETWORKS triggering remote TransactionTooLargeException due to Service without Chimera impl
+11-30 06:42:23.321 W/PeoplePU( 1436): android.content.pm.PackageManager$NameNotFoundException: ComponentInfo{com.google.android.gms/com.google.android.gms.people.sync.focus.ContactsSyncAdapterService}
+11-30 06:42:23.323 W/PeoplePU( 1436): java.lang.IllegalArgumentException: Unknown component: ComponentInfo{com.google.android.syncadapters.contacts/com.google.android.syncadapters.contacts.ContactsSyncAdapterService}
+11-30 06:42:23.323 W/PeoplePU( 1436): 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3015)
+11-30 06:42:23.323 W/PeoplePU( 1436): 	at android.os.Parcel.createException(Parcel.java:2995)
+11-30 06:42:23.323 W/PeoplePU( 1436): 	at android.os.Parcel.readException(Parcel.java:2978)
+11-30 06:42:23.323 W/PeoplePU( 1436): 	at android.os.Parcel.readException(Parcel.java:2920)
+11-30 06:42:23.323 W/PeoplePU( 1436): Caused by: android.os.RemoteException: Remote stack trace:
+11-30 06:42:23.330 W/PeoplePU( 1436): java.lang.IllegalArgumentException: Unknown component: ComponentInfo{com.google.android.syncadapters.contacts/com.google.android.syncadapters.contacts.ContactsSyncAdapterService}
+11-30 06:42:23.330 W/PeoplePU( 1436): 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3015)
+11-30 06:42:23.330 W/PeoplePU( 1436): 	at android.os.Parcel.createException(Parcel.java:2995)

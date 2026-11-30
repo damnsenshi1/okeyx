@@ -1,0 +1,13 @@
+-rw-r--r-- 1 runner runner 62532754 Nov 30 06:29 mobile/build/app/outputs/flutter-apk/app-release.apk
+15595 KB lib/x86_64
+14348 KB lib/arm64-v8a
+12442 KB lib/armeabi-v7a
+7195 KB assets/flutter_assets
+3478 KB classes.dex
+3377 KB classes2.dex
+3272 KB classes3.dex
+654 KB resources.arsc
+219 KB classes4.dex
+25 KB res/o-.png
+21 KB META-INF/androidx
+17 KB res/RJ.png
