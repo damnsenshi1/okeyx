@@ -281,6 +281,25 @@ class _SlotDialogState extends State<SlotDialog> with TickerProviderStateMixin {
     _poolRules = pools.isNotEmpty ? pools : _map(widget.config['pool_rules']);
   }
 
+  bool _precached = false;
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_precached) return;
+    _precached = true;
+    // Büyük görseller ilk karede eksik görünmesin: açılırken belleğe al.
+    for (final path in [
+      'assets/slot/frame.webp',
+      'assets/slot/hall_bg.webp',
+      'assets/slot/pool_sign.webp',
+      'assets/slot/lever.webp',
+      'assets/slot/big_win.webp',
+      for (final s in _slotSymbols) 'assets/slot/sym_$s.webp',
+    ]) {
+      unawaited(precacheImage(AssetImage(path), context));
+    }
+  }
+
   @override
   void dispose() {
     _auto = false;
@@ -896,7 +915,7 @@ class _ReelState extends State<_Reel> with TickerProviderStateMixin {
   late final AnimationController _roll = AnimationController(vsync: this, duration: const Duration(milliseconds: 110));
   late final AnimationController _land = AnimationController(vsync: this, duration: const Duration(milliseconds: 420), value: 1);
   final math.Random _rnd = math.Random();
-  List<String> _strip = List<String>.generate(4, (i) => _slotSymbols[i % _slotSymbols.length]);
+  late List<String> _strip = List<String>.generate(4, (i) => _slotSymbols[(i * 3 + widget.seed * 2 + math.Random().nextInt(7)) % _slotSymbols.length]);
 
   @override
   void initState() {
