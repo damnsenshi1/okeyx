@@ -94,6 +94,8 @@ def farm_op(op: str, body: FarmIn, x_account_token: str | None = Header(None)):
         return fw.buy_animal(body.player_id, body.kind)
     if op == "collect_animals":
         return fw.collect_animals(body.player_id)
+    if op == "feed_animals":
+        return fw.feed_animals(body.player_id, body.kind)
     if op == "help":
         return fw.help_friend(body.player_id, body.friend_id)
     return {"ok": False, "code": "farm_op_invalid"}

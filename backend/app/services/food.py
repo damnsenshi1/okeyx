@@ -21,7 +21,7 @@ from typing import Any
 
 from .account_store import _day_key
 
-FOOD_REQUIRED = False
+FOOD_REQUIRED = True
 
 FOOD_ITEMS = {"pet_food": "Mama", "feed": "Yem"}
 DAILY_FREE = {"pet_food": 3, "feed": 3}
@@ -63,8 +63,13 @@ def add(a: dict, item: str, qty: int) -> int:
     return give
 
 
-def take(a: dict, item: str, qty: int = 1) -> bool:
+def take(a: dict, item: str, qty: int = 1, now: int | None = None) -> bool:
+    """Envanterden düşer. Yetmezse ve bugünkü ücretsiz pay alınmadıysa önce onu verir
+    (eski uygulama sürümlerinde ücretsiz alma düğmesi yok; oyuncu takılmasın)."""
     f = _inv(a)
+    if f[item] < qty and now is not None and f.get("free_day") != _day_key(now):
+        claim_free(a, now)
+        f = _inv(a)
     if f[item] < qty:
         return False
     f[item] -= qty

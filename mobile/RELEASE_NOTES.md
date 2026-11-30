@@ -1,3 +1,12 @@
+OKEYX 20.11.18
+
+• YENİ Eğlence Köyü! Baştan tasarlandı, gerçek çizimlerle.
+• DOSTUM: Kedi ya da köpek sahiplen. Kendi odası var; nefes alır, zıplar, mama kabına eğilip yer, topla oynar, köpükle yıkanır, gece uyur (zzz). Acıkınca boş kap balonu çıkar.
+• Dostunu MAMA ile beslersin. Tok ve mutlu dost her gün altın getirir, seviye atlar ve masada avatarının yanında oturur — herkes görür!
+• ÇİFTLİK: Gerçek çiftlik sahnesi. Tarlaya buğday, mısır, domates, çilek, ayçiçeği ek; büyümesini izle, sula, olunca parıldar, dokun topla.
+• Buğday ve mısır hasadı YEM verir. Tavuk ve inek yemle beslenir: 1 yem = 3 yumurta ya da 2 süt. Hayvanlar sahnede dolaşır; acıkınca "AÇ" balonu, ürün hazırsa yumurta/süt balonu çıkar.
+• MAMA & YEM: Her gün 3 mama + 3 yem hediye. Biten her maç +1 mama (kazanırsan +1 yem). Slotta da düşebilir. Daha fazlası pazarda altınla.
+
 OKEYX 20.11.17
 
 • Düzeltme: Günlük Şans Çarkı çevrilirken bazı telefonlarda oyunun kapanması giderildi (çark ışıkları ve eğik görünüm hafifletildi, dönüş tıklama sesleri seyreltildi).

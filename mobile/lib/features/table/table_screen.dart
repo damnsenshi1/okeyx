@@ -1305,6 +1305,20 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
               ]),
             ),
           ),
+        // Eğlence Köyü: tok (beslenmiş) evcil dost avatarın sağ altında oturur, herkes görür.
+        if (_map(player['pet'])['kind'] == 'cat' || _map(player['pet'])['kind'] == 'dog')
+          Positioned(
+            right: -size * .34,
+            bottom: -size * .16,
+            child: IgnorePointer(
+              child: Image.asset(
+                _map(player['pet'])['kind'] == 'cat' ? 'assets/fun/cat_happy.webp' : 'assets/fun/dog_happy.webp',
+                height: size * .52,
+                cacheHeight: (size * 1.6).round(),
+                filterQuality: FilterQuality.medium,
+              ),
+            ),
+          ),
         if (_voiceEnabled && pid.isNotEmpty && seat != _viewerSeat)
           Positioned(
             left: -3,
