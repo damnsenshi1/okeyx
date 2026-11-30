@@ -263,24 +263,41 @@ class _CommunityChatScreenState extends State<CommunityChatScreen> {
     final on = _channel == id;
     return Padding(
       padding: const EdgeInsets.only(right: 6),
-      child: GestureDetector(
-        onTap: () {
-          setState(() => _channel = id);
-          if (_loaded[id] != true) unawaited(_load(id));
-        },
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 160),
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-          decoration: BoxDecoration(
+      child: Semantics(
+        button: true,
+        selected: on,
+        label: '$label sohbet kanalı',
+        child: Material(
+          color: Colors.transparent,
+          borderRadius: BorderRadius.circular(14),
+          child: InkWell(
             borderRadius: BorderRadius.circular(14),
-            color: on ? OkeyXColors.gold.withValues(alpha: .16) : Colors.transparent,
-            border: Border.all(color: on ? OkeyXColors.gold : Colors.white12),
+            onTap: () {
+              if (_channel == id) return;
+              setState(() => _channel = id);
+              if (_loaded[id] != true) unawaited(_load(id));
+            },
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 180),
+              curve: Curves.easeOutCubic,
+              padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(14),
+                color: on ? OkeyXColors.gold.withValues(alpha: .18) : const Color(0x22121F18),
+                border: Border.all(color: on ? OkeyXColors.gold : OkeyXColors.line2, width: on ? 1.4 : 1),
+                boxShadow: on ? const [BoxShadow(color: Color(0x1FE2B24A), blurRadius: 8, offset: Offset(0, 2))] : null,
+              ),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Icon(icon, size: 15, color: on ? OkeyXColors.gold : OkeyXColors.muted),
+                const SizedBox(width: 6),
+                Text(label, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: on ? OkeyXColors.gold : OkeyXColors.muted)),
+                if (on) ...[
+                  const SizedBox(width: 4),
+                  const Icon(Icons.check_rounded, size: 12, color: OkeyXColors.gold),
+                ],
+              ]),
+            ),
           ),
-          child: Row(mainAxisSize: MainAxisSize.min, children: [
-            Icon(icon, size: 14, color: on ? OkeyXColors.gold : OkeyXColors.muted),
-            const SizedBox(width: 5),
-            Text(label, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: on ? OkeyXColors.gold : OkeyXColors.muted)),
-          ]),
         ),
       ),
     );
