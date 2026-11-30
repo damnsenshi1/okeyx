@@ -70,8 +70,8 @@ class ChanceHall extends StatelessWidget {
                   children: [
                     Text('OKEYX ŞANS SALONU', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, letterSpacing: .4)),
                     SizedBox(height: 3),
-                    Text('Şanslı Taşlar • Hipodrom • Sirk • Okey Drop • Kasa Kulesi • Kazı Kazan • Taş Tahmin', style: TextStyle(fontSize: 8, color: Colors.white60, fontWeight: FontWeight.w700)),
-                    Text('Yalnız oynayarak kazandığın SALON JETONU ile oynanır • satın alınamaz • nakit ödül yoktur.', style: TextStyle(fontSize: 7, color: Colors.white38)),
+                    Text('Şanslı Taşlar • Hipodrom • Sirk • Okey Drop • Kasa Kulesi • Kazı Kazan • Taş Tahmin', style: TextStyle(fontSize: 10, color: Colors.white60, fontWeight: FontWeight.w700)),
+                    Text('Yalnız oynayarak kazandığın SALON JETONU ile oynanır • satın alınamaz • nakit ödül yoktur.', style: TextStyle(fontSize: 9, color: Colors.white54)),
                   ],
                 ),
               ),
@@ -85,7 +85,7 @@ class ChanceHall extends StatelessWidget {
                     onMessage('Salon hakkı şu an alınamadı.');
                   }
                 },
-                child: const Text('GÜNLÜK HAK', style: TextStyle(fontSize: 8, fontWeight: FontWeight.w900)),
+                child: const Text('GÜNLÜK HAK', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900)),
               ),
               _walletPill(Icons.casino_rounded, _compact(_int(wallet['coins'])), OkeyXColors.gold),
               const SizedBox(width: 6),
@@ -1771,7 +1771,7 @@ class _DropBoardPainter extends CustomPainter{
 
 
 Widget _gameTile(BuildContext context, {required String title, required String subtitle, required String description, required IconData icon, required Color accent, required String badge, required VoidCallback onTap}) {
-  final kind = title.contains('REELS') ? 'slot' : title.contains('HİPODROM') ? 'horse' : title.contains('SİRK') ? 'circus' : title.contains('DROP') ? 'drop' : title.contains('KAZI') ? 'scratch' : title.contains('TAHMİN') ? 'guess' : 'tower';
+  final kind = title.contains('REELS') || title.contains('ŞANSLI') ? 'slot' : title.contains('HİPODROM') ? 'horse' : title.contains('SİRK') ? 'circus' : title.contains('DROP') ? 'drop' : title.contains('KAZI') ? 'scratch' : title.contains('TAHMİN') ? 'guess' : 'tower';
   return Material(
     color: Colors.transparent,
     borderRadius: BorderRadius.circular(20),
@@ -1779,7 +1779,7 @@ Widget _gameTile(BuildContext context, {required String title, required String s
       onTap: onTap,
       borderRadius: BorderRadius.circular(20),
       child: Ink(
-        height: 142,
+        height: 164,
         decoration: BoxDecoration(
           color: const Color(0xFF112019),
           borderRadius: BorderRadius.circular(20),
@@ -1789,15 +1789,15 @@ Widget _gameTile(BuildContext context, {required String title, required String s
         child: Stack(children: [
           Positioned.fill(child: ClipRRect(borderRadius: BorderRadius.circular(19), child: CustomPaint(painter: _ChanceArtPainter(kind: kind, accent: accent)))),
           Positioned(left: 12, top: 10, child: Container(width: 36, height: 36, decoration: BoxDecoration(color: const Color(0xD9182C22), borderRadius: BorderRadius.circular(11), border: Border.all(color: accent.withValues(alpha: .42))), child: Icon(icon, color: accent, size: 21))),
-          Positioned(right: 10, top: 10, child: Container(padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4), decoration: BoxDecoration(color: const Color(0xD9112019), borderRadius: BorderRadius.circular(9), border: Border.all(color: accent.withValues(alpha: .34))), child: Text(badge, style: TextStyle(fontSize: 6, color: accent, fontWeight: FontWeight.w900)))),
-          Positioned(left: 12, right: 96, bottom: 11, child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+          Positioned(right: 10, top: 10, child: Container(padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4), decoration: BoxDecoration(color: const Color(0xD9112019), borderRadius: BorderRadius.circular(9), border: Border.all(color: accent.withValues(alpha: .34))), child: Text(badge, style: TextStyle(fontSize: 8, color: accent, fontWeight: FontWeight.w900)))),
+          Positioned(right: 10, top: 43, child: Container(width: 72, height: 29, alignment: Alignment.center, decoration: BoxDecoration(color: accent, borderRadius: BorderRadius.circular(10), boxShadow: [BoxShadow(color: accent.withValues(alpha: .25), blurRadius: 10)]), child: const Row(mainAxisAlignment: MainAxisAlignment.center, children: [Text('OYNA', style: TextStyle(fontSize: 9, fontWeight: FontWeight.w900, color: Color(0xFF0E1A14))), SizedBox(width: 3), Icon(Icons.play_arrow_rounded, size: 14, color: Color(0xFF0E1A14))]))),
+          Positioned(left: 12, right: 12, bottom: 10, child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
             Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w900, letterSpacing: .2)),
             const SizedBox(height: 1),
-            Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 7.1, color: accent, fontWeight: FontWeight.w900)),
+            Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 9, color: accent, fontWeight: FontWeight.w900)),
             const SizedBox(height: 3),
-            Text(description, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 6.5, height: 1.22, color: Colors.white60)),
+            Text(description, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 8.5, height: 1.2, color: Colors.white70)),
           ])),
-          Positioned(right: 12, bottom: 12, child: Container(width: 72, height: 29, alignment: Alignment.center, decoration: BoxDecoration(color: accent, borderRadius: BorderRadius.circular(10), boxShadow: [BoxShadow(color: accent.withValues(alpha: .25), blurRadius: 10)]), child: const Row(mainAxisAlignment: MainAxisAlignment.center, children: [Text('OYNA', style: TextStyle(fontSize: 7.2, fontWeight: FontWeight.w900, color: Color(0xFF0E1A14))), SizedBox(width: 3), Icon(Icons.play_arrow_rounded, size: 13, color: Color(0xFF0E1A14))]))),
         ]),
       ),
     ),
