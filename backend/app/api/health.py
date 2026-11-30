@@ -22,7 +22,13 @@ def healthz():
         runtime['push'] = {'configured': _s is not None, 'project': getattr(_s, 'project', '') if _s else '', 'reason': '' if _s else _ox.FCM_ERROR, 'env_lengths': _names}
     except Exception as exc:  # pragma: no cover
         runtime['push'] = {'configured': False, 'error': type(exc).__name__}
-    return {'ok': True, 'service': 'okeyx-v20', 'runtime': runtime, 'storage': {
+    from app.version import build_info
+    build = build_info()
+    storage_ok = bool(status['loaded']) and not status['error']
+    return {'ok': True, 'status': 'ok' if storage_ok else 'degraded', 'service': 'okeyx-v20',
+            'service_name': build['service'], 'app_version': build['app_version'],
+            'commit': build['commit'], 'commit_short': build['commit_short'],
+            'build': build, 'runtime': runtime, 'storage': {
         'mode': 'supabase' if status['enabled'] else 'local-file',
         'loaded': status['loaded'],
         'error': status['error'],
