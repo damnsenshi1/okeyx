@@ -1,5 +1,12 @@
 OKEYX 20.11.14
 
+• YENİ: Eğlence Köyü — kedi ya da köpek sahiplen; besle, sev, oynat, yıka. Mutlu dostun her gün altın getirir.
+• YENİ: Çiftlik — buğday, domates, mısır, çilek, ayçiçeği ek; sula, topla. Tavuk ve inek al. Ürünler salon jetonu getirir; arkadaşının tarlasını sulayıp ona yardım edebilirsin.
+• YENİ: Günlük Sandık — günün görevlerini bitirince açılır.
+• VIP ve ELITE ayrıldı: VIP kalıcı seviye; ELITE 30 günlük üyelik (günlük ELITE sandığı, %25 fazla XP, reklamsız, hızlı çiftlik, ELITE rozeti).
+• Etkinlikler kendiliğinden döner: Hafta Sonu 2X XP, Cuma Çanak 2X, her akşam 20:00–23:00 Akşam Şenliği. (Etkinlik XP katı artık maçlarda gerçekten uygulanıyor.)
+• Kulüp haftası: bu haftaki kulüp maçlarıyla dolan görevler, her görev için ayrı sandık, haftanın yıldızları.
+• Şans salonuna Kazı Kazan (parmağınla kazı) ve Taş Tahmin (renk • tek/çift • alçak/yüksek) eklendi.
 • Yeni komik hediyeler (hepsi animasyonlu, sesli ve iz bırakıyor): Oklava (şişlik + yıldızlar), Tava ("TANG!" + is halkası), Karpuz, Lahana, Kartopu, Yastık (tüyler), Lastik Ördek (vak!), Kokulu Çorap (yeşil koku + sinekler), Soğan (gözyaşı), Çamur Topu.
 • Hediye çarpınca kısa ezilme, sıçrayan damlalar; tava/oklava/yumrukta başta dönen yıldızlar.
 • Giriş ve bitiş efektleri yeniden çizildi: daha parlak, ışık huzmeli, kasmadan (parçacıklar tek seferde çiziliyor). Giriş efekti artık isim kartının üstüne binmiyor.

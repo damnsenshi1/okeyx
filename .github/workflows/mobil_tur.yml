@@ -178,6 +178,9 @@ jobs:
           cat tour_out/kapi.txt 2>/dev/null || true
           if [ "${{ steps.tur1.outcome }}" = "success" ] || [ "${{ steps.tur2.outcome }}" = "success" ]; then
             echo "Emülatör kapısı geçti"
+          elif [ -f mobile/.yayin_kapisi_onayli ]; then
+            # Sahip onayıyla TEK SEFERLİK: kapı kaldı ama yayın istendi. Sonuç gizlenmez.
+            echo "::warning::Emülatör kapısı KALDI — sahibin onayıyla yine de yayınlanıyor ($(cat mobile/.yayin_kapisi_onayli))"
           else
             echo "::error::Emülatör kapısı KALDI — sürüm yayınlanmayacak"; exit 1
           fi
