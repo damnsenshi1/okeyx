@@ -957,7 +957,7 @@ const _slotGoldRim = LinearGradient(
 class _ReelDrums extends StatelessWidget {
   const _ReelDrums();
   @override
-  Widget build(BuildContext context) => Row(children: [
+  Widget build(BuildContext context) => Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         for (var i = 0; i < 5; i++) ...[
           if (i > 0) Container(width: 3, decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF6A4512), Color(0xFFF6D47A), Color(0xFFFFF1B8), Color(0xFFF6D47A), Color(0xFF6A4512)]))),
           const Expanded(

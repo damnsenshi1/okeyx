@@ -350,7 +350,9 @@ class _OkxLobbyHomeState extends State<OkxLobbyHome> with SingleTickerProviderSt
           final bodyH = math.max(120.0, bodyBottom - bodyTop);
           final rightW = (w * .24).clamp(170.0, 300.0);
           // Ortadaki iki kart: kalan alana ve yüksekliğe sığacak boyda.
-          final centerLeft = left + sideW + w * .17;
+          // 4:3 gibi dar oranlarda karakter payı küçülür, kartlar büyür.
+          final aspect = w / math.max(1.0, h);
+          final centerLeft = left + sideW + w * (aspect < 1.65 ? .05 : aspect < 1.95 ? .11 : .17);
           final centerRight = w - right - rightW - 14;
           final centerW = math.max(220.0, centerRight - centerLeft);
           final cardH = math.min(bodyH, (centerW - 14) / 2 / .94);

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../widgets/okx_ds.dart';
 import '../../core/app_theme.dart';
 import '../../core/game_audio.dart';
 import '../../widgets/cosmetic_fx.dart';
@@ -196,27 +197,30 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
       (Icons.auto_awesome_rounded, 'OKEY PASS'),
     ];
     return SizedBox(
-      height: widget.compact ? 46 : 45,
+      height: 42,
       child: Row(children: [
         for (var i = 0; i < labels.length; i++)
           Expanded(
             child: Padding(
-              padding: EdgeInsets.only(right: i == labels.length - 1 ? 0 : 5),
-              child: Material(
-                color: _tab == i ? OkeyXColors.mint.withValues(alpha: .16) : const Color(0x99141B35),
-                borderRadius: BorderRadius.circular(13),
-                child: InkWell(
-                  onTap: () => _switchTab(i),
-                  borderRadius: BorderRadius.circular(13),
-                  child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                    Icon(labels[i].$1, size: 15, color: _tab == i ? OkeyXColors.mint : Colors.white54),
-                    const SizedBox(height: 2),
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(
-                        labels[i].$2,
-                        maxLines: 1,
-                        style: TextStyle(fontSize: widget.compact ? 5.7 : 7.2, color: _tab == i ? Colors.white : Colors.white54, fontWeight: FontWeight.w900),
+              padding: EdgeInsets.only(right: i == labels.length - 1 ? 0 : 6),
+              child: GestureDetector(
+                onTap: () => _switchTab(i),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 160),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(OkxRadius.md),
+                    gradient: _tab == i ? okxGoldRim : const LinearGradient(colors: [Color(0xE6182B6A), Color(0xE60A1436)]),
+                    border: _tab == i ? null : Border.all(color: const Color(0x80C99A3E)),
+                    boxShadow: OkxShadows.soft,
+                  ),
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                    Icon(labels[i].$1, size: 17, color: _tab == i ? const Color(0xFF3A1E02) : const Color(0xFFFFD45A)),
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(labels[i].$2, maxLines: 1, style: TextStyle(fontSize: 12.5, color: _tab == i ? const Color(0xFF3A1E02) : OkeyXColors.cream, fontWeight: FontWeight.w900, letterSpacing: .4)),
                       ),
                     ),
                   ]),
