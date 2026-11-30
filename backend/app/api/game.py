@@ -734,6 +734,12 @@ async def _quick_fill_after_delay(room_id:str)->None:
             await asyncio.sleep(max(0.0, deadline-_now()))
             room=ROOMS.get(room_id);m=ROOM_META.get(room_id) or {}
             if not room or room.state.phase!='waiting' or room.state.started:return
+            # TEKRAR OYNA demeyen (MENÜ'ye basmadan uygulamayı kapatan vb.) oyuncu
+            # yeni maça alınmaz; koltuğu boşalır, bot/gerçek oyuncu oturur.
+            for pending_seat in sorted(m.get('rematch_pending') or set()):
+                if pending_seat in m.get('player_ids',{}):
+                    _free_seat_to_placeholder(room_id,pending_seat)
+            m['rematch_pending']=set()
             if not m.get('quick_match') or _human_count(room_id)<1:return
             if _fill_bots_and_start(room_id,'medium'):
                 await _broadcast(room_id)
@@ -1381,6 +1387,23 @@ async def _execute_action(room_id:str,body:ActionIn):
         # bağlantısı kopan oyuncu yüzünden maç başlayıp bota kalmasın.
         body.payload=dict(body.payload or {},to_waiting=True)
 
+    quick_rematch=body.kind=='rematch' and bool(m.get('quick_match')) and not m.get('practice')
+    if quick_rematch and r.state.phase=='waiting' and body.seat in m.get('player_ids',{}):
+        # Başka biri TEKRAR OYNA'ya basıp masayı bekleme odasına aldı; bu oyuncu da
+        # kalmak istiyor: bekleyenler listesinden çıkar, koltuğu korunur.
+        m.setdefault('rematch_pending',set()).discard(body.seat)
+        m.setdefault('connected',{})[body.seat]=True
+        _touch(room_id)
+        await _broadcast(room_id)
+        response={'ok':True,'code':'rematch_joined','payload':{},'request_id':body.request_id,'state':_state(room_id,body.seat)}
+        if dedupe_key:m['dedupe'][dedupe_key]=response
+        return response
+    if quick_rematch:
+        # Hızlı masa (kullanıcı kararı): TEKRAR OYNA maçı herkesle hemen başlatmaz.
+        # Masa bekleme odasına döner; MENÜ'ye basan ya da seçim yapmayan oyuncu
+        # yeni maça dahil edilmez, koltuğu gerçek oyuncu (yoksa bot) ile dolar.
+        body.payload=dict(body.payload or {},to_waiting=True)
+
     if body.kind=='start_match':
         owner=int(m.get('owner_seat',0) or 0)
         if not m.get('quick_match') and body.seat!=owner:
@@ -1449,7 +1472,15 @@ async def _execute_action(room_id:str,body:ActionIn):
         m['recorded_rounds']=set()
         m['economy_charged']=False
         if r.state.phase=='waiting':
+            if quick_rematch:
+                # Otomatik eklenen botlar kalkar ki yeni gerçek oyuncular oturabilsin.
+                m['bot_seats']=set()
             _reset_seats_for_waiting(room_id,body.seat)
+            if quick_rematch:
+                m['rematch_pending']={int(s2) for s2,pid in m.get('player_ids',{}).items() if pid and int(s2)!=int(body.seat)}
+                m['quick_fill_at']=_now()+QUICK_BOT_FILL_SECONDS
+                m.pop('quick_fill_retry_count',None);m.pop('quick_fill_error',None)
+                _schedule_quick_fill(room_id)
     if result.ok:m['afk_strikes'][body.seat]=0
     _record_round_if_finished(room_id)
     _settle_if_finished(room_id)
@@ -1637,6 +1668,20 @@ async def change_seat(room_id:str,body:SitIn):
     await _broadcast(room_id)
     return {'ok':True,'room_id':room_id,'seat':dst,'reconnect_token':token,'state':_state(room_id,dst)}
 
+def _free_seat_to_placeholder(room_id:str,seat:int)->None:
+    """Gerçek oyuncunun koltuğunu bırakır: yeri boş placeholder olur (hızlı
+    eşleşme yeni oyuncu ya da bot oturtabilir). Masa sahipliği devredilir."""
+    r=ROOMS[room_id];m=ROOM_META[room_id]
+    p=r.state.player(seat)
+    p.bot=True;p.user_id=f'bot-seat-{seat}';p.name=['Sen','Deniz','Mert','Eylül'][seat]
+    m['player_ids'].pop(seat,None);m['seat_tokens'].pop(seat,None)
+    m.setdefault('bot_seats',set()).discard(seat);m.setdefault('ready_seats',set()).discard(seat)
+    m.setdefault('rematch_pending',set()).discard(seat)
+    m.setdefault('connected',{})[seat]=False;m.setdefault('disconnect_at',{})[seat]=_now()
+    if int(m.get('owner_seat',0))==int(seat):
+        remaining=sorted(int(s) for s,pid in m.get('player_ids',{}).items() if pid)
+        if remaining:m['owner_seat']=remaining[0]
+
 @router.post('/game/{room_id}/leave')
 async def leave_room(room_id:str,body:LeaveIn):
     r=ROOMS.get(room_id)
@@ -1652,15 +1697,7 @@ async def leave_room(room_id:str,body:LeaveIn):
     # diğerleri de çıktığını görür. Eller arası (maç sürüyor) cezalıdır.
     match_over=r.state.phase=='finished' and bool(r.state.match_finished)
     if r.state.phase=='waiting' or intro_active or match_over:
-        if True:
-            p=r.state.player(body.seat)
-            p.bot=True;p.user_id=f'bot-seat-{body.seat}';p.name=['Sen','Deniz','Mert','Eylül'][body.seat]
-            m['player_ids'].pop(body.seat,None);m['seat_tokens'].pop(body.seat,None);m.setdefault('bot_seats',set()).discard(body.seat);m.setdefault('ready_seats',set()).discard(body.seat)
-            if int(m.get('owner_seat',0))==int(body.seat):
-                remaining=sorted(int(seat) for seat,pid in m.get('player_ids',{}).items() if pid)
-                if remaining:m['owner_seat']=remaining[0]
-        m['connected'][body.seat]=False;m['disconnect_at'][body.seat]=_now()
-        m.setdefault('ready_seats',set()).discard(body.seat)
+        _free_seat_to_placeholder(room_id,body.seat)
         _announce_leave(m,leaver_name)
         _touch(room_id)
         await _broadcast(room_id)

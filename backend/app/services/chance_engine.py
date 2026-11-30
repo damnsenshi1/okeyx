@@ -33,7 +33,7 @@ SLOT_TIERS: list[dict[str, Any]] = [
     # 3 yıldız artık sadece x3 değil. Oyuncunun ekranda gördüğü kombinasyon ile
     # hissettiği ödül arasında gerçek bir fark olsun: 3 yıldız = x5.
     {"multiplier": 5.0, "probability": 0.04, "symbol": "star", "count": 3, "label": "Star Win", "jackpot_tier": ""},
-    {"multiplier": 8.0, "probability": 0.015, "symbol": "bar", "count": 5, "label": "Nice Win", "jackpot_tier": ""},
+    {"multiplier": 8.0, "probability": 0.015, "symbol": "bar", "count": 4, "label": "Nice Win", "jackpot_tier": ""},
     {"multiplier": 20.0, "probability": 0.004, "symbol": "star", "count": 5, "label": "MINI JACKPOT", "jackpot_tier": "MINI"},
     {"multiplier": 50.0, "probability": 0.0008, "symbol": "crown", "count": 5, "label": "MAJOR JACKPOT", "jackpot_tier": "MAJOR"},
     {"multiplier": 150.0, "probability": 0.0002, "symbol": "okey", "count": 5, "label": "MEGA JACKPOT", "jackpot_tier": "MEGA"},
@@ -41,6 +41,60 @@ SLOT_TIERS: list[dict[str, Any]] = [
     {"multiplier": 5000.0, "probability": 0.000001, "symbol": "seven", "count": 5, "label": "GRAND JACKPOT", "jackpot_tier": "GRAND"},
 ]
 SLOT_SYMBOLS = ["cherry", "bar", "star", "crown", "okey", "diamond", "seven"]
+
+# ───────── Ödül havuzları (gerçek birikim) ─────────
+# Her çevirmenin küçük bir payı havuza akar; normal ödeme olasılıkları tam bu pay
+# kadar düşürülür, böylece toplam uzun vadeli ödeme oranı ayarlı RTP'de kalır.
+# Havuzdan ödenen para oyuncuların gerçekten koyduğu paradır (uydurma sayı yok).
+SUPER_POOL_SHARE = 0.01
+MINI_POOL_SHARE = 0.005
+MINI_MIN_LINE_BET = 50_000
+MINI_POOL_PERCENT = 0.30
+SUPER_POOL_SEED = 1_000_000
+MINI_POOL_SEED = 250_000
+# Çizgide 3/4/5 adet 7: line bet kademesine göre havuzun yüzdesi (kullanıcı onaylı tablo)
+SUPER_POOL_TABLE = [
+    (250_000, {3: 0.10, 4: 0.20, 5: 0.40}),
+    (50_000, {3: 0.05, 4: 0.10, 5: 0.20}),
+    (10_000, {3: 0.02, 4: 0.05, 5: 0.10}),
+    (1_000, {3: 0.01, 4: 0.02, 5: 0.04}),
+    (0, {3: 0.005, 4: 0.01, 5: 0.02}),
+]
+# Tetiklenme olasılığı (normal ödeme çıkmayan çevirmelerde)
+SUPER_TRIGGER = {5: 1 / 60_000, 4: 1 / 12_000, 3: 1 / 2_500}
+MINI_TRIGGER = 1 / 2_500
+
+
+def super_pool_percent(line_bet: int, count: int) -> float:
+    for floor, row in SUPER_POOL_TABLE:
+        if int(line_bet) >= floor:
+            return float(row.get(int(count), 0.0))
+    return 0.0
+
+
+def pool_share(line_bet: int) -> float:
+    return SUPER_POOL_SHARE + (MINI_POOL_SHARE if int(line_bet) >= MINI_MIN_LINE_BET else 0.0)
+
+
+def ensure_pools(store: dict[str, Any]) -> dict[str, Any]:
+    pools = store.setdefault("slot_jackpots", {})
+    pools.setdefault("super", SUPER_POOL_SEED)
+    pools.setdefault("mini", MINI_POOL_SEED)
+    pools.setdefault("log", [])
+    return pools
+
+
+def pools_view(pools: dict[str, Any] | None) -> dict[str, Any]:
+    p = pools or {}
+    return {
+        "super": int(p.get("super", SUPER_POOL_SEED)),
+        "mini": int(p.get("mini", MINI_POOL_SEED)),
+        "log": deepcopy(list(p.get("log") or [])[:20]),
+        "super_table": [{"min_line_bet": f, "percent": {str(k): v for k, v in row.items()}} for f, row in reversed(SUPER_POOL_TABLE)],
+        "mini_rule": {"symbol": "bar", "count": 5, "min_line_bet": MINI_MIN_LINE_BET, "percent": MINI_POOL_PERCENT},
+        "super_share_percent": SUPER_POOL_SHARE * 100,
+        "mini_share_percent": MINI_POOL_SHARE * 100,
+    }
 
 
 def weighted(rows, key="weight"):
@@ -56,17 +110,18 @@ def weighted(rows, key="weight"):
     return rows[-1]
 
 
-def _slot_probabilities(cfg: dict[str, Any]) -> list[dict[str, Any]]:
+def _slot_probabilities(cfg: dict[str, Any], pool_cut: float = 0.0) -> list[dict[str, Any]]:
     target = max(0.60, min(0.98, float(cfg.get("rtp_percent", SLOT_BASE_RTP * 100)) / 100.0))
-    scale = target / SLOT_BASE_RTP
+    # Havuza giden pay normal ödemeden düşülür (toplam = ayarlı RTP).
+    scale = max(0.0, target - float(pool_cut)) / SLOT_BASE_RTP
     positive = [{**row, "probability": float(row["probability"]) * scale} for row in SLOT_TIERS]
     positive_total = sum(float(x["probability"]) for x in positive)
     loss = max(0.0, 1.0 - positive_total)
     return [{"multiplier": 0.0, "probability": loss, "symbol": None, "count": 0, "label": "Kayıp"}] + positive
 
 
-def _pick_slot_tier(cfg: dict[str, Any]) -> dict[str, Any]:
-    rows = _slot_probabilities(cfg)
+def _pick_slot_tier(cfg: dict[str, Any], pool_cut: float = 0.0) -> dict[str, Any]:
+    rows = _slot_probabilities(cfg, pool_cut)
     weights = [max(0, int(round(float(x["probability"]) * 100_000_000))) for x in rows]
     total = sum(weights)
     if total <= 0:
@@ -106,6 +161,7 @@ def slot_catalog(cfg: dict[str, Any]) -> dict[str, Any]:
             "max_multiplier": 5000,
             "example_max_50k": 250_000_000,
             "symbols": deepcopy(SLOT_SYMBOLS),
+            "pool_rules": pools_view(None),
             "jackpots": [
                 {"name": "MINI", "multiplier": 20},
                 {"name": "MAJOR", "multiplier": 50},
@@ -203,6 +259,8 @@ def spin_slot(
     wager: int,
     use_voucher: bool = False,
     active_lines: list[int] | None = None,
+    jackpots: dict[str, Any] | None = None,
+    player_name: str = "",
 ) -> dict[str, Any]:
     # ``wager`` is the coin stake PER ACTIVE LINE. This mirrors a real slot:
     # switching from 1 to 9 lines spends 9x coins and scales the possible win
@@ -216,7 +274,8 @@ def spin_slot(
         raise ValueError("invalid_total_wager")
     charge(a, total_wager, use_voucher)
 
-    tier = _pick_slot_tier(cfg)
+    cut = pool_share(line_bet) if jackpots is not None else 0.0
+    tier = _pick_slot_tier(cfg, cut)
     mult = float(tier.get("multiplier", 0))
     payout = max(0, int(round(total_wager * mult)))
     chosen_line = lines[secrets.randbelow(len(lines))]
@@ -225,6 +284,40 @@ def spin_slot(
         wins[0]["payout_coins"] = payout
         wins[0]["line_bet"] = line_bet
         wins[0]["active_line_count"] = line_count
+
+    jackpot_win = None
+    if jackpots is not None:
+        jackpots["super"] = int(jackpots.get("super", SUPER_POOL_SEED)) + int(round(total_wager * SUPER_POOL_SHARE))
+        if line_bet >= MINI_MIN_LINE_BET:
+            jackpots["mini"] = int(jackpots.get("mini", MINI_POOL_SEED)) + int(round(total_wager * MINI_POOL_SHARE))
+        if mult <= 0:
+            roll = secrets.randbelow(1_000_000_000) / 1_000_000_000
+            pick = None
+            if line_bet >= MINI_MIN_LINE_BET and roll < MINI_TRIGGER:
+                pick = ("mini", 5, MINI_POOL_PERCENT, "bar")
+            else:
+                roll2 = secrets.randbelow(1_000_000_000) / 1_000_000_000
+                acc = 0.0
+                for count in (5, 4, 3):
+                    acc += SUPER_TRIGGER[count]
+                    if roll2 < acc:
+                        pick = ("super", count, super_pool_percent(line_bet, count), "seven")
+                        break
+            if pick and pick[2] > 0:
+                pool, count, pct, symbol = pick
+                amount = max(0, int(int(jackpots.get(pool, 0)) * pct))
+                jackpots[pool] = int(jackpots.get(pool, 0)) - amount
+                payout += amount
+                rows = SLOT_PAYLINES[chosen_line - 1]
+                for reel in range(count):
+                    grid[rows[reel]][reel] = symbol
+                if count < 5 and grid[rows[count]][count] == symbol:
+                    grid[rows[count]][count] = "cherry"
+                jackpot_win = {"pool": pool, "count": count, "percent": pct, "amount": amount, "symbol": symbol, "line": chosen_line, "rows": rows}
+                wins = [{"line": chosen_line, "symbol": symbol, "count": count, "multiplier": 0, "rows": rows, "payout_coins": amount, "jackpot": pool}]
+                log = jackpots.setdefault("log", [])
+                log.insert(0, {"name": (player_name or "Oyuncu")[:20], "pool": pool, "count": count, "amount": amount, "at": int(time.time())})
+                del log[20:]
 
     diamonds = 0
     if mult >= 5000:
@@ -243,7 +336,9 @@ def spin_slot(
     stats["slot_best_multiplier"] = max(float(stats.get("slot_best_multiplier", 0)), mult)
 
     net = payout if use_voucher else payout - total_wager
-    if mult >= 5000:
+    if jackpot_win:
+        result_class = "jackpot"
+    elif mult >= 5000:
         result_class = "jackpot"
     elif mult >= 100:
         result_class = "mega"
@@ -279,6 +374,8 @@ def spin_slot(
         "mega_win": mult >= 100,
         "jackpot": mult >= 5000,
         "max_possible_coins": total_wager * 5000,
+        "jackpot_win": jackpot_win,
+        "pools": {"super": int(jackpots.get("super", 0)), "mini": int(jackpots.get("mini", 0))} if jackpots is not None else None,
     }
 
 

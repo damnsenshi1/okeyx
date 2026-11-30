@@ -11,7 +11,7 @@ from app.services.account_store import AccountStore, _day_key, _now
 from app.services.chance_engine import (
     VOUCHERS, slot_catalog, spin_slot, horse_catalog, race, circus_catalog, circus_start, circus_finish,
     drop_catalog, play_drop, tower_catalog, tower_start, tower_choose, tower_cashout,
-    scratch_catalog, play_scratch, guess_catalog, play_guess,
+    scratch_catalog, play_scratch, guess_catalog, play_guess, ensure_pools, pools_view,
 )
 
 
@@ -1071,7 +1071,7 @@ class Phase4Service:
         root=self._global()["config"];controls=root.get("chance_controls") or {}
         if not bool(controls.get("enabled",True)):return {"disabled":True,"cash_or_withdrawal":False,"real_money_prizes":False}
         cfg=deepcopy(root.get("side_games",{}))
-        return {"slot":slot_catalog(cfg.get("slot",{})),"horse":horse_catalog(cfg.get("horse",{})),"circus":circus_catalog(cfg.get("circus",{})),"drop":drop_catalog(cfg.get("drop",{})),"tower":tower_catalog(cfg.get("tower",{})),"scratch":scratch_catalog(cfg.get("scratch",{})),"guess":guess_catalog(cfg.get("guess",{})),"cash_or_withdrawal":False,"real_money_prizes":False,"currency":"salon_chips","purchasable_tickets":False,"earned_only":True}
+        return {"slot":{**slot_catalog(cfg.get("slot",{})),"pools":pools_view(ensure_pools(self._global()))},"horse":horse_catalog(cfg.get("horse",{})),"circus":circus_catalog(cfg.get("circus",{})),"drop":drop_catalog(cfg.get("drop",{})),"tower":tower_catalog(cfg.get("tower",{})),"scratch":scratch_catalog(cfg.get("scratch",{})),"guess":guess_catalog(cfg.get("guess",{})),"cash_or_withdrawal":False,"real_money_prizes":False,"currency":"salon_chips","purchasable_tickets":False,"earned_only":True}
 
     def play_side_game(self,player_id:str,game:str,choice:int|None=None,wager:int|None=None,use_voucher:bool=False,action:str|None=None,challenge_id:str|None=None,active_lines:list[int]|None=None)->dict[str,Any]:
         with self.store._lock:
@@ -1103,7 +1103,7 @@ class Phase4Service:
     def _play_side_game_inner(self,a,player_id,game,cfg,choice,wager,use_voucher,action,challenge_id,active_lines):
         if True:
             try:
-                if game=="slot":out=spin_slot(a,cfg,int(wager or 100),use_voucher,active_lines)
+                if game=="slot":out=spin_slot(a,cfg,int(wager or 100),use_voucher,active_lines,jackpots=ensure_pools(self._global()),player_name=str(a.get("name") or "Oyuncu"))
                 elif game=="horse":out=race(a,cfg,int(wager or 500),int(choice or 1))
                 elif game=="circus":
                     ch=self._global().setdefault("circus_challenges",{})

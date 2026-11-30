@@ -130,6 +130,16 @@ if tap "KÖY" "Eğlence Köyü" "EĞLENCE"; then
   a 10 shell input keyevent 4; sleep 3
 fi
 
+# Şans Salonu → yeni slot: aç, bir kez çevir (kapıyı etkilemez, yalnız görüntü)
+if tap "Şans" "ŞANS"; then
+  sleep 4
+  if tap "ŞANSLI TAŞLAR"; then
+    sleep 4; shot slot
+    tap "ÇEVİR" >/dev/null && { sleep 1; shot slot_donuyor; sleep 4; shot slot_sonuc; }
+    alive && log "slot sonrası uygulama çalışıyor" || log "UYARI: slot sonrası uygulama süreci yok"
+    a 10 shell input keyevent 4; sleep 3
+  fi
+fi
 tap "Masalar" "MASALAR" && { HOME_OK=1; sleep 6; }; shot masalar
 if tap "MASA KUR"; then
   sleep 4; shot masa_kur_1

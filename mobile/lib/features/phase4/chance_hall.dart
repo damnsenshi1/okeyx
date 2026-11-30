@@ -194,6 +194,10 @@ class ChanceHall extends StatelessWidget {
   }
 }
 
+/// OKEYX Gold Reels: tam ekran slot salonu.
+/// Görsel çerçeve + kayan makaralar, çekilebilen kol, OTO (basılı tut),
+/// kazanan çizgi ışıkları, süper/mini ödül havuzu (sunucudaki gerçek birikim),
+/// ödül kaydı ve büyük kazanç gösterisi. Sonuç her zaman sunucuda belirlenir.
 class SlotDialog extends StatefulWidget {
   final LobbyApiClient api;
   final Map<String, dynamic> config;
@@ -201,7 +205,7 @@ class SlotDialog extends StatefulWidget {
   final Future<void> Function() onRefresh;
   final ValueChanged<String> onMessage;
   final VoidCallback? onOpenStore;
-  final ValueChanged<Map<String,dynamic>>? onWalletChanged;
+  final ValueChanged<Map<String, dynamic>>? onWalletChanged;
   final bool soundEnabled;
   final bool vibrationEnabled;
 
@@ -222,174 +226,184 @@ class SlotDialog extends StatefulWidget {
   State<SlotDialog> createState() => _SlotDialogState();
 }
 
-class _SlotDialogState extends State<SlotDialog> {
-  Timer? _winCountTimer;
-  Timer? _reelMotionTimer;
-  final math.Random _reelRandom = math.Random();
-  static const List<String> _spinSymbols = <String>['cherry','bar','star','crown','okey','diamond','seven'];
-  int _lockedReels = 0;
-  int _spinTick = 0;
-  late List<int> _bets;
-  late List<int> _availableLines;
-  late int _bet;
-  final Set<int> _activeLines = <int>{1, 2, 3, 4, 5};
-  late Map<String, dynamic> _wallet;
-  late Map<String, dynamic> _vouchers;
-  List<List<String>> _grid = List.generate(3, (_) => List.filled(5, 'bar'));
-  List<Map<String, dynamic>> _wins = [];
-  bool _spinning = false;
-  bool _useVoucher = false;
-  String _message = 'Oyun miktarını seç ve taşları çevir.';
-  int _lastPayout = 0;
-  int _countedWin = 0;
-  bool _showWinOverlay = false;
-  String _winTitle = '';
+const _slotSymbols = <String>['cherry', 'bar', 'star', 'crown', 'okey', 'diamond', 'seven'];
+const _slotSymbolNames = {'cherry': 'Kiraz', 'bar': 'BAR', 'star': 'Yıldız', 'crown': 'Taç', 'okey': 'Okey', 'diamond': 'Elmas', 'seven': '7'};
+// Çerçeve görselindeki 5x3 ızgaranın kesirleri (görselden ölçüldü)
+const _frameInner = [0.0868, 0.2074, 0.9143, 0.8185];
+// Havuz tabelasındaki koyu iç alan
+const _signInner = [0.07, 0.39, 0.93, 0.80];
 
-  void _startWinCount(int payout, String resultClass) {
-    _winCountTimer?.cancel();
-    final title = switch (resultClass) {
-      'jackpot' => 'NADİR TAŞ ÖDÜLÜ!',
-      'mega' => 'BÜYÜK TAŞ ÖDÜLÜ!',
-      'big' => 'GÜÇLÜ DESEN!',
-      _ => 'KAZANÇ!',
-    };
-    if (!mounted) return;
-    setState(() {
-      _showWinOverlay = true;
-      _countedWin = 0;
-      _winTitle = title;
-    });
-    const steps = 28;
-    var step = 0;
-    _winCountTimer = Timer.periodic(const Duration(milliseconds: 34), (timer) {
-      step++;
-      if (!mounted) {
-        timer.cancel();
-        return;
-      }
-      final eased = 1 - math.pow(1 - (step / steps).clamp(0.0, 1.0), 3).toDouble();
-      setState(() => _countedWin = (payout * eased).round());
-      if (step >= steps) {
-        timer.cancel();
-        Future<void>.delayed(const Duration(milliseconds: 950), () {
-          if (mounted) setState(() => _showWinOverlay = false);
-        });
-      }
-    });
-  }
+Widget _symbolImage(String id) => Image.asset('assets/slot/sym_$id.webp', fit: BoxFit.contain, filterQuality: FilterQuality.medium, gaplessPlayback: true);
+
+class _SlotDialogState extends State<SlotDialog> with TickerProviderStateMixin {
+  late List<int> _bets;
+  late int _betIndex;
+  int _lines = 5;
+  late Map<String, dynamic> _wallet;
+  List<List<String>> _grid = [
+    ['cherry', 'bar', 'star', 'crown', 'okey'],
+    ['seven', 'diamond', 'cherry', 'bar', 'star'],
+    ['crown', 'okey', 'seven', 'diamond', 'cherry'],
+  ];
+  final List<bool> _reelSpinning = List<bool>.filled(5, false);
+  final List<int> _reelLandKey = List<int>.filled(5, 0);
+  bool _spinning = false;
+  bool _auto = false;
+  List<Map<String, dynamic>> _wins = [];
+  int _lastWin = 0;
+  int _poolSuper = 0;
+  int _poolMini = 0;
+  List<Map<String, dynamic>> _log = [];
+  Map<String, dynamic> _poolRules = const {};
+  String _note = 'Kolu çek ya da ÇEVİR\'e bas';
+
+  late final AnimationController _glow = AnimationController(vsync: this, duration: const Duration(milliseconds: 1100))..repeat();
+  late final AnimationController _lever = AnimationController(vsync: this, duration: const Duration(milliseconds: 520));
+  late final AnimationController _big = AnimationController(vsync: this, duration: const Duration(milliseconds: 3400));
+  String _bigKind = '';
+  int _bigAmount = 0;
+
+  int get _bet => _bets[_betIndex];
+  int get _totalBet => _bet * _lines;
+  List<int> get _activeLines => List<int>.generate(_lines, (i) => i + 1);
 
   @override
   void initState() {
     super.initState();
-    _bets = _list(widget.config['bet_options']).map(_int).toList();
+    _bets = _list(widget.config['bet_options']).map(_int).where((x) => x > 0).toList();
     if (_bets.isEmpty) _bets = [100, 500, 1000, 2500, 5000, 10000, 25000, 50000, 100000, 250000];
-    _availableLines = _list(widget.config['line_options']).map(_int).where((x) => x >= 1 && x <= 9).toList();
-    if (_availableLines.isEmpty) _availableLines = List<int>.generate(9, (i) => i + 1);
-    _activeLines.removeWhere((x) => !_availableLines.contains(x));
-    if (_activeLines.isEmpty) _activeLines.add(_availableLines.first);
-    _bet = _bets.contains(1000) ? 1000 : (_bets.contains(5000) ? 5000 : _bets.first);
+    _betIndex = _bets.indexOf(1000) >= 0 ? _bets.indexOf(1000) : 0;
     _wallet = _salonWallet(widget.wallet);
-    _vouchers = _map(_wallet['slot_vouchers']);
+    final pools = _map(widget.config['pools']);
+    _poolSuper = _int(pools['super']);
+    _poolMini = _int(pools['mini']);
+    _log = _list(pools['log']).map(_map).toList();
+    _poolRules = pools.isNotEmpty ? pools : _map(widget.config['pool_rules']);
   }
 
   @override
   void dispose() {
-    _winCountTimer?.cancel();
-    _reelMotionTimer?.cancel();
+    _auto = false;
+    _glow.dispose();
+    _lever.dispose();
+    _big.dispose();
     super.dispose();
   }
 
-  void _startReelMotion() {
-    _reelMotionTimer?.cancel();
-    _lockedReels = 0;
-    _spinTick = 0;
-    _reelMotionTimer = Timer.periodic(const Duration(milliseconds: 52), (_) {
-      if (!mounted || !_spinning) return;
-      setState(() {
-        _spinTick++;
-        for (var col = _lockedReels; col < 5; col++) {
-          for (var row = 0; row < 3; row++) {
-            // Offset every row/reel so the symbols visually stream instead of
-            // flashing as one static board.
-            final index = (_reelRandom.nextInt(_spinSymbols.length) + row + col + _spinTick) % _spinSymbols.length;
-            _grid[row][col] = _spinSymbols[index];
-          }
-        }
-      });
-    });
+  void _sfx(String name, [double v = .8]) => unawaited(GameAudio.sfx(name, enabled: widget.soundEnabled, volume: v));
+
+  // ───────────────────────── çevirme ─────────────────────────
+  Future<void> _pullLever() async {
+    if (_spinning) return;
+    _sfx('slot_lever', .8);
+    if (widget.vibrationEnabled) unawaited(HapticFeedback.mediumImpact());
+    await _lever.forward(from: 0);
+    _lever.reverse();
+    await _spin();
   }
 
-  static const Map<String, String> _symbolNames = {
-    'cherry': 'Kiraz', 'bar': 'Bar', 'star': 'Yıldız', 'crown': 'Taç', 'okey': 'Okey', 'diamond': 'Elmas', 'seven': 'Yedi',
-  };
-
-  Future<void> _landReels(List<List<String>> target, {bool suspense = false}) async {
-    // Gerçek slot hissi: makaralar soldan sağa, belirgin aralıklarla durur;
-    // kazanç ihtimali varsa son makara biraz daha uzun döner.
+  Future<void> _spin() async {
+    if (_spinning) return;
+    if (_int(_wallet['coins']) < _totalBet) {
+      setState(() => _auto = false);
+      await _offerCoins(context, needed: _totalBet, current: _int(_wallet['coins']), onOpenStore: widget.onOpenStore, closeParent: true);
+      return;
+    }
+    _sfx('slot_reel_loop', .75);
+    if (widget.vibrationEnabled) unawaited(HapticFeedback.selectionClick());
+    setState(() {
+      _spinning = true;
+      _wins = [];
+      _lastWin = 0;
+      _note = _auto ? 'OTO çeviriyor… (durdurmak için OTO\'ya dokun)' : 'Makaralar dönüyor…';
+      for (var i = 0; i < 5; i++) {
+        _reelSpinning[i] = true;
+      }
+    });
+    final started = DateTime.now();
+    Map<String, dynamic> out;
+    try {
+      out = await widget.api.playSideGame('slot', wager: _bet, activeLines: _activeLines);
+    } catch (_) {
+      out = {'ok': false, 'code': 'network'};
+    }
+    final spun = DateTime.now().difference(started).inMilliseconds;
+    if (spun < 1100) await Future<void>.delayed(Duration(milliseconds: 1100 - spun));
+    if (!mounted) return;
+    if (out['ok'] == false) {
+      setState(() {
+        _spinning = false;
+        _auto = false;
+        for (var i = 0; i < 5; i++) {
+          _reelSpinning[i] = false;
+        }
+        _note = out['code'] == 'network' ? 'Bağlantı yenileniyor…' : _errorText('${out['code']}');
+      });
+      return;
+    }
+    final target = _list(out['grid']).map((r) => _list(r).map((x) => '$x').toList()).toList();
+    final wins = _list(out['wins']).map(_map).toList();
+    final jackpot = _map(out['jackpot_win']);
+    final suspense = jackpot.isNotEmpty || wins.any((w) => _int(w['count']) >= 4);
+    // makaralar soldan sağa, aralıkla durur; büyük ihtimalde son makara uzar
     for (var col = 0; col < 5; col++) {
-      if (!mounted) return;
-      await Future<void>.delayed(Duration(milliseconds: col == 0 ? 120 : (suspense && col == 4 ? 650 : 300)));
+      await Future<void>.delayed(Duration(milliseconds: col == 0 ? 60 : (suspense && col == 4 ? 900 : 240)));
       if (!mounted) return;
       setState(() {
         for (var row = 0; row < 3; row++) {
           if (row < target.length && col < target[row].length) _grid[row][col] = target[row][col];
         }
-        _lockedReels = col + 1;
+        _reelSpinning[col] = false;
+        _reelLandKey[col]++;
       });
-      unawaited(GameAudio.sfx('reel_stop', enabled: widget.soundEnabled, volume: .72));
-      if (widget.vibrationEnabled && col == 4) unawaited(HapticFeedback.selectionClick());
+      _sfx('slot_reel_stop', .7);
+      if (widget.vibrationEnabled) unawaited(HapticFeedback.selectionClick());
     }
-    _reelMotionTimer?.cancel();
+    if (!mounted) return;
+    final payout = _int(out['payout_coins']);
+    final mult = (out['multiplier'] as num?)?.toDouble() ?? 0;
+    final pools = _map(out['pools']);
+    setState(() {
+      _spinning = false;
+      _wins = wins;
+      _lastWin = payout;
+      _wallet = _salonWallet(_map(out['wallet']));
+      if (pools.isNotEmpty) {
+        _poolSuper = _int(pools['super']);
+        _poolMini = _int(pools['mini']);
+      }
+      if (jackpot.isNotEmpty) {
+        _log.insert(0, {'name': 'Sen', 'pool': jackpot['pool'], 'count': jackpot['count'], 'amount': jackpot['amount'], 'at': DateTime.now().millisecondsSinceEpoch ~/ 1000});
+      }
+      _note = _resultNote(out, wins, jackpot, payout, mult);
+    });
+    widget.onWalletChanged?.call(_realWallet(_wallet));
+    if (jackpot.isNotEmpty || (payout > 0 && mult >= 10)) {
+      _showBig(jackpot.isNotEmpty ? (jackpot['pool'] == 'mini' ? 'mini' : 'super') : 'big', payout);
+    } else if (payout > 0) {
+      _sfx(mult >= 2 ? 'slot_win' : 'coin_count', .8);
+      if (widget.vibrationEnabled && mult >= 2) unawaited(HapticFeedback.lightImpact());
+    }
+    unawaited(widget.onRefresh());
+    if (_auto && mounted) {
+      await Future<void>.delayed(Duration(milliseconds: (jackpot.isNotEmpty || mult >= 10) ? 3600 : (payout > 0 ? 1100 : 450)));
+      if (_auto && mounted && !_spinning) unawaited(_spin());
+    }
   }
 
-  /// "Çizgi 3: 4 × Taç → ×12" gibi, neyin neden kazandırdığını yazar.
-  String _winsExplained(List<Map<String, dynamic>> wins) {
-    if (wins.isEmpty) return '';
-    final parts = wins.map((w) {
-      final sym = _symbolNames['${w['symbol']}'] ?? '${w['symbol']}';
-      final m = (w['multiplier'] as num?)?.toDouble() ?? 0;
-      return 'Çizgi ${_int(w['line'])}: ${_int(w['count'])} × $sym → ×${_decimal(m)}';
-    }).join('  •  ');
-    return '\n$parts';
+  String _resultNote(Map<String, dynamic> out, List<Map<String, dynamic>> wins, Map<String, dynamic> jackpot, int payout, double mult) {
+    final food = _foodDrop(_map(out['food_drop']));
+    if (jackpot.isNotEmpty) {
+      final pool = jackpot['pool'] == 'mini' ? 'MİNİ HAVUZ' : 'SÜPER HAVUZ';
+      return '$pool! ${_int(jackpot['count'])} × ${_slotSymbolNames['${jackpot['symbol']}']} • havuzun %${_decimal((_d(jackpot['percent']) * 100))}\'i • +${_compact(payout)} JETON$food';
+    }
+    if (payout <= 0) return 'Bu tur çıkmadı. Bir daha dene!$food';
+    final w = wins.isNotEmpty ? wins.first : const <String, dynamic>{};
+    final sym = _slotSymbolNames['${w['symbol']}'] ?? '';
+    return 'Çizgi ${_int(w['line'])}: ${_int(w['count'])} × $sym • ×${_decimal(mult)} • +${_compact(payout)} JETON$food';
   }
 
-  Future<void> _showPaytable() async {
-    final tiers = _list(widget.config['payout_tiers']).map(_map).toList()
-      ..sort((a, b) => ((b['multiplier'] as num?) ?? 0).compareTo((a['multiplier'] as num?) ?? 0));
-    await showDialog<void>(
-      context: context,
-      builder: (c) => AlertDialog(
-        title: const Text('Ödeme tablosu'),
-        content: SizedBox(
-          width: 420,
-          child: SingleChildScrollView(
-            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Text('Kazanç, aktif çizgide soldan başlayıp art arda gelen aynı taşlarla olur. Kat, toplam oyun miktarı üzerindendir. RTP: %${_decimal(((widget.config['active_rtp_percent'] ?? widget.config['rtp_percent']) as num?)?.toDouble() ?? 0)}', style: const TextStyle(fontSize: 12, color: OkeyXColors.muted)),
-              const SizedBox(height: 10),
-              for (final t in tiers)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 3),
-                  child: Row(children: [
-                    Expanded(child: Text('${t['label'] ?? ''}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800))),
-                    Text('×${_decimal(((t['multiplier']) as num?)?.toDouble() ?? 0)}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: OkeyXColors.gold)),
-                    const SizedBox(width: 12),
-                    SizedBox(width: 78, child: Text('%${t['probability_percent']}', textAlign: TextAlign.right, style: const TextStyle(fontSize: 11.5, color: OkeyXColors.muted))),
-                  ]),
-                ),
-              if (tiers.isEmpty) const Text('Tablo yüklenemedi.'),
-            ]),
-          ),
-        ),
-        actions: [TextButton(onPressed: () => Navigator.pop(c), child: const Text('KAPAT'))],
-      ),
-    );
-  }
-
-  int get _totalBet => _bet * _activeLines.length;
-  int get _voucherCount => _int(_vouchers['$_totalBet']);
-
-  // Slotta düşen mama/yem (sunucu "food_drop" döner).
-  String _foodDropText(Map<String, dynamic> drop) {
+  String _foodDrop(Map<String, dynamic> drop) {
     final parts = <String>[
       if (_int(drop['pet_food']) > 0) '+${_int(drop['pet_food'])} MAMA',
       if (_int(drop['feed']) > 0) '+${_int(drop['feed'])} YEM',
@@ -397,570 +411,692 @@ class _SlotDialogState extends State<SlotDialog> {
     return parts.isEmpty ? '' : '  •  ${parts.join('  ')}';
   }
 
-  Future<void> _spin() async {
-    if (_spinning) return;
-    if (!_useVoucher && _int(_wallet['coins']) < _totalBet) {
-      await _offerCoins(context, needed: _totalBet, current: _int(_wallet['coins']), onOpenStore: widget.onOpenStore, closeParent: true);
-      return;
-    }
-    if (_useVoucher && _voucherCount <= 0) {
-      widget.onMessage('Bu tutarda oyun biletin yok.');
-      return;
-    }
-    unawaited(GameAudio.sfx('slot_spin', enabled: widget.soundEnabled, volume: .72));
-    if (widget.vibrationEnabled) HapticFeedback.selectionClick();
+  void _showBig(String kind, int amount) {
+    _sfx(kind == 'big' ? 'slot_bigwin' : 'slot_jackpot', .95);
+    Future<void>.delayed(const Duration(milliseconds: 400), () => _sfx('coin_shower', .7));
+    if (widget.vibrationEnabled) unawaited(HapticFeedback.heavyImpact());
     setState(() {
-      _spinning = true;
-      _wins = [];
-      _lastPayout = 0;
-      _countedWin = 0;
-      _showWinOverlay = false;
-      _winTitle = '';
-      _message = 'Makaralar dönüyor…';
+      _bigKind = kind;
+      _bigAmount = amount;
     });
-    _startReelMotion();
-    final spinStarted = DateTime.now();
-    try {
-      final out = await widget.api.playSideGame('slot', wager: _bet, useVoucher: _useVoucher, activeLines: _activeLines.toList()..sort());
-      // Sunucu çok hızlı cevap verse de makaralar en az 1,4 sn döner.
-      final spun = DateTime.now().difference(spinStarted).inMilliseconds;
-      if (spun < 1400) await Future<void>.delayed(Duration(milliseconds: 1400 - spun));
-      if (!mounted) return;
-      if (out['ok'] != true) {
-        _reelMotionTimer?.cancel();
-        setState(() {
-          _spinning = false;
-          _message = _errorText('${out['code']}');
-        });
-        return;
-      }
+    _big.forward(from: 0);
+  }
 
-      final targetGrid = _list(out['grid']).map((r) => _list(r).map((x) => '$x').toList()).toList();
-      await _landReels(targetGrid, suspense: _list(out['wins']).any((w) => _int(_map(w)['count']) >= 4));
-      if (!mounted) return;
-
-      final payout = _int(out['payout_coins']);
-      final net = _int(out['net_coins']);
-      final diamonds = _int(out['premium_diamonds']);
-      final resultClass = '${out['result_class'] ?? 'loss'}';
-      final jackpotTier = '${out['jackpot_tier'] ?? ''}';
-      final mult = (out['multiplier'] as num?)?.toDouble() ?? 0;
+  void _toggleAuto() {
+    if (_auto) {
       setState(() {
-        _grid = targetGrid;
-        _wins = _list(out['wins']).map(_map).toList();
-        _wallet = _salonWallet(_map(out['wallet']));
-        _vouchers = _map(_wallet['slot_vouchers']);
-        _spinning = false;
-        _lastPayout = payout;
-        final tierPrefix = jackpotTier.isEmpty ? '' : '$jackpotTier • ';
-        _message = switch (resultClass) {
-          'jackpot' => '${tierPrefix}NADİR TAŞ ÖDÜLÜ!  ×${_decimal(mult)}  •  +${_compact(payout)} ALTIN',
-          'mega' => '${tierPrefix}BÜYÜK TAŞ ÖDÜLÜ!  ×${_decimal(mult)}  •  +${_compact(payout)} ALTIN',
-          'big' => '${tierPrefix}GÜÇLÜ DESEN!  ×${_decimal(mult)}  •  +${_compact(payout)} ALTIN',
-          'win' => '${tierPrefix}KAZANDIN  ×${_decimal(mult)}  •  +${_compact(net)} NET',
-          'push' => 'Oyun miktarın geri geldi.',
-          'partial' => '${_compact(payout)} altın geri döndü.',
-          _ => 'Bu tur ödül çıkmadı.',
-        } + (diamonds > 0 ? '  •  +$diamonds ELMAS' : '') + _foodDropText(_map(out['food_drop'])) + _winsExplained(_wins);
+        _auto = false;
+        _note = 'OTO durdu.';
       });
-      if (mult >= 2 && payout > 0) _startWinCount(payout, resultClass);
-      if (resultClass == 'win' || resultClass == 'big' || resultClass == 'mega' || resultClass == 'jackpot') {
-        if (widget.vibrationEnabled) HapticFeedback.mediumImpact();
-        unawaited(GameAudio.sfx('coin_count', enabled: widget.soundEnabled, volume: .76));
-        Future<void>.delayed(const Duration(milliseconds: 110), () {
-          unawaited(GameAudio.sfx(resultClass == 'jackpot' ? 'win' : 'reward', enabled: widget.soundEnabled, volume: resultClass == 'jackpot' ? .92 : .72));
-        });
+      return;
+    }
+    setState(() => _auto = true);
+    if (widget.vibrationEnabled) unawaited(HapticFeedback.mediumImpact());
+    if (!_spinning) unawaited(_spin());
+  }
+
+  // ───────────────────────── bilgi ─────────────────────────
+  Future<void> _showInfo([int tab = 0]) async {
+    final tiers = _list(widget.config['payout_tiers']).map(_map).toList()
+      ..sort((a, b) => ((b['multiplier'] as num?) ?? 0).compareTo((a['multiplier'] as num?) ?? 0));
+    final superTable = _list(_poolRules['super_table']).map(_map).toList();
+    final mini = _map(_poolRules['mini_rule']);
+    await showDialog<void>(
+      context: context,
+      builder: (c) => DefaultTabController(
+        length: 4,
+        initialIndex: tab,
+        child: Dialog(
+          backgroundColor: const Color(0xFF2A0C14),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22), side: const BorderSide(color: Color(0xFFE2B24A), width: 1.5)),
+          insetPadding: const EdgeInsets.symmetric(horizontal: 40, vertical: 18),
+          child: SizedBox(
+            width: 720,
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              const TabBar(
+                labelColor: Color(0xFFFFD86A),
+                unselectedLabelColor: Colors.white60,
+                indicatorColor: Color(0xFFFFD86A),
+                tabs: [Tab(text: 'ÖDEMELER'), Tab(text: 'SÜPER HAVUZ'), Tab(text: 'MİNİ HAVUZ'), Tab(text: 'ÖDÜL KAYDI')],
+              ),
+              SizedBox(
+                height: 250,
+                child: TabBarView(children: [
+                  ListView(padding: const EdgeInsets.all(12), children: [
+                    for (final t in tiers)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 3),
+                        child: Row(children: [
+                          Expanded(child: Text('${t['label']}', style: const TextStyle(fontWeight: FontWeight.w800))),
+                          Text('×${_decimal(t['multiplier'])}', style: const TextStyle(fontFamily: OkeyXFonts.number, color: Color(0xFFFFD86A))),
+                          const SizedBox(width: 12),
+                          SizedBox(width: 80, child: Text('%${_decimal(t['probability_percent'])}', textAlign: TextAlign.right, style: const TextStyle(color: Colors.white54, fontSize: 12))),
+                        ]),
+                      ),
+                    const SizedBox(height: 8),
+                    Text('Toplam bahis = çizgi sayısı × çizgi başı bahis. Ödeme oranı %${_decimal(widget.config['active_rtp_percent'] ?? 94)}; havuz payı bunun içindedir.', style: const TextStyle(fontSize: 11, color: Colors.white54)),
+                  ]),
+                  Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                      Text('Çizgide 3, 4 ya da 5 adet 7 gelirse havuzdan pay alırsın. Pay, çizgi başı bahsine göre büyür. Her çevirmenin %${_decimal(_poolRules['super_share_percent'] ?? 1)}\'i havuza eklenir.', style: const TextStyle(fontSize: 12, color: Colors.white70)),
+                      const SizedBox(height: 8),
+                      Table(
+                        border: TableBorder.all(color: const Color(0x55E2B24A)),
+                        children: [
+                          const TableRow(decoration: BoxDecoration(color: Color(0xFF1B5E3A)), children: [
+                            Padding(padding: EdgeInsets.all(6), child: Text('Çizgi başı', style: TextStyle(fontWeight: FontWeight.w900))),
+                            Padding(padding: EdgeInsets.all(6), child: Text('3 × 7', textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w900))),
+                            Padding(padding: EdgeInsets.all(6), child: Text('4 × 7', textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w900))),
+                            Padding(padding: EdgeInsets.all(6), child: Text('5 × 7', textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w900))),
+                          ]),
+                          for (final r in superTable)
+                            TableRow(children: [
+                              Padding(padding: const EdgeInsets.all(6), child: Text('${_compact(_int(r['min_line_bet']))}+', style: const TextStyle(fontFamily: OkeyXFonts.number, color: Color(0xFFFFD86A)))),
+                              for (final k in const ['3', '4', '5'])
+                                Padding(padding: const EdgeInsets.all(6), child: Text('%${_decimal(_d(_map(r['percent'])[k]) * 100)}', textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w900, color: Color(0xFFD6A8FF)))),
+                            ]),
+                        ],
+                      ),
+                    ]),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                      Row(mainAxisAlignment: MainAxisAlignment.center, children: [for (var i = 0; i < 5; i++) Padding(padding: const EdgeInsets.all(3), child: SizedBox(width: 60, height: 36, child: _symbolImage('bar')))]),
+                      const SizedBox(height: 14),
+                      Text('Çizgi başı bahsin ${_compact(_int(mini['min_line_bet']) > 0 ? _int(mini['min_line_bet']) : 50000)} ve üstündeyken çizgide 5 BAR gelirse mini havuzun %${_decimal(_d(mini['percent']) > 0 ? _d(mini['percent']) * 100 : 30)}\'unu kazanırsın.',
+                          textAlign: TextAlign.center, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800)),
+                      const SizedBox(height: 6),
+                      Text('Bu bahis seviyesindeki her çevirmenin %${_decimal(_poolRules['mini_share_percent'] ?? .5)}\'i mini havuza eklenir.', style: const TextStyle(fontSize: 11, color: Colors.white54)),
+                    ]),
+                  ),
+                  _log.isEmpty
+                      ? const Center(child: Text('Henüz havuz kazananı yok. İlk sen ol!', style: TextStyle(color: Colors.white60)))
+                      : ListView(padding: const EdgeInsets.all(10), children: [
+                          for (final e in _log)
+                            ListTile(
+                              dense: true,
+                              leading: Icon(e['pool'] == 'mini' ? Icons.star_rounded : Icons.emoji_events_rounded, color: const Color(0xFFFFD86A)),
+                              title: Text('${e['name']}', style: const TextStyle(fontWeight: FontWeight.w900)),
+                              subtitle: Text('${e['pool'] == 'mini' ? 'Mini havuz • 5 × BAR' : 'Süper havuz • ${_int(e['count'])} × 7'}'),
+                              trailing: Text('+${_compact(_int(e['amount']))}', style: const TextStyle(fontFamily: OkeyXFonts.number, fontSize: 16, color: Color(0xFFFFD86A))),
+                            ),
+                        ]),
+                ]),
+              ),
+              Align(alignment: Alignment.centerRight, child: TextButton(onPressed: () => Navigator.pop(c), child: const Text('KAPAT'))),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+
+  // ───────────────────────── çizim ─────────────────────────
+  @override
+  Widget build(BuildContext context) {
+    final winCells = <String>{};
+    final winLines = <int>{};
+    for (final w in _wins) {
+      final rows = _list(w['rows']).map(_int).toList();
+      winLines.add(_int(w['line']));
+      for (var reel = 0; reel < math.min(_int(w['count']), rows.length); reel++) {
+        winCells.add('${rows[reel]}:$reel');
       }
-      widget.onWalletChanged?.call(_realWallet(_wallet));
-    unawaited(widget.onRefresh());
-    } catch (_) {
-      _reelMotionTimer?.cancel();
-      if (mounted) setState(() { _spinning = false; _message = 'Bağlantı yenileniyor…'; });
+    }
+    return Dialog.fullscreen(
+      backgroundColor: const Color(0xFF1A0610),
+      child: Stack(fit: StackFit.expand, children: [
+        Image.asset('assets/slot/hall_bg.webp', fit: BoxFit.cover, filterQuality: FilterQuality.medium),
+        SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(10, 4, 10, 6),
+            child: Column(children: [
+              SizedBox(height: 74, child: _topBar()),
+              Expanded(
+                child: Row(children: [
+                  Expanded(child: Center(child: _machine(winCells, winLines))),
+                  SizedBox(width: 92, child: _leverColumn()),
+                ]),
+              ),
+              SizedBox(height: 62, child: _bottomBar()),
+            ]),
+          ),
+        ),
+        if (_bigKind.isNotEmpty) Positioned.fill(child: _bigOverlay()),
+      ]),
+    );
+  }
+
+  Widget _topBar() => Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+        _roundBtn(Icons.close_rounded, () {
+          _auto = false;
+          Navigator.of(context).maybePop();
+        }),
+        const SizedBox(width: 8),
+        Container(
+          padding: const EdgeInsets.fromLTRB(6, 4, 12, 4),
+          decoration: BoxDecoration(color: const Color(0xCC14060C), borderRadius: BorderRadius.circular(99), border: Border.all(color: const Color(0x88E2B24A))),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            const Icon(Icons.stars_rounded, color: Color(0xFFD6A8FF), size: 20),
+            const SizedBox(width: 5),
+            Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Text('SALON JETONU', style: TextStyle(fontSize: 8, fontWeight: FontWeight.w900, color: Colors.white54, letterSpacing: .8)),
+              _Counter(value: _int(_wallet['coins']), style: const TextStyle(fontFamily: OkeyXFonts.number, fontSize: 15, color: Colors.white)),
+            ]),
+          ]),
+        ),
+        const SizedBox(width: 10),
+        Expanded(flex: 4, child: _poolSign('MİNİ HAVUZ', _poolMini, () => unawaited(_showInfo(2)), small: true)),
+        const SizedBox(width: 8),
+        Expanded(flex: 6, child: _poolSign('SÜPER HAVUZ', _poolSuper, () => unawaited(_showInfo(1)))),
+        const SizedBox(width: 8),
+        _roundBtn(Icons.emoji_events_rounded, () => unawaited(_showInfo(3))),
+        const SizedBox(width: 6),
+        _roundBtn(Icons.info_outline_rounded, () => unawaited(_showInfo(0))),
+      ]);
+
+  Widget _roundBtn(IconData icon, VoidCallback onTap) => GestureDetector(
+        onTap: onTap,
+        child: Container(
+          width: 40,
+          height: 40,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF6A1A2A), Color(0xFF320A14)]),
+            border: Border.all(color: const Color(0xFFE2B24A), width: 1.4),
+          ),
+          child: Icon(icon, color: const Color(0xFFFFE08A), size: 20),
+        ),
+      );
+
+  Widget _poolSign(String label, int value, VoidCallback onTap, {bool small = false}) => GestureDetector(
+        onTap: onTap,
+        child: AspectRatio(
+          aspectRatio: 3,
+          child: LayoutBuilder(builder: (context, c) {
+            final w = c.maxWidth, h = c.maxHeight;
+            return Stack(children: [
+              Positioned.fill(child: Image.asset('assets/slot/pool_sign.webp', fit: BoxFit.fill, filterQuality: FilterQuality.medium)),
+              Positioned(
+                left: w * _signInner[0],
+                top: h * _signInner[1],
+                width: w * (_signInner[2] - _signInner[0]),
+                height: h * (_signInner[3] - _signInner[1]),
+                child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                  Text(label, style: TextStyle(fontSize: (h * .1).clamp(7.0, 11.0), fontWeight: FontWeight.w900, color: const Color(0xFFFFE08A), letterSpacing: 1.2)),
+                  FittedBox(
+                    child: _Counter(
+                      value: value,
+                      full: true,
+                      style: TextStyle(fontFamily: OkeyXFonts.number, fontSize: small ? 20 : 26, color: Colors.white, shadows: const [Shadow(color: Color(0xFFFF9A2E), blurRadius: 10)]),
+                    ),
+                  ),
+                ]),
+              ),
+            ]);
+          }),
+        ),
+      );
+
+  Widget _machine(Set<String> winCells, Set<int> winLines) => AspectRatio(
+        aspectRatio: 2,
+        child: LayoutBuilder(builder: (context, c) {
+          final w = c.maxWidth, h = c.maxHeight;
+          final gx = w * _frameInner[0], gy = h * _frameInner[1];
+          final gw = w * (_frameInner[2] - _frameInner[0]), gh = h * (_frameInner[3] - _frameInner[1]);
+          return Stack(clipBehavior: Clip.none, children: [
+            Positioned.fill(child: Image.asset('assets/slot/frame.webp', fit: BoxFit.fill, filterQuality: FilterQuality.medium)),
+            Positioned(
+              left: gx,
+              top: gy,
+              width: gw,
+              height: gh,
+              child: ClipRect(
+                child: Stack(children: [
+                  Row(children: [
+                    for (var col = 0; col < 5; col++)
+                      Expanded(
+                        child: _Reel(
+                          symbols: [_grid[0][col], _grid[1][col], _grid[2][col]],
+                          spinning: _reelSpinning[col],
+                          landKey: _reelLandKey[col],
+                          seed: col,
+                          winRows: {for (var r = 0; r < 3; r++) if (winCells.contains('$r:$col')) r},
+                          glow: _glow,
+                        ),
+                      ),
+                  ]),
+                  IgnorePointer(
+                    child: AnimatedBuilder(
+                      animation: _glow,
+                      builder: (context, _) => CustomPaint(size: Size(gw, gh), painter: _GoldLinesPainter(winLines: winLines, previewLines: _spinning || winLines.isNotEmpty ? const {} : _activeLines.toSet(), t: _glow.value)),
+                    ),
+                  ),
+                ]),
+              ),
+            ),
+            // son kazanç sayacı (alttaki yıldız rozetinin üstü)
+            Positioned(
+              left: w * .38,
+              right: w * .38,
+              bottom: h * .005,
+              child: Container(
+                padding: const EdgeInsets.symmetric(vertical: 2),
+                decoration: BoxDecoration(color: const Color(0xE61A0610), borderRadius: BorderRadius.circular(10), border: Border.all(color: const Color(0xFFE2B24A))),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: _Counter(value: _lastWin, prefix: _lastWin > 0 ? '+' : '', style: const TextStyle(fontFamily: OkeyXFonts.number, fontSize: 16, color: Color(0xFFFFD86A))),
+                ),
+              ),
+            ),
+          ]);
+        }),
+      );
+
+  Widget _leverColumn() => Column(children: [
+        Expanded(
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: _spinning ? null : () => unawaited(_pullLever()),
+            onVerticalDragEnd: (d) {
+              if (!_spinning && (d.primaryVelocity ?? 0) > 0) unawaited(_pullLever());
+            },
+            child: AnimatedBuilder(
+              animation: _lever,
+              builder: (context, child) {
+                final p = Curves.easeOut.transform(_lever.value);
+                return Align(
+                  alignment: Alignment.bottomCenter,
+                  child: Transform(
+                    alignment: Alignment.bottomCenter,
+                    transform: Matrix4.diagonal3Values(1, 1 - .42 * p, 1),
+                    child: child,
+                  ),
+                );
+              },
+              child: Image.asset('assets/slot/lever.webp', fit: BoxFit.contain, alignment: Alignment.bottomCenter, filterQuality: FilterQuality.medium),
+            ),
+          ),
+        ),
+        const SizedBox(height: 4),
+        GestureDetector(
+          onLongPress: _auto ? null : _toggleAuto,
+          onTap: _auto ? _toggleAuto : () => setState(() => _note = 'OTO için basılı tut'),
+          child: AnimatedBuilder(
+            animation: _glow,
+            builder: (context, child) {
+              final k = _auto ? (math.sin(_glow.value * math.pi * 2) + 1) / 2 : 0.0;
+              return Container(
+                width: 78,
+                height: 46,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(16),
+                  gradient: LinearGradient(colors: _auto ? const [Color(0xFF3CCF8E), Color(0xFF147A4E)] : const [Color(0xFFFFB347), Color(0xFFE2457A)]),
+                  border: Border.all(color: Colors.white70, width: 1.4),
+                  boxShadow: [BoxShadow(color: (_auto ? const Color(0xFF3CCF8E) : const Color(0xFFFF9A2E)).withValues(alpha: .35 + .4 * k), blurRadius: 8 + 10 * k)],
+                ),
+                child: child,
+              );
+            },
+            child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+              Text(_auto ? 'DURDUR' : 'OTO', style: const TextStyle(fontFamily: OkeyXFonts.number, fontSize: 15, color: Colors.white)),
+              Text(_auto ? 'dokun' : 'basılı tut', style: const TextStyle(fontSize: 8, fontWeight: FontWeight.w900, color: Colors.white70)),
+            ]),
+          ),
+        ),
+      ]);
+
+  Widget _bottomBar() => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xE63A0E1A), Color(0xF21A0610)]),
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: const Color(0x99E2B24A)),
+        ),
+        child: Row(children: [
+          _stepper('ÇİZGİ', '$_lines', _spinning || _lines <= 1 ? null : () => setState(() => _lines--), _spinning || _lines >= 9 ? null : () => setState(() => _lines++)),
+          const SizedBox(width: 8),
+          _stepper('ÇİZGİ BAŞI', _compact(_bet), _spinning || _betIndex <= 0 ? null : () => setState(() => _betIndex--), _spinning || _betIndex >= _bets.length - 1 ? null : () => setState(() => _betIndex++)),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('TOPLAM ${_compact(_totalBet)} JETON', style: const TextStyle(fontFamily: OkeyXFonts.number, fontSize: 13, color: Color(0xFFFFD86A))),
+              Text(_note, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: _wins.isNotEmpty ? const Color(0xFF9CF7C9) : Colors.white70, height: 1.15)),
+            ]),
+          ),
+          const SizedBox(width: 8),
+          GestureDetector(
+            onTap: _spinning || _auto ? null : () => unawaited(_spin()),
+            child: AnimatedOpacity(
+              duration: const Duration(milliseconds: 200),
+              opacity: _spinning || _auto ? .55 : 1,
+              child: Container(
+                width: 132,
+                height: 50,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(18),
+                  gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFFE08A), Color(0xFFE2B24A), Color(0xFFB9862A)]),
+                  border: Border.all(color: Colors.white, width: 1.4),
+                  boxShadow: const [BoxShadow(color: Color(0x88FFB347), blurRadius: 14)],
+                ),
+                child: Center(child: Text(_spinning ? 'DÖNÜYOR…' : 'ÇEVİR', style: const TextStyle(fontFamily: OkeyXFonts.number, fontSize: 19, color: Color(0xFF3A1A04), letterSpacing: 1.2))),
+              ),
+            ),
+          ),
+        ]),
+      );
+
+  Widget _stepper(String label, String value, VoidCallback? minus, VoidCallback? plus) {
+    Widget btn(IconData i, VoidCallback? f) => GestureDetector(
+          onTap: f == null
+              ? null
+              : () {
+                  _sfx('ui_tap', .5);
+                  f();
+                },
+          child: Container(
+            width: 34,
+            height: 34,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: LinearGradient(colors: f == null ? const [Color(0xFF555555), Color(0xFF333333)] : const [Color(0xFFFFE08A), Color(0xFFD99A1E)]),
+              border: Border.all(color: Colors.white70),
+            ),
+            child: Icon(i, size: 20, color: f == null ? Colors.white38 : const Color(0xFF3A1A04)),
+          ),
+        );
+    return Row(mainAxisSize: MainAxisSize.min, children: [
+      btn(Icons.remove_rounded, minus),
+      SizedBox(
+        width: 70,
+        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+          Text(label, style: const TextStyle(fontSize: 8.5, fontWeight: FontWeight.w900, color: Colors.white60, letterSpacing: .6)),
+          Text(value, style: const TextStyle(fontFamily: OkeyXFonts.number, fontSize: 17, color: Colors.white)),
+        ]),
+      ),
+      btn(Icons.add_rounded, plus),
+    ]);
+  }
+
+  Widget _bigOverlay() => GestureDetector(
+        onTap: () => setState(() => _bigKind = ''),
+        child: AnimatedBuilder(
+          animation: _big,
+          builder: (context, _) {
+            final t = _big.value;
+            if (t >= 1) {
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (mounted && _bigKind.isNotEmpty && !_big.isAnimating) setState(() => _bigKind = '');
+              });
+            }
+            final fadeOut = t > .88 ? (1 - (t - .88) / .12).clamp(0.0, 1.0) : 1.0;
+            final pop = Curves.elasticOut.transform((t / .35).clamp(0.0, 1.0));
+            final count = (_bigAmount * Curves.easeOutCubic.transform((t / .6).clamp(0.0, 1.0))).round();
+            final title = switch (_bigKind) { 'mini' => 'MİNİ HAVUZ!', 'super' => 'SÜPER HAVUZ!', _ => '' };
+            return Opacity(
+              opacity: fadeOut,
+              child: Stack(fit: StackFit.expand, children: [
+                const ColoredBox(color: Color(0xB3000000)),
+                CustomPaint(painter: _RaysPainter(t)),
+                CustomPaint(painter: _CoinRainPainter(t)),
+                Center(
+                  child: Column(mainAxisSize: MainAxisSize.min, children: [
+                    Transform.scale(
+                      scale: .3 + .7 * pop,
+                      child: SizedBox(width: 380, child: Image.asset('assets/slot/big_win.webp', fit: BoxFit.contain)),
+                    ),
+                    if (title.isNotEmpty) Text(title, style: const TextStyle(fontFamily: OkeyXFonts.number, fontSize: 26, color: Color(0xFFFFE08A), shadows: [Shadow(color: Colors.black, blurRadius: 8)])),
+                    Text('+${_fmt(count)}', style: const TextStyle(fontFamily: OkeyXFonts.number, fontSize: 44, color: Colors.white, shadows: [Shadow(color: Color(0xFFFF9A2E), blurRadius: 18), Shadow(color: Colors.black, blurRadius: 6)])),
+                    const Text('JETON', style: TextStyle(fontWeight: FontWeight.w900, color: Colors.white70, letterSpacing: 3)),
+                  ]),
+                ),
+              ]),
+            );
+          },
+        ),
+      );
+}
+
+String _fmt(int v) => v.toString().replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => '.');
+double _d(dynamic v) => v is num ? v.toDouble() : double.tryParse('$v') ?? 0;
+
+/// Sayı değişince yumuşakça sayar (bakiye, havuz, son kazanç).
+class _Counter extends StatelessWidget {
+  const _Counter({required this.value, required this.style, this.full = false, this.prefix = ''});
+  final int value;
+  final TextStyle style;
+  final bool full;
+  final String prefix;
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+        tween: Tween(end: value.toDouble()),
+        duration: const Duration(milliseconds: 900),
+        curve: Curves.easeOutCubic,
+        builder: (context, v, _) => Text('$prefix${full ? _fmt(v.round()) : _compact(v.round())}', style: style),
+      );
+}
+
+/// Tek makara: dönerken semboller aşağı akar (hız izi), durunca yukarıdan
+/// yaylanarak oturur. Kazanan hücre altın ışıkla nabız atar.
+class _Reel extends StatefulWidget {
+  const _Reel({required this.symbols, required this.spinning, required this.landKey, required this.seed, required this.winRows, required this.glow});
+  final List<String> symbols;
+  final bool spinning;
+  final int landKey;
+  final int seed;
+  final Set<int> winRows;
+  final Animation<double> glow;
+  @override
+  State<_Reel> createState() => _ReelState();
+}
+
+class _ReelState extends State<_Reel> with TickerProviderStateMixin {
+  late final AnimationController _roll = AnimationController(vsync: this, duration: const Duration(milliseconds: 110));
+  late final AnimationController _land = AnimationController(vsync: this, duration: const Duration(milliseconds: 420), value: 1);
+  final math.Random _rnd = math.Random();
+  List<String> _strip = List<String>.generate(4, (i) => _slotSymbols[i % _slotSymbols.length]);
+
+  @override
+  void initState() {
+    super.initState();
+    _roll.addStatusListener((s) {
+      if (s == AnimationStatus.completed && widget.spinning && mounted) {
+        setState(() {
+          _strip = [_slotSymbols[_rnd.nextInt(_slotSymbols.length)], ..._strip.take(3)];
+        });
+        _roll.forward(from: 0);
+      }
+    });
+    if (widget.spinning) _roll.forward(from: 0);
+  }
+
+  @override
+  void didUpdateWidget(covariant _Reel old) {
+    super.didUpdateWidget(old);
+    if (widget.spinning && !old.spinning) {
+      _roll.duration = Duration(milliseconds: 95 + widget.seed * 6);
+      _roll.forward(from: 0);
+    }
+    if (!widget.spinning && old.spinning) {
+      _roll.stop();
+      _land.forward(from: 0);
     }
   }
 
   @override
+  void dispose() {
+    _roll.dispose();
+    _land.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return _premiumDialog(
-      context,
-      title: 'OKEYX ŞANSLI TAŞLAR',
-      subtitle: '5 SÜTUN • 3 SIRA • 9 TAŞ DESENİ',
-      icon: Icons.grid_view_rounded,
-      accent: const Color(0xFFE5B95B),
-      child: Column(
-        children: [
-          Row(children: [
-            Expanded(child: _metricCard('BAKİYE', '${_compact(_int(_wallet['coins']))} ALTIN', Icons.monetization_on_rounded, OkeyXColors.gold)),
-            const SizedBox(width: 7),
-            Expanded(child: _metricCard('DESEN BAŞI', _compact(_bet), Icons.tune_rounded, const Color(0xFF81DDE8))),
-            const SizedBox(width: 7),
-            Expanded(child: _metricCard('TOPLAM OYUN', _compact(_totalBet), Icons.linear_scale_rounded, OkeyXColors.mint)),
-            const SizedBox(width: 7),
-            Expanded(child: _metricCard('NADİR ÖDÜL TAVANI', _compact(_totalBet * _int(widget.config['max_multiplier']).clamp(1, 5000).toInt()), Icons.local_fire_department_rounded, const Color(0xFFFF765C))),
-          ]),
-          const SizedBox(height: 6),
-          _jackpotStrip(),
-          const SizedBox(height: 7),
-          Expanded(
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                final controlsWidth = (constraints.maxWidth * .28).clamp(190.0, 245.0).toDouble();
-                return Row(
-                  children: [
-                    Expanded(child: RepaintBoundary(child: _slotMachine())),
-                    const SizedBox(width: 7),
-                    SizedBox(width: controlsWidth, child: RepaintBoundary(child: _slotControls())),
-                  ],
-                );
-              },
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-
-  Widget _jackpotStrip() {
-    final rows = _list(widget.config['jackpots']).map(_map).toList();
-    final jackpots = rows.isEmpty
-        ? const <Map<String, dynamic>>[
-            {'name':'MINI','multiplier':20}, {'name':'MAJOR','multiplier':50}, {'name':'MEGA','multiplier':150}, {'name':'GRAND','multiplier':5000},
-          ]
-        : rows;
-    return Row(
-      children: [
-        for (var i = 0; i < jackpots.length; i++) ...[
-          Expanded(
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(10),
-                gradient: LinearGradient(colors: i == jackpots.length - 1 ? const [Color(0xFF2F5744), Color(0xFF26120E)] : const [Color(0xFF213E30), Color(0xFF16281F)]),
-                border: Border.all(color: i == jackpots.length - 1 ? const Color(0x88FF9B43) : const Color(0x335BDCC6)),
-              ),
-              child: Column(children: [
-                Text('${jackpots[i]['name']}', style: TextStyle(fontSize: 6.1, fontWeight: FontWeight.w900, color: i == jackpots.length - 1 ? const Color(0xFFFFB35B) : Colors.white54, letterSpacing: .8)),
-                Text(_compact(_totalBet * _int(jackpots[i]['multiplier'])), style: const TextStyle(fontSize: 8.3, fontWeight: FontWeight.w900, color: OkeyXColors.gold)),
-              ]),
-            ),
-          ),
-          if (i < jackpots.length - 1) const SizedBox(width: 5),
-        ],
-      ],
-    );
-  }
-
-  Widget _slotMachine() {
-    final winCells = <String>{};
-    final winLines = <int>{};
-    for (final win in _wins) {
-      final rows = _list(win['rows']).map(_int).toList();
-      final count = _int(win['count']);
-      winLines.add(_int(win['line']));
-      for (var reel = 0; reel < math.min(count, rows.length); reel++) {
-        winCells.add('${rows[reel]}:$reel');
-      }
-    }
-    return Container(
-      padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(22),
-        gradient: const LinearGradient(colors: [Color(0xFF203B2E), Color(0xFF15261E), Color(0xFF0C1611)]),
-        border: Border.all(color: const Color(0xFFB98B3B), width: 1.2),
-        boxShadow: const [BoxShadow(color: Color(0x44000000), blurRadius: 18, offset: Offset(0, 8)), BoxShadow(color: Color(0x33E7B84C), blurRadius: 18)],
-      ),
-      child: Column(
-        children: [
-          Row(children: [
-            const Icon(Icons.auto_awesome_rounded, size: 13, color: OkeyXColors.gold),
-            const SizedBox(width: 5),
-            const Text('OKEYX ŞANSLI TAŞLAR', style: TextStyle(fontSize: 8, fontWeight: FontWeight.w900, color: OkeyXColors.gold, letterSpacing: .8)),
-            const Spacer(),
-            Text(winLines.isEmpty ? '${_activeLines.length}/9 ÇİZGİ AKTİF' : 'KAZANAN ÇİZGİ: ${winLines.join(', ')}', style: TextStyle(fontSize: 9, color: winLines.isEmpty ? Colors.white54 : OkeyXColors.mint, fontWeight: FontWeight.w900)),
-            const SizedBox(width: 6),
-            InkWell(
-              onTap: _spinning ? null : () => unawaited(_showPaytable()),
-              borderRadius: BorderRadius.circular(8),
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(borderRadius: BorderRadius.circular(8), border: Border.all(color: OkeyXColors.gold.withValues(alpha: .6))),
-                child: const Text('ÖDEME TABLOSU', style: TextStyle(fontSize: 9, fontWeight: FontWeight.w900, color: OkeyXColors.gold)),
-              ),
-            ),
-          ]),
-          const SizedBox(height: 6),
-          Expanded(
-            child: Stack(
-              children: [
-                Row(children: [
-                  for (var col = 0; col < 5; col++) ...[
-                    Expanded(
-                      child: Container(
-                        margin: const EdgeInsets.symmetric(horizontal: 2),
-                        padding: const EdgeInsets.all(3),
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(13),
-                          gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF1B3227), Color(0xFF0E1A14), Color(0xFF1B3227)]),
-                          border: Border.all(color: Colors.white12),
-                        ),
-                        child: Column(children: [
-                          for (var row = 0; row < 3; row++)
-                            Expanded(
-                              child: AnimatedContainer(
-                                duration: const Duration(milliseconds: 80),
-                                margin: const EdgeInsets.all(2),
-                                decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(10),
-                                  gradient: winCells.contains('$row:$col') ? const LinearGradient(colors: [Color(0xFF396A52), Color(0xFF15271E)]) : const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF1F3A2D), Color(0xFF0F1C15), Color(0xFF1A3126)]),
-                                  border: Border.all(color: winCells.contains('$row:$col') ? OkeyXColors.gold : const Color(0x335FE0D0), width: winCells.contains('$row:$col') ? 1.7 : 1),
-                                  boxShadow: winCells.contains('$row:$col') ? const [BoxShadow(color: Color(0x99F4C542), blurRadius: 12)] : const [],
-                                ),
-                                child: Center(child: _reelCell(row, col, winCells.contains('$row:$col'))),
-                              ),
-                            ),
-                        ]),
-                      ),
-                    ),
-                    if (col < 4) const SizedBox(width: 2),
-                  ],
-                ]),
-                IgnorePointer(child: CustomPaint(size: Size.infinite, painter: _PaylinePainter(selectedLines: Set<int>.from(_activeLines), winningLines: Set<int>.from(winLines)))),
-                if (_spinning)
-                  Positioned.fill(
-                    child: IgnorePointer(
-                      child: DecoratedBox(
-                        decoration: const BoxDecoration(
-                          gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x22000000), Color(0x9917B7B0), Color(0x22000000)], stops: [.0, .5, 1]),
-                        ),
-                        child: Center(child: Text('▾  ▾  ▾  ▾  ▾', style: TextStyle(fontSize: 21, letterSpacing: 13, color: Colors.white.withValues(alpha: .18), fontWeight: FontWeight.w900))),
-                      ),
-                    ),
-                  ),
-                AnimatedOpacity(
-                  opacity: _showWinOverlay ? 1 : 0,
-                  duration: const Duration(milliseconds: 180),
-                  child: IgnorePointer(
-                    child: Center(
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 13),
-                        decoration: BoxDecoration(
-                          color: const Color(0xED11140D),
-                          borderRadius: BorderRadius.circular(19),
-                          border: Border.all(color: OkeyXColors.gold, width: 1.4),
-                          boxShadow: const [BoxShadow(color: Color(0x99F4C542), blurRadius: 24)],
-                        ),
-                        child: Column(mainAxisSize: MainAxisSize.min, children: [
-                          Text(_winTitle, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: OkeyXColors.gold, letterSpacing: .7)),
-                          const SizedBox(height: 4),
-                          Text('+${_compact(_countedWin)}', style: const TextStyle(fontSize: 25, fontWeight: FontWeight.w900, color: Colors.white)),
-                          const Text('ALTIN', style: TextStyle(fontSize: 7, color: Colors.white54, fontWeight: FontWeight.w900, letterSpacing: 1.5)),
-                        ]),
-                      ),
-                    ),
+    return LayoutBuilder(builder: (context, c) {
+      final cellH = c.maxHeight / 3;
+      if (widget.spinning) {
+        return AnimatedBuilder(
+          animation: _roll,
+          builder: (context, _) => Stack(clipBehavior: Clip.hardEdge, children: [
+            for (var i = 0; i < 4; i++)
+              Positioned(
+                left: 0,
+                right: 0,
+                top: (i - 1 + _roll.value) * cellH,
+                height: cellH,
+                child: Opacity(
+                  opacity: .82,
+                  child: Transform(
+                    alignment: Alignment.center,
+                    transform: Matrix4.diagonal3Values(.9, 1.28, 1),
+                    child: Padding(padding: EdgeInsets.all(cellH * .12), child: _symbolImage(_strip[i])),
                   ),
                 ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 6),
-          AnimatedContainer(
-            duration: const Duration(milliseconds: 110),
-            width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-            decoration: BoxDecoration(color: _wins.isEmpty ? Colors.black26 : OkeyXColors.gold.withValues(alpha: .10), borderRadius: BorderRadius.circular(11), border: Border.all(color: _wins.isEmpty ? Colors.white10 : OkeyXColors.gold.withValues(alpha: .35))),
-            child: Text(_message, textAlign: TextAlign.center, maxLines: 3, style: TextStyle(fontSize: 11, height: 1.3, fontWeight: FontWeight.w900, color: _wins.isEmpty ? Colors.white70 : OkeyXColors.gold)),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _reelCell(int row, int col, bool win) {
-    final symbol = _grid[row][col];
-    final key = _spinning
-        ? ValueKey<String>('spin-$row-$col-$symbol-$_spinTick')
-        : ValueKey<String>('land-$row-$col-$symbol');
-    final cell = SizedBox(
-      key: key,
-      width: double.infinity,
-      height: double.infinity,
-      child: Center(child: RepaintBoundary(child: _slotSymbol(symbol, win, _spinning))),
-    );
-    if (_spinning) return ClipRect(child: cell);
-    return ClipRect(
-      child: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 90),
-        reverseDuration: const Duration(milliseconds: 60),
-        switchInCurve: Curves.easeOutCubic,
-        switchOutCurve: Curves.easeInCubic,
-        child: cell,
-      ),
-    );
-  }
-
-  void _setLineCount(int count) {
-    if (_spinning) return;
-    final target = count.clamp(1, _availableLines.length).toInt();
-    setState(() {
-      _activeLines
-        ..clear()
-        ..addAll(_availableLines.take(target));
-      _useVoucher = _int(_vouchers['$_totalBet']) > 0;
+              ),
+          ]),
+        );
+      }
+      return AnimatedBuilder(
+        animation: Listenable.merge([_land, widget.glow]),
+        builder: (context, _) {
+          final settle = Curves.easeOutBack.transform(_land.value.clamp(0.0, 1.0));
+          final dy = (1 - settle) * -cellH * .55;
+          final g = widget.glow.value;
+          return Stack(clipBehavior: Clip.hardEdge, children: [
+            for (var r = 0; r < 3; r++)
+              Positioned(
+                left: 0,
+                right: 0,
+                top: r * cellH + dy,
+                height: cellH,
+                child: _cell(widget.symbols[r], widget.winRows.contains(r), g, cellH),
+              ),
+          ]);
+        },
+      );
     });
   }
 
-  Widget _linePreset(int count, String label) {
-    final target = count.clamp(1, _availableLines.length).toInt();
-    final selected = _activeLines.length == target &&
-        _availableLines.take(target).every(_activeLines.contains);
-    return Expanded(
-      child: Padding(
-        padding: const EdgeInsets.only(right: 4),
-        child: OutlinedButton(
-          onPressed: _spinning ? null : () => _setLineCount(target),
-          style: OutlinedButton.styleFrom(
-            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
-            backgroundColor: selected ? OkeyXColors.gold.withValues(alpha: .16) : Colors.white.withValues(alpha: .025),
-            side: BorderSide(color: selected ? OkeyXColors.gold.withValues(alpha: .72) : Colors.white12),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-          ),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Text('$target', style: TextStyle(fontSize: 10, color: selected ? OkeyXColors.gold : Colors.white, fontWeight: FontWeight.w900)),
-            Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 5.3, color: Colors.white38, fontWeight: FontWeight.w800)),
-          ]),
-        ),
-      ),
-    );
-  }
-
-  void _showRewardTable() {
-    final tiers = _list(widget.config['payout_tiers']).map(_map).toList();
-    showDialog<void>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Row(children: [
-          Icon(Icons.grid_view_rounded, color: OkeyXColors.gold),
-          SizedBox(width: 8),
-          Text('Şanslı Taşlar • Ödül Tablosu'),
-        ]),
-        content: SizedBox(
-          width: 430,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'Her sonuç sunucuda belirlenir. Aşağıdaki çarpanlar toplam oyun miktarına uygulanır. Oyun içi altının nakit değeri yoktur.',
-                style: TextStyle(fontSize: 10, color: Colors.white60, height: 1.35),
-              ),
-              const SizedBox(height: 12),
-              if (tiers.isEmpty)
-                const Text('Ödül tablosu şu anda sunucudan alınamadı.')
-              else
-                ConstrainedBox(
-                  constraints: const BoxConstraints(maxHeight: 310),
-                  child: ListView.separated(
-                    shrinkWrap: true,
-                    itemCount: tiers.length,
-                    separatorBuilder: (_, __) => const Divider(height: 1),
-                    itemBuilder: (_, i) {
-                      final row = tiers[i];
-                      final mult = (row['multiplier'] as num?)?.toDouble() ?? 0;
-                      final probability = (row['probability_percent'] as num?)?.toDouble() ?? 0;
-                      final label = '${row['label'] ?? 'Taş deseni'}';
-                      return ListTile(
-                        dense: true,
-                        contentPadding: EdgeInsets.zero,
-                        leading: Container(
-                          width: 40,
-                          height: 34,
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            color: OkeyXColors.gold.withValues(alpha: .10),
-                            borderRadius: BorderRadius.circular(9),
-                            border: Border.all(color: OkeyXColors.gold.withValues(alpha: .28)),
-                          ),
-                          child: Text('×${_decimal(mult)}', style: const TextStyle(fontSize: 9, color: OkeyXColors.gold, fontWeight: FontWeight.w900)),
-                        ),
-                        title: Text(label, style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w800)),
-                        subtitle: Text('Yaklaşık olasılık: %${probability.toStringAsFixed(probability < .01 ? 5 : 2)}', style: const TextStyle(fontSize: 7, color: Colors.white38)),
-                      );
-                    },
-                  ),
-                ),
-            ],
-          ),
-        ),
-        actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('KAPAT'))],
-      ),
-    );
-  }
-
-  Widget _slotControls() {
-    final maxLines = _availableLines.length;
-    final presets = <(int, String)>[
-      (1, 'AZ'),
-      (math.min(3, maxLines), 'ORTA'),
-      (math.min(5, maxLines), 'STANDART'),
-      (maxLines, 'TAM'),
-    ];
+  Widget _cell(String id, bool win, double g, double cellH) {
+    final pulse = win ? (math.sin(g * math.pi * 2) + 1) / 2 : 0.0;
     return Container(
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(20),
-        gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xED16281F), Color(0xED0F1C15)]),
-        border: Border.all(color: Colors.white12),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.only(right: 2, bottom: 4),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text('DESEN BAŞI OYUN', style: TextStyle(fontSize: 7.8, fontWeight: FontWeight.w900, color: Colors.white70)),
-                  const SizedBox(height: 5),
-                  Wrap(
-                    spacing: 4,
-                    runSpacing: 4,
-                    children: [
-                      for (final value in _bets)
-                        ChoiceChip(
-                          visualDensity: VisualDensity.compact,
-                          padding: const EdgeInsets.symmetric(horizontal: 3),
-                          label: Text(_compact(value), style: const TextStyle(fontSize: 6.5, fontWeight: FontWeight.w900)),
-                          selected: _bet == value,
-                          onSelected: _spinning
-                              ? null
-                              : (_) => setState(() {
-                                    _bet = value;
-                                    _useVoucher = _int(_vouchers['$_totalBet']) > 0;
-                                  }),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 9),
-                  Row(children: [
-                    const Expanded(child: Text('TAŞ DESENLERİ', style: TextStyle(fontSize: 7.4, fontWeight: FontWeight.w900, color: Colors.white70))),
-                    Text('${_activeLines.length}/$maxLines AKTİF', style: const TextStyle(fontSize: 6.2, color: OkeyXColors.mint, fontWeight: FontWeight.w900)),
-                  ]),
-                  const SizedBox(height: 5),
-                  Row(children: [for (final preset in presets) _linePreset(preset.$1, preset.$2)]),
-                  const SizedBox(height: 7),
-                  const Text('İNCE AYAR', style: TextStyle(fontSize: 5.8, color: Colors.white38, fontWeight: FontWeight.w900, letterSpacing: .5)),
-                  const SizedBox(height: 4),
-                  Wrap(
-                    spacing: 5,
-                    runSpacing: 5,
-                    children: [
-                      for (final line in _availableLines)
-                        SizedBox(
-                          width: 38,
-                          height: 31,
-                          child: FilterChip(
-                            showCheckmark: false,
-                            visualDensity: VisualDensity.compact,
-                            padding: EdgeInsets.zero,
-                            labelPadding: EdgeInsets.zero,
-                            label: Center(child: Text('$line', style: const TextStyle(fontSize: 7, fontWeight: FontWeight.w900))),
-                            selected: _activeLines.contains(line),
-                            onSelected: _spinning
-                                ? null
-                                : (on) {
-                                    setState(() {
-                                      if (on) {
-                                        _activeLines.add(line);
-                                      } else if (_activeLines.length > 1) {
-                                        _activeLines.remove(line);
-                                      }
-                                      _useVoucher = _int(_vouchers['$_totalBet']) > 0;
-                                    });
-                                  },
-                          ),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
-                    decoration: BoxDecoration(color: Colors.black.withValues(alpha: .18), borderRadius: BorderRadius.circular(11), border: Border.all(color: Colors.white10)),
-                    child: Row(children: [
-                      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        const Text('AKTİF', style: TextStyle(fontSize: 5.3, color: Colors.white38, fontWeight: FontWeight.w800)),
-                        Text('${_activeLines.length} desen', style: const TextStyle(fontSize: 7.3, fontWeight: FontWeight.w900)),
-                      ])),
-                      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.center, children: [
-                        const Text('DESEN BAŞI', style: TextStyle(fontSize: 5.3, color: Colors.white38, fontWeight: FontWeight.w800)),
-                        Text(_compact(_bet), style: const TextStyle(fontSize: 7.3, fontWeight: FontWeight.w900)),
-                      ])),
-                      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                        const Text('TOPLAM', style: TextStyle(fontSize: 5.3, color: Colors.white38, fontWeight: FontWeight.w800)),
-                        Text(_compact(_totalBet), style: const TextStyle(fontSize: 8, color: OkeyXColors.gold, fontWeight: FontWeight.w900)),
-                      ])),
-                    ]),
-                  ),
-                  const SizedBox(height: 5),
-                  Text('${_activeLines.length} desen × ${_compact(_bet)} = ${_compact(_totalBet)} altın', style: const TextStyle(fontSize: 6.2, color: Colors.white38, fontWeight: FontWeight.w700)),
-                  const SizedBox(height: 7),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 32,
-                    child: OutlinedButton.icon(
-                      onPressed: _showRewardTable,
-                      icon: const Icon(Icons.info_outline_rounded, size: 13),
-                      label: const Text('ÖDÜL TABLOSU', style: TextStyle(fontSize: 6.8, fontWeight: FontWeight.w900)),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 6),
-          Material(
-            color: _voucherCount > 0 ? OkeyXColors.mint.withValues(alpha: _useVoucher ? .16 : .07) : Colors.white.withValues(alpha: .025),
-            borderRadius: BorderRadius.circular(11),
-            child: InkWell(
-              onTap: _voucherCount > 0 && !_spinning ? () => setState(() => _useVoucher = !_useVoucher) : null,
-              borderRadius: BorderRadius.circular(11),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
-                child: Row(children: [
-                  Icon(Icons.local_activity_rounded, size: 15, color: _voucherCount > 0 ? OkeyXColors.mint : Colors.white30),
-                  const SizedBox(width: 5),
-                  Expanded(child: Text(_voucherCount > 0 ? '${_compact(_totalBet)} KUPON ×$_voucherCount' : 'BU OYUNDA BİLET YOK', style: const TextStyle(fontSize: 6.5, fontWeight: FontWeight.w900))),
-                  if (_voucherCount > 0) Icon(_useVoucher ? Icons.check_circle_rounded : Icons.circle_outlined, size: 14, color: OkeyXColors.mint),
-                ]),
-              ),
-            ),
-          ),
-          const SizedBox(height: 7),
-          SizedBox(
-            width: double.infinity,
-            height: 52,
-            child: FilledButton(
-              onPressed: _spinning ? null : _spin,
-              style: FilledButton.styleFrom(
-                backgroundColor: const Color(0xFFB98223),
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
-                elevation: 3,
-              ),
-              child: _spinning
-                  ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                  : Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                      const Text('TAŞLARI ÇEVİR', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w900, letterSpacing: 1)),
-                      Text(_useVoucher ? 'OYUN BİLETİ' : '${_compact(_totalBet)} ALTIN', style: const TextStyle(fontSize: 6.5, fontWeight: FontWeight.w800)),
-                    ]),
-            ),
-          ),
-        ],
+      margin: EdgeInsets.all(cellH * .03),
+      decoration: win
+          ? BoxDecoration(
+              borderRadius: BorderRadius.circular(cellH * .14),
+              border: Border.all(color: Color.lerp(const Color(0xFFFFD86A), Colors.white, pulse)!, width: 2.2),
+              boxShadow: [BoxShadow(color: const Color(0xFFFFC845).withValues(alpha: .35 + .45 * pulse), blurRadius: 10 + 10 * pulse)],
+              gradient: RadialGradient(colors: [const Color(0x66FFE08A).withValues(alpha: .25 + .3 * pulse), const Color(0x00FFE08A)]),
+            )
+          : null,
+      child: Transform.scale(
+        scale: 1 + .08 * pulse,
+        child: Padding(padding: EdgeInsets.all(cellH * .1), child: _symbolImage(id)),
       ),
     );
   }
+}
 
+/// Kazanan çizgiler: kalın altın ışık + üstünde kayan parıltı. Dönmüyorken
+/// seçili çizgiler soluk gösterilir.
+class _GoldLinesPainter extends CustomPainter {
+  _GoldLinesPainter({required this.winLines, required this.previewLines, required this.t});
+  final Set<int> winLines;
+  final Set<int> previewLines;
+  final double t;
+  static const lines = <List<int>>[
+    [0, 0, 0, 0, 0], [1, 1, 1, 1, 1], [2, 2, 2, 2, 2], [0, 1, 2, 1, 0], [2, 1, 0, 1, 2], [0, 0, 1, 2, 2], [2, 2, 1, 0, 0], [1, 0, 1, 2, 1], [1, 2, 1, 0, 1],
+  ];
+
+  Path _path(Size s, int n) {
+    final w = s.width / 5, h = s.height / 3;
+    final rows = lines[n - 1];
+    final p = Path();
+    for (var col = 0; col < 5; col++) {
+      final pt = Offset(w * col + w / 2, h * rows[col] + h / 2);
+      if (col == 0) {
+        p.moveTo(pt.dx, pt.dy);
+      } else {
+        p.lineTo(pt.dx, pt.dy);
+      }
+    }
+    return p;
+  }
+
+  @override
+  void paint(Canvas canvas, Size s) {
+    for (final n in previewLines) {
+      if (n < 1 || n > 9) continue;
+      canvas.drawPath(_path(s, n), Paint()..style = PaintingStyle.stroke..strokeWidth = 1.2..color = const Color(0x55FFD86A));
+    }
+    for (final n in winLines) {
+      if (n < 1 || n > 9) continue;
+      final path = _path(s, n);
+      canvas.drawPath(path, Paint()..style = PaintingStyle.stroke..strokeWidth = 9..color = const Color(0x55FFB347)..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6));
+      canvas.drawPath(path, Paint()..style = PaintingStyle.stroke..strokeWidth = 3.4..strokeCap = StrokeCap.round..color = const Color(0xFFFFE08A));
+      for (final m in path.computeMetrics()) {
+        final pos = m.getTangentForOffset(m.length * t)?.position;
+        if (pos != null) {
+          canvas.drawCircle(pos, 7, Paint()..color = Colors.white.withValues(alpha: .9)..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4));
+        }
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _GoldLinesPainter old) => old.t != t || old.winLines.length != winLines.length || old.previewLines.length != previewLines.length;
+}
+
+class _RaysPainter extends CustomPainter {
+  _RaysPainter(this.t);
+  final double t;
+  @override
+  void paint(Canvas canvas, Size s) {
+    final c = s.center(Offset.zero);
+    final r = s.longestSide;
+    canvas.save();
+    canvas.translate(c.dx, c.dy);
+    canvas.rotate(t * 1.2);
+    for (var i = 0; i < 16; i++) {
+      final a = i * math.pi * 2 / 16;
+      final path = Path()
+        ..moveTo(0, 0)
+        ..lineTo(math.cos(a - .09) * r, math.sin(a - .09) * r)
+        ..lineTo(math.cos(a + .09) * r, math.sin(a + .09) * r)
+        ..close();
+      canvas.drawPath(path, Paint()..color = const Color(0xFFFFD86A).withValues(alpha: .08 + .05 * math.sin(t * 20 + i)));
+    }
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant _RaysPainter old) => old.t != t;
+}
+
+class _CoinRainPainter extends CustomPainter {
+  _CoinRainPainter(this.t);
+  final double t;
+  @override
+  void paint(Canvas canvas, Size s) {
+    final rnd = math.Random(11);
+    for (var i = 0; i < 46; i++) {
+      final x = rnd.nextDouble() * s.width;
+      final speed = .6 + rnd.nextDouble() * .8;
+      final delay = rnd.nextDouble() * .5;
+      final p = ((t - delay) * speed * 1.6).clamp(0.0, 1.4);
+      if (p <= 0) continue;
+      final y = -30 + p * (s.height + 60);
+      final size = 9 + rnd.nextDouble() * 9;
+      final spin = math.cos((t * 14 + i) * 1.3).abs();
+      final rect = Rect.fromCenter(center: Offset(x + math.sin(t * 6 + i) * 14, y), width: size * 2 * (.25 + .75 * spin), height: size * 2);
+      canvas.drawOval(rect, Paint()..shader = const RadialGradient(colors: [Color(0xFFFFF1A8), Color(0xFFF2B630), Color(0xFFA8650E)], stops: [0, .55, 1]).createShader(rect));
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _CoinRainPainter old) => old.t != t;
 }
 
 class HorseDialog extends StatefulWidget {
