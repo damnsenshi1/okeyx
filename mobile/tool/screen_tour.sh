@@ -57,7 +57,7 @@ tap(){ # tap "METİN" ["ALTERNATİF" ...] → bulursa dokunur
 dismiss(){ # açılış pencerelerini kapat (ödül, öğretici, izinler)
   for _ in 1 2 3 4; do
     dump
-    if xy=$(python3 "$HERE/ui_find.py" "$OUT/ui/son.xml" "BONUSU AL" "Wait" "Got it" "Anladım" "KAPAT" "ŞİMDİ DEĞİL" "ATLA" "TAMAM" "Allow" "İzin ver" "Don't allow" "İzin verme"); then
+    if xy=$(python3 "$HERE/ui_find.py" "$OUT/ui/son.xml" "BONUSU AL" "SONRA" "Wait" "Got it" "Anladım" "KAPAT" "ŞİMDİ DEĞİL" "ATLA" "TAMAM" "Allow" "İzin ver" "Don't allow" "İzin verme"); then
       log "pencere kapatıldı → $xy"; a 10 shell input tap $xy; sleep 2
     else
       return 0
