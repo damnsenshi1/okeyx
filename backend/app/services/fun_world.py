@@ -17,6 +17,7 @@ import time
 from copy import deepcopy
 from typing import Any
 
+from . import food as FOOD
 from .account_store import _day_key, _week_key
 
 # ───────── Ayarlar ─────────
@@ -207,7 +208,7 @@ class FunWorld:
             rows = a.setdefault("pets", {})
             for p in rows.values():
                 self._tick_pet(p, now)
-            return {"ok": True, "pets": [self._pet_view(a, p, now) for p in rows.values()], "kinds": deepcopy(PET_KINDS), "daily_cap": PET_DAILY_CAP, "earned_today": int(self._earn_day(a, "pet", now)["pet"])}
+            return {"ok": True, "pets": [self._pet_view(a, p, now) for p in rows.values()], "kinds": deepcopy(PET_KINDS), "daily_cap": PET_DAILY_CAP, "earned_today": int(self._earn_day(a, "pet", now)["pet"]), "food": FOOD.view(a, now)}
 
     def adopt(self, pid: str, kind: str, name: str = "", now: int | None = None) -> dict:
         now = int(now or _now())
@@ -236,6 +237,8 @@ class FunWorld:
             cds = p.setdefault("cooldowns", {})
             if int(cds.get(action, 0)) > now:
                 return {"ok": False, "code": "pet_cooldown", "wait": int(cds[action]) - now}
+            if action == "feed" and FOOD.FOOD_REQUIRED and not FOOD.take(a, "pet_food", 1):
+                return {"ok": False, "code": "no_pet_food", "food": FOOD.view(a, now)}
             dh, dj, xp, cd = PET_ACTIONS[action]
             before = self._pet_level(int(p.get("xp", 0)))
             p["hunger"] = max(0.0, min(100.0, float(p["hunger"]) + dh))
@@ -244,7 +247,7 @@ class FunWorld:
             cds[action] = now + cd
             after = self._pet_level(int(p["xp"]))
             self.store._save()
-            return {"ok": True, "pet": self._pet_view(a, p, now), "leveled_up": after > before}
+            return {"ok": True, "pet": self._pet_view(a, p, now), "leveled_up": after > before, "food": FOOD.view(a, now)}
 
     def pet_collect(self, pid: str, kind: str, now: int | None = None) -> dict:
         now = int(now or _now())
@@ -469,6 +472,31 @@ class FunWorld:
             self.store._save()
             return {"ok": True, "slot": target, "salon_chips_gained": give, "wallet": self._wallet(a)}
 
+    # ───────── Mama / yem ─────────
+    def food(self, pid: str, now: int | None = None) -> dict:
+        now = int(now or _now())
+        with self.store._lock:
+            a = self._acc(pid)
+            return {"ok": True, **FOOD.view(a, now), "coins": int(a.get("chips", 0))}
+
+    def claim_free_food(self, pid: str, now: int | None = None) -> dict:
+        now = int(now or _now())
+        with self.store._lock:
+            a = self._acc(pid)
+            out = FOOD.claim_free(a, now)
+            if out.get("ok"):
+                self.store._save()
+            return {**out, "food": FOOD.view(a, now)}
+
+    def buy_food(self, pid: str, pack_id: str, now: int | None = None) -> dict:
+        now = int(now or _now())
+        with self.store._lock:
+            a = self._acc(pid)
+            out = FOOD.buy(a, pack_id)
+            if out.get("ok"):
+                self.store._save()
+            return {**out, "food": FOOD.view(a, now), "wallet": self._wallet(a)}
+
     # ───────── Günlük sandık ─────────
     def daily_chest(self, pid: str, now: int | None = None) -> dict:
         now = int(now or _now())
@@ -510,4 +538,5 @@ class FunWorld:
         ready_animals = sum(x["stored"] for x in farm["animals"])
         pet_claims = sum(1 for p in pets["pets"] if not p["daily_claimed"])
         needs = sum(1 for p in pets["pets"] if p["mood"] in ("hungry", "sad"))
-        return {"ok": True, "ready_plots": ready_plots, "ready_animals": ready_animals, "pet_claims": pet_claims, "pets_need_care": needs, "badge": ready_plots + (1 if ready_animals else 0) + pet_claims + needs, "week": _week_key(now)}
+        free_food = 0 if pets["food"]["free_claimed"] else 1
+        return {"ok": True, "ready_plots": ready_plots, "ready_animals": ready_animals, "pet_claims": pet_claims, "pets_need_care": needs, "free_food": free_food, "food": pets["food"]["inventory"], "badge": ready_plots + (1 if ready_animals else 0) + pet_claims + needs + free_food, "week": _week_key(now)}

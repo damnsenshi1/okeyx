@@ -903,6 +903,11 @@ class AccountStore:
                     a['stats']['losses']+=1;a['stats']['current_streak']=0
                     a['salon_chips']=int(a.get('salon_chips',20000))+7500
                 try:
+                    from .food import on_match as _food_on_match
+                    _food_on_match(a,won,_now())
+                except Exception:
+                    pass
+                try:
                     from .tournament import record_result
                     record_result(self,_week_key(),pid,a.get('name','Oyuncu'),won)
                 except Exception:

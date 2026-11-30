@@ -34,6 +34,11 @@ class PlayerIn(BaseModel):
     player_id: str
 
 
+class FoodIn(BaseModel):
+    player_id: str
+    pack_id: str = ""
+
+
 @router.get("/fun/{player_id}/summary")
 def fun_summary(player_id: str, x_account_token: str | None = Header(None)):
     _require(player_id, x_account_token)
@@ -110,3 +115,21 @@ def claim_daily_chest(body: PlayerIn, x_account_token: str | None = Header(None)
 def elite_daily(body: PlayerIn, x_account_token: str | None = Header(None)):
     _require_active(body.player_id, x_account_token)
     return _fw().claim_elite_daily(body.player_id)
+
+
+@router.get("/fun/{player_id}/food")
+def food(player_id: str, x_account_token: str | None = Header(None)):
+    _require(player_id, x_account_token)
+    return _fw().food(player_id)
+
+
+@router.post("/fun/food/free")
+def food_free(body: FoodIn, x_account_token: str | None = Header(None)):
+    _require_active(body.player_id, x_account_token)
+    return _fw().claim_free_food(body.player_id)
+
+
+@router.post("/fun/food/buy")
+def food_buy(body: FoodIn, x_account_token: str | None = Header(None)):
+    _require_active(body.player_id, x_account_token)
+    return _fw().buy_food(body.player_id, body.pack_id)

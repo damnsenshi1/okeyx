@@ -1088,6 +1088,13 @@ class Phase4Service:
             finally:
                 self.store._save=_orig_save
                 a["salon_chips"]=max(0,int(a.get("chips",0)));a["chips"]=_real_chips
+            if game=="slot" and isinstance(out,dict) and out.get("ok",True) is not False and "multiplier" in out:
+                try:
+                    from .food import on_slot as _food_on_slot
+                    drop=_food_on_slot(a,float(out.get("multiplier",0) or 0),int(time.time()))
+                    if drop:out["food_drop"]=drop
+                except Exception:
+                    pass
             if isinstance(out,dict) and isinstance(out.get("wallet"),dict):
                 out["wallet"]["coins"]=_real_chips;out["wallet"]["salon_chips"]=int(a["salon_chips"])
             elif isinstance(out,dict):out["salon_chips"]=int(a["salon_chips"])
