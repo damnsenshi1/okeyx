@@ -1,3 +1,9 @@
+OKEYX 20.11.20
+
+• 101 kuralı: Elden bitişte el açmış rakipler artık sabit 404 değil, elinde kalanı yazar (seri: kalan sayı, çift: kalan ×2). Açmayan 404 yazar.
+• Sonuç ekranı sadeleşti: kalan taş adedi yerine yazılan puan ve nedeni görünür (Açmadı: 202 • Elde kalan: 30 ×2 = 60 • Elden bitti: −404). Turbo ve ceza varsa yanında yazar.
+• Puanı eşit olanlarda elde kalan taş toplamı az olan önde; satırda "Eşitlikte elde kalan" olarak gösterilir.
+
 OKEYX 20.11.19
 
 • Düzeltme: 101'de seri puanı göstergesi (X/101) artık ıstakadaki geçerli perlere göre anında güncellenir. Per bozulunca, taş eklenip çıkarılınca puan hemen düşer ya da artar (ör. 120/101 iken per bozulursa 100/101). Açılış kuralları değişmedi.

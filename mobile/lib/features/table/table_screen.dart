@@ -6816,6 +6816,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
           'total': _integer(totals['$seat']),
           'delta': _integer(r['delta']),
           'note': _map(breakdown['$seat'])['note'] ?? '',
+          'bd': _map(breakdown['$seat']),
           'opening_mode': p['opening_mode'],
           'opening_value': p['opening_mode'] == 'pairs' ? _integer(p['opening_pairs']) : _integer(p['opening_score']),
         });
@@ -6833,6 +6834,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
           'total': _integer(totals['$seat']),
           'delta': 0,
           'note': _map(breakdown['$seat'])['note'] ?? '',
+          'bd': _map(breakdown['$seat']),
           'opening_mode': p['opening_mode'],
           'opening_value': p['opening_mode'] == 'pairs' ? _integer(p['opening_pairs']) : _integer(p['opening_score']),
         });
@@ -6844,6 +6846,10 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       for (var i = 0; i < temp.length; i++) {
         rows.add({...temp[i], 'rank': i + 1});
       }
+    }
+    // Eşitlik (kural B): sıralama puanı eşit olanlar elde kalan taş toplamına göre ayrılır.
+    for (final r in rows) {
+      r['tie'] = rows.where((o) => _integer(o['total']) == _integer(r['total'])).length > 1;
     }
 
     final winnerSeat = _integer(settlement['winner_seat'], fallback: _integer(_state['winner_seat'], fallback: -1));
@@ -7709,6 +7715,35 @@ class _RoundResultDialog extends StatefulWidget {
 }
 
 class _RoundResultDialogState extends State<_RoundResultDialog> {
+  /// Sonuç satırının açıklaması: yazılan el puanı ve nedeni (kalan taş adedi yok).
+  /// Açmayan 202 (elden bitişte 404), açan elde kalan (çift ×2), bitiren −202/−404.
+  String _scoreReason(Map<String, dynamic> row) {
+    final bd = row['bd'] is Map ? Map<String, dynamic>.from(row['bd'] as Map) : const <String, dynamic>{};
+    if (bd.isEmpty) return '';
+    int n(dynamic v) => v is num ? v.toInt() : int.tryParse('$v') ?? 0;
+    final base = n(bd['base']);
+    final penalty = n(bd['penalty']);
+    final okey = n(bd['okey_points']);
+    final mult = n(bd['multiplier']) > 1 ? n(bd['multiplier']) : 1;
+    final parts = <String>[];
+    if (bd['finisher'] == true) {
+      parts.add('${bd['elden_finish'] == true ? 'Elden bitti' : 'Bitirdi'}: $base');
+    } else if (bd['partner'] == true) {
+      parts.add('Eşi bitirdi: 0');
+    } else if (bd['opened'] != true) {
+      parts.add('Açmadı: $base');
+    } else if (bd['opening_mode'] == 'pairs') {
+      final natural = ((base - okey) / 2).round();
+      parts.add(okey > 0 ? 'Elde kalan: $natural ×2 + okey $okey = $base' : 'Elde kalan: $natural ×2 = $base');
+    } else {
+      parts.add('Elde kalan: $base');
+    }
+    if (penalty > 0) parts.add('ceza +$penalty');
+    if (mult > 1) parts.add('Turbo ×$mult');
+    if (row['tie'] == true && bd['finisher'] != true) parts.add('Eşitlikte elde kalan: ${n(row['remaining'])}');
+    return parts.join(' • ');
+  }
+
   late int _left = 10;
   Timer? _timer;
   final GlobalKey _shareCardKey=GlobalKey();
@@ -8042,7 +8077,7 @@ class _RoundResultDialogState extends State<_RoundResultDialog> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('$name${mine ? ' (sen)' : ''}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: OkeyXColors.cream)),
             Text(
-              'Kalan ${_i(row['remaining_count'])} taş • ${_i(row['remaining'])} puan${row['opening_mode'] == 'pairs' && _i(row['remaining']) > 0 ? ' ×2 (çift açtı)' : ''}${_i(row['opening_value']) > 0 ? ' • ${row['opening_mode'] == 'pairs' ? 'Çift' : 'Seri'} ${_i(row['opening_value'])}' : ''}',
+              _scoreReason(row),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: OkeyXColors.muted),

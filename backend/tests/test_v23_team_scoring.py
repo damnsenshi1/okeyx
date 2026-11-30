@@ -134,3 +134,28 @@ def test_single_hand_okey_finish_is_808():
     m = room.state.multiplier
     assert room.state.round_scores[0] == -808 * m
     assert all(room.state.round_scores[s] == 808 * m for s in (1, 2, 3))
+
+
+def test_single_hand_finish_opened_rivals_write_their_hand():
+    # Kullanıcı kuralı: elden bitişte açmayan 404, açan elinde ne kaldıysa o
+    # (seri: kalan, çift: kalan x2); bitiş katsayısı açanı katlamaz.
+    room, safe, n = _setup('solo')
+    s = room.state.player(1)
+    s.opened = True
+    s.opening_mode = 'series'
+    s.penalty = 0
+    s.hand = [Tile('a', safe, 10), Tile('b', safe, 12)]          # 22
+    c = room.state.player(2)
+    c.opened = True
+    c.opening_mode = 'pairs'
+    c.penalty = 0
+    c.hand = [Tile('c', safe, 7), Tile('d', safe, 8)]            # 15 -> 30
+    room.state.player(3).opened = False
+    room.state.player(3).penalty = 0
+    room._finish_by_player(0, Tile('fin', safe, 3), elden_finish=True)
+    m = room.state.multiplier
+    sc = room.state.round_scores
+    assert sc[0] == -404 * m
+    assert sc[1] == 22 * m
+    assert sc[2] == 30 * m
+    assert sc[3] == 404 * m
