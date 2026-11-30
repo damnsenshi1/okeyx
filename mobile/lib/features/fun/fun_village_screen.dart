@@ -813,7 +813,7 @@ class _FunVillageScreenState extends State<FunVillageScreen> with TickerProvider
         child: Container(
           height: 54,
           decoration: BoxDecoration(
-            gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: ready ? (hot ? const [Color(0xFF3B6E4E), Color(0xFF1C4430)] : const [Color(0xFF2A4A38), Color(0xFF172E22)]) : const [Color(0xFF222A26), Color(0xFF181E1B)]),
+            gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: ready ? (hot ? const [Color(0xFF7A45D8), Color(0xFF3A1880)] : const [Color(0xFF26408A), Color(0xFF13225A)]) : const [Color(0xFF1D2442), Color(0xFF141A33)]),
             borderRadius: BorderRadius.circular(16),
             border: Border.all(color: hot && ready ? _gold : (ready ? const Color(0x55FFFFFF) : Colors.white10), width: hot && ready ? 1.6 : 1),
           ),

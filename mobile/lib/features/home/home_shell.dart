@@ -1242,9 +1242,10 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     final heroH = compact ? 250.0 : 284.0;
     final classic = _variant == 'duz';
     // Her modun kendi canlı rengi: 101 Okey zümrüt-turkuaz, Klasik Okey mor-pembe.
+    // 20.11.23: lobi kartlarıyla aynı tonlar (101 yakut, Klasik zümrüt).
     final colors = classic
-        ? const [Color(0xFF6ABC95), Color(0xFFC0269E), Color(0xFFFF5A6E)]
-        : const [Color(0xFF0BA37F), Color(0xFF0E7FA8), Color(0xFF4FB081)];
+        ? const [Color(0xFF1FA463), Color(0xFF0D6A3E), Color(0xFF063A22)]
+        : const [Color(0xFFD8333A), Color(0xFF8E1220), Color(0xFF4E0912)];
     return AnimatedContainer(
       duration: const Duration(milliseconds: 450),
       curve: Curves.easeOutCubic,
