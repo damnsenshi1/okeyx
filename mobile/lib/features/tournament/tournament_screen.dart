@@ -71,7 +71,7 @@ class _TournamentScreenState extends State<TournamentScreen> {
         elevation: 0,
         surfaceTintColor: Colors.transparent,
       ),
-      body: OkxRoom(
+      body: _TournamentSafe(child: OkxRoom(
         child: _error != null
             ? Center(child: Text(_error!, style: const TextStyle(color: OkeyXColors.cream)))
             : d == null
@@ -181,8 +181,20 @@ class _TournamentScreenState extends State<TournamentScreen> {
                       ],
                     ),
                   ),
-      ),
+      )),
     );
   }
 
+}
+
+/// Çentik bölgesine çizilen pencerede içeriği yanlardan güvenli alanda tutar;
+/// arka plan kenara kadar uzanır.
+class _TournamentSafe extends StatelessWidget {
+  const _TournamentSafe({required this.child});
+  final Widget child;
+  @override
+  Widget build(BuildContext context) {
+    final p = MediaQuery.paddingOf(context);
+    return Padding(padding: EdgeInsets.only(left: p.left, right: p.right), child: child);
+  }
 }

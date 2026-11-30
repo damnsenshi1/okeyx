@@ -402,7 +402,7 @@ class _OkxLobbyHomeState extends State<OkxLobbyHome> with SingleTickerProviderSt
                   Row(children: [
                     SizedBox(width: cardW, child: _ModeCard(art: OkxAssets.card101, title: '101 Okey', tone: OkxCardTone.ruby, tiles: const [(1, 0), (0, 2), (1, 0)], onTap: a.onPlay101, rooms: widget.openRooms)),
                     const SizedBox(width: 14),
-                    SizedBox(width: cardW, child: _ModeCard(art: OkxAssets.cardKlasik, title: 'Klasik Okey', tone: OkxCardTone.emerald, tiles: const [(7, 3), (11, 0), (12, 3)], onTap: a.onPlayKlasik)),
+                    SizedBox(width: cardW, child: _ModeCard(art: OkxAssets.cardKlasik, title: 'Klasik Okey', tone: OkxCardTone.emerald, tiles: const [(7, 3), (11, 0), (12, 3)], onTap: a.onPlayKlasik, button: (.075, .76, .877, .92))),
                   ]),
                   .2,
                 ),
@@ -470,7 +470,9 @@ class _ModeCard extends StatelessWidget {
   final List<(int, int)> tiles;
   final VoidCallback onTap;
   final int rooms;
-  const _ModeCard({required this.art, required this.title, required this.tone, required this.tiles, required this.onTap, this.rooms = 0});
+  /// Resimdeki OYNA düğmesinin yeri (sol, üst, sağ, alt; 0..1). Gerçek düğme tam üstüne oturur.
+  final (double, double, double, double) button;
+  const _ModeCard({required this.art, required this.title, required this.tone, required this.tiles, required this.onTap, this.rooms = 0, this.button = (.14, .76, .84, .92)});
 
   @override
   Widget build(BuildContext context) {
@@ -504,11 +506,11 @@ class _ModeCard extends StatelessWidget {
             ),
             // Gerçek OYNA düğmesi (resimdeki düğmenin tam üstünde)
             Positioned(
-              left: w * .13,
-              right: w * .14,
-              top: h * .755,
-              height: h * .165,
-              child: OkxPlayButton(label: 'Oyna', height: h * .165, onTap: onTap),
+              left: w * (hasArt ? button.$1 - .005 : .13),
+              right: w * (1 - (hasArt ? button.$3 + .005 : .87)),
+              top: h * (hasArt ? button.$2 - .005 : .755),
+              height: h * ((hasArt ? button.$4 - button.$2 : .16) + .01),
+              child: OkxPlayButton(label: 'Oyna', height: h * ((hasArt ? button.$4 - button.$2 : .16) + .01), onTap: onTap),
             ),
             if (rooms > 0)
               Positioned(

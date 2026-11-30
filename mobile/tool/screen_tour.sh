@@ -106,7 +106,9 @@ sleep 15; shot acilis
 alive && log "uygulama çalışıyor" || log "UYARI: uygulama süreci yok"
 sleep 8; dismiss; shot giris
 
-if ! tap "MİSAFİR OYNA" "MISAFIR" "Misafir"; then
+# Oturum açıksa lobi doğrudan gelir; yedek koordinata dokunmak lobideki bir karta basardı.
+if seen "Ana Sayfa" "Oda Bul"; then log "oturum açık: lobi görünüyor, misafir girişi atlandı"
+elif ! tap "MİSAFİR OYNA" "MISAFIR" "Misafir"; then
   # Ekran dökümü alınamazsa giriş düğmesinin bilinen yeri (yatay 2400x1080).
   log "dokun (yer): MİSAFİR OYNA → 1830 605"; a 10 shell input tap 1830 605
 fi
