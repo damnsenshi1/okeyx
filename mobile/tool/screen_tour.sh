@@ -43,10 +43,15 @@ dump(){ rm -f "$OUT/ui/son.xml"; a 10 shell rm -f /sdcard/ui.xml
 seen(){ dump; python3 "$HERE/ui_find.py" "$OUT/ui/son.xml" "$@" >/dev/null; }
 
 tap(){ # tap "METİN" ["ALTERNATİF" ...] → bulursa dokunur
-  for _ in 1 2 3 4; do
+  for k in 1 2 3 4; do
     dump
     if xy=$(python3 "$HERE/ui_find.py" "$OUT/ui/son.xml" "$@"); then
       log "dokun: $1 → $xy"; a 10 shell input tap $xy; return 0
+    fi
+    # Aranan yoksa araya geç gelen tanıtım/ödül penceresi olabilir: yalnız güvenli
+    # kapatma düğmelerine bak (TAMAM gibi akışı değiştirebilecekler hariç).
+    if [ "$k" -ge 2 ] && xy=$(python3 "$HERE/ui_find.py" "$OUT/ui/son.xml" "ATLA" "SONRA" "ŞİMDİ DEĞİL" "BONUSU AL"); then
+      log "araya giren pencere kapatıldı → $xy"; a 10 shell input tap $xy; sleep 2
     fi
     sleep 3
   done
