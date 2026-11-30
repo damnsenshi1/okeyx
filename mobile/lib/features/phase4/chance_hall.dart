@@ -643,16 +643,17 @@ class _SlotDialogState extends State<SlotDialog> with TickerProviderStateMixin {
                 top: h * _signInner[1],
                 width: w * (_signInner[2] - _signInner[0]),
                 height: h * (_signInner[3] - _signInner[1]),
-                child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  Text(label, style: TextStyle(fontSize: (h * .1).clamp(7.0, 11.0), fontWeight: FontWeight.w900, color: const Color(0xFFFFE08A), letterSpacing: 1.2)),
-                  FittedBox(
-                    child: _Counter(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Column(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
+                    Text(label, style: TextStyle(fontSize: (h * .1).clamp(7.0, 11.0), fontWeight: FontWeight.w900, color: const Color(0xFFFFE08A), letterSpacing: 1.2)),
+                    _Counter(
                       value: value,
                       full: true,
                       style: TextStyle(fontFamily: OkeyXFonts.number, fontSize: small ? 20 : 26, color: Colors.white, shadows: const [Shadow(color: Color(0xFFFF9A2E), blurRadius: 10)]),
                     ),
-                  ),
-                ]),
+                  ]),
+                ),
               ),
             ]);
           }),
@@ -780,10 +781,14 @@ class _SlotDialogState extends State<SlotDialog> with TickerProviderStateMixin {
           _stepper('ÇİZGİ BAŞI', _compact(_bet), _spinning || _betIndex <= 0 ? null : () => setState(() => _betIndex--), _spinning || _betIndex >= _bets.length - 1 ? null : () => setState(() => _betIndex++)),
           const SizedBox(width: 10),
           Expanded(
-            child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('TOPLAM ${_compact(_totalBet)} JETON', style: const TextStyle(fontFamily: OkeyXFonts.number, fontSize: 13, color: Color(0xFFFFD86A))),
-              Text(_note, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: _wins.isNotEmpty ? const Color(0xFF9CF7C9) : Colors.white70, height: 1.15)),
-            ]),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('TOPLAM ${_compact(_totalBet)} JETON', style: const TextStyle(fontFamily: OkeyXFonts.number, fontSize: 13, color: Color(0xFFFFD86A))),
+                Text(_note, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: _wins.isNotEmpty ? const Color(0xFF9CF7C9) : Colors.white70, height: 1.15)),
+              ]),
+            ),
           ),
           const SizedBox(width: 8),
           GestureDetector(
