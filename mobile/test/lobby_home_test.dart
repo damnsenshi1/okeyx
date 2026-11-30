@@ -54,12 +54,21 @@ void main() {
     final handle = tester.ensureSemantics();
     addTearDown(handle.dispose);
     await pump(tester, const Size(1180, 820), assets: <String>{});
-    Future<void> tapLabel(String semantics) async {
-      await tester.tap(find.bySemanticsLabel(RegExp(RegExp.escape(semantics))).first, warnIfMissed: false);
+    Future<void> tapLabel(String label) async {
+      Finder f = find.text(label);
+      if (f.evaluate().isEmpty) f = find.textContaining(label);
+      if (f.evaluate().isEmpty) f = find.byTooltip(label);
+      if (f.evaluate().isEmpty) f = find.bySemanticsLabel(RegExp(RegExp.escape(label)));
+      expect(f, findsWidgets, reason: label);
+      await tester.tap(f.first, warnIfMissed: false);
       await tester.pump(const Duration(milliseconds: 120));
     }
 
-    for (final l in ['101 Okey oyna', 'Klasik Okey oyna', 'Slot', 'Kazı', 'Eğlence', 'Özel', 'Oda Kur', 'Oda Bul', 'Arkadaşlar', 'Mesaj', 'Market', 'Sıralama', 'VIP', 'Görevler', 'Etkinlik', 'Kulüp', 'Profilim', 'Bildirimler', 'Ayarlar', 'Hediye', 'Sohbet']) {
+    for (final l in ['101 Okey oyna', 'Klasik Okey oyna']) {
+      await tester.tap(find.bySemanticsLabel(RegExp(l)).first, warnIfMissed: false);
+      await tester.pump(const Duration(milliseconds: 120));
+    }
+    for (final l in ['Slot', 'Kazı', 'Eğlence', 'Özel', 'Oda Kur', 'Oda Bul', 'Arkadaşlar', 'Mesaj', 'Market', 'Sıralama', 'VIP', 'Görevler', 'Etkinlik', 'Kulüp', 'FurkanKaya', 'Bildirimler', 'Ayarlar', 'Hediye', '101 odası açıldı']) {
       await tapLabel(l);
     }
     for (final c in ['101', 'klasik', 'slot', 'scratch', 'village', 'private', 'create', 'find', 'friends', 'messages', 'store', 'ranking', 'vip', 'tasks', 'events', 'club', 'profile', 'bell', 'settings', 'gift', 'chat']) {
