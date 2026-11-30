@@ -386,24 +386,27 @@ class _FunVillageScreenState extends State<FunVillageScreen> with TickerProvider
 
     return LayoutBuilder(builder: (context, c) {
       final box = Size(c.maxWidth, 52);
+      final narrow = c.maxWidth < 880;
       return SizedBox(
         height: 52,
         child: Stack(clipBehavior: Clip.none, children: [
           Positioned.fill(
             child: Row(children: [
               IconButton(onPressed: () => Navigator.maybePop(context), icon: const Icon(Icons.arrow_back_rounded)),
-              ShaderMask(
-                shaderCallback: (r) => const LinearGradient(colors: [Color(0xFFFFF1A8), Color(0xFFFFC845)]).createShader(r),
-                child: const Text('EĞLENCE KÖYÜ', style: TextStyle(fontFamily: OkeyXFonts.number, fontSize: 17, color: Colors.white, letterSpacing: 1.2)),
-              ),
-              const SizedBox(width: 12),
+              if (!narrow) ...[
+                ShaderMask(
+                  shaderCallback: (r) => const LinearGradient(colors: [Color(0xFFFFF1A8), Color(0xFFFFC845)]).createShader(r),
+                  child: const Text('EĞLENCE KÖYÜ', style: TextStyle(fontFamily: OkeyXFonts.number, fontSize: 17, color: Colors.white, letterSpacing: 1.2)),
+                ),
+                const SizedBox(width: 12),
+              ],
               Container(
                 padding: const EdgeInsets.all(3),
                 decoration: BoxDecoration(color: const Color(0xCC0B1610), borderRadius: BorderRadius.circular(99), border: Border.all(color: const Color(0x33FFFFFF))),
                 child: Row(mainAxisSize: MainAxisSize.min, children: [tab(0, 'DOSTUM', Icons.pets_rounded), tab(1, 'ÇİFTLİK', Icons.agriculture_rounded)]),
               ),
               const Spacer(),
-              if (_freeReady) _freeGiftChip(),
+              if (_freeReady) _freeGiftChip(narrow),
               const SizedBox(width: 8),
               _countPill('pet_food', _petFood, onTap: () => unawaited(_openShop())),
               const SizedBox(width: 6),
@@ -418,7 +421,7 @@ class _FunVillageScreenState extends State<FunVillageScreen> with TickerProvider
     });
   }
 
-  Widget _freeGiftChip() => AnimatedBuilder(
+  Widget _freeGiftChip(bool narrow) => AnimatedBuilder(
         animation: _clock,
         builder: (context, child) {
           final k = (math.sin(_clock.value * math.pi * 8) + 1) / 2;
@@ -433,10 +436,10 @@ class _FunVillageScreenState extends State<FunVillageScreen> with TickerProvider
             height: 34,
             padding: const EdgeInsets.symmetric(horizontal: 10),
             decoration: BoxDecoration(gradient: const LinearGradient(colors: [Color(0xFFFF8FB0), Color(0xFFE2457A)]), borderRadius: BorderRadius.circular(99), border: Border.all(color: Colors.white70)),
-            child: const Row(mainAxisSize: MainAxisSize.min, children: [
-              Icon(Icons.card_giftcard_rounded, size: 17, color: Colors.white),
-              SizedBox(width: 5),
-              Text('GÜNLÜK HEDİYE', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 11.5, color: Colors.white, letterSpacing: .5)),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              const Icon(Icons.card_giftcard_rounded, size: 17, color: Colors.white),
+              const SizedBox(width: 5),
+              Text(narrow ? 'HEDİYE' : 'GÜNLÜK HEDİYE', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 11.5, color: Colors.white, letterSpacing: .5)),
             ]),
           ),
         ),
