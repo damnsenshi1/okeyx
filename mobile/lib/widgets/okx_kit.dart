@@ -773,7 +773,7 @@ class OkxMoneyPill extends StatelessWidget {
 class OkxLabel extends StatelessWidget {
   final String text;
   final Color color;
-  const OkxLabel(this.text, {super.key, this.color = OkeyXColors.muted});
+  const OkxLabel(this.text, {super.key, this.color = const Color(0xFFE9C46A)});
 
   @override
   Widget build(BuildContext context) => Text(
@@ -792,7 +792,9 @@ class OkxTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Text(
         text,
-        style: TextStyle(fontFamily: OkeyXFonts.serif, fontWeight: FontWeight.w700, fontSize: size, color: color, height: 1.1),
+        // 20.11.23: ortak oyun başlığı (kalın, altın gölgeli). Özel renk
+        // verilmişse o renk korunur.
+        style: OkxText.display.copyWith(fontSize: size, height: 1.1, color: color == OkeyXColors.cream ? const Color(0xFFFFF3D0) : color),
       );
 }
 

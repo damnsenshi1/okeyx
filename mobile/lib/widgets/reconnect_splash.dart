@@ -81,9 +81,9 @@ class _ReconnectSplashState extends State<ReconnectSplash> with SingleTickerProv
         margin: const EdgeInsets.all(18),
         padding: const EdgeInsets.fromLTRB(22, 22, 22, 18),
         decoration: BoxDecoration(
-          color: const Color(0xF20C1020),
+          gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xF51B2D6C), Color(0xF50C1641), Color(0xF5080F2E)]),
           borderRadius: BorderRadius.circular(22),
-          border: Border.all(color: _accent.withValues(alpha: .55), width: 1.2),
+          border: Border.all(color: const Color(0xCCE7B54C), width: 2),
           boxShadow: [
             BoxShadow(color: _accent.withValues(alpha: .18), blurRadius: 30, spreadRadius: 1),
             const BoxShadow(color: Colors.black87, blurRadius: 26, offset: Offset(0, 12)),
@@ -92,7 +92,7 @@ class _ReconnectSplashState extends State<ReconnectSplash> with SingleTickerProv
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           SizedBox(width: 92, height: 70, child: AnimatedBuilder(animation: _c, builder: (_, __) => CustomPaint(painter: _TilesPainter(_c.value, _accent, widget.kind == ReconnectKind.finished)))),
           const SizedBox(height: 12),
-          Text(_title, textAlign: TextAlign.center, style: TextStyle(fontFamily: OkeyXFonts.serif, fontSize: 19, fontWeight: FontWeight.w800, letterSpacing: .6, color: _accent)),
+          Text(_title, textAlign: TextAlign.center, style: OkxText.display.copyWith(fontSize: 20, color: _accent)),
           const SizedBox(height: 7),
           Text(_detail, textAlign: TextAlign.center, style: const TextStyle(fontSize: 12.5, height: 1.45, color: OkeyXColors.cream, fontWeight: FontWeight.w600)),
           if (widget.attempt > 1) ...[

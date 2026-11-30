@@ -55,7 +55,9 @@ abstract final class OkeyXColors {
 /// Yazı tipleri (pubspec.yaml'da paketlenir).
 abstract final class OkeyXFonts {
   static const sans = 'Nunito';
-  static const serif = 'Fraunces';
+  /// Başlık yazısı: 20.11.23'te oyun kimliğine uygun kalın yuvarlak yazı.
+  static const serif = 'NunitoBlack';
+  static const classicSerif = 'Fraunces';
   static const number = 'NunitoBlack';
 }
 
