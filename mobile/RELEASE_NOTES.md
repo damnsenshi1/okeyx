@@ -1,3 +1,9 @@
+OKEYX 20.12.01
+
+• Lobi görsel yenilemesi: Boğaz akşamı arka planı ve karakter illüstrasyonu; 101 Okey ve Klasik Okey kartlarında daha net renk ayrımı.
+• Erişilebilirlik ve kullanım kolaylığı: giriş seçenekleri, sohbet kanalları, bildirim filtreleri, canlı ekran etiketleri, ayar gezinmesi ve Şans ekranı sekmelerinde daha belirgin seçili durumlar, ekran okuyucu açıklamaları ve rahat dokunma alanları.
+• Oyun kuralları, puanlama, sunucu API'leri ve oyun içi otomatik güncelleme davranışı değiştirilmedi.
+
 OKEYX 20.11.22
 
 • YENİ SLOT: Tam ekran salon, parlak yeni semboller, yaylanarak duran makaralar, çekilebilen kol, OTO (basılı tut), kazanan çizgide dolaşan ışık, yeni çevirme/durma/kazanma sesleri ve "BÜYÜK KAZANÇ" gösterisi.
