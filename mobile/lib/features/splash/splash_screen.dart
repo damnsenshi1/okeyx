@@ -25,8 +25,12 @@ class SplashScreen extends StatefulWidget {
   State<SplashScreen> createState() => _SplashScreenState();
 }
 
-class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderStateMixin {
+class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMixin {
   late final AnimationController _motion;
+  // SenshiLabs stüdyo açılışı: uygulama başına bir kez, yükleme arkada sürerken
+  // (ekstra bekleme yok). Beyaz zemin Android açılış ekranıyla aynı.
+  static bool _studioShown = false;
+  late final AnimationController _studio = AnimationController(vsync: this, duration: const Duration(milliseconds: 1700));
 
   static const _floating = [
     (GameTile(id: 's1', number: 1, colorIndex: 0), -.78, -.55, -14.0),
@@ -39,18 +43,25 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
   void initState() {
     super.initState();
     _motion = AnimationController(vsync: this, duration: const Duration(milliseconds: 6000))..repeat();
+    if (_studioShown) {
+      _studio.value = 1;
+    } else {
+      _studioShown = true;
+      _studio.forward();
+    }
   }
 
   @override
   void dispose() {
     _motion.dispose();
+    _studio.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final progress = widget.progress.clamp(0.0, 1.0);
-    return Scaffold(
+    final page = Scaffold(
       backgroundColor: OkeyXColors.ink,
       body: OkxRoom(
         child: SafeArea(
@@ -185,5 +196,38 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
         ),
       ),
     );
+    return Stack(fit: StackFit.expand, children: [
+      page,
+      AnimatedBuilder(
+        animation: _studio,
+        builder: (context, _) {
+          final t = _studio.value;
+          if (t >= 1) return const SizedBox.shrink();
+          // 0-.65 logo (hafif büyüyerek belirir), .65-1 OKEYX açılışına geçiş
+          final fade = t < .65 ? 1.0 : (1 - (t - .65) / .35).clamp(0.0, 1.0);
+          final logoIn = Curves.easeOutCubic.transform((t / .3).clamp(0.0, 1.0));
+          return IgnorePointer(
+            child: Opacity(
+              opacity: fade,
+              child: ColoredBox(
+                color: Colors.white,
+                child: Center(
+                  child: Opacity(
+                    opacity: logoIn,
+                    child: Transform.scale(
+                      scale: .94 + .06 * logoIn,
+                      child: FractionallySizedBox(
+                        widthFactor: .30, // Android açılış görseliyle (720 px) aynı boyutta
+                        child: Image.asset('assets/brand/senshilabs_logo.webp', fit: BoxFit.contain, filterQuality: FilterQuality.medium),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    ]);
   }
 }

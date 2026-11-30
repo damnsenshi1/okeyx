@@ -1,3 +1,10 @@
+OKEYX 20.11.22
+
+• YENİ SLOT: Tam ekran salon, parlak yeni semboller, yaylanarak duran makaralar, çekilebilen kol, OTO (basılı tut), kazanan çizgide dolaşan ışık, yeni çevirme/durma/kazanma sesleri ve "BÜYÜK KAZANÇ" gösterisi.
+• Ödül havuzları: SÜPER HAVUZ (çizgide 3/4/5 adet 7, bahse göre havuzun %0,5–40'ı) ve MİNİ HAVUZ (50K+ çizgi bahsinde 5 BAR, havuzun %30'u). Havuzlar oyuncuların çevirmelerinden gerçekten birikir; ödül kaydında son kazananlar görünür.
+• Açılışta SenshiLabs stüdyo logosu.
+• Düzeltme: Hızlı masada maç sonu MENÜ'ye basan ya da seçim yapmayan oyuncu yeni maça dahil edilmez, ceza almaz. TEKRAR OYNA diyenler kalır, boşalan koltuğa yeni oyuncu (yoksa bot) oturur.
+
 OKEYX 20.11.21
 
 • Düzeltme: Soldan taş alıp SERİ AÇ'a basınca, ıstakada dağınık duran taşlar yüzünden "son taşı elde bırak" hatası veriyordu. Artık yalnız göstergenin saydığı geçerli perler açılır, dağınık taşlar elde kalır.

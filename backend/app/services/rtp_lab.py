@@ -131,8 +131,13 @@ def simulate_all(side_games: dict[str, Any], rounds: int = 20000) -> dict[str, A
 def analytic(game: str, cfg: dict[str, Any]) -> dict[str, Any]:
     """Oyunun matematiksel (kesin) beklenen RTP'si; rastgelelik içermez."""
     if game == "slot":
-        rows = ce._slot_probabilities(cfg)
-        return {"exact_rtp": round(sum(float(r["multiplier"]) * float(r["probability"]) for r in rows) * 100.0, 2)}
+        # Normal ödemeler + uzun vadede havuzdan geri dönen pay (havuz payı kadar
+        # normal ödeme düşürüldüğü için toplam ayarlı RTP'ye eşittir).
+        bet = int((cfg.get("bet_options") or ce.DEFAULT_BETS)[0])
+        cut = ce.pool_share(bet)
+        rows = ce._slot_probabilities(cfg, cut)
+        base = sum(float(r["multiplier"]) * float(r["probability"]) for r in rows)
+        return {"exact_rtp": round((base + cut) * 100.0, 2), "base_rtp": round(base * 100.0, 2), "pool_share": round(cut * 100.0, 2)}
     if game == "drop":
         scale = (float(cfg.get("rtp_percent", 91.0)) / 100.0) / ce.DROP_BASE_RTP
         return {"exact_rtp": round(ce.DROP_BASE_RTP * scale * 100.0, 2)}

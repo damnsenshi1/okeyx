@@ -1,9 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- OKEYX açılış: beyaz flaş yerine koyu deri tonu -->
+<!-- Açılış: beyaz zemin, ortada SenshiLabs stüdyo logosu (Flutter aynı logoyla devam eder) -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item>
         <shape android:shape="rectangle">
-            <solid android:color="#FF0E0B08" />
+            <solid android:color="#FFFFFFFF" />
         </shape>
+    </item>
+    <item>
+        <bitmap android:gravity="center" android:src="@drawable/senshilabs_splash" />
     </item>
 </layer-list>
