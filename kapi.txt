@@ -1,0 +1,8 @@
+boot: OK
+ekran_goruntusu: 27/27 (en az 6)
+ana_sayfa: 1
+oyun_masasi: 1
+uygulama_sonda_acik: 1
+cokme_anr: 0
+flutter_yakalanmamis_hata: 0 (bilgi)
+SONUC: GECTI
