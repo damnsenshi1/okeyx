@@ -11,7 +11,7 @@ name: OKEYX mobil kur + APK + gerçek ekran turu
 #   okeyx-ekran-turu  : okeyx_gercek_tur.mp4, okeyx_ekranlar.mp4, ekran/*.png, hatalar.txt
 on:
   push:
-    branches: [main]
+    branches: [main, codex/okeyx-finalization]
     paths:
       - 'okeyx_mobil_yukle*.zip'
       - 'mobile/**'
