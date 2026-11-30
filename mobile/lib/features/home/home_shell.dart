@@ -1162,6 +1162,8 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                   const SizedBox(height: 12),
                   _shortcutRow(compact),
                   const SizedBox(height: 12),
+                  _chanceGamesCard(compact),
+                  const SizedBox(height: 12),
                   _tickerBar(),
                 ],
               );
@@ -1495,6 +1497,42 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       ],
     );
   }
+
+  Widget _chanceGamesCard(bool compact) => Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(18),
+        child: InkWell(
+          onTap: _busy ? null : () => setState(() => _selected = 5),
+          borderRadius: BorderRadius.circular(18),
+          child: Ink(
+            padding: EdgeInsets.symmetric(horizontal: compact ? 12 : 16, vertical: compact ? 11 : 14),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(18),
+              gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF39215C), Color(0xFF211638), Color(0xFF171326)]),
+              border: Border.all(color: const Color(0x88C26DFF)),
+              boxShadow: const [BoxShadow(color: Color(0x226F2DA8), blurRadius: 14, offset: Offset(0, 5))],
+            ),
+            child: Row(children: [
+              Container(
+                width: compact ? 38 : 44,
+                height: compact ? 38 : 44,
+                decoration: BoxDecoration(borderRadius: BorderRadius.circular(13), gradient: const LinearGradient(colors: [Color(0xFFB644FF), Color(0xFF6429B5)])),
+                child: Icon(Icons.casino_rounded, color: Colors.white, size: compact ? 21 : 24),
+              ),
+              SizedBox(width: compact ? 10 : 13),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('Şans Salonu', style: TextStyle(fontSize: compact ? 13 : 15, fontWeight: FontWeight.w900, color: OkeyXColors.cream)),
+                  const SizedBox(height: 3),
+                  Text('Slot • Kazı Kazan • Hipodrom', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: compact ? 10 : 11, fontWeight: FontWeight.w600, color: OkeyXColors.muted)),
+                ]),
+              ),
+              const SizedBox(width: 8),
+              const Icon(Icons.arrow_forward_ios_rounded, size: 15, color: Color(0xFFE4B7FF)),
+            ]),
+          ),
+        ),
+      );
 
   Widget _tickerBar() {
     final row = _activity.isEmpty ? const <String, dynamic>{} : _activity[_activityIndex % _activity.length];
