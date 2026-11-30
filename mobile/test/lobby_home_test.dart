@@ -51,21 +51,20 @@ void main() {
   }
 
   testWidgets('her düğme kendi eylemine bağlı', (tester) async {
-    final handle = tester.ensureSemantics();
-    addTearDown(handle.dispose);
     await pump(tester, const Size(1180, 820), assets: <String>{});
     Future<void> tapLabel(String label) async {
       Finder f = find.text(label);
       if (f.evaluate().isEmpty) f = find.textContaining(label);
       if (f.evaluate().isEmpty) f = find.byTooltip(label);
-      if (f.evaluate().isEmpty) f = find.bySemanticsLabel(RegExp(RegExp.escape(label)));
       expect(f, findsWidgets, reason: label);
       await tester.tap(f.first, warnIfMissed: false);
       await tester.pump(const Duration(milliseconds: 120));
     }
 
-    for (final l in ['101 Okey oyna', 'Klasik Okey oyna']) {
-      await tester.tap(find.bySemanticsLabel(RegExp(l)).first, warnIfMissed: false);
+    // İki oyun kartının gerçek OYNA düğmeleri (soldaki 101, sağdaki Klasik).
+    expect(find.text('Oyna'), findsNWidgets(2));
+    for (var i = 0; i < 2; i++) {
+      await tester.tap(find.text('Oyna').at(i), warnIfMissed: false);
       await tester.pump(const Duration(milliseconds: 120));
     }
     for (final l in ['Slot', 'Kazı', 'Eğlence', 'Özel', 'Oda Kur', 'Oda Bul', 'Arkadaşlar', 'Mesaj', 'Market', 'Sıralama', 'VIP', 'Görevler', 'Etkinlik', 'Kulüp', 'FurkanKaya', 'Bildirimler', 'Ayarlar', 'Hediye', '101 odası açıldı']) {
