@@ -342,42 +342,55 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final selected = _section == index;
     return Padding(
       padding: const EdgeInsets.only(bottom: 6),
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: () {
-          if (_section == index) return;
-          setState(() => _section = index);
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (_sectionScrollController.hasClients) _sectionScrollController.jumpTo(0);
-          });
-        },
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 160),
-          height: compact ? 50 : 48,
-          padding: EdgeInsets.symmetric(horizontal: compact ? 0 : 14),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(14),
-            gradient: selected
-                ? const LinearGradient(colors: [Color(0x33FFD278), Color(0x0AFFD278)])
-                : null,
-            border: Border.all(color: selected ? OkeyXColors.line2 : Colors.transparent, width: 1.5),
-          ),
-          child: Row(
-            mainAxisAlignment: compact ? MainAxisAlignment.center : MainAxisAlignment.start,
-            children: [
-              Icon(icon, size: 20, color: selected ? OkeyXColors.gold : OkeyXColors.muted),
-              if (!compact) ...[
-                const SizedBox(width: 11),
-                Expanded(
-                  child: Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: selected ? const Color(0xFFFFE3A0) : OkeyXColors.muted),
-                  ),
-                ),
-              ],
-            ],
+      child: Tooltip(
+        message: compact ? label : '',
+        child: Semantics(
+          button: true,
+          selected: selected,
+          label: label,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () {
+              if (_section == index) return;
+              setState(() => _section = index);
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (_sectionScrollController.hasClients) _sectionScrollController.jumpTo(0);
+              });
+            },
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 180),
+              curve: Curves.easeOutCubic,
+              height: compact ? 52 : 50,
+              padding: EdgeInsets.symmetric(horizontal: compact ? 0 : 14),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(14),
+                gradient: selected
+                    ? const LinearGradient(colors: [Color(0x44FFD278), Color(0x12FFD278)])
+                    : null,
+                border: Border.all(color: selected ? OkeyXColors.gold.withValues(alpha: .72) : OkeyXColors.line.withValues(alpha: .28), width: selected ? 1.4 : 1),
+                boxShadow: selected
+                    ? const [BoxShadow(color: Color(0x1FE2B24A), blurRadius: 12, offset: Offset(0, 3))]
+                    : null,
+              ),
+              child: Row(
+                mainAxisAlignment: compact ? MainAxisAlignment.center : MainAxisAlignment.start,
+                children: [
+                  Icon(icon, size: 21, color: selected ? OkeyXColors.gold : OkeyXColors.muted),
+                  if (!compact) ...[
+                    const SizedBox(width: 11),
+                    Expanded(
+                      child: Text(
+                        label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 14, fontWeight: selected ? FontWeight.w900 : FontWeight.w700, color: selected ? const Color(0xFFFFE3A0) : OkeyXColors.muted),
+                      ),
+                    ),
+                    if (selected) const Icon(Icons.chevron_right_rounded, size: 18, color: OkeyXColors.gold),
+                  ],
+                ],
+              ),
+            ),
           ),
         ),
       ),
