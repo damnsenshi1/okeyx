@@ -27,6 +27,7 @@ import '../auth/profile_repository.dart';
 import '../lobby/lobby_api.dart';
 import 'game_api.dart';
 import 'gift_fx.dart';
+import 'series_score.dart';
 import 'table_fx.dart';
 
 class TableScreen extends StatefulWidget {
@@ -1781,10 +1782,10 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     final arrangedPairs = _localRackPairCount();
     // Puan sunucudaki 101 kuralıyla aynı hesaplanır (okey, temsil edebildiği
     // en yüksek değeri alır). Soldan alınan taşla açılış önizlemesi de sayılır.
-    final pendingLeft = _map(_state['pending_left_opening']);
-    final score = _assisted
-        ? [arrangedScore, _integer(_state['assisted_series_score']), _integer(pendingLeft['with_left_series_score'])].reduce(math.max)
-        : arrangedScore;
+    // X/101 yalnız ıstakada ŞU AN geçerli dizili perleri gösterir; sunucunun
+    // elden bulabildiği en iyi açılış (yardımlı ipucu) göstergeye karışmaz.
+    // Per bozulunca, taş eklenip çıkarılınca her çizimde yeniden hesaplanır.
+    final score = arrangedScore;
     final pairs = _assisted ? math.max(arrangedPairs, _integer(_state['opening_preview_pairs'])) : arrangedPairs;
     final threshold = _integer(_state['min_opening_score'], fallback: 101);
     final pairThreshold = _integer(_state['min_opening_pairs'], fallback: 5);
@@ -3249,124 +3250,19 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     return count;
   }
 
-  List<List<String>> _rackVisualGroups({int minimum = 1}) {
-    final groups = <List<String>>[];
-    for (var row = 0; row < _rackRows; row++) {
-      final start = row * _rackCols;
-      var current = <String>[];
-      void flush() {
-        if (current.length >= minimum) groups.add(List<String>.from(current));
-        current = <String>[];
-      }
-      for (var col = 0; col < _rackCols; col++) {
-        final id = _rackSlots[start + col];
-        if (id == null) {
-          flush();
-          continue;
-        }
-        if (current.isNotEmpty && _rackGroupStarts.contains(id)) flush();
-        current.add(id);
-      }
-      flush();
-    }
-    return groups;
-  }
+  List<List<String>> _rackVisualGroups({int minimum = 1}) =>
+      rackVisualGroups(_rackSlots, rows: _rackRows, cols: _rackCols, groupStarts: _rackGroupStarts, minimum: minimum);
 
-  int? _scoreLocalMeld(List<Map<String, dynamic>> tiles) {
-    if (tiles.length < 3) return null;
-    final naturals = tiles.where((t) => t['joker'] != true).toList();
-    if (naturals.isEmpty) return null;
-    final jokers = tiles.length - naturals.length;
+  int? _scoreLocalMeld(List<Map<String, dynamic>> tiles) => scoreMeld(tiles);
 
-    // Aynı sayı / farklı renk per.
-    final numbers = naturals.map((t) => _integer(t['n'])).toSet();
-    final colors = naturals.map((t) => '${t['c']}').toList();
-    if ((tiles.length == 3 || tiles.length == 4) &&
-        numbers.length == 1 &&
-        colors.toSet().length == colors.length) {
-      return numbers.first * tiles.length;
-    }
-
-    // Aynı renk, 1..13 içinde sarmalanmayan seri. Okey eksikleri tamamlar.
-    if (naturals.map((t) => '${t['c']}').toSet().length != 1) return null;
-    final nums = naturals.map((t) => _integer(t['n'])).toList()..sort();
-    if (nums.toSet().length != nums.length) return null;
-    final length = tiles.length;
-    var best = -1;
-    for (var start = 1; start <= 14 - length; start++) {
-      final seq = List<int>.generate(length, (i) => start + i);
-      if (!nums.every(seq.contains)) continue;
-      final missing = seq.where((n) => !nums.contains(n)).length;
-      if (missing != jokers) continue;
-      final score = seq.fold<int>(0, (a, b) => a + b);
-      if (score > best) best = score;
-    }
-    return best >= 0 ? best : null;
-  }
-
-  int _bestOrderedMeldScore(
-    List<String> ids,
-    Map<String, Map<String, dynamic>> byId,
-  ) {
-    final memo = <int, int>{};
-    int solve(int index) {
-      if (index >= ids.length) return 0;
-      final cached = memo[index];
-      if (cached != null) return cached;
-      var best = solve(index + 1);
-      for (var end = index + 2; end < ids.length; end++) {
-        final candidate = ids.sublist(index, end + 1);
-        final tiles = candidate.map((value) => byId[value]).whereType<Map<String, dynamic>>().toList();
-        if (tiles.length != candidate.length) continue;
-        final score = _scoreLocalMeld(tiles);
-        if (score == null) continue;
-        final combined = score + solve(end + 1);
-        if (combined > best) best = combined;
-      }
-      memo[index] = best;
-      return best;
-    }
-    return solve(0);
-  }
-
-  int _localRackSeriesScore() {
-    final byId = <String, Map<String, dynamic>>{for (final t in _serverHand) '${t['id']}': t};
-    if (_assisted) {
-      var total = 0;
-      for (final raw in _list(_state['assisted_series_groups'])) {
-        final ids = _list(raw).map((e) => '$e').toList();
-        if (ids.length < 3) continue;
-        final pos = ids.map(_rackSlots.indexOf).toList();
-        if (pos.any((p) => p < 0)) continue;
-        pos.sort();
-        if ((pos.first ~/ _rackCols) != (pos.last ~/ _rackCols)) continue;
-        var contiguous = true;
-        for (var i = 1; i < pos.length; i++) {
-          if (pos[i] != pos[i - 1] + 1) { contiguous = false; break; }
-        }
-        if (!contiguous) continue;
-        final score = _scoreLocalMeld(ids.map((id) => byId[id]).whereType<Map<String, dynamic>>().toList());
-        if (score != null) total += score;
-      }
-      // Sunucunun önerdiği gruplar ıstakadaki dizilimle birebir örtüşmeyebilir
-      // (ör. soldan alınan taş seriye eklendi): oyuncunun gerçekten dizdiği
-      // perleri de say, büyük olanı göster. Aksi halde el açılabilirken
-      // çubukta eksik puan (96/101) görünüyordu.
-      var visual = 0;
-      for (final ids in _rackVisualGroups(minimum: 3)) {
-        visual += _bestOrderedMeldScore(ids, byId);
-      }
-      return math.max(total, visual);
-    }
-
-    // Yardımsızda sunucu çözücü ipucu vermez. Yalnız oyuncunun fiziksel olarak
-    // yan yana/grup aralığıyla dizdiği perleri yerelde sayar.
-    var total = 0;
-    for (final ids in _rackVisualGroups(minimum: 3)) {
-      total += _bestOrderedMeldScore(ids, byId);
-    }
-    return total;
-  }
+  int _localRackSeriesScore() => rackSeriesScore(
+        slots: _rackSlots,
+        rows: _rackRows,
+        cols: _rackCols,
+        hand: _serverHand,
+        groupStarts: _rackGroupStarts,
+        hintGroups: _assisted ? _list(_state['assisted_series_groups']).map((raw) => _list(raw).map((e) => '$e').toList()).toList() : const [],
+      );
 
   /// Istakada yan yana duran çiftler (okey hangi taşın yanındaysa onunla
   /// eşleşir). Çift açarken sunucuya TAM bu dizilim gönderilir.

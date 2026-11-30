@@ -1,3 +1,7 @@
+OKEYX 20.11.19
+
+• Düzeltme: 101'de seri puanı göstergesi (X/101) artık ıstakadaki geçerli perlere göre anında güncellenir. Per bozulunca, taş eklenip çıkarılınca puan hemen düşer ya da artar (ör. 120/101 iken per bozulursa 100/101). Açılış kuralları değişmedi.
+
 OKEYX 20.11.18
 
 • YENİ Eğlence Köyü! Baştan tasarlandı, gerçek çizimlerle.
