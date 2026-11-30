@@ -684,7 +684,7 @@ class _FunVillageScreenState extends State<FunVillageScreen> with TickerProvider
               const Text('Besle, sev, oynat • her gün altın getirsin • masada yanında otursun', style: TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF7A4A22), fontSize: 12)),
               Expanded(
                 child: LayoutBuilder(builder: (context, constraints) {
-                  final imageHeight = (constraints.maxHeight - 68).clamp(96.0, 170.0);
+                  final imageHeight = (constraints.maxHeight - 68).clamp(96.0, 170.0).toDouble();
                   return Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
                     for (final k in kinds)
                       GestureDetector(
