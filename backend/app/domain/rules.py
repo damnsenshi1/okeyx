@@ -71,6 +71,31 @@ class Rules101:
         seq=max(candidates,key=sum)
         return ValidationResult(True, sum(seq), meld_type=MeldType.RUN)
 
+    def validate_run_ace_high(self, tiles: Sequence[Tile])->ValidationResult:
+        """Yalnız Klasik (Düz) Okey: 1, 13'ün arkasına konabilir (12-13-1,
+        11-12-13-1). Sarma yoktur: 13-1-2 geçersizdir. 101'de kullanılmaz."""
+        if len(tiles)<3: return ValidationResult(False, reason='run_size')
+        non_j=[self._norm(t) for t in tiles if not self._is_joker(t)]
+        if not non_j: return ValidationResult(False, reason='all_jokers')
+        if len({t.color for t in non_j})!=1: return ValidationResult(False, reason='run_color_mismatch')
+        nums=sorted(14 if int(t.number)==1 else int(t.number) for t in non_j if t.number is not None)
+        if len(nums)!=len(set(nums)) or 14 not in nums: return ValidationResult(False, reason='run_not_consecutive')
+        jokers=len(tiles)-len(non_j)
+        L=len(tiles)
+        start=15-L
+        if start<2: return ValidationResult(False, reason='run_not_consecutive')
+        seq=list(range(start,15))
+        if all(n in seq for n in nums) and len(set(seq)-set(nums))==jokers:
+            return ValidationResult(True, sum(seq), meld_type=MeldType.RUN)
+        return ValidationResult(False, reason='run_not_consecutive')
+
+    def validate_meld_duz(self, tiles: Sequence[Tile])->ValidationResult:
+        """Klasik Okey per kontrolü: 101 kuralları + 1'in 13'ten sonra gelmesi."""
+        r=self.validate_meld(tiles)
+        if r.valid: return r
+        h=self.validate_run_ace_high(tiles)
+        return h if h.valid else r
+
     def validate_pair(self, tiles: Sequence[Tile])->ValidationResult:
         if len(tiles)<2: return ValidationResult(False, reason='pair_size')
         # Açılışta çift her zaman iki taştır. Masadaki açık çifte daha sonra aynı

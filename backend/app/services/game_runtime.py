@@ -28,7 +28,8 @@ def _sort_key(t:Tile,joker:JokerContext):
     nt=joker.normalized(t);order={Color.RED:0,Color.YELLOW:1,Color.BLACK:2,Color.BLUE:3}
     return (order.get(nt.color,9),int(nt.number or 99),t.id)
 
-def legal_meld_candidates(rules:Rules101,hand:list[Tile])->list[tuple[int,list[Tile]]]:
+def legal_meld_candidates(rules:Rules101,hand:list[Tile],ace_high:bool=False)->list[tuple[int,list[Tile]]]:
+    # ace_high: Klasik Okey'de 1, 13'ün arkasına konabilir (…12-13-1).
     jokers=[t for t in hand if rules._is_joker(t)]
     natural=[t for t in hand if not rules._is_joker(t)]
     raw:list[list[Tile]]=[]
@@ -48,7 +49,7 @@ def legal_meld_candidates(rules:Rules101,hand:list[Tile])->list[tuple[int,list[T
     for g in raw:
         ids=tuple(sorted(t.id for t in g))
         if ids in seen:continue
-        r=rules.validate_meld(g)
+        r=rules.validate_meld_duz(g) if ace_high else rules.validate_meld(g)
         if r.valid:seen.add(ids);out.append((r.score,g))
     out.sort(key=lambda x:(x[0],len(x[1])),reverse=True)
     return out
@@ -165,7 +166,7 @@ def duz_hand_complete(rules:Rules101,hand:list[Tile])->str|None:
     if len(hand)!=14:return None
     pairs=find_pairs(rules,hand)
     if len(pairs)==7 and sum(len(g) for g in pairs)==14:return 'pairs'
-    candidates=legal_meld_candidates(rules,hand)
+    candidates=legal_meld_candidates(rules,hand,ace_high=True)
     by_tile:dict[str,list[frozenset[str]]]={}
     for _,g in candidates:
         ids=frozenset(t.id for t in g)
