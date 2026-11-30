@@ -1300,6 +1300,14 @@ class _FunVillageScreenState extends State<FunVillageScreen> with TickerProvider
   // ───────────────────────── iskelet ─────────────────────────
   @override
   Widget build(BuildContext context) {
+    // Sistemde "animasyonları kapat" açıksa sürekli animasyonlar durur (erişilebilirlik;
+    // ekran turu aracı da ancak ekran durgunken okuyabiliyor).
+    final calm = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    if (calm && _clock.isAnimating) {
+      _clock.stop();
+    } else if (!calm && !_clock.isAnimating) {
+      _clock.repeat();
+    }
     return Scaffold(
       backgroundColor: const Color(0xFF0B1410),
       body: Container(
