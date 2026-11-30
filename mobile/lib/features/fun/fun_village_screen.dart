@@ -683,30 +683,33 @@ class _FunVillageScreenState extends State<FunVillageScreen> with TickerProvider
               const Text('BİR DOST SAHİPLEN', style: TextStyle(fontFamily: OkeyXFonts.number, fontSize: 22, color: Color(0xFF5A2E0E), letterSpacing: 1)),
               const Text('Besle, sev, oynat • her gün altın getirsin • masada yanında otursun', style: TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF7A4A22), fontSize: 12)),
               Expanded(
-                child: Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
-                  for (final k in kinds)
-                    GestureDetector(
-                      onTap: _busy ? null : () => unawaited(_adopt(k)),
-                      child: AnimatedBuilder(
-                        animation: _clock,
-                        builder: (context, child) {
-                          final ph = _clock.value * math.pi * 2 * 4 + (k == 'dog' ? 1.6 : 0);
-                          return Transform.translate(offset: Offset(0, -6 * math.sin(ph).abs()), child: child);
-                        },
-                        child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
-                          Image.asset(k == 'cat' ? 'assets/fun/cat_happy.webp' : 'assets/fun/dog_happy.webp', height: 170, cacheHeight: 420),
-                          const SizedBox(height: 6),
-                          FilledButton.icon(
-                            onPressed: _busy ? null : () => unawaited(_adopt(k)),
-                            style: FilledButton.styleFrom(backgroundColor: const Color(0xFFE2457A)),
-                            icon: const Icon(Icons.favorite_rounded, size: 16),
-                            label: Text(k == 'cat' ? 'KEDİ SAHİPLEN' : 'KÖPEK SAHİPLEN', style: const TextStyle(fontWeight: FontWeight.w900)),
-                          ),
-                          const SizedBox(height: 14),
-                        ]),
+                child: LayoutBuilder(builder: (context, constraints) {
+                  final imageHeight = (constraints.maxHeight - 68).clamp(96.0, 170.0);
+                  return Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
+                    for (final k in kinds)
+                      GestureDetector(
+                        onTap: _busy ? null : () => unawaited(_adopt(k)),
+                        child: AnimatedBuilder(
+                          animation: _clock,
+                          builder: (context, child) {
+                            final ph = _clock.value * math.pi * 2 * 4 + (k == 'dog' ? 1.6 : 0);
+                            return Transform.translate(offset: Offset(0, -6 * math.sin(ph).abs()), child: child);
+                          },
+                          child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
+                            Image.asset(k == 'cat' ? 'assets/fun/cat_happy.webp' : 'assets/fun/dog_happy.webp', height: imageHeight, cacheHeight: 420),
+                            const SizedBox(height: 6),
+                            FilledButton.icon(
+                              onPressed: _busy ? null : () => unawaited(_adopt(k)),
+                              style: FilledButton.styleFrom(backgroundColor: const Color(0xFFE2457A)),
+                              icon: const Icon(Icons.favorite_rounded, size: 16),
+                              label: Text(k == 'cat' ? 'KEDİ SAHİPLEN' : 'KÖPEK SAHİPLEN', style: const TextStyle(fontWeight: FontWeight.w900)),
+                            ),
+                            const SizedBox(height: 14),
+                          ]),
+                        ),
                       ),
-                    ),
-                ]),
+                  ]);
+                }),
               ),
             ]),
           ]),
@@ -1267,7 +1270,13 @@ class _FunVillageScreenState extends State<FunVillageScreen> with TickerProvider
           Row(children: [
             const Icon(Icons.agriculture_rounded, color: _gold, size: 18),
             const SizedBox(width: 5),
-            Text('Çiftlik Sv ${_i(_farm['level'], fallback: 1)}', style: const TextStyle(fontFamily: OkeyXFonts.number, fontSize: 15, color: Colors.white)),
+            Expanded(
+              child: FittedBox(
+                alignment: Alignment.centerLeft,
+                fit: BoxFit.scaleDown,
+                child: Text('Çiftlik Sv ${_i(_farm['level'], fallback: 1)}', style: const TextStyle(fontFamily: OkeyXFonts.number, fontSize: 15, color: Colors.white)),
+              ),
+            ),
           ]),
           const SizedBox(height: 6),
           _bar('Bugün', earned / cap, const [Color(0xFFD6C2FF), Color(0xFF8E5CF7)], Icons.stars_rounded),
