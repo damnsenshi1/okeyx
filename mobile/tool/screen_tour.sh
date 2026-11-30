@@ -84,6 +84,12 @@ a 10 logcat -c
 
 rec(){ adb shell screenrecord --bit-rate 6000000 --time-limit 175 "/sdcard/tur_$1.mp4" 2>>"$OUT/adb_hata.txt" & echo $! > "$OUT/.rec.pid"; }
 rec 1
+# Yavaş yazılım GPU'sunda Android'in kendi başlatıcısı (Pixel Launcher) "yanıt
+# vermiyor" penceresi açıp turu kilitliyor: test süresince kapat, hata pencerelerini gizle.
+a 10 shell settings put global hide_error_dialogs 1
+a 10 shell settings put global anr_show_background 0
+a 15 shell pm disable-user --user 0 com.google.android.apps.nexuslauncher >/dev/null
+a 15 shell am force-stop com.google.android.apps.nexuslauncher
 # Android'in sistem izin pencereleri (bildirim vb.) turu kilitlemesin: önceden ver.
 a 10 shell pm grant $APP android.permission.POST_NOTIFICATIONS
 a 10 shell pm grant $APP android.permission.RECORD_AUDIO
@@ -95,7 +101,11 @@ sleep 15; shot acilis
 alive && log "uygulama çalışıyor" || log "UYARI: uygulama süreci yok"
 sleep 8; dismiss; shot giris
 
-tap "MİSAFİR OYNA" "MISAFIR" "Misafir" && sleep 25
+if ! tap "MİSAFİR OYNA" "MISAFIR" "Misafir"; then
+  # Ekran dökümü alınamazsa giriş düğmesinin bilinen yeri (yatay 2400x1080).
+  log "dokun (yer): MİSAFİR OYNA → 1830 605"; a 10 shell input tap 1830 605
+fi
+sleep 25
 dismiss; sleep 3; dismiss; shot ana_sayfa
 seen "Masalar" "MASALAR" && HOME_OK=1
 sleep 4; dismiss; shot ana_sayfa_2
