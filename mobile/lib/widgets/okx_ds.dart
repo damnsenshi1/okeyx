@@ -690,6 +690,7 @@ class OkxFeatureCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(builder: (context, c) {
       final h = c.maxHeight.isFinite ? c.maxHeight : 72.0;
+      final artW = math.min(h * 1.25, (c.maxWidth.isFinite ? c.maxWidth : 240.0) * .5);
       return Stack(
         clipBehavior: Clip.none,
         children: [
@@ -703,7 +704,7 @@ class OkxFeatureCard extends StatelessWidget {
               semanticLabel: title,
               child: Row(
                 children: [
-                  SizedBox(width: h * 1.25, height: h, child: Padding(padding: const EdgeInsets.all(4), child: OkxArt(art, placeholder: artPlaceholder))),
+                  SizedBox(width: artW, height: h, child: Padding(padding: const EdgeInsets.all(4), child: OkxArt(art, placeholder: artPlaceholder))),
                   Expanded(
                     child: Padding(
                       padding: const EdgeInsets.only(right: 10),

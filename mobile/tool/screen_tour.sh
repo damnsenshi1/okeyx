@@ -112,15 +112,23 @@ if ! tap "MİSAFİR OYNA" "MISAFIR" "Misafir"; then
 fi
 sleep 25
 dismiss; sleep 3; dismiss; shot ana_sayfa
-seen "Masalar" "MASALAR" && HOME_OK=1
+seen "Ana Sayfa" "Oda Bul" && HOME_OK=1
 sleep 4; dismiss; shot ana_sayfa_2
 # Günlük Şans Çarkı'nı gerçekten çevir (çökme olursa kapı FATAL/ANR ile yakalar).
 # Ödül penceresi boş bir yere (üst çubuğun ortası) dokunarak kapatılır; geri tuşu ve
 # genel "pencere kapat" taraması kullanılmaz (arkadaki OYNA düğmesine basabiliyordu).
 if tap "ÇEVİR"; then sleep 2; shot cark_donuyor; sleep 7; shot cark_odul; alive && log "çark sonrası uygulama çalışıyor" || log "UYARI: çark sonrası uygulama süreci yok"; a 10 shell input tap 900 60; sleep 3; shot cark_sonrasi; fi
+dismiss >/dev/null; sleep 2; shot lobi
+# 20.11.23: tablet oranı (4:3) — aynı cihazda ekran boyutu geçici değiştirilir.
+a 10 shell wm size 1080x1440; sleep 6; shot lobi_tablet; a 10 shell wm size reset; sleep 6; shot lobi_telefon
+# Oyun kartları → mod seçim penceresi
+if tap "101 Okey oyna"; then sleep 2; shot mod_101; tap "Kapat" >/dev/null || a 10 shell input keyevent 4; sleep 2; fi
+if tap "Klasik Okey oyna"; then sleep 2; shot mod_klasik; tap "Kapat" >/dev/null || a 10 shell input keyevent 4; sleep 2; fi
+# Profilim (eski ana sayfa içeriği)
+if tap "Profilim"; then sleep 3; shot profilim; tap "Ana Sayfa" >/dev/null; sleep 3; fi
 # Yeni ekranlar (kapıyı etkilemez, yalnız görüntü): Eğlence Köyü
 # Köy: kedi sahiplen → oda → besle (mama animasyonu) → çiftlik sahnesi.
-if tap "KÖY" "Eğlence Köyü" "EĞLENCE"; then
+if tap "Eğlence" "KÖY"; then
   sleep 5; shot eglence_koyu
   if tap "KEDİ SAHİPLEN"; then sleep 2; tap "SAHİPLEN" >/dev/null; sleep 4; fi
   shot dost_odasi
@@ -130,17 +138,20 @@ if tap "KÖY" "Eğlence Köyü" "EĞLENCE"; then
   a 10 shell input keyevent 4; sleep 3
 fi
 
-# Şans Salonu → yeni slot: aç, bir kez çevir (kapıyı etkilemez, yalnız görüntü)
-if tap "Şans" "ŞANS"; then
-  sleep 4
-  if tap "ŞANSLI TAŞLAR"; then
-    sleep 4; shot slot
-    tap "ÇEVİR" >/dev/null && { sleep 1; shot slot_donuyor; sleep 4; shot slot_sonuc; }
-    alive && log "slot sonrası uygulama çalışıyor" || log "UYARI: slot sonrası uygulama süreci yok"
-    a 10 shell input keyevent 4; sleep 3
-  fi
+# Lobi kartından doğrudan slot: aç, bir kez çevir (kapıyı etkilemez, yalnız görüntü)
+if tap "Slot"; then
+  sleep 5; shot slot
+  tap "ÇEVİR" >/dev/null && { sleep 1; shot slot_donuyor; sleep 4; shot slot_sonuc; }
+  alive && log "slot sonrası uygulama çalışıyor" || log "UYARI: slot sonrası uygulama süreci yok"
+  a 10 shell input keyevent 4; sleep 3
 fi
-tap "Masalar" "MASALAR" && { HOME_OK=1; sleep 6; }; shot masalar
+if tap "Kazı"; then
+  sleep 4; shot kazi_kazan
+  alive && log "kazı kazan sonrası uygulama çalışıyor" || log "UYARI: kazı kazan sonrası uygulama süreci yok"
+  a 10 shell input keyevent 4; sleep 3
+fi
+if tap "Özel"; then sleep 5; shot ozel_masalar; fi
+tap "Oda Bul" && { HOME_OK=1; sleep 6; }; shot masalar
 if tap "MASA KUR"; then
   sleep 4; shot masa_kur_1
   tap "DEVAM ET" && sleep 3; shot masa_kur_2
@@ -148,6 +159,9 @@ if tap "MASA KUR"; then
   tap "VAZGEÇ" "GERİ" >/dev/null; sleep 2
   tap "VAZGEÇ" >/dev/null; sleep 2
 fi
+tap "Arkadaşlar" >/dev/null && { sleep 4; shot arkadaslar; }
+tap "Market" >/dev/null && { sleep 5; shot market; }
+tap "Oda Bul" >/dev/null && sleep 4
 
 # İlk kayıt 175 sn ile sınırlı; oyun kısmı için yenisini başlat.
 kill "$(cat "$OUT/.rec.pid")" 2>/dev/null; sleep 3

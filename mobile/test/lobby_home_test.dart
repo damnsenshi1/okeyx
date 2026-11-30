@@ -1,0 +1,74 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:okeyx_mobile/core/app_theme.dart';
+import 'package:okeyx_mobile/design/okx_assets.dart';
+import 'package:okeyx_mobile/features/home/lobby_home.dart';
+
+/// 20.11.23 ana lobi: telefon/tablet oranlarında taşma yok, her düğme kendi
+/// eylemini çağırır, veriler dışarıdan (hesaptan) gelir.
+void main() {
+  final calls = <String>[];
+  OkxLobbyActions actions() {
+    VoidCallback c(String n) => () => calls.add(n);
+    return OkxLobbyActions(
+      onProfile: c('profile'), onStore: c('store'), onGift: c('gift'), onNotifications: c('bell'), onRadio: c('radio'), onSettings: c('settings'),
+      onRanking: c('ranking'), onVip: c('vip'), onTasks: c('tasks'), onEvents: c('events'), onClub: c('club'),
+      onPlay101: c('101'), onPlayKlasik: c('klasik'), onSlot: c('slot'), onScratch: c('scratch'), onVillage: c('village'), onPrivateTables: c('private'),
+      onCreateRoom: c('create'), onFindRoom: c('find'), onHome: c('home'), onFriends: c('friends'), onMessages: c('messages'), onChat: c('chat'),
+    );
+  }
+
+  const data = OkxLobbyData(
+    name: 'FurkanKaya1907', level: 25, xpProgress: .42, xpText: '12.450 / 25.000', coins: '236.37M', diamonds: '99.500',
+    vipLevel: 3, notifications: 4, friendRequests: 2, villageBadge: 1, eventBadge: 1, chatPreview: 'Sohbet: 101 odası açıldı, katılmak ister misin?',
+  );
+
+  Future<void> pump(WidgetTester tester, Size size, {Set<String>? assets}) async {
+    tester.view.physicalSize = size;
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    OkxAssetIndex.debugSet(assets);
+    await tester.pumpWidget(MaterialApp(theme: buildOkeyXTheme(), home: Scaffold(body: OkxLobbyHome(data: data, actions: actions(), openRooms: 7))));
+    await tester.pump(const Duration(milliseconds: 700));
+  }
+
+  tearDown(() {
+    calls.clear();
+    OkxAssetIndex.debugSet(null);
+  });
+
+  for (final s in const {'telefon 19.5:9': Size(915, 412), 'telefon 20:9': Size(800, 360), 'tablet 4:3': Size(1180, 820), 'tablet 16:10': Size(1280, 800)}.entries) {
+    testWidgets('lobi ${s.key}: taşma yok, bütün bölümler görünür', (tester) async {
+      await pump(tester, s.value, assets: <String>{});
+      expect(tester.takeException(), isNull);
+      for (final t in ['Ana Sayfa', 'Oda Kur', 'Oda Bul', 'Arkadaşlar', 'Mesaj', 'Market', 'Sıralama', 'VIP', 'Görevler', 'Etkinlik', 'Kulüp', 'Slot', 'Oyna']) {
+        expect(find.textContaining(t), findsWidgets, reason: t);
+      }
+      expect(find.text('236.37M'), findsOneWidget);
+      expect(find.text('99.500'), findsOneWidget);
+      expect(find.text('25'), findsOneWidget); // seviye rozeti gerçek seviyeyi yazar
+    });
+  }
+
+  testWidgets('her düğme kendi eylemine bağlı', (tester) async {
+    final handle = tester.ensureSemantics();
+    addTearDown(handle.dispose);
+    await pump(tester, const Size(1180, 820), assets: <String>{});
+    Future<void> tapLabel(String semantics) async {
+      await tester.tap(find.bySemanticsLabel(RegExp(RegExp.escape(semantics))).first, warnIfMissed: false);
+      await tester.pump(const Duration(milliseconds: 120));
+    }
+
+    for (final l in ['101 Okey oyna', 'Klasik Okey oyna', 'Slot', 'Kazı', 'Eğlence', 'Özel', 'Oda Kur', 'Oda Bul', 'Arkadaşlar', 'Mesaj', 'Market', 'Sıralama', 'VIP', 'Görevler', 'Etkinlik', 'Kulüp', 'Profilim', 'Bildirimler', 'Ayarlar', 'Hediye', 'Sohbet']) {
+      await tapLabel(l);
+    }
+    for (final c in ['101', 'klasik', 'slot', 'scratch', 'village', 'private', 'create', 'find', 'friends', 'messages', 'store', 'ranking', 'vip', 'tasks', 'events', 'club', 'profile', 'bell', 'settings', 'gift', 'chat']) {
+      expect(calls, contains(c), reason: c);
+    }
+  });
+
+  testWidgets('gerçek görseller paketteyken de taşma yok', (tester) async {
+    await pump(tester, const Size(915, 412));
+    expect(tester.takeException(), isNull);
+  });
+}
