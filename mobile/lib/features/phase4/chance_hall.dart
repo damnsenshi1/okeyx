@@ -7,6 +7,8 @@ import 'package:flutter/services.dart';
 import '../../core/app_theme.dart';
 import '../../core/game_audio.dart';
 import '../lobby/lobby_api.dart';
+import '../../design/okx_assets.dart';
+import '../../widgets/okx_ds.dart';
 import '../../widgets/animated_frame.dart';
 
 class ChanceHall extends StatelessWidget {
@@ -208,7 +210,9 @@ class ChanceHall extends StatelessWidget {
   Future<void> _open(BuildContext context, Widget page) async {
     await GameAudio.sfx('ui_tap', enabled: soundEnabled, volume: .7);
     if (!context.mounted) return;
-    await showDialog<void>(context: context, barrierDismissible: false, builder: (_) => page);
+    // Tam ekran salonlar sistem kenarına kadar çizilir (solda siyah şerit kalmaz);
+    // içerik kendi SafeArea'sı ile güvenli alanda durur.
+    await showDialog<void>(context: context, barrierDismissible: false, useSafeArea: false, builder: (_) => page);
     await onRefresh();
   }
 }
@@ -285,6 +289,14 @@ class _SlotDialogState extends State<SlotDialog> with TickerProviderStateMixin {
   int get _bet => _bets[_betIndex];
   int get _totalBet => _bet * _lines;
   List<int> get _activeLines => List<int>.generate(_lines, (i) => i + 1);
+  /// Seçili çizgiler yalnız sayısı değiştirildiğinde kısa süre gösterilir
+  /// (boştayken makaraların üstünde ızgara gibi durmasın).
+  DateTime _linePreviewUntil = DateTime.fromMillisecondsSinceEpoch(0);
+  void _changeLines(int d) => setState(() {
+        _lines = (_lines + d).clamp(1, 9);
+        _linePreviewUntil = DateTime.now().add(const Duration(milliseconds: 1400));
+      });
+  bool get _showLinePreview => DateTime.now().isBefore(_linePreviewUntil);
 
   @override
   void initState() {
@@ -591,14 +603,28 @@ class _SlotDialogState extends State<SlotDialog> with TickerProviderStateMixin {
           child: Padding(
             padding: const EdgeInsets.fromLTRB(10, 4, 10, 6),
             child: Column(children: [
-              SizedBox(height: 74, child: _topBar()),
+              SizedBox(height: 62, child: _topBar()),
               Expanded(
-                child: Row(children: [
-                  Expanded(child: Center(child: _machine(winCells, winLines))),
-                  SizedBox(width: 92, child: _leverColumn()),
-                ]),
+                child: LayoutBuilder(builder: (context, c) {
+                  // Makine + kol tek parça: mümkün olan en büyük boy (en-boy 2:1 + kol).
+                  final leverW = math.min(86.0, c.maxHeight * .34);
+                  final mh = math.min(c.maxHeight + 18, (c.maxWidth - leverW) / 2);
+                  final mw = mh * 2;
+                  return OverflowBox(
+                    maxHeight: c.maxHeight + 18,
+                    alignment: Alignment.topCenter,
+                    child: SizedBox(
+                      width: mw + leverW,
+                      height: mh,
+                      child: Stack(clipBehavior: Clip.none, children: [
+                        Positioned(left: 0, top: 0, width: mw, height: mh, child: _machine(winCells, winLines)),
+                        Positioned(right: 0, top: mh * .1, width: leverW, height: mh * .86, child: _leverColumn()),
+                      ]),
+                    ),
+                  );
+                }),
               ),
-              SizedBox(height: 62, child: _bottomBar()),
+              SizedBox(height: 66, child: _bottomBar()),
             ]),
           ),
         ),
@@ -664,13 +690,15 @@ class _SlotDialogState extends State<SlotDialog> with TickerProviderStateMixin {
                 height: h * (_signInner[3] - _signInner[1]),
                 child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                   Text(label, style: TextStyle(fontSize: (h * .1).clamp(7.0, 11.0), fontWeight: FontWeight.w900, color: const Color(0xFFFFE08A), letterSpacing: 1.2)),
-                  FittedBox(
+                  Flexible(
+                    child: FittedBox(
+                    fit: BoxFit.contain,
                     child: _Counter(
                       value: value,
                       full: true,
                       style: TextStyle(fontFamily: OkeyXFonts.number, fontSize: small ? 20 : 26, color: Colors.white, shadows: const [Shadow(color: Color(0xFFFF9A2E), blurRadius: 10)]),
                     ),
-                  ),
+                  )),
                 ]),
               ),
             ]);
@@ -693,6 +721,7 @@ class _SlotDialogState extends State<SlotDialog> with TickerProviderStateMixin {
               height: gh,
               child: ClipRect(
                 child: Stack(children: [
+                  const Positioned.fill(child: _ReelDrums()),
                   Row(children: [
                     for (var col = 0; col < 5; col++)
                       Expanded(
@@ -706,27 +735,15 @@ class _SlotDialogState extends State<SlotDialog> with TickerProviderStateMixin {
                         ),
                       ),
                   ]),
+                  // silindir gölgesi (üst/alt koyu, orta parlak) sembollerin üstünde
+                  const Positioned.fill(child: IgnorePointer(child: _ReelShade())),
                   IgnorePointer(
                     child: AnimatedBuilder(
                       animation: _glow,
-                      builder: (context, _) => CustomPaint(size: Size(gw, gh), painter: _GoldLinesPainter(winLines: winLines, previewLines: _spinning || winLines.isNotEmpty ? const {} : _activeLines.toSet(), t: _glow.value)),
+                      builder: (context, _) => CustomPaint(size: Size(gw, gh), painter: _GoldLinesPainter(winLines: winLines, previewLines: _spinning || winLines.isNotEmpty || !_showLinePreview ? const {} : _activeLines.toSet(), t: _glow.value)),
                     ),
                   ),
                 ]),
-              ),
-            ),
-            // son kazanç sayacı (alttaki yıldız rozetinin üstü)
-            Positioned(
-              left: w * .38,
-              right: w * .38,
-              bottom: h * .005,
-              child: Container(
-                padding: const EdgeInsets.symmetric(vertical: 2),
-                decoration: BoxDecoration(color: const Color(0xE61A0610), borderRadius: BorderRadius.circular(10), border: Border.all(color: const Color(0xFFE2B24A))),
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: _Counter(value: _lastWin, prefix: _lastWin > 0 ? '+' : '', style: const TextStyle(fontFamily: OkeyXFonts.number, fontSize: 16, color: Color(0xFFFFD86A))),
-                ),
               ),
             ),
           ]);
@@ -787,43 +804,72 @@ class _SlotDialogState extends State<SlotDialog> with TickerProviderStateMixin {
       ]);
 
   Widget _bottomBar() => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-        decoration: BoxDecoration(
-          gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xE63A0E1A), Color(0xF21A0610)]),
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: const Color(0x99E2B24A)),
-        ),
-        child: Row(children: [
-          _stepper('ÇİZGİ', '$_lines', _spinning || _lines <= 1 ? null : () => setState(() => _lines--), _spinning || _lines >= 9 ? null : () => setState(() => _lines++)),
-          const SizedBox(width: 8),
-          _stepper('ÇİZGİ BAŞI', _compact(_bet), _spinning || _betIndex <= 0 ? null : () => setState(() => _betIndex--), _spinning || _betIndex >= _bets.length - 1 ? null : () => setState(() => _betIndex++)),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('TOPLAM ${_compact(_totalBet)} JETON', style: const TextStyle(fontFamily: OkeyXFonts.number, fontSize: 13, color: Color(0xFFFFD86A))),
-              Text(_note, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: _wins.isNotEmpty ? const Color(0xFF9CF7C9) : Colors.white70, height: 1.15)),
-            ]),
+        decoration: BoxDecoration(borderRadius: BorderRadius.circular(20), gradient: _slotGoldRim, boxShadow: const [BoxShadow(color: Color(0xAA000000), blurRadius: 16, offset: Offset(0, 6))]),
+        padding: const EdgeInsets.all(2),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(18),
+            gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xF2561428), Color(0xF22A0815), Color(0xF2180510)]),
           ),
-          const SizedBox(width: 8),
-          GestureDetector(
-            onTap: _spinning || _auto ? null : () => unawaited(_spin()),
-            child: AnimatedOpacity(
-              duration: const Duration(milliseconds: 200),
-              opacity: _spinning || _auto ? .55 : 1,
-              child: Container(
-                width: 132,
-                height: 50,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(18),
-                  gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFFE08A), Color(0xFFE2B24A), Color(0xFFB9862A)]),
-                  border: Border.all(color: Colors.white, width: 1.4),
-                  boxShadow: const [BoxShadow(color: Color(0x88FFB347), blurRadius: 14)],
+          child: Row(children: [
+            _stepper('ÇİZGİ', '$_lines', _spinning || _lines <= 1 ? null : () => _changeLines(-1), _spinning || _lines >= 9 ? null : () => _changeLines(1)),
+            const SizedBox(width: 6),
+            _stepper('ÇİZGİ BAŞI', _compact(_bet), _spinning || _betIndex <= 0 ? null : () => setState(() => _betIndex--), _spinning || _betIndex >= _bets.length - 1 ? null : () => setState(() => _betIndex++)),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('TOPLAM ${_compact(_totalBet)} JETON', style: const TextStyle(fontFamily: OkeyXFonts.number, fontSize: 13, color: Color(0xFFFFD86A))),
+                Text(_note, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: _wins.isNotEmpty ? const Color(0xFF9CF7C9) : Colors.white70, height: 1.15)),
+              ]),
+            ),
+            // Son kazanç: büyük altın sayaç
+            Container(
+              constraints: const BoxConstraints(minWidth: 96),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+              decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), color: const Color(0xCC0C0207), border: Border.all(color: const Color(0x99E2B24A))),
+              child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                const Text('KAZANÇ', style: TextStyle(fontSize: 8.5, fontWeight: FontWeight.w900, color: Colors.white60, letterSpacing: 1)),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: _Counter(value: _lastWin, prefix: _lastWin > 0 ? '+' : '', style: const TextStyle(fontFamily: OkeyXFonts.number, fontSize: 20, color: Color(0xFFFFD86A), shadows: [Shadow(color: Color(0xFFFF9A2E), blurRadius: 8)])),
                 ),
-                child: Center(child: Text(_spinning ? 'DÖNÜYOR…' : 'ÇEVİR', style: const TextStyle(fontFamily: OkeyXFonts.number, fontSize: 19, color: Color(0xFF3A1A04), letterSpacing: 1.2))),
+              ]),
+            ),
+            const SizedBox(width: 8),
+            GestureDetector(
+              onTap: _spinning || _auto ? null : () => unawaited(_spin()),
+              child: AnimatedBuilder(
+                animation: _glow,
+                builder: (context, child) {
+                  final idle = !_spinning && !_auto;
+                  final k = idle ? (math.sin(_glow.value * math.pi * 2) + 1) / 2 : 0.0;
+                  return Opacity(
+                    opacity: idle ? 1 : .6,
+                    child: Container(
+                      width: 138,
+                      height: 52,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(26),
+                        gradient: _slotGoldRim,
+                        boxShadow: [BoxShadow(color: const Color(0xFFFFB347).withValues(alpha: .3 + .4 * k), blurRadius: 10 + 12 * k), const BoxShadow(color: Color(0x99000000), blurRadius: 8, offset: Offset(0, 4))],
+                      ),
+                      padding: const EdgeInsets.all(2),
+                      child: child,
+                    ),
+                  );
+                },
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(24),
+                    gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFFF4C2), Color(0xFFFFD45A), Color(0xFFF0A821), Color(0xFFC77D12)], stops: [0, .35, .7, 1]),
+                  ),
+                  child: Center(child: Text(_spinning ? 'DÖNÜYOR…' : 'ÇEVİR', style: const TextStyle(fontFamily: OkeyXFonts.number, fontSize: 20, color: Color(0xFF3A1A04), letterSpacing: 1.2, shadows: [Shadow(color: Color(0x99FFF6D0), offset: Offset(0, 1))]))),
+                ),
               ),
             ),
-          ),
-        ]),
+          ]),
+        ),
       );
 
   Widget _stepper(String label, String value, VoidCallback? minus, VoidCallback? plus) {
@@ -835,20 +881,20 @@ class _SlotDialogState extends State<SlotDialog> with TickerProviderStateMixin {
                   f();
                 },
           child: Container(
-            width: 34,
-            height: 34,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: LinearGradient(colors: f == null ? const [Color(0xFF555555), Color(0xFF333333)] : const [Color(0xFFFFE08A), Color(0xFFD99A1E)]),
-              border: Border.all(color: Colors.white70),
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(shape: BoxShape.circle, gradient: f == null ? const LinearGradient(colors: [Color(0xFF5A5A5A), Color(0xFF2E2E2E)]) : _slotGoldRim, boxShadow: const [BoxShadow(color: Color(0x88000000), blurRadius: 4, offset: Offset(0, 2))]),
+            padding: const EdgeInsets.all(2),
+            child: Container(
+              decoration: const BoxDecoration(shape: BoxShape.circle, gradient: RadialGradient(center: Alignment(-.2, -.4), colors: [Color(0xFF7A1E34), Color(0xFF3A0A18)])),
+              child: Icon(i, size: 20, color: f == null ? Colors.white38 : const Color(0xFFFFE08A)),
             ),
-            child: Icon(i, size: 20, color: f == null ? Colors.white38 : const Color(0xFF3A1A04)),
           ),
         );
     return Row(mainAxisSize: MainAxisSize.min, children: [
       btn(Icons.remove_rounded, minus),
       SizedBox(
-        width: 70,
+        width: 66,
         child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
           Text(label, style: const TextStyle(fontSize: 8.5, fontWeight: FontWeight.w900, color: Colors.white60, letterSpacing: .6)),
           Text(value, style: const TextStyle(fontFamily: OkeyXFonts.number, fontSize: 17, color: Colors.white)),
@@ -899,6 +945,52 @@ class _SlotDialogState extends State<SlotDialog> with TickerProviderStateMixin {
 
 String _fmt(int v) => v.toString().replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => '.');
 double _d(dynamic v) => v is num ? v.toDouble() : double.tryParse('$v') ?? 0;
+
+const _slotGoldRim = LinearGradient(
+  begin: Alignment.topLeft,
+  end: Alignment.bottomRight,
+  colors: [Color(0xFFFFF1B8), Color(0xFFE7B54C), Color(0xFF9A6A1C), Color(0xFFF6D47A), Color(0xFFB07A24)],
+  stops: [0, .25, .5, .75, 1],
+);
+
+/// Beş krem renkli makara silindiri ve aralarında altın ayırıcı.
+class _ReelDrums extends StatelessWidget {
+  const _ReelDrums();
+  @override
+  Widget build(BuildContext context) => Row(children: [
+        for (var i = 0; i < 5; i++) ...[
+          if (i > 0) Container(width: 3, decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF6A4512), Color(0xFFF6D47A), Color(0xFFFFF1B8), Color(0xFFF6D47A), Color(0xFF6A4512)]))),
+          const Expanded(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [Color(0xFF8E7A62), Color(0xFFE9DDC8), Color(0xFFFFFBF2), Color(0xFFE9DDC8), Color(0xFF8E7A62)],
+                  stops: [0, .2, .5, .8, 1],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ]);
+}
+
+/// Silindir derinliği: üstte ve altta koyu geçiş, ortada ince parlama.
+class _ReelShade extends StatelessWidget {
+  const _ReelShade();
+  @override
+  Widget build(BuildContext context) => const DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Color(0xB3000000), Color(0x00000000), Color(0x14FFFFFF), Color(0x00000000), Color(0xB3000000)],
+            stops: [0, .16, .5, .84, 1],
+          ),
+        ),
+      );
+}
 
 /// Sayı değişince yumuşakça sayar (bakiye, havuz, son kazanç).
 class _Counter extends StatelessWidget {
@@ -1307,7 +1399,7 @@ class _HorseDialogState extends State<HorseDialog> {
         ),
         const SizedBox(height: 7),
         Row(children: [
-          Expanded(child: SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [for (final value in _bets) Padding(padding: const EdgeInsets.only(right: 5), child: ChoiceChip(label: Text(_compact(value), style: const TextStyle(fontSize: 6.5)), selected: _bet == value, onSelected: _running ? null : (_) => setState(() => _bet = value)))]))),
+          Expanded(child: SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [for (final value in _bets) Padding(padding: const EdgeInsets.only(right: 5), child: ChoiceChip(label: Text(_compact(value), style: const TextStyle(fontSize: 9.8)), selected: _bet == value, onSelected: _running ? null : (_) => setState(() => _bet = value)))]))),
           const SizedBox(width: 8),
           SizedBox(width: 170, height: 42, child: FilledButton.icon(onPressed: _running ? null : _race, icon: const Icon(Icons.flag_rounded), label: Text(_running ? 'YARIŞIYOR…' : 'YARIŞI BAŞLAT', style: const TextStyle(fontSize: 7.5, fontWeight: FontWeight.w900)))),
         ]),
@@ -1328,7 +1420,7 @@ class _HorseDialogState extends State<HorseDialog> {
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
         decoration: BoxDecoration(color: selected ? const Color(0x2273D6A8) : Colors.black12, borderRadius: BorderRadius.circular(12), border: Border.all(color: selected ? const Color(0x6673D6A8) : Colors.white10)),
         child: Row(children: [
-          SizedBox(width: 72, child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [Text('${horse['name']}', style: const TextStyle(fontSize: 8.5, fontWeight: FontWeight.w900)), Text('${horse['tag']} • ×${_decimal(horse['base_multiplier'])}', style: const TextStyle(fontSize: 6.3, color: Color(0x75FFFFFF)))])),
+          SizedBox(width: 72, child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [Text('${horse['name']}', style: const TextStyle(fontSize: 8.5, fontWeight: FontWeight.w900)), Text('${horse['tag']} • ×${_decimal(horse['base_multiplier'])}', style: const TextStyle(fontSize: 9.4, color: Color(0x75FFFFFF)))])),
           Expanded(child: LayoutBuilder(builder: (_, box) => Stack(alignment: Alignment.centerLeft, children: [
             Container(height: 3, decoration: BoxDecoration(color: Colors.white10, borderRadius: BorderRadius.circular(99))),
             AnimatedContainer(duration: const Duration(milliseconds: 80), curve: Curves.easeOut, width: box.maxWidth * finish, alignment: Alignment.centerRight, child: Text('🐎', style: TextStyle(fontSize: selected ? 20 : 17))),
@@ -1464,7 +1556,7 @@ class _CircusDialogState extends State<CircusDialog> {
         ),
         const SizedBox(height: 7),
         Row(children: [
-          Expanded(child: SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [for (final value in _bets) Padding(padding: const EdgeInsets.only(right: 5), child: ChoiceChip(label: Text(_compact(value), style: const TextStyle(fontSize: 6.5)), selected: _bet == value, onSelected: _running || _busy ? null : (_) => setState(() => _bet = value)))]))),
+          Expanded(child: SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [for (final value in _bets) Padding(padding: const EdgeInsets.only(right: 5), child: ChoiceChip(label: Text(_compact(value), style: const TextStyle(fontSize: 9.8)), selected: _bet == value, onSelected: _running || _busy ? null : (_) => setState(() => _bet = value)))]))),
           const SizedBox(width: 8),
           SizedBox(width: 155, height: 42, child: FilledButton.icon(onPressed: _busy ? null : (_running ? _stop : _start), icon: Icon(_running ? Icons.stop_circle_rounded : Icons.play_arrow_rounded), label: Text(_running ? 'DURDUR!' : 'BAŞLAT', style: const TextStyle(fontWeight: FontWeight.w900)))),
         ]),
@@ -1573,7 +1665,7 @@ class _DropDialogState extends State<DropDialog> {
                           Padding(
                             padding: const EdgeInsets.only(right: 5),
                             child: ChoiceChip(
-                              label: Text(_compact(v), style: const TextStyle(fontSize: 6.5)),
+                              label: Text(_compact(v), style: const TextStyle(fontSize: 9.8)),
                               selected: _bet == v,
                               onSelected: _busy ? null : (_) => setState(() => _bet = v),
                             ),
@@ -1727,7 +1819,7 @@ class _TowerDialogState extends State<TowerDialog>{
                               Padding(
                                 padding: const EdgeInsets.only(right: 5),
                                 child: ChoiceChip(
-                                  label: Text(_compact(v), style: const TextStyle(fontSize: 6.5)),
+                                  label: Text(_compact(v), style: const TextStyle(fontSize: 9.8)),
                                   selected: _bet == v,
                                   onSelected: _cid != null || _busy ? null : (_) => setState(() => _bet = v),
                                 ),
@@ -1808,13 +1900,13 @@ Widget _gameTile(BuildContext context, {required String title, required String s
         child: Stack(children: [
           Positioned.fill(child: ClipRRect(borderRadius: BorderRadius.circular(19), child: CustomPaint(painter: _ChanceArtPainter(kind: kind, accent: accent)))),
           Positioned(left: 12, top: 10, child: Container(width: 36, height: 36, decoration: BoxDecoration(color: const Color(0xD9182C22), borderRadius: BorderRadius.circular(11), border: Border.all(color: accent.withValues(alpha: .42))), child: Icon(icon, color: accent, size: 21))),
-          Positioned(right: 10, top: 10, child: Container(padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4), decoration: BoxDecoration(color: const Color(0xD9112019), borderRadius: BorderRadius.circular(9), border: Border.all(color: accent.withValues(alpha: .34))), child: Text(badge, style: TextStyle(fontSize: 6, color: accent, fontWeight: FontWeight.w900)))),
+          Positioned(right: 10, top: 10, child: Container(padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4), decoration: BoxDecoration(color: const Color(0xD9112019), borderRadius: BorderRadius.circular(9), border: Border.all(color: accent.withValues(alpha: .34))), child: Text(badge, style: TextStyle(fontSize: 9, color: accent, fontWeight: FontWeight.w900)))),
           Positioned(left: 12, right: 96, bottom: 11, child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
             Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w900, letterSpacing: .2)),
             const SizedBox(height: 1),
             Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 7.1, color: accent, fontWeight: FontWeight.w900)),
             const SizedBox(height: 3),
-            Text(description, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 6.5, height: 1.22, color: Colors.white60)),
+            Text(description, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 9.8, height: 1.22, color: Colors.white60)),
           ])),
           Positioned(right: 12, bottom: 12, child: Container(width: 72, height: 29, alignment: Alignment.center, decoration: BoxDecoration(color: accent, borderRadius: BorderRadius.circular(10), boxShadow: [BoxShadow(color: accent.withValues(alpha: .25), blurRadius: 10)]), child: const Row(mainAxisAlignment: MainAxisAlignment.center, children: [Text('OYNA', style: TextStyle(fontSize: 7.2, fontWeight: FontWeight.w900, color: Color(0xFF0E1A14))), SizedBox(width: 3), Icon(Icons.play_arrow_rounded, size: 13, color: Color(0xFF0E1A14))]))),
         ]),
@@ -1893,34 +1985,41 @@ class _ChanceArtPainter extends CustomPainter {
 
 Widget _premiumDialog(BuildContext context, {required String title, required String subtitle, required IconData icon, required Color accent, required Widget child}) {
   return Dialog(
-    backgroundColor: const Color(0xFF0D1813),
+    backgroundColor: Colors.transparent,
     insetPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24), side: BorderSide(color: accent.withValues(alpha: .36))),
     child: ConstrainedBox(
       constraints: BoxConstraints(
         maxWidth: 1040,
         maxHeight: (MediaQuery.sizeOf(context).height - 16).clamp(320.0, 620.0).toDouble(),
       ),
       child: Container(
-        padding: const EdgeInsets.fromLTRB(12, 9, 12, 12),
-        decoration: BoxDecoration(borderRadius: BorderRadius.circular(24), gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF172B22), Color(0xFF0F1D16), Color(0xFF040D14)])),
-        child: Column(children: [
-          Row(children: [
-            Container(width: 37, height: 37, decoration: BoxDecoration(color: accent.withValues(alpha: .12), borderRadius: BorderRadius.circular(12)), child: Icon(icon, color: accent, size: 22)),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w900)),
-                Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 6.2, color: accent, fontWeight: FontWeight.w800, letterSpacing: .4)),
-              ]),
-            ),
-            const SizedBox(width: 6),
-            const Flexible(child: Text('OYUN İÇİ ALTIN • NAKİT YOK', maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.right, style: TextStyle(fontSize: 5.8, color: Colors.white30, fontWeight: FontWeight.w800))),
-            IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close_rounded, size: 19)),
+        decoration: BoxDecoration(borderRadius: BorderRadius.circular(OkxRadius.xl), gradient: okxGoldRim, boxShadow: OkxShadows.card),
+        padding: const EdgeInsets.all(2.5),
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(12, 9, 10, 12),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(OkxRadius.xl - 2.5),
+            gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF1E2F6E), Color(0xFF101A48), Color(0xFF1A0E3E)]),
+          ),
+          child: Column(children: [
+            Row(children: [
+              Container(width: 40, height: 40, decoration: BoxDecoration(color: accent.withValues(alpha: .16), borderRadius: BorderRadius.circular(12), border: Border.all(color: accent.withValues(alpha: .5))), child: Icon(icon, color: accent, size: 22)),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                  Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: OkxText.display.copyWith(fontSize: 19)),
+                  Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 10.5, color: accent, fontWeight: FontWeight.w800, letterSpacing: .4)),
+                ]),
+              ),
+              const SizedBox(width: 6),
+              const Flexible(child: Text('OYUN İÇİ ALTIN • NAKİT YOK', maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.right, style: TextStyle(fontSize: 9, color: Colors.white38, fontWeight: FontWeight.w800))),
+              const SizedBox(width: 6),
+              OkxRoundIconButton(icon: OkxIcon.close, size: 36, onTap: () => Navigator.pop(context), tooltip: 'Kapat'),
+            ]),
+            const SizedBox(height: 6),
+            Expanded(child: child),
           ]),
-          const SizedBox(height: 4),
-          Expanded(child: child),
-        ]),
+        ),
       ),
     ),
   );
@@ -1929,7 +2028,7 @@ Widget _premiumDialog(BuildContext context, {required String title, required Str
 Widget _metricCard(String label, String value, IconData icon, Color accent) => Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
       decoration: BoxDecoration(color: accent.withValues(alpha: .055), borderRadius: BorderRadius.circular(12), border: Border.all(color: accent.withValues(alpha: .16))),
-      child: Row(children: [Icon(icon, size: 15, color: accent), const SizedBox(width: 6), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(label, style: const TextStyle(fontSize: 5.5, color: Colors.white38, fontWeight: FontWeight.w800)), Text(value, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 8, fontWeight: FontWeight.w900))]))]),
+      child: Row(children: [Icon(icon, size: 15, color: accent), const SizedBox(width: 6), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(label, style: const TextStyle(fontSize: 9, color: Colors.white54, fontWeight: FontWeight.w800)), Text(value, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w900))]))]),
     );
 
 Widget _walletPill(IconData icon, String value, Color color) => Container(
@@ -1948,7 +2047,7 @@ Widget _voucherBar(Map<String, dynamic> vouchers) {
       const SizedBox(width: 6),
       const Text('OYUN BİLETLERİ', style: TextStyle(fontSize: 7, color: OkeyXColors.gold, fontWeight: FontWeight.w900)),
       const SizedBox(width: 9),
-      Expanded(child: SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [for (final e in rows) Container(margin: const EdgeInsets.only(right: 5), padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4), decoration: BoxDecoration(color: Colors.black26, borderRadius: BorderRadius.circular(8)), child: Text('${_compact(_int(e.key))} ×${_int(e.value)}', style: const TextStyle(fontSize: 6.8, fontWeight: FontWeight.w900)))]))),
+      Expanded(child: SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [for (final e in rows) Container(margin: const EdgeInsets.only(right: 5), padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4), decoration: BoxDecoration(color: Colors.black26, borderRadius: BorderRadius.circular(8)), child: Text('${_compact(_int(e.key))} ×${_int(e.value)}', style: const TextStyle(fontSize: 10.2, fontWeight: FontWeight.w900)))]))),
     ]),
   );
 }
@@ -2553,19 +2652,16 @@ class _SalonGameShell extends StatelessWidget {
       child: AnimatedFrame(
         radius: 24,
         width: 2.4,
-        background: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF17291F), Color(0xFF0D1813)]),
+        background: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF1E2F6E), Color(0xFF101A48), Color(0xFF1A0E3E)]),
         padding: const EdgeInsets.fromLTRB(14, 8, 8, 12),
         child: Column(children: [
           Row(children: [
             Icon(icon, color: OkeyXColors.gold),
             const SizedBox(width: 8),
-            Expanded(child: Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900, letterSpacing: 1.2))),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-              decoration: BoxDecoration(color: Colors.black26, borderRadius: BorderRadius.circular(99), border: Border.all(color: OkeyXColors.gold.withValues(alpha: .4))),
-              child: Text('${_compact(coins)} jeton', style: const TextStyle(fontWeight: FontWeight.w900, color: OkeyXColors.gold, fontSize: 12)),
-            ),
-            IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close_rounded)),
+            Expanded(child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: OkxText.display.copyWith(fontSize: 20))),
+            OkxPill(child: Text('${_compact(coins)} jeton', style: const TextStyle(fontWeight: FontWeight.w900, color: OkeyXColors.gold, fontSize: 12))),
+            const SizedBox(width: 8),
+            OkxRoundIconButton(icon: OkxIcon.close, size: 36, onTap: () => Navigator.pop(context), tooltip: 'Kapat'),
           ]),
           const SizedBox(height: 6),
           Expanded(

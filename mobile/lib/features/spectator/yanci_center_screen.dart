@@ -148,7 +148,7 @@ class _YanciCenterScreenState extends State<YanciCenterScreen> {
                 for (var i = 0; i < math.min(4, players.length); i++)
                   Align(
                     alignment: const [Alignment(0, -.82), Alignment(.82, 0), Alignment(0, .82), Alignment(-.82, 0)][i],
-                    child: CircleAvatar(radius: 10, backgroundColor: players[i]['bot'] == true ? Colors.white24 : OkeyXColors.mint, child: Text('${players[i]['name'] ?? 'O'}'.substring(0, 1).toUpperCase(), style: const TextStyle(fontSize: 6, fontWeight: FontWeight.w900, color: Color(0xFF14241C)))),
+                    child: CircleAvatar(radius: 10, backgroundColor: players[i]['bot'] == true ? Colors.white24 : OkeyXColors.mint, child: Text('${players[i]['name'] ?? 'O'}'.substring(0, 1).toUpperCase(), style: const TextStyle(fontSize: 8.1, fontWeight: FontWeight.w900, color: Color(0xFF14241C)))),
                   ),
               ]),
             ),
@@ -156,7 +156,7 @@ class _YanciCenterScreenState extends State<YanciCenterScreen> {
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
                 Expanded(child: Text('${table['name'] ?? 'OkeyX Masası'}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w900))),
-                Container(padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3), decoration: BoxDecoration(color: OkeyXColors.danger.withValues(alpha: .13), borderRadius: BorderRadius.circular(8)), child: const Text('● CANLI', style: TextStyle(fontSize: 5.8, color: OkeyXColors.danger, fontWeight: FontWeight.w900))),
+                Container(padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3), decoration: BoxDecoration(color: OkeyXColors.danger.withValues(alpha: .13), borderRadius: BorderRadius.circular(8)), child: const Text('● CANLI', style: TextStyle(fontSize: 7.8, color: OkeyXColors.danger, fontWeight: FontWeight.w900))),
               ]),
               const SizedBox(height: 5),
               Text('${turbo ? '★ Turbo' : 'Standart'} • ${table['variant'] == 'duz' ? 'Klasik Okey' : table['variant'] == 'fold' ? 'Katlamalı' : 'Katlamasız'} • ${table['team_mode'] == 'paired' ? 'Eşli' : 'Tek'}', style: const TextStyle(fontSize: 7, color: Colors.white60, fontWeight: FontWeight.w700)),

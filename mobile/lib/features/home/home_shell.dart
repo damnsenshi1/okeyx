@@ -405,7 +405,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                             'Bu hediye her hesapta yalnızca 1 kez alınabilir.',
                             maxLines: 2,
                             textAlign: TextAlign.center,
-                            style: TextStyle(fontSize: 6.2, color: Colors.white38),
+                            style: TextStyle(fontSize: 8.4, color: Colors.white38),
                           ),
                         ]),
                       ),
@@ -1929,13 +1929,13 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
                   decoration: BoxDecoration(color: OkeyXColors.gold.withValues(alpha: .14), borderRadius: BorderRadius.circular(9), border: Border.all(color: OkeyXColors.gold.withValues(alpha: .36))),
-                  child: const Text('ANA OYUN', style: TextStyle(fontSize: 6.2, color: OkeyXColors.gold, fontWeight: FontWeight.w900, letterSpacing: .7)),
+                  child: const Text('ANA OYUN', style: TextStyle(fontSize: 8.4, color: OkeyXColors.gold, fontWeight: FontWeight.w900, letterSpacing: .7)),
                 ),
                 const Spacer(),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
                   decoration: BoxDecoration(color: Colors.black26, borderRadius: BorderRadius.circular(9), border: Border.all(color: Colors.white12)),
-                  child: Text('${_rooms.length} AÇIK MASA', style: const TextStyle(fontSize: 6, color: Colors.white70, fontWeight: FontWeight.w900)),
+                  child: Text('${_rooms.length} AÇIK MASA', style: const TextStyle(fontSize: 8.1, color: Colors.white70, fontWeight: FontWeight.w900)),
                 ),
               ]),
               SizedBox(height: compact ? 6 : 9),
@@ -1951,7 +1951,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                 Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text('101 OKEY', style: TextStyle(fontSize: compact ? 19 : 24, height: .9, fontWeight: FontWeight.w900, letterSpacing: .3)),
                   const SizedBox(height: 3),
-                  Text(_modeSummary, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 6.7, color: Colors.white70, fontWeight: FontWeight.w700)),
+                  Text(_modeSummary, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 9, color: Colors.white70, fontWeight: FontWeight.w700)),
                 ])),
               ]),
               SizedBox(height: compact ? 7 : 10),
@@ -1980,13 +1980,13 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                 Expanded(child: OutlinedButton.icon(
                   onPressed: _busy ? null : () => setState(() => _selected = 1),
                   icon: const Icon(Icons.search_rounded, size: 14),
-                  label: const Text('ODA BUL', style: TextStyle(fontSize: 6.7, fontWeight: FontWeight.w900)),
+                  label: const Text('ODA BUL', style: TextStyle(fontSize: 9, fontWeight: FontWeight.w900)),
                 )),
                 const SizedBox(width: 6),
                 Expanded(child: OutlinedButton.icon(
                   onPressed: _busy ? null : _createRoomDialog,
                   icon: const Icon(Icons.add_rounded, size: 14),
-                  label: const Text('ODA OLUŞTUR', style: TextStyle(fontSize: 6.2, fontWeight: FontWeight.w900)),
+                  label: const Text('ODA OLUŞTUR', style: TextStyle(fontSize: 8.4, fontWeight: FontWeight.w900)),
                 )),
               ]),
             ]),
@@ -2010,7 +2010,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               Icon(icon, size: 10, color: selected ? OkeyXColors.gold : Colors.white38),
               const SizedBox(width: 3),
-              Text(label, style: TextStyle(fontSize: 6, fontWeight: FontWeight.w900, color: selected ? Colors.white : Colors.white54)),
+              Text(label, style: TextStyle(fontSize: 8.1, fontWeight: FontWeight.w900, color: selected ? Colors.white : Colors.white54)),
             ]),
           ),
         ),
@@ -2102,13 +2102,13 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 3),
                     decoration: BoxDecoration(color: Colors.black26, borderRadius: BorderRadius.circular(7), border: Border.all(color: Colors.white12)),
-                    child: Text(item.$4, style: const TextStyle(fontSize: 5, color: Colors.white70, fontWeight: FontWeight.w900, letterSpacing: .35)),
+                    child: Text(item.$4, style: const TextStyle(fontSize: 6.8, color: Colors.white70, fontWeight: FontWeight.w900, letterSpacing: .35)),
                   ),
                 ]),
                 const Spacer(),
                 Text(item.$2, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: compact ? 8 : 9.3, fontWeight: FontWeight.w900)),
                 const SizedBox(height: 2),
-                Text(item.$3, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 5.7, color: Colors.white60, fontWeight: FontWeight.w700)),
+                Text(item.$3, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 7.7, color: Colors.white60, fontWeight: FontWeight.w700)),
               ]),
             ]),
           ),
@@ -2149,7 +2149,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                   ),
                 ),
                 Positioned(right: -14, bottom: -18, child: Icon(icon, size: featured ? 112 : 68, color: Colors.white.withValues(alpha: .045))),
-                Positioned(top: 9, right: 9, child: Container(padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3), decoration: BoxDecoration(color: const Color(0x7A0E1914), borderRadius: BorderRadius.circular(8), border: Border.all(color: Colors.white12)), child: Text(badge, style: const TextStyle(fontSize: 6.3, color: Colors.white70, fontWeight: FontWeight.w900, letterSpacing: .5)))),
+                Positioned(top: 9, right: 9, child: Container(padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3), decoration: BoxDecoration(color: const Color(0x7A0E1914), borderRadius: BorderRadius.circular(8), border: Border.all(color: Colors.white12)), child: Text(badge, style: const TextStyle(fontSize: 8.5, color: Colors.white70, fontWeight: FontWeight.w900, letterSpacing: .5)))),
                 Positioned.fill(
                   child: Padding(
                     padding: EdgeInsets.all(featured ? 14 : 10),
@@ -2316,13 +2316,13 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                     Expanded(
                       flex: 4,
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
-                        Container(padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3), decoration: BoxDecoration(color: OkeyXColors.gold.withValues(alpha: .12), borderRadius: BorderRadius.circular(8), border: Border.all(color: OkeyXColors.gold.withValues(alpha: .30))), child: const Text('ANA ARENA', style: TextStyle(fontSize: 6.3, color: OkeyXColors.gold, fontWeight: FontWeight.w900, letterSpacing: .7))),
+                        Container(padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3), decoration: BoxDecoration(color: OkeyXColors.gold.withValues(alpha: .12), borderRadius: BorderRadius.circular(8), border: Border.all(color: OkeyXColors.gold.withValues(alpha: .30))), child: const Text('ANA ARENA', style: TextStyle(fontSize: 8.5, color: OkeyXColors.gold, fontWeight: FontWeight.w900, letterSpacing: .7))),
                         const SizedBox(height: 7),
                         const Text('101 OKEY', style: TextStyle(fontSize: 19, height: .9, fontWeight: FontWeight.w900)),
                         const SizedBox(height: 5),
                         Text(_modeSummary, maxLines: 3, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 7.2, height: 1.25, color: Colors.white60, fontWeight: FontWeight.w700)),
                         const SizedBox(height: 7),
-                        Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6), decoration: BoxDecoration(color: Colors.black26, borderRadius: BorderRadius.circular(10), border: Border.all(color: Colors.white10)), child: Row(children: [const Icon(Icons.account_balance_wallet_rounded, size: 13, color: OkeyXColors.gold), const SizedBox(width: 5), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [const Text('GEREKLİ BAKİYE', style: TextStyle(fontSize: 5.5, color: Colors.white38, fontWeight: FontWeight.w900)), Text('${_format(_requiredBalance(_entryFee, _turbo))} altın', style: TextStyle(fontSize: 8, color: _chips >= _requiredBalance(_entryFee, _turbo) ? Colors.white : OkeyXColors.gold, fontWeight: FontWeight.w900))]))])),
+                        Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6), decoration: BoxDecoration(color: Colors.black26, borderRadius: BorderRadius.circular(10), border: Border.all(color: Colors.white10)), child: Row(children: [const Icon(Icons.account_balance_wallet_rounded, size: 13, color: OkeyXColors.gold), const SizedBox(width: 5), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [const Text('GEREKLİ BAKİYE', style: TextStyle(fontSize: 7.4, color: Colors.white38, fontWeight: FontWeight.w900)), Text('${_format(_requiredBalance(_entryFee, _turbo))} altın', style: TextStyle(fontSize: 8, color: _chips >= _requiredBalance(_entryFee, _turbo) ? Colors.white : OkeyXColors.gold, fontWeight: FontWeight.w900))]))])),
                         const SizedBox(height: 7),
                         SizedBox(width: double.infinity, child: FilledButton.icon(onPressed: _busy ? null : _quickPlay, icon: const Icon(Icons.play_arrow_rounded, size: 17), label: Text(_chips >= _requiredBalance(_entryFee, _turbo) ? 'HIZLI OYNA' : 'ALTIN TAMAMLA', style: const TextStyle(fontSize: 8, fontWeight: FontWeight.w900)))),
                       ]),
@@ -2339,7 +2339,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         width: 61,
         padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 4),
         decoration: BoxDecoration(color: const Color(0xE812211A), borderRadius: BorderRadius.circular(12), border: Border.all(color: mine ? OkeyXColors.mint : Colors.white12), boxShadow: const [BoxShadow(color: Color(0x55000000), blurRadius: 8, offset: Offset(0, 4))]),
-        child: Row(mainAxisSize: MainAxisSize.min, children: [Icon(icon, size: 11, color: mine ? OkeyXColors.mint : Color(0x73FFFFFF)), const SizedBox(width: 3), Expanded(child: Text(label, maxLines: 1, style: TextStyle(fontSize: 5.6, fontWeight: FontWeight.w900, color: mine ? OkeyXColors.mint : Colors.white54)))]),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [Icon(icon, size: 11, color: mine ? OkeyXColors.mint : Color(0x73FFFFFF)), const SizedBox(width: 3), Expanded(child: Text(label, maxLines: 1, style: TextStyle(fontSize: 7.6, fontWeight: FontWeight.w900, color: mine ? OkeyXColors.mint : Colors.white54)))]),
       );
 
   Widget _modeGameCard({required IconData icon, required String title, required String detail, required Color color, required VoidCallback onTap}) => Material(
@@ -2417,7 +2417,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(title, style: const TextStyle(fontSize: 8, fontWeight: FontWeight.w900))),
-                        Text(detail, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 6.5, color: Colors.white60)),
+                        Text(detail, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 8.8, color: Colors.white60)),
                       ],
                     ),
                   ),
@@ -2461,7 +2461,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                     children: [
                       Icon(entry.icon, size: compact ? 14 : 17, color: entry.active ? OkeyXColors.mint : Colors.white70),
                       const SizedBox(height: 1),
-                      FittedBox(child: Text(entry.label, style: TextStyle(fontSize: 6.3, color: entry.active ? OkeyXColors.mint : Colors.white60, fontWeight: FontWeight.w800))),
+                      FittedBox(child: Text(entry.label, style: TextStyle(fontSize: 8.5, color: entry.active ? OkeyXColors.mint : Colors.white60, fontWeight: FontWeight.w800))),
                     ],
                   ),
                 ),

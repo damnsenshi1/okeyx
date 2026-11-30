@@ -294,7 +294,7 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
                         if(normalPrice.isNotEmpty) const SizedBox(width:5),
                         Text(price, style: const TextStyle(fontSize:8.5,color:OkeyXColors.gold,fontWeight:FontWeight.w900)),
                         const Spacer(),
-                        Text('⏱ ${_offerRemaining(_int(offer['ends_at']))}', style: const TextStyle(fontSize: 6.8, color: Colors.white60)),
+                        Text('⏱ ${_offerRemaining(_int(offer['ends_at']))}', style: const TextStyle(fontSize: 9.2, color: Colors.white60)),
                       ]),
                       const SizedBox(height: 6),
                       SizedBox(
@@ -780,7 +780,7 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
         border: Border.all(color: label == 'PREMIUM' ? OkeyXColors.gold.withValues(alpha: .18) : Colors.white10),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(label, style: TextStyle(fontSize: 6.2, color: label == 'PREMIUM' ? OkeyXColors.gold : OkeyXColors.mint, fontWeight: FontWeight.w900)),
+        Text(label, style: TextStyle(fontSize: 8.4, color: label == 'PREMIUM' ? OkeyXColors.gold : OkeyXColors.mint, fontWeight: FontWeight.w900)),
         const SizedBox(height: 2),
         Row(children: [
           Icon(_rewardIcon(reward), size: 12, color: locked ? Colors.white24 : Colors.white70),
@@ -794,7 +794,7 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
             width: double.infinity,
             child: TextButton(
               onPressed: onClaim,
-              child: Text(claimed ? 'ALINDI' : !enabled ? 'PREMIUM' : unlocked ? 'AL' : 'KİLİTLİ', style: const TextStyle(fontSize: 6.2, fontWeight: FontWeight.w900)),
+              child: Text(claimed ? 'ALINDI' : !enabled ? 'PREMIUM' : unlocked ? 'AL' : 'KİLİTLİ', style: const TextStyle(fontSize: 8.4, fontWeight: FontWeight.w900)),
             ),
           ),
         ],
@@ -1082,5 +1082,5 @@ class _Badge extends StatelessWidget {
   final String text;
   const _Badge(this.text);
   @override
-  Widget build(BuildContext context) => Container(padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4), decoration: BoxDecoration(color: OkeyXColors.gold.withValues(alpha: .10), borderRadius: BorderRadius.circular(8), border: Border.all(color: OkeyXColors.gold.withValues(alpha: .22))), child: Text(text, style: const TextStyle(fontSize: 6.3, color: OkeyXColors.gold, fontWeight: FontWeight.w900)));
+  Widget build(BuildContext context) => Container(padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4), decoration: BoxDecoration(color: OkeyXColors.gold.withValues(alpha: .10), borderRadius: BorderRadius.circular(8), border: Border.all(color: OkeyXColors.gold.withValues(alpha: .22))), child: Text(text, style: const TextStyle(fontSize: 8.5, color: OkeyXColors.gold, fontWeight: FontWeight.w900)));
 }

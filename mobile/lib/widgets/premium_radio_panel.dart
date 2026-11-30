@@ -187,7 +187,7 @@ class _PremiumRadioPanelState extends State<PremiumRadioPanel> {
               const SizedBox(width: 11),
               Expanded(child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Row(children: [
-                  Text(widget.playing ? 'ŞU AN ÇALIYOR' : 'SEÇİLİ İSTASYON', style: TextStyle(fontSize: 6.4, color: widget.playing ? OkeyXColors.gold : Colors.white54, fontWeight: FontWeight.w900, letterSpacing: .8)),
+                  Text(widget.playing ? 'ŞU AN ÇALIYOR' : 'SEÇİLİ İSTASYON', style: TextStyle(fontSize: 8.6, color: widget.playing ? OkeyXColors.gold : Colors.white54, fontWeight: FontWeight.w900, letterSpacing: .8)),
                   const SizedBox(width: 6),
                   if (widget.playing) const _RadioLiveDot(),
                 ]),
@@ -235,7 +235,7 @@ class _PremiumRadioPanelState extends State<PremiumRadioPanel> {
                         borderRadius: BorderRadius.circular(10),
                         border: Border.all(color: _category == category ? OkeyXColors.gold.withValues(alpha: .45) : Colors.white10),
                       ),
-                      child: Text(category, style: TextStyle(fontSize: 6.5, fontWeight: FontWeight.w900, color: _category == category ? OkeyXColors.gold : Colors.white54)),
+                      child: Text(category, style: TextStyle(fontSize: 8.8, fontWeight: FontWeight.w900, color: _category == category ? OkeyXColors.gold : Colors.white54)),
                     ),
                   ),
                 ),
@@ -360,7 +360,7 @@ class _RadioStationCard extends StatelessWidget {
               const SizedBox(width: 8),
               Expanded(child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(station.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w900)),
-                Text(selected ? 'ÇALIYOR • CANLI' : '$category • CANLI', maxLines: 1, style: TextStyle(fontSize: 5.8, color: selected ? color : Colors.white38, fontWeight: FontWeight.w900, letterSpacing: .25)),
+                Text(selected ? 'ÇALIYOR • CANLI' : '$category • CANLI', maxLines: 1, style: TextStyle(fontSize: 7.8, color: selected ? color : Colors.white38, fontWeight: FontWeight.w900, letterSpacing: .25)),
               ])),
               IconButton(
                 visualDensity: VisualDensity.compact,
@@ -388,7 +388,7 @@ class _RadioEmptyFavorites extends StatelessWidget {
           const Icon(Icons.star_border_rounded, color: OkeyXColors.gold, size: 28),
           const SizedBox(height: 5),
           const Text('Henüz favori istasyonun yok', style: TextStyle(fontSize: 9, fontWeight: FontWeight.w900)),
-          Text('İstasyon kartındaki yıldızla favori ekleyebilirsin.', style: TextStyle(fontSize: 6.5, color: Colors.white.withValues(alpha: .45))),
+          Text('İstasyon kartındaki yıldızla favori ekleyebilirsin.', style: TextStyle(fontSize: 8.8, color: Colors.white.withValues(alpha: .45))),
           const SizedBox(height: 7),
           TextButton(onPressed: onShowPopular, child: const Text('POPÜLERİ GÖSTER', style: TextStyle(fontSize: 7, fontWeight: FontWeight.w900))),
         ]),
