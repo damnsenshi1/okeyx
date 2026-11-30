@@ -110,7 +110,7 @@ dismiss; sleep 3; dismiss; shot ana_sayfa
 seen "Masalar" "MASALAR" && HOME_OK=1
 sleep 4; dismiss; shot ana_sayfa_2
 # Yeni ekranlar (kapıyı etkilemez, yalnız görüntü): Eğlence Köyü
-if tap "Eğlence Köyü" "EĞLENCE"; then sleep 5; shot eglence_koyu; tap "ÇİFTLİK" >/dev/null && sleep 3 && shot ciftlik; a 10 shell input keyevent 4; sleep 3; fi
+if tap "KÖY" "Eğlence Köyü" "EĞLENCE"; then sleep 5; shot eglence_koyu; tap "ÇİFTLİK" >/dev/null && sleep 3 && shot ciftlik; a 10 shell input keyevent 4; sleep 3; fi
 
 tap "Masalar" "MASALAR" && { HOME_OK=1; sleep 6; }; shot masalar
 if tap "MASA KUR"; then

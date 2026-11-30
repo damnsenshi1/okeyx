@@ -532,6 +532,11 @@ class LobbyApiClient {
     return _post('/api/clubs/join', {'player_id': profile.userId, 'club_id': clubId}, headers: _authHeaders);
   }
 
+  Future<Map<String, dynamic>> closeClub() async {
+    await ensureBootstrap();
+    return _post('/api/clubs/close', {'player_id': profile.userId, 'club_id': ''}, headers: _authHeaders);
+  }
+
   Future<Map<String, dynamic>> leaveClub() async {
     await ensureBootstrap();
     return _post('/api/clubs/leave', {'player_id': profile.userId, 'club_id': ''}, headers: _authHeaders);

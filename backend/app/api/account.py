@@ -779,6 +779,11 @@ def club_leave(body:ClubJoinIn,x_account_token:str|None=Header(None)):
     _require(body.player_id,x_account_token)
     return STORE.club_leave(body.player_id)
 
+@router.post('/clubs/close')
+def club_close(body:ClubJoinIn,x_account_token:str|None=Header(None)):
+    _require(body.player_id,x_account_token)
+    return STORE.club_close(body.player_id)
+
 @router.post('/clubs/weekly/claim')
 def club_weekly_claim(body:ClubJoinIn,x_account_token:str|None=Header(None)):
     _account_guard(body.player_id,x_account_token)

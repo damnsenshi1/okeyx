@@ -222,3 +222,35 @@ def test_http_fun_routes_require_token():
     assert c.post('/api/fun/pets/adopt', json={'player_id': pid, 'kind': 'cat'}, headers=h).json()['ok']
     assert c.get(f'/api/fun/{pid}/farm', headers=h).json()['ok']
     assert c.get(f'/api/fun/{pid}/summary', headers=h).json()['ok']
+
+
+# ───────── v20.11.15: kulüp temizliği / kapatma, yaklaşan etkinlikler ─────────
+def test_ghost_member_club_is_removed(env):
+    s, fw = env
+    cid = s.club_create('a', 'Hayalet Kulüp')['club']['id']
+    # 'b' listede görünüyor ama hesabı başka yeri gösteriyor (eski misafir hesabı gibi)
+    s._data['clubs'][cid]['members'].append('b')
+    s.club_leave('a')
+    assert cid not in s._data['clubs']
+    assert all(c['id'] != cid for c in s.club_view('c')['clubs'])
+
+
+def test_owner_closes_club_for_everyone(env):
+    s, fw = env
+    cid = s.club_create('a', 'Kapanacak')['club']['id']
+    s.club_join('b', cid)
+    assert s.club_close('b')['code'] == 'club_owner_only'
+    assert s.club_close('a')['ok']
+    assert cid not in s._data['clubs']
+    assert s.get('a')['club_id'] is None and s.get('b')['club_id'] is None
+    assert any(n.get('kind') == 'club_closed' or n.get('type') == 'club_closed' for n in s.get('b').get('notifications', []))
+
+
+def test_upcoming_auto_events_listed_with_countdown(env):
+    s, fw = env
+    svc = Phase4Service(s)
+    mon = _ts(2026, 11, 30, 9)
+    up = svc.upcoming_auto_events(mon)
+    assert up and up[0]['id'].startswith('auto-evening-') and up[0]['active'] is False and up[0]['starts_in'] == 11 * 3600
+    kinds = {e['kind'] for e in up}
+    assert {'evening', 'canak', 'weekend'} <= kinds

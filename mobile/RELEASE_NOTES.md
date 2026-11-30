@@ -1,3 +1,11 @@
+OKEYX 20.11.15
+
+• Eğlence Köyü artık hep elinin altında: sol menüde KÖY düğmesi ve ana sayfada animasyonlu Eğlence Köyü kartı (toplanacak ödül varsa rozet çıkar).
+• Kazı Kazan ve Taş Tahmin ekranı yeniden düzenlendi: yatayda solda oyun, sağda bahis ve düğmeler; kenarında ışık dolaşan altın çerçeve. Artık ekranı kaplamıyor.
+• Etkinlikler sayfası: Günlük Sandık ince bir şerit oldu; etkinlikler büyük, okunaklı kartlarda, türüne göre renkli ve ışığı dönen çerçeveli. Sıradaki etkinlikler (Akşam Şenliği, Cuma Çanak 2X, Hafta Sonu 2X XP) geri sayımla görünür.
+• Kulüp: kurucuya KULÜBÜ KAPAT düğmesi (herkes için kapatır, üyelere bildirim gider). Üyesi kalmayan ya da hayalet üyeli kulüpler listeden kendiliğinden silinir.
+• Evcil dost ve çiftlik kartlarına animasyonlu çerçeveler.
+
 OKEYX 20.11.14
 
 • YENİ: Eğlence Köyü — kedi ya da köpek sahiplen; besle, sev, oynat, yıka. Mutlu dostun her gün altın getirir.

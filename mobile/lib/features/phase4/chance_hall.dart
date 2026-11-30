@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import '../../core/app_theme.dart';
 import '../../core/game_audio.dart';
 import '../lobby/lobby_api.dart';
+import '../../widgets/animated_frame.dart';
 
 class ChanceHall extends StatelessWidget {
   final LobbyApiClient api;
@@ -2001,92 +2002,78 @@ class _ScratchDialogState extends State<ScratchDialog> with SingleTickerProvider
   Widget build(BuildContext context) {
     final cells = _list(_card?['cells']).map((e) => '$e').toList();
     final win = '${_card?['win_symbol'] ?? ''}';
-    return Dialog(
-      backgroundColor: const Color(0xFF13211A),
-      insetPadding: const EdgeInsets.all(14),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22), side: BorderSide(color: OkeyXColors.gold.withValues(alpha: .35))),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 520, maxHeight: 620),
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(14),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Row(children: [
-              const Icon(Icons.style_rounded, color: OkeyXColors.gold),
-              const SizedBox(width: 8),
-              const Expanded(child: Text('KAZI KAZAN', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, letterSpacing: 1))),
-              Text('${_compact(_int(_wallet['coins']))} jeton', style: const TextStyle(fontWeight: FontWeight.w900, color: OkeyXColors.gold)),
-              IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close_rounded)),
-            ]),
-            const SizedBox(height: 8),
-            AspectRatio(
-              aspectRatio: 1,
-              child: LayoutBuilder(builder: (context, c) {
-                final size = Size(c.maxWidth, c.maxHeight);
-                return GestureDetector(
-                  onPanDown: (d) => _onScratch(d.localPosition, size),
-                  onPanUpdate: (d) => _onScratch(d.localPosition, size),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(18),
-                    child: Stack(children: [
-                      Positioned.fill(
-                        child: Container(
-                          decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFFFF4D6), Color(0xFFF2D69A)])),
-                          child: GridView.count(
-                            crossAxisCount: 3,
-                            physics: const NeverScrollableScrollPhysics(),
-                            padding: const EdgeInsets.all(10),
-                            mainAxisSpacing: 8,
-                            crossAxisSpacing: 8,
-                            children: [
-                              for (var i = 0; i < 9; i++)
-                                AnimatedBuilder(
-                                  animation: _win,
-                                  builder: (_, __) {
-                                    final hit = _revealed && i < cells.length && cells[i] == win && win.isNotEmpty;
-                                    final k = hit ? 1 + .12 * math.sin(_win.value * math.pi * 4) * (1 - _win.value) : 1.0;
-                                    return Transform.scale(
-                                      scale: k,
-                                      child: Container(
-                                        decoration: BoxDecoration(
-                                          color: hit ? const Color(0xFFFFE08A) : Colors.white.withValues(alpha: .55),
-                                          borderRadius: BorderRadius.circular(12),
-                                          border: Border.all(color: hit ? const Color(0xFFE2B24A) : const Color(0x33000000), width: hit ? 2.4 : 1),
-                                        ),
-                                        child: CustomPaint(painter: _ScratchSymbolPainter(i < cells.length ? cells[i] : '')),
+    final card = LayoutBuilder(builder: (context, c) {
+      final size = Size(c.maxWidth, c.maxHeight);
+      return GestureDetector(
+        onPanDown: (d) => _onScratch(d.localPosition, size),
+        onPanUpdate: (d) => _onScratch(d.localPosition, size),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(16),
+          child: Stack(children: [
+            Positioned.fill(
+              child: Container(
+                decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFFFF4D6), Color(0xFFF2D69A)])),
+                padding: const EdgeInsets.all(8),
+                child: Column(children: [
+                  for (var row = 0; row < 3; row++)
+                    Expanded(
+                      child: Row(children: [
+                        for (var col = 0; col < 3; col++)
+                          Expanded(
+                            child: Padding(
+                              padding: const EdgeInsets.all(4),
+                              child: AnimatedBuilder(
+                                animation: _win,
+                                builder: (_, __) {
+                                  final i = row * 3 + col;
+                                  final hit = _revealed && i < cells.length && cells[i] == win && win.isNotEmpty;
+                                  final k = hit ? 1 + .12 * math.sin(_win.value * math.pi * 4) * (1 - _win.value) : 1.0;
+                                  return Transform.scale(
+                                    scale: k,
+                                    child: Container(
+                                      decoration: BoxDecoration(
+                                        color: hit ? const Color(0xFFFFE08A) : Colors.white.withValues(alpha: .55),
+                                        borderRadius: BorderRadius.circular(10),
+                                        border: Border.all(color: hit ? const Color(0xFFE2B24A) : const Color(0x33000000), width: hit ? 2.4 : 1),
+                                        boxShadow: [if (hit) BoxShadow(color: const Color(0xFFFFD86A).withValues(alpha: .7), blurRadius: 14)],
                                       ),
-                                    );
-                                  },
-                                ),
-                            ],
+                                      child: CustomPaint(painter: _ScratchSymbolPainter(i < cells.length ? cells[i] : '')),
+                                    ),
+                                  );
+                                },
+                              ),
+                            ),
                           ),
-                        ),
-                      ),
-                      if (!_revealed)
-                        Positioned.fill(child: CustomPaint(painter: _ScratchCoverPainter(List.of(_scratch), hasCard: _card != null))),
-                    ]),
-                  ),
-                );
-              }),
+                      ]),
+                    ),
+                ]),
+              ),
             ),
-            const SizedBox(height: 10),
-            Text(_result, textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w900)),
-            const SizedBox(height: 10),
-            Wrap(spacing: 6, runSpacing: 6, alignment: WrapAlignment.center, children: [
-              for (final b in _bets)
-                ChoiceChip(label: Text(_compact(b)), selected: b == _bet, onSelected: _card != null && !_revealed ? null : (_) => setState(() => _bet = b)),
-            ]),
-            const SizedBox(height: 10),
-            Row(children: [
-              Expanded(child: OutlinedButton(onPressed: _card != null && !_revealed ? _reveal : null, child: const Text('HEPSİNİ AÇ'))),
-              const SizedBox(width: 8),
-              Expanded(child: FilledButton(onPressed: _busy || (_card != null && !_revealed) ? null : () => unawaited(_buy()), child: Text('KART AL • ${_compact(_bet)}'))),
-            ]),
-            const SizedBox(height: 6),
-            Text('Ödüller: ${_list(widget.config['prizes']).map(_map).map((p) => '${_symName('${p['symbol']}')} ×${_decimal(p['multiplier'])}').join(' • ')}', textAlign: TextAlign.center, style: const TextStyle(fontSize: 9, color: Colors.white54)),
+            if (!_revealed) Positioned.fill(child: CustomPaint(painter: _ScratchCoverPainter(List.of(_scratch), hasCard: _card != null))),
           ]),
         ),
+      );
+    });
+    final controls = Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      AnimatedSwitcher(
+        duration: const Duration(milliseconds: 250),
+        child: Text(_result, key: ValueKey(_result), textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13, color: _revealed && _int(_card?['payout_coins']) > 0 ? OkeyXColors.gold : Colors.white)),
       ),
-    );
+      const SizedBox(height: 10),
+      const Text('BAHİS', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900, color: Colors.white54, letterSpacing: 1)),
+      const SizedBox(height: 6),
+      Wrap(spacing: 6, runSpacing: 6, alignment: WrapAlignment.center, children: [
+        for (final b in _bets)
+          ChoiceChip(visualDensity: VisualDensity.compact, label: Text(_compact(b)), selected: b == _bet, onSelected: _card != null && !_revealed ? null : (_) => setState(() => _bet = b)),
+      ]),
+      const SizedBox(height: 12),
+      SizedBox(height: 46, child: FilledButton.icon(style: FilledButton.styleFrom(backgroundColor: OkeyXColors.gold, foregroundColor: const Color(0xFF1B140A)), onPressed: _busy || (_card != null && !_revealed) ? null : () => unawaited(_buy()), icon: const Icon(Icons.style_rounded), label: Text('KART AL • ${_compact(_bet)}', style: const TextStyle(fontWeight: FontWeight.w900)))),
+      const SizedBox(height: 8),
+      SizedBox(height: 40, child: OutlinedButton(onPressed: _card != null && !_revealed ? _reveal : null, child: const Text('HEPSİNİ AÇ', style: TextStyle(fontWeight: FontWeight.w900)))),
+      const SizedBox(height: 10),
+      Text('Üç aynı simge: ${_list(widget.config['prizes']).map(_map).map((p) => '${_symName('${p['symbol']}')} ×${_decimal(p['multiplier'])}').join(' • ')}', textAlign: TextAlign.center, style: const TextStyle(fontSize: 9.5, color: Colors.white54)),
+    ]);
+    return _SalonGameShell(title: 'KAZI KAZAN', icon: Icons.style_rounded, coins: _int(_wallet['coins']), game: card, controls: controls);
   }
 }
 
@@ -2254,90 +2241,84 @@ class _GuessDialogState extends State<GuessDialog> with SingleTickerProviderStat
   Widget build(BuildContext context) {
     final mults = _map(widget.config['multipliers']);
     final tile = _map(_last?['tile']);
+    final win = _last?['win'] == true && !_busy;
     Widget pickBtn(String label, String pick, Color color) => Expanded(
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 3),
             child: FilledButton(
               style: FilledButton.styleFrom(backgroundColor: color, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(vertical: 12)),
               onPressed: _busy ? null : () => unawaited(_play(pick)),
-              child: Text(label, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 12)),
+              child: FittedBox(child: Text(label, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 12))),
             ),
           ),
         );
-    return Dialog(
-      backgroundColor: const Color(0xFF13211A),
-      insetPadding: const EdgeInsets.all(14),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22), side: BorderSide(color: OkeyXColors.gold.withValues(alpha: .35))),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 520),
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(14),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Row(children: [
-              const Icon(Icons.help_center_rounded, color: OkeyXColors.gold),
-              const SizedBox(width: 8),
-              const Expanded(child: Text('TAŞ TAHMİN', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, letterSpacing: 1))),
-              Text('${_compact(_int(_wallet['coins']))} jeton', style: const TextStyle(fontWeight: FontWeight.w900, color: OkeyXColors.gold)),
-              IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close_rounded)),
-            ]),
-            const SizedBox(height: 6),
-            SizedBox(
-              height: 170,
-              child: AnimatedBuilder(
-                animation: _flip,
-                builder: (_, __) {
-                  final a = _flip.value * math.pi;
-                  final showFace = a > math.pi / 2 && _last != null;
-                  final lift = math.sin(_flip.value * math.pi) * 20;
-                  return Center(
-                    child: Transform.translate(
-                      offset: Offset(0, -lift),
-                      child: Transform(
-                        alignment: Alignment.center,
-                        transform: Matrix4.identity()
-                          ..setEntry(3, 2, .0015)
-                          ..rotateY(showFace ? a - math.pi : a),
-                        child: SizedBox(width: 96, height: 136, child: CustomPaint(painter: _GuessTilePainter(showFace ? _int(tile['n']) : 0, '${tile['c'] ?? ''}'))),
-                      ),
-                    ),
-                  );
-                },
+    final game = Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(16),
+        gradient: const RadialGradient(colors: [Color(0xFF1F5A3F), Color(0xFF0E2A1D)], radius: .9),
+      ),
+      child: AnimatedBuilder(
+        animation: _flip,
+        builder: (_, __) {
+          final a = _flip.value * math.pi;
+          final showFace = a > math.pi / 2 && _last != null;
+          final lift = math.sin(_flip.value * math.pi) * 24;
+          return Stack(alignment: Alignment.center, children: [
+            if (win)
+              Container(width: 190, height: 190, decoration: BoxDecoration(shape: BoxShape.circle, gradient: RadialGradient(colors: [const Color(0xFFFFD86A).withValues(alpha: .45), Colors.transparent]))),
+            Transform.translate(
+              offset: Offset(0, -lift),
+              child: Transform(
+                alignment: Alignment.center,
+                transform: Matrix4.identity()
+                  ..setEntry(3, 2, .0015)
+                  ..rotateY(showFace ? a - math.pi : a),
+                child: SizedBox(width: 104, height: 146, child: CustomPaint(painter: _GuessTilePainter(showFace ? _int(tile['n']) : 0, '${tile['c'] ?? ''}'))),
               ),
             ),
-            const SizedBox(height: 8),
-            Text(_result, textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w900)),
-            const SizedBox(height: 10),
-            SegmentedButton<String>(
-              segments: [
-                ButtonSegment(value: 'color', label: Text('RENK ×${_decimal(mults['color'])}')),
-                ButtonSegment(value: 'parity', label: Text('TEK/ÇİFT ×${_decimal(mults['parity'])}')),
-                ButtonSegment(value: 'highlow', label: Text('ALÇAK/YÜKSEK ×${_decimal(mults['highlow'])}')),
-              ],
-              selected: {_mode},
-              onSelectionChanged: _busy ? null : (v) => setState(() => _mode = v.first),
-            ),
-            const SizedBox(height: 10),
-            if (_mode == 'color')
-              Row(children: [
-                pickBtn('KIRMIZI', 'red', const Color(0xFFD7261C)),
-                pickBtn('MAVİ', 'blue', const Color(0xFF1F5FD1)),
-                pickBtn('SİYAH', 'black', const Color(0xFF2A2A2A)),
-                pickBtn('SARI', 'yellow', const Color(0xFFD9A400)),
-              ])
-            else if (_mode == 'parity')
-              Row(children: [pickBtn('TEK', 'odd', const Color(0xFF7A4BD1)), pickBtn('ÇİFT', 'even', const Color(0xFF2E9B8F))])
-            else
-              Row(children: [pickBtn('ALÇAK 1-6', 'low', const Color(0xFF2E7DD1)), pickBtn('YÜKSEK 8-13', 'high', const Color(0xFFD15A2E))]),
-            const SizedBox(height: 10),
-            Wrap(spacing: 6, runSpacing: 6, alignment: WrapAlignment.center, children: [
-              for (final b in _bets) ChoiceChip(label: Text(_compact(b)), selected: b == _bet, onSelected: _busy ? null : (_) => setState(() => _bet = b)),
-            ]),
-            const SizedBox(height: 6),
-            const Text('7 çıkarsa alçak/yüksek tahminleri kaybeder.', style: TextStyle(fontSize: 9, color: Colors.white54)),
-          ]),
-        ),
+          ]);
+        },
       ),
     );
+    final controls = Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      AnimatedSwitcher(
+        duration: const Duration(milliseconds: 250),
+        child: Text(_result, key: ValueKey(_result), textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13, color: win ? OkeyXColors.gold : Colors.white)),
+      ),
+      const SizedBox(height: 10),
+      SegmentedButton<String>(
+        showSelectedIcon: false,
+        style: const ButtonStyle(visualDensity: VisualDensity.compact),
+        segments: [
+          ButtonSegment(value: 'color', label: FittedBox(child: Text('RENK ×${_decimal(mults['color'])}'))),
+          ButtonSegment(value: 'parity', label: FittedBox(child: Text('TEK/ÇİFT ×${_decimal(mults['parity'])}'))),
+          ButtonSegment(value: 'highlow', label: FittedBox(child: Text('ALÇAK/YÜKSEK ×${_decimal(mults['highlow'])}'))),
+        ],
+        selected: {_mode},
+        onSelectionChanged: _busy ? null : (v) => setState(() => _mode = v.first),
+      ),
+      const SizedBox(height: 10),
+      if (_mode == 'color')
+        Row(children: [
+          pickBtn('KIRMIZI', 'red', const Color(0xFFD7261C)),
+          pickBtn('MAVİ', 'blue', const Color(0xFF1F5FD1)),
+          pickBtn('SİYAH', 'black', const Color(0xFF2A2A2A)),
+          pickBtn('SARI', 'yellow', const Color(0xFFD9A400)),
+        ])
+      else if (_mode == 'parity')
+        Row(children: [pickBtn('TEK', 'odd', const Color(0xFF7A4BD1)), pickBtn('ÇİFT', 'even', const Color(0xFF2E9B8F))])
+      else
+        Row(children: [pickBtn('ALÇAK 1-6', 'low', const Color(0xFF2E7DD1)), pickBtn('YÜKSEK 8-13', 'high', const Color(0xFFD15A2E))]),
+      const SizedBox(height: 10),
+      const Text('BAHİS', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900, color: Colors.white54, letterSpacing: 1)),
+      const SizedBox(height: 6),
+      Wrap(spacing: 6, runSpacing: 6, alignment: WrapAlignment.center, children: [
+        for (final b in _bets) ChoiceChip(visualDensity: VisualDensity.compact, label: Text(_compact(b)), selected: b == _bet, onSelected: _busy ? null : (_) => setState(() => _bet = b)),
+      ]),
+      const SizedBox(height: 6),
+      const Text('7 çıkarsa alçak/yüksek tahminleri kaybeder.', textAlign: TextAlign.center, style: TextStyle(fontSize: 9, color: Colors.white54)),
+    ]);
+    return _SalonGameShell(title: 'TAŞ TAHMİN', icon: Icons.help_center_rounded, coins: _int(_wallet['coins']), game: game, controls: controls);
   }
 }
 
@@ -2364,4 +2345,61 @@ class _GuessTilePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _GuessTilePainter old) => old.n != n || old.color != color;
+}
+
+
+/// Yeni salon oyunlarının ortak penceresi: yatayda solda oyun alanı (yüksekliğe
+/// sığar), sağda kontroller; dikeyde alt alta. Kenarında ışık dolaşan altın çerçeve.
+class _SalonGameShell extends StatelessWidget {
+  const _SalonGameShell({required this.title, required this.icon, required this.coins, required this.game, required this.controls});
+  final String title;
+  final IconData icon;
+  final int coins;
+  final Widget game;
+  final Widget controls;
+
+  @override
+  Widget build(BuildContext context) {
+    final mq = MediaQuery.of(context).size;
+    final landscape = mq.width > mq.height;
+    final maxW = landscape ? math.min(980.0, mq.width * .86) : mq.width * .94;
+    final maxH = landscape ? mq.height * .88 : mq.height * .9;
+    return Dialog(
+      backgroundColor: Colors.transparent,
+      insetPadding: EdgeInsets.symmetric(horizontal: (mq.width - maxW) / 2, vertical: (mq.height - maxH) / 2),
+      child: AnimatedFrame(
+        radius: 24,
+        width: 2.4,
+        background: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF17291F), Color(0xFF0D1813)]),
+        padding: const EdgeInsets.fromLTRB(14, 8, 8, 12),
+        child: Column(children: [
+          Row(children: [
+            Icon(icon, color: OkeyXColors.gold),
+            const SizedBox(width: 8),
+            Expanded(child: Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900, letterSpacing: 1.2))),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(color: Colors.black26, borderRadius: BorderRadius.circular(99), border: Border.all(color: OkeyXColors.gold.withValues(alpha: .4))),
+              child: Text('${_compact(coins)} jeton', style: const TextStyle(fontWeight: FontWeight.w900, color: OkeyXColors.gold, fontSize: 12)),
+            ),
+            IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close_rounded)),
+          ]),
+          const SizedBox(height: 6),
+          Expanded(
+            child: landscape
+                ? Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    AspectRatio(aspectRatio: 1, child: game),
+                    const SizedBox(width: 14),
+                    Expanded(child: SingleChildScrollView(padding: const EdgeInsets.only(right: 6), child: controls)),
+                  ])
+                : Column(children: [
+                    Expanded(child: Center(child: AspectRatio(aspectRatio: 1, child: game))),
+                    const SizedBox(height: 10),
+                    Flexible(child: SingleChildScrollView(child: controls)),
+                  ]),
+          ),
+        ]),
+      ),
+    );
+  }
 }

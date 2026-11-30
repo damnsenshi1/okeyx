@@ -39,6 +39,7 @@ import '../phase4/phase4_screen.dart';
 import '../phase4/chance_hall.dart';
 import '../fun/fun_village_screen.dart';
 import '../fun/daily_hub_widgets.dart';
+import '../../widgets/animated_frame.dart';
 import '../phase4/staff_console.dart';
 import '../phase4/ad_service.dart';
 import '../settings/settings_screen.dart';
@@ -126,6 +127,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     (3, Icons.groups_rounded, 'Sosyal'),
     (4, Icons.shield_rounded, 'Kulüp'),
     if (_liveFeatures.chanceHallEnabled) (5, Icons.auto_awesome_rounded, 'Şans'),
+    (8, Icons.pets_rounded, 'Köy'),
     (6, Icons.storefront_rounded, 'Mağaza'),
     if (_isStaff) (7, Icons.admin_panel_settings_rounded, 'Operasyon'),
   ];
@@ -597,10 +599,26 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     )));
   }
 
+  int _funBadge = 0;
+
+  Future<void> _loadFunBadge() async {
+    try {
+      final s = await _api.funSummary();
+      if (mounted) setState(() => _funBadge = _integer(s['badge']));
+    } catch (_) {}
+  }
+
   void _openFunVillage() {
-    unawaited(Navigator.of(context).push<void>(MaterialPageRoute(
-      builder: (_) => FunVillageScreen(api: _api, soundEnabled: _preferences.soundEnabled, friends: _friends, onWalletChanged: () => unawaited(_refreshEconomy())),
-    )));
+    unawaited(Navigator.of(context)
+        .push<void>(PageRouteBuilder<void>(
+          transitionDuration: const Duration(milliseconds: 380),
+          pageBuilder: (_, __, ___) => FunVillageScreen(api: _api, soundEnabled: _preferences.soundEnabled, friends: _friends, onWalletChanged: () => unawaited(_refreshEconomy())),
+          transitionsBuilder: (_, a, __, child) => FadeTransition(
+            opacity: CurvedAnimation(parent: a, curve: Curves.easeOut),
+            child: ScaleTransition(scale: Tween(begin: .96, end: 1.0).animate(CurvedAnimation(parent: a, curve: Curves.easeOutCubic)), child: child),
+          ),
+        ))
+        .then((_) => _loadFunBadge()));
   }
 
   void _openYanciCenter() {
@@ -835,6 +853,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         _phase4Hub = _mergeStaffFallback(_map(results[1]));
         _activity = List<Map<String, dynamic>>.from(results[2] as List);
       });
+      unawaited(_loadFunBadge());
     } catch (_) {}
   }
 
@@ -948,6 +967,10 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                     child: GestureDetector(
                       onTap: () {
                         unawaited(GameAudio.sfx('ui_tap', enabled: _preferences.soundEnabled, volume: .65));
+                        if (item.$1 == 8) {
+                          _openFunVillage();
+                          return;
+                        }
                         setState(() => _selected = item.$1);
                       },
                       child: AnimatedContainer(
@@ -961,7 +984,19 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Icon(item.$2, color: selected ? const Color(0xFFFFE3A0) : OkeyXColors.muted, size: compact ? 20 : 22),
+                            Stack(clipBehavior: Clip.none, children: [
+                              Icon(item.$2, color: item.$1 == 8 ? const Color(0xFF8FE3A8) : selected ? const Color(0xFFFFE3A0) : OkeyXColors.muted, size: compact ? 20 : 22),
+                              if (item.$1 == 8 && _funBadge > 0)
+                                Positioned(
+                                  right: -8,
+                                  top: -5,
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                                    decoration: BoxDecoration(color: OkeyXColors.danger, borderRadius: BorderRadius.circular(99)),
+                                    child: Text('$_funBadge', style: const TextStyle(fontSize: 8, fontWeight: FontWeight.w900, color: Colors.white)),
+                                  ),
+                                ),
+                            ]),
                             const SizedBox(height: 4),
                             FittedBox(
                               fit: BoxFit.scaleDown,
@@ -1420,7 +1455,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         SizedBox(width: compact ? 8 : 12),
         item(Icons.search_rounded, 'Oda bul', '${_rooms.length} açık masa', () => setState(() => _selected = 1), okxCyanGradient),
         SizedBox(width: compact ? 8 : 12),
-        item(Icons.school_rounded, 'Öğren', 'Kuralları adım adım', _openTutorial, okxVioletGradient),
+        Expanded(child: _FunVillageShortcut(compact: compact, badge: _funBadge, busy: _busy, onTap: _openFunVillage)),
       ],
     );
   }
@@ -1558,37 +1593,50 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     final rows = _liveEvents;
     if (rows.isEmpty) {
       if (compactMode) return const SizedBox.shrink();
-      return Container(
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(color: const Color(0x7A112019), borderRadius: BorderRadius.circular(16), border: Border.all(color: Colors.white10)),
-        child: const Row(children: [Icon(Icons.event_available_rounded, color: Colors.white30), SizedBox(width: 8), Expanded(child: Text('Şu anda yayınlanmış etkinlik yok. Yeni etkinlikler burada görünür.', style: TextStyle(fontSize: 8, color: Colors.white54)))]),
+      return AnimatedFrame(
+        radius: 16,
+        width: 1.4,
+        colors: const [Color(0xFF8FB8A2), Color(0xFF3D6650), Color(0xFF1C3328)],
+        background: const LinearGradient(colors: [Color(0xFF15281E), Color(0xFF0F1D16)]),
+        padding: const EdgeInsets.all(14),
+        child: const Row(children: [Icon(Icons.event_available_rounded, color: Colors.white38), SizedBox(width: 10), Expanded(child: Text('Şu anda etkinlik yok. Yeni etkinlikler burada görünür.', style: TextStyle(fontSize: 12, color: Colors.white60)))]),
       );
     }
     final visible = rows.take(compactMode ? 2 : 8).toList();
-    return Container(
-      padding: EdgeInsets.all(compact ? 9 : 12),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(compactMode ? 16 : 20),
-        gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF203B2E), Color(0xFF1E372B), Color(0xFF101E17)]),
-        border: Border.all(color: OkeyXColors.gold.withValues(alpha: .32)),
-        boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 15, offset: Offset(0, 7))],
-      ),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          const Icon(Icons.local_fire_department_rounded, size: 16, color: OkeyXColors.gold),
-          const SizedBox(width: 6),
-          const Text('CANLI ETKİNLİK', style: TextStyle(fontSize: 8.5, color: OkeyXColors.gold, fontWeight: FontWeight.w900, letterSpacing: .5)),
-          const Spacer(),
-          if (!compactMode) Text('${rows.length} yayın', style: const TextStyle(fontSize: 6.2, color: Colors.white38)),
-        ]),
-        const SizedBox(height: 7),
-        for (var i = 0; i < visible.length; i++) ...[
-          _liveEventRow(visible[i], compact),
-          if (i != visible.length - 1) const SizedBox(height: 5),
-        ],
+    final active = rows.where((e) => e['claimable'] == true || _eventActive(e)).length;
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Row(children: [
+        const Icon(Icons.local_fire_department_rounded, size: 18, color: OkeyXColors.gold),
+        const SizedBox(width: 6),
+        const Text('ETKİNLİKLER', style: TextStyle(fontSize: 13, color: OkeyXColors.gold, fontWeight: FontWeight.w900, letterSpacing: 1)),
+        const SizedBox(width: 8),
+        if (active > 0)
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+            decoration: BoxDecoration(color: OkeyXColors.mint.withValues(alpha: .15), borderRadius: BorderRadius.circular(99), border: Border.all(color: OkeyXColors.mint.withValues(alpha: .5))),
+            child: Text('$active CANLI', style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w900, color: OkeyXColors.mint)),
+          ),
       ]),
-    );
+      const SizedBox(height: 8),
+      LayoutBuilder(builder: (context, c) {
+        final cols = compactMode ? 1 : c.maxWidth > 1100 ? 3 : c.maxWidth > 640 ? 2 : 1;
+        final w = (c.maxWidth - (cols - 1) * 10) / cols;
+        return Wrap(spacing: 10, runSpacing: 10, children: [for (final e in visible) SizedBox(width: w, child: _liveEventRow(e, compact))]);
+      }),
+    ]);
   }
+
+  bool _eventActive(Map<String, dynamic> e) {
+    final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+    return _integer(e['starts_at']) <= now && _integer(e['ends_at']) > now;
+  }
+
+  static List<Color> _eventColors(String kind, bool active) => switch (kind) {
+        'weekend' => const [Color(0xFFD6C2FF), Color(0xFFA37BFF), Color(0xFF4B2C8A)],
+        'canak' => const [Color(0xFFFFE08A), Color(0xFFE2B24A), Color(0xFF7A5512)],
+        'evening' => const [Color(0xFFFFC2A8), Color(0xFFFF7A50), Color(0xFF7A2E14)],
+        _ => active ? const [Color(0xFFB9F5C9), Color(0xFF4FC27A), Color(0xFF1E6B3E)] : const [Color(0xFF9DC4AE), Color(0xFF4E7A62), Color(0xFF1F3A2C)],
+      };
 
   Widget _liveEventRow(Map<String, dynamic> event, bool compact) {
     final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
@@ -1599,39 +1647,68 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     final reward = _integer(cfg['reward_coins'], fallback: 25000);
     final bonus = _integer(cfg['side_game_bonus_percent'], fallback: 10);
     final xp = (cfg['xp_multiplier'] as num?)?.toDouble() ?? 1.25;
+    final canak = (cfg['canak_multiplier'] as num?)?.toDouble() ?? 1.0;
     final claimable = event['claimable'] == true;
     final claimed = event['claimed'] == true;
     final leftSeconds = (active ? (ends - now).clamp(0, 31536000) : (starts - now).clamp(0, 31536000)).toInt();
-    final duration = Duration(seconds: leftSeconds);
-    final timeText = active
-        ? 'BİTİŞ • ${duration.inHours}sa ${(duration.inMinutes % 60).toString().padLeft(2, '0')}dk'
-        : 'BAŞLAR • ${duration.inHours}sa ${(duration.inMinutes % 60).toString().padLeft(2, '0')}dk';
-    return Container(
-      padding: EdgeInsets.symmetric(horizontal: compact ? 9 : 11, vertical: compact ? 7 : 9),
-      decoration: BoxDecoration(color: const Color(0xA6101E17), borderRadius: BorderRadius.circular(12), border: Border.all(color: active ? OkeyXColors.mint.withValues(alpha: .28) : Colors.white10)),
+    final d = Duration(seconds: leftSeconds);
+    final span = d.inDays > 0 ? '${d.inDays}g ${d.inHours % 24}sa' : '${d.inHours}sa ${(d.inMinutes % 60).toString().padLeft(2, '0')}dk';
+    final timeText = active ? 'BİTİŞE $span' : 'BAŞLAMASINA $span';
+    final colors = _eventColors('${event['kind'] ?? ''}', active);
+    final accent = colors[1];
+    final icon = switch ('${event['kind'] ?? ''}') { 'weekend' => Icons.celebration_rounded, 'canak' => Icons.savings_rounded, 'evening' => Icons.nightlife_rounded, _ => active ? Icons.bolt_rounded : Icons.schedule_rounded };
+    final perks = <String>[
+      if (xp > 1) 'XP ×${xp.toStringAsFixed(xp.truncateToDouble() == xp ? 0 : 2)}',
+      if (canak > 1) 'Çanak ×${canak.toStringAsFixed(0)}',
+      if (bonus > 0) 'Salon +%$bonus',
+      if (reward > 0) '+${_format(reward)} ödül',
+    ];
+    return AnimatedFrame(
+      radius: 16,
+      width: active ? 2.2 : 1.4,
+      colors: colors,
+      pulse: active && claimable,
+      period: Duration(milliseconds: active ? 3000 : 7000),
+      background: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [accent.withValues(alpha: active ? .22 : .10), const Color(0xFF13241B), const Color(0xFF0D1813)]),
+      padding: EdgeInsets.symmetric(horizontal: compact ? 10 : 12, vertical: compact ? 9 : 11),
       child: Row(children: [
-        Container(width: compact ? 31 : 36, height: compact ? 31 : 36, alignment: Alignment.center, decoration: BoxDecoration(shape: BoxShape.circle, color: (active ? OkeyXColors.mint : OkeyXColors.gold).withValues(alpha: .11), border: Border.all(color: (active ? OkeyXColors.mint : OkeyXColors.gold).withValues(alpha: .30))), child: Icon(active ? Icons.bolt_rounded : Icons.schedule_rounded, size: compact ? 17 : 20, color: active ? OkeyXColors.mint : OkeyXColors.gold)),
-        const SizedBox(width: 8),
+        Container(
+          width: compact ? 42 : 48,
+          height: compact ? 42 : 48,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(shape: BoxShape.circle, gradient: RadialGradient(colors: [accent.withValues(alpha: .45), accent.withValues(alpha: .08)]), border: Border.all(color: accent.withValues(alpha: .6))),
+          child: Icon(icon, size: compact ? 22 : 26, color: colors.first),
+        ),
+        const SizedBox(width: 10),
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('${event['title'] ?? 'OkeyX Etkinliği'}', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: compact ? 8.5 : 10, fontWeight: FontWeight.w900)),
-          if ('${event['subtitle'] ?? ''}'.trim().isNotEmpty) Text('${event['subtitle']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 6.5, color: Colors.white60)),
-          if (active) Padding(
-            padding: const EdgeInsets.only(top: 3),
-            child: Text('+${_format(reward)} etkinlik ödülü • Şans Salonu +%$bonus • XP ×${xp.toStringAsFixed(xp.truncateToDouble() == xp ? 0 : 2)}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 5.9, color: OkeyXColors.mint, fontWeight: FontWeight.w800)),
-          ),
+          Text('${event['title'] ?? 'OkeyX Etkinliği'}', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: compact ? 13 : 14, fontWeight: FontWeight.w900, color: colors.first)),
+          if ('${event['subtitle'] ?? ''}'.trim().isNotEmpty) Text('${event['subtitle']}', maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10.5, color: Colors.white70)),
+          const SizedBox(height: 4),
+          Wrap(spacing: 5, runSpacing: 4, children: [
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+              decoration: BoxDecoration(color: Colors.black26, borderRadius: BorderRadius.circular(99)),
+              child: Text(timeText, style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w900, color: active ? OkeyXColors.mint : Colors.white70)),
+            ),
+            for (final p in perks)
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                decoration: BoxDecoration(color: accent.withValues(alpha: .16), borderRadius: BorderRadius.circular(99)),
+                child: Text(p, style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800, color: colors.first)),
+              ),
+          ]),
         ])),
-        const SizedBox(width: 7),
+        const SizedBox(width: 8),
         if (active && (claimable || claimed))
           SizedBox(
-            height: 29,
-            child: FilledButton.tonalIcon(
+            height: 36,
+            child: FilledButton.icon(
+              style: FilledButton.styleFrom(backgroundColor: claimed ? Colors.white12 : accent, foregroundColor: const Color(0xFF14100A), padding: const EdgeInsets.symmetric(horizontal: 12)),
               onPressed: claimable && !_busy ? () => _claimLiveEvent('${event['id']}') : null,
-              icon: Icon(claimed ? Icons.check_rounded : Icons.redeem_rounded, size: 13),
-              label: Text(claimed ? 'ALINDI' : 'ÖDÜLÜ AL', style: const TextStyle(fontSize: 5.8, fontWeight: FontWeight.w900)),
+              icon: Icon(claimed ? Icons.check_rounded : Icons.redeem_rounded, size: 16),
+              label: Text(claimed ? 'ALINDI' : 'ÖDÜLÜ AL', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w900)),
             ),
-          )
-        else
-          Container(padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4), decoration: BoxDecoration(color: active ? OkeyXColors.mint.withValues(alpha: .11) : OkeyXColors.gold.withValues(alpha: .09), borderRadius: BorderRadius.circular(8)), child: Text(active ? 'CANLI • $timeText' : timeText, style: TextStyle(fontSize: 5.8, fontWeight: FontWeight.w900, color: active ? OkeyXColors.mint : OkeyXColors.gold))),
+          ),
       ]),
     );
   }
@@ -2528,13 +2605,14 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         child: ListView(
           padding: EdgeInsets.all(compact ? 11 : 18),
           children: [
+            DailyChestCard(api: _api, soundEnabled: _preferences.soundEnabled, strip: true, onClaimed: () => unawaited(_refreshEconomy())),
+            const SizedBox(height: 12),
             _liveEventsPanel(compact),
-            const SizedBox(height: 10),
+            const SizedBox(height: 12),
             Wrap(
               spacing: 9,
               runSpacing: 9,
               children: [
-                DailyChestCard(api: _api, soundEnabled: _preferences.soundEnabled, width: compact ? 300 : 330, onClaimed: () => unawaited(_refreshEconomy())),
                 _rewardPanel(),
                 _wheelPanel(),
                 _chestPanel(),
@@ -3289,7 +3367,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     final chat = _list(club['chat']).map(_map).toList();
     return _panel(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [Expanded(child: Text('${club['name']}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14))), Text('${members.length}/50 üye', style: const TextStyle(fontSize: 8, color: Colors.white54)), const SizedBox(width: 6), TextButton(onPressed: _leaveClub, child: const Text('AYRIL'))]),
+        Row(children: [Expanded(child: Text('${club['name']}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14))), Text('${members.length}/50 üye', style: const TextStyle(fontSize: 8, color: Colors.white54)), const SizedBox(width: 6), if ('${club['owner_id']}' == _profile.userId) TextButton(onPressed: _closeClub, style: TextButton.styleFrom(foregroundColor: OkeyXColors.danger), child: const Text('KULÜBÜ KAPAT')) else TextButton(onPressed: _leaveClub, child: const Text('AYRIL'))]),
         const SizedBox(height: 4),
         ClubWeekPanel(api: _api, club: club, soundEnabled: _preferences.soundEnabled, onChanged: () { unawaited(_refreshAccountBits()); unawaited(_refreshEconomy()); }),
         const SizedBox(height: 8),
@@ -4254,6 +4332,29 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   Future<void> _joinClub(String id) => _runBusy(() async {final out = await _api.joinClub(id); _flash(out['ok'] == true ? 'Kulübe katıldın.' : 'Katılamadın: ${out['code']}'); await _refreshAccountBits();});
   Future<void> _leaveClub() => _runBusy(() async {await _api.leaveClub(); await _refreshAccountBits();});
 
+  Future<void> _closeClub() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        backgroundColor: const Color(0xFF16261E),
+        title: const Text('Kulübü kapat'),
+        content: const Text('Kulüp herkes için kapanır, bütün üyeler çıkarılır ve bildirim alır. Bu geri alınamaz.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('VAZGEÇ')),
+          FilledButton(style: FilledButton.styleFrom(backgroundColor: OkeyXColors.danger), onPressed: () => Navigator.pop(c, true), child: const Text('KAPAT')),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    await _runBusy(() async {
+      final out = await _api.closeClub();
+      if (out['ok'] != true && '${out['code']}' == 'club_owner_only') {
+        await _api.leaveClub();
+      }
+      await _refreshAccountBits();
+    });
+  }
+
   final ValueNotifier<int> _notiTick = ValueNotifier<int>(0);
 
   Future<void> _showNotifications() async {
@@ -4929,4 +5030,113 @@ class _ShineSweepState extends State<_ShineSweep> with SingleTickerProviderState
           );
         },
       );
+}
+
+/// Ana sayfadaki Eğlence Köyü kısayolu: küçük animasyonlu kedi + sallanan ekin,
+/// hazır ödül varsa kırmızı rozet. Kenarında ışık dolaşan yeşil çerçeve.
+class _FunVillageShortcut extends StatelessWidget {
+  const _FunVillageShortcut({required this.compact, required this.badge, required this.busy, required this.onTap});
+  final bool compact;
+  final int badge;
+  final bool busy;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+        onTap: busy ? null : onTap,
+        child: AnimatedFrame(
+          radius: 18,
+          width: 1.8,
+          colors: const [Color(0xFFB9F5C9), Color(0xFF4FC27A), Color(0xFF1E6B3E)],
+          pulse: badge > 0,
+          background: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF1E4A30), Color(0xFF12281C)]),
+          padding: EdgeInsets.symmetric(horizontal: compact ? 10 : 14, vertical: compact ? 8 : 10),
+          child: Row(children: [
+            SizedBox(width: compact ? 42 : 50, height: compact ? 42 : 50, child: const _MiniVillageArt()),
+            SizedBox(width: compact ? 8 : 10),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
+                Row(children: [
+                  Flexible(child: Text('Eğlence Köyü', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: compact ? 13 : 14, fontWeight: FontWeight.w800, color: OkeyXColors.cream))),
+                  if (badge > 0) ...[
+                    const SizedBox(width: 5),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                      decoration: BoxDecoration(color: OkeyXColors.danger, borderRadius: BorderRadius.circular(99)),
+                      child: Text('$badge', style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w900, color: Colors.white)),
+                    ),
+                  ],
+                ]),
+                const SizedBox(height: 2),
+                Text(badge > 0 ? 'Toplanacak ödül var!' : 'Kedi • köpek • çiftlik', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: compact ? 10 : 11, fontWeight: FontWeight.w600, color: badge > 0 ? const Color(0xFF9BF0B5) : OkeyXColors.muted)),
+              ]),
+            ),
+          ]),
+        ),
+      );
+}
+
+class _MiniVillageArt extends StatefulWidget {
+  const _MiniVillageArt();
+  @override
+  State<_MiniVillageArt> createState() => _MiniVillageArtState();
+}
+
+class _MiniVillageArtState extends State<_MiniVillageArt> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(seconds: 3))..repeat();
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => RepaintBoundary(child: CustomPaint(painter: _MiniVillagePainter(_c)));
+}
+
+class _MiniVillagePainter extends CustomPainter {
+  _MiniVillagePainter(this.a) : super(repaint: a);
+  final Animation<double> a;
+  @override
+  void paint(Canvas canvas, Size s) {
+    final t = a.value * math.pi * 2;
+    final u = s.shortestSide / 50;
+    canvas.drawRRect(RRect.fromRectAndRadius(Offset.zero & s, Radius.circular(12 * u)), Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF6CC3F0), Color(0xFFB9E7FF)]).createShader(Offset.zero & s));
+    canvas.drawRect(Rect.fromLTWH(0, s.height * .66, s.width, s.height * .34), Paint()..color = const Color(0xFF5DAE4B));
+    // güneş
+    canvas.drawCircle(Offset(s.width * .8, s.height * .2), 6 * u, Paint()..color = const Color(0xFFFFD54F));
+    // ekinler
+    for (var i = 0; i < 3; i++) {
+      final x = s.width * (.12 + i * .12);
+      final sway = math.sin(t + i) * 2 * u;
+      canvas.drawLine(Offset(x, s.height * .8), Offset(x + sway, s.height * .58), Paint()..color = const Color(0xFF2E7D32)..strokeWidth = 2 * u);
+      canvas.drawCircle(Offset(x + sway, s.height * .56), 3 * u, Paint()..color = const Color(0xFFE53935));
+    }
+    // kedi
+    final c = Offset(s.width * .7, s.height * .72);
+    final breathe = 1 + .04 * math.sin(t * 2);
+    canvas.drawOval(Rect.fromCenter(center: c, width: 18 * u, height: 13 * u * breathe), Paint()..color = const Color(0xFFF2A65A));
+    final h = c + Offset(-8 * u, -8 * u);
+    canvas.drawCircle(h, 7 * u, Paint()..color = const Color(0xFFF2A65A));
+    for (final sx in [-1.0, 1.0]) {
+      canvas.drawPath(Path()..addPolygon([h + Offset(sx * 2 * u, -5 * u), h + Offset(sx * 7 * u, -11 * u), h + Offset(sx * 7 * u, -3 * u)], true), Paint()..color = const Color(0xFFF2A65A));
+    }
+    final blink = (a.value % 1) > .93;
+    for (final sx in [-1.0, 1.0]) {
+      if (blink) {
+        canvas.drawLine(h + Offset(sx * 2.6 * u - 1.4 * u, 0), h + Offset(sx * 2.6 * u + 1.4 * u, 0), Paint()..color = Colors.black87..strokeWidth = 1.2 * u);
+      } else {
+        canvas.drawCircle(h + Offset(sx * 2.6 * u, 0), 1.3 * u, Paint()..color = Colors.black87);
+      }
+    }
+    final wag = math.sin(t * 3) * .5;
+    canvas.save();
+    canvas.translate(c.dx + 8 * u, c.dy);
+    canvas.rotate(-1 + wag);
+    canvas.drawLine(Offset.zero, Offset(0, -10 * u), Paint()..color = const Color(0xFFC57A33)..strokeWidth = 3 * u..strokeCap = StrokeCap.round);
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant _MiniVillagePainter old) => false;
 }

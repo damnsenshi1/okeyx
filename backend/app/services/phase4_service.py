@@ -525,6 +525,20 @@ class Phase4Service:
             r.setdefault("subtitle", r.get("description", ""))
         return rows
 
+    def upcoming_auto_events(self, now: int | None = None, days: int = 7) -> list[dict[str, Any]]:
+        """Önümüzdeki günlerde kendiliğinden başlayacak etkinlikler (geri sayım için)."""
+        stamp = int(now or _now())
+        seen: dict[str, dict[str, Any]] = {}
+        for h in range(0, days * 24):
+            for ev in self._auto_events(stamp + h * 3600):
+                if int(ev["ends_at"]) <= stamp or ev["id"] in seen:
+                    continue
+                seen[ev["id"]] = {**ev, "active": int(ev["starts_at"]) <= stamp, "starts_in": max(0, int(ev["starts_at"]) - stamp)}
+        first: dict[str, dict[str, Any]] = {}
+        for ev in sorted(seen.values(), key=lambda e: int(e["starts_at"])):
+            first.setdefault(str(ev.get("kind")), ev)  # her türden yalnız en yakını
+        return sorted(first.values(), key=lambda e: int(e["starts_at"]))
+
     def _active_events(self, now: int | None = None) -> list[dict[str, Any]]:
         stamp = int(now or _now())
         return [
@@ -627,7 +641,7 @@ class Phase4Service:
                     self._event_player_view(a, ev)
                     for ev in sorted(
                         (
-                            ev for ev in list(self._global().get("live_events", [])) + self._auto_events()
+                            ev for ev in list(self._global().get("live_events", [])) + self.upcoming_auto_events()
                             if ev.get("enabled", True)
                             and int(ev.get("ends_at", 0) or 0) > _now()
                         ),

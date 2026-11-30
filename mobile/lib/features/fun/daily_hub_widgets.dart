@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../../core/app_theme.dart';
 import '../../core/game_audio.dart';
 import '../lobby/lobby_api.dart';
+import '../../widgets/animated_frame.dart';
 
 Map<String, dynamic> _m(dynamic v) => v is Map ? Map<String, dynamic>.from(v) : <String, dynamic>{};
 List<dynamic> _l(dynamic v) => v is List ? v : const [];
@@ -15,11 +16,13 @@ String _money(int v) => v >= 1000000 ? '${(v / 1000000).toStringAsFixed(1)}M' : 
 /// Günlük Sandık: günün bütün görevleri bitince açılır. Hazırken sallanır ve
 /// parlar; açılınca kapak kalkar, altın saçılır.
 class DailyChestCard extends StatefulWidget {
-  const DailyChestCard({super.key, required this.api, this.onClaimed, this.soundEnabled = true, this.width = 260});
+  const DailyChestCard({super.key, required this.api, this.onClaimed, this.soundEnabled = true, this.width = 260, this.strip = false});
   final LobbyApiClient api;
   final VoidCallback? onClaimed;
   final bool soundEnabled;
   final double width;
+  /// İnce, tam genişlik şerit (Etkinlikler sayfasının üstü).
+  final bool strip;
   @override
   State<DailyChestCard> createState() => _DailyChestCardState();
 }
@@ -76,47 +79,68 @@ class _DailyChestCardState extends State<DailyChestCard> with TickerProviderStat
     final ready = _s['ready'] == true && _s['claimed'] != true;
     final claimed = _s['claimed'] == true;
     final r = _m(_s['reward']);
-    return Container(
-      width: widget.width,
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(18),
-        gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF3B2A12), Color(0xFF1A140B)]),
-        border: Border.all(color: OkeyXColors.gold.withValues(alpha: ready ? .9 : .35), width: ready ? 1.6 : 1),
-        boxShadow: [if (ready) BoxShadow(color: OkeyXColors.gold.withValues(alpha: .3), blurRadius: 20)],
+    final button = SizedBox(
+      height: widget.strip ? 34 : 30,
+      child: FilledButton(
+        style: FilledButton.styleFrom(backgroundColor: OkeyXColors.gold, foregroundColor: const Color(0xFF1B140A), padding: const EdgeInsets.symmetric(horizontal: 14)),
+        onPressed: ready && !_busy ? () => unawaited(_claim()) : null,
+        child: Text(claimed ? 'ALINDI' : ready ? 'SANDIĞI AÇ!' : 'KİLİTLİ', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w900)),
       ),
-      child: Row(children: [
-        SizedBox(
-          width: 86,
-          height: 80,
-          child: RepaintBoundary(child: CustomPaint(painter: _ChestPainter(_idle, _open, ready: ready, claimed: claimed))),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('GÜNLÜK SANDIK', style: TextStyle(fontWeight: FontWeight.w900, color: OkeyXColors.gold, letterSpacing: 1)),
-            const SizedBox(height: 3),
-            Text(claimed ? 'Bugün açıldı • yarın yenisi' : 'Günlük görevler $done/$total', style: const TextStyle(fontSize: 11, color: Colors.white70)),
-            const SizedBox(height: 6),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(99),
-              child: LinearProgressIndicator(value: total == 0 ? 0 : (done / total).clamp(0.0, 1.0), minHeight: 7, backgroundColor: Colors.white10, valueColor: const AlwaysStoppedAnimation(OkeyXColors.gold)),
-            ),
-            const SizedBox(height: 6),
-            Row(children: [
-              Expanded(child: Text('${_money(_i(r['coins']))} altın + ${_money(_i(r['salon_chips']))} jeton', style: const TextStyle(fontSize: 10, color: Colors.white60, fontWeight: FontWeight.w800))),
-              SizedBox(
-                height: 30,
-                child: FilledButton(
-                  style: FilledButton.styleFrom(backgroundColor: OkeyXColors.gold, foregroundColor: const Color(0xFF1B140A), padding: const EdgeInsets.symmetric(horizontal: 10)),
-                  onPressed: ready && !_busy ? () => unawaited(_claim()) : null,
-                  child: Text(claimed ? 'ALINDI' : ready ? 'AÇ!' : 'KİLİTLİ', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w900)),
+    );
+    final bar = ClipRRect(
+      borderRadius: BorderRadius.circular(99),
+      child: TweenAnimationBuilder<double>(
+        tween: Tween(begin: 0, end: total == 0 ? 0 : (done / total).clamp(0.0, 1.0)),
+        duration: const Duration(milliseconds: 700),
+        curve: Curves.easeOutCubic,
+        builder: (_, v, __) => LinearProgressIndicator(value: v, minHeight: 7, backgroundColor: Colors.white10, valueColor: const AlwaysStoppedAnimation(OkeyXColors.gold)),
+      ),
+    );
+    final art = SizedBox(width: widget.strip ? 58 : 86, height: widget.strip ? 52 : 80, child: RepaintBoundary(child: CustomPaint(painter: _ChestPainter(_idle, _open, ready: ready, claimed: claimed))));
+    return AnimatedFrame(
+      radius: widget.strip ? 16 : 18,
+      width: ready ? 2.2 : 1.4,
+      pulse: ready,
+      period: Duration(milliseconds: ready ? 2600 : 6000),
+      background: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF3B2A12), Color(0xFF1A140B)]),
+      padding: EdgeInsets.symmetric(horizontal: 12, vertical: widget.strip ? 6 : 12),
+      child: SizedBox(
+        width: widget.strip ? double.infinity : widget.width - 24,
+        child: widget.strip
+            ? Row(children: [
+                art,
+                const SizedBox(width: 10),
+                const Text('GÜNLÜK SANDIK', style: TextStyle(fontWeight: FontWeight.w900, color: OkeyXColors.gold, letterSpacing: 1, fontSize: 13)),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(claimed ? 'Bugün açıldı • yarın yenisi' : 'Günlük görevler $done/$total • ${_money(_i(r['coins']))} altın + ${_money(_i(r['salon_chips']))} jeton', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: Colors.white70)),
+                    const SizedBox(height: 5),
+                    bar,
+                  ]),
                 ),
-              ),
-            ]),
-          ]),
-        ),
-      ]),
+                const SizedBox(width: 12),
+                button,
+              ])
+            : Row(children: [
+                art,
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    const Text('GÜNLÜK SANDIK', style: TextStyle(fontWeight: FontWeight.w900, color: OkeyXColors.gold, letterSpacing: 1)),
+                    const SizedBox(height: 3),
+                    Text(claimed ? 'Bugün açıldı • yarın yenisi' : 'Günlük görevler $done/$total', style: const TextStyle(fontSize: 11, color: Colors.white70)),
+                    const SizedBox(height: 6),
+                    bar,
+                    const SizedBox(height: 6),
+                    Row(children: [
+                      Expanded(child: Text('${_money(_i(r['coins']))} altın + ${_money(_i(r['salon_chips']))} jeton', style: const TextStyle(fontSize: 10, color: Colors.white60, fontWeight: FontWeight.w800))),
+                      button,
+                    ]),
+                  ]),
+                ),
+              ]),
+      ),
     );
   }
 }

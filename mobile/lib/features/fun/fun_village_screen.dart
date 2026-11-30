@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../../core/app_theme.dart';
 import '../../core/game_audio.dart';
 import '../lobby/lobby_api.dart';
+import '../../widgets/animated_frame.dart';
 
 /// Eğlence Köyü: evcil dost (kedi/köpek) + çiftlik.
 /// Dost günlük ALTIN verir, çiftlik SALON JETONU (slot) verir.
@@ -519,14 +520,15 @@ class _FunVillageScreenState extends State<FunVillageScreen> with TickerProvider
       );
 
   // ───────────────────────── ortak parçalar ─────────────────────────
-  Widget _card({required Widget child, Color? glow, EdgeInsets padding = const EdgeInsets.all(12)}) => Container(
+  Widget _card({required Widget child, Color? glow, EdgeInsets padding = const EdgeInsets.all(12)}) => AnimatedFrame(
+        radius: 18,
+        width: glow == null ? 1.4 : 2,
+        colors: glow == null
+            ? const [Color(0xFF6FBF8E), Color(0xFF2E6B48), Color(0xFF173826)]
+            : [Color.lerp(glow, Colors.white, .5)!, glow, Color.lerp(glow, Colors.black, .5)!],
+        period: Duration(milliseconds: glow == null ? 6000 : 3600),
+        background: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF1D3328), Color(0xFF111E17)]),
         padding: padding,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(18),
-          gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF1D3328), Color(0xFF111E17)]),
-          border: Border.all(color: (glow ?? Colors.white).withValues(alpha: glow == null ? .08 : .45)),
-          boxShadow: [if (glow != null) BoxShadow(color: glow.withValues(alpha: .14), blurRadius: 20)],
-        ),
         child: child,
       );
 

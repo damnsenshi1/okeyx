@@ -1267,6 +1267,17 @@ class AccountStore:
             if len(club['members'])>=50:return {'ok':False,'code':'club_full'}
             club['members'].append(player_id);a['club_id']=club_id;self._save();return {'ok':True,'club':deepcopy(club)}
 
+    def _prune_clubs(self)->bool:
+        """Hayalet üyeleri (hesabı yok ya da hesabı başka kulübü gösteriyor) çıkarır,
+        gerçek üyesi kalmayan kulübü siler. Kilit altında çağrılır."""
+        changed=False;accounts=self._data['accounts'];clubs=self._data.setdefault('clubs',{})
+        for cid in list(clubs):
+            club=clubs[cid];real=[m for m in club.get('members',[]) if (accounts.get(m) or {}).get('club_id')==cid]
+            if real!=club.get('members',[]):club['members']=real;changed=True
+            if not real:clubs.pop(cid,None);changed=True;continue
+            if club.get('owner_id') not in real:club['owner_id']=real[0];changed=True
+        return changed
+
     def club_leave(self,player_id:str)->dict:
         with self._lock:
             a=self._data['accounts'][player_id];cid=a.get('club_id')
@@ -1277,11 +1288,27 @@ class AccountStore:
                 if club.get('owner_id')==player_id:
                     if club['members']:club['owner_id']=club['members'][0]
                     else:self._data['clubs'].pop(cid,None)
-            a['club_id']=None;self._save();return {'ok':True}
+            a['club_id']=None;self._prune_clubs();self._save();return {'ok':True}
+
+    def club_close(self,player_id:str)->dict:
+        """Kulübü kuran kişi kulübü herkes için kapatır; üyelere bildirim gider."""
+        with self._lock:
+            a=self._data['accounts'][player_id];cid=a.get('club_id')
+            club=self._data.setdefault('clubs',{}).get(cid) if cid else None
+            if not club:return {'ok':False,'code':'not_in_club'}
+            if club.get('owner_id')!=player_id:return {'ok':False,'code':'club_owner_only'}
+            for m in list(club.get('members',[])):
+                acc=self._data['accounts'].get(m)
+                if acc and acc.get('club_id')==cid:
+                    acc['club_id']=None
+                    if m!=player_id:self.add_notification(m,'Kulüp kapatıldı',f"{club.get('name','Kulüp')} kurucusu tarafından kapatıldı.",'club_closed',{'club_id':cid})
+            self._data['clubs'].pop(cid,None);self._save();return {'ok':True,'closed':cid}
 
     def club_view(self,player_id:str)->dict:
         with self._lock:
+            if self._prune_clubs():self._save()
             a=self._data['accounts'][player_id];cid=a.get('club_id');clubs=self._data.setdefault('clubs',{})
+            if cid and cid not in clubs:a['club_id']=None;cid=None
             mine=deepcopy(clubs.get(cid)) if cid else None
             if mine:
                 # Görünüm son mesajlarla sınırlı; eskiler /chat/club ile sayfalı gelir.
