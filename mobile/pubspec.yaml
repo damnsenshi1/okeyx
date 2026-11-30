@@ -36,6 +36,11 @@ flutter:
     - assets/tiles/
     - assets/table/
     - assets/ui/
+    - assets/okx/lobby/
+    - assets/okx/cards/
+    - assets/okx/icons/
+    - assets/okx/backgrounds/
+    - assets/okx/ui/
     - assets/music/
     - assets/music/kits/
   fonts:

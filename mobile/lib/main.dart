@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'core/app_theme.dart';
+import 'design/okx_assets.dart';
 import 'core/api_endpoint.dart';
 import 'core/config.dart';
 import 'core/crash_reporter.dart';
@@ -48,6 +49,7 @@ void main() {
     };
 
     await ApiEndpoint.init();
+    await OkxAssetIndex.init();
     await SystemChrome.setPreferredOrientations(const [
       DeviceOrientation.landscapeLeft,
       DeviceOrientation.landscapeRight,
