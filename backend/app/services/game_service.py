@@ -30,6 +30,24 @@ class GameService:
             p.pending_left_tile_id=None; p.pending_left_from_seat=None
 
 
+    def _best_ordered_melds(self,tiles:list)->list[list]:
+        """Sırası korunan taş dizisini ardışık geçerli perlere böler (en yüksek
+        toplam). İstemcideki series_score.dart bestOrderedMeldScore ile aynıdır."""
+        n=len(tiles);memo:dict[int,tuple[int,list]]={}
+        def solve(i:int)->tuple[int,list]:
+            if i>=n:return 0,[]
+            if i in memo:return memo[i]
+            best=solve(i+1)
+            for end in range(i+2,n):
+                cand=tiles[i:end+1]
+                r=self.rules.validate_meld(cand)
+                if not r.valid:continue
+                rest=solve(end+1)
+                if r.score+rest[0]>best[0]:best=(r.score+rest[0],[list(cand)]+rest[1])
+            memo[i]=best
+            return best
+        return solve(0)[1]
+
     def _fit_manual_series_finish_tile(self,p,resolved:list[list],threshold:int|None)->list[list]|None:
         """Keep manual rack intent while guaranteeing one final discard tile.
 
@@ -50,6 +68,11 @@ class GameService:
                 return bool(r.valid)
             return all(self.rules.validate_meld(g).valid for g in groups)
         if acceptable(resolved):return resolved
+        # X/101 göstergesiyle aynı: her ıstaka grubu soldan sağa sırası bozulmadan
+        # en yüksek puanlı geçerli perlere bölünür, per olmayan dağınık taşlar elde
+        # kalır (ör. "9 6 6 9 5" ya da serinin yanına konmuş tek taş).
+        partitioned=[m for g in resolved for m in self._best_ordered_melds(g)]
+        if partitioned and acceptable(partitioned):return partitioned
         # First remove exactly one visually-adjacent loose tile. Prefer the end
         # of the last group because that most closely matches physical rack use.
         for gi in range(len(resolved)-1,-1,-1):

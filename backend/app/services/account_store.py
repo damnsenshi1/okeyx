@@ -72,7 +72,8 @@ GIFT_BIG={'dragon','sports_car','rocket','money_rain','crown','fireworks','troph
 # hediye gelince eskisinin yerine geçer. Diğerleri GEÇİCİ: fırlatılanlar
 # (terlik, domates…) 10 dk, ikramlar (çay, gül…) 5 dk görünür, sonra düşer.
 GIFT_PERMANENT=set(GIFT_BIG)
-GIFT_TEMP_SECONDS={'stick':600,'float':300}
+# Yüze atılan hediyenin izi 5 sn sonra silinir (kullanıcı kararı); ikram rozetleri 5 dk.
+GIFT_TEMP_SECONDS={'stick':5,'float':300}
 
 def gift_mode(gift_type:str)->str:
     return 'permanent' if gift_type in GIFT_PERMANENT else 'temporary'

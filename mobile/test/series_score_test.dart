@@ -131,4 +131,19 @@ void main() {
     a[a.indexOf('k6')] = null;
     expect(score(a), 94);
   });
+
+  test('SERİ AÇ yalnız geçerli perleri gönderir, dağınık taşlar elde kalır', () {
+    final byId = {for (final x in hand) '${x['id']}': x};
+    // seri + yanına konmuş dağınık taşlar tek grupta
+    final melds = bestOrderedMelds(['r9', 'r10', 'r11', 'r12', 'y2', 'b4'], byId);
+    expect(melds, [
+      ['r9', 'r10', 'r11', 'r12'],
+    ]);
+    expect(bestOrderedMelds(['y2', 'k6', 'b4'], byId), isEmpty);
+    final two = bestOrderedMelds(['k5', 'k6', 'k7', 'r13', 'k13', 'b13'], byId);
+    expect(two, [
+      ['k5', 'k6', 'k7'],
+      ['r13', 'k13', 'b13'],
+    ]);
+  });
 }

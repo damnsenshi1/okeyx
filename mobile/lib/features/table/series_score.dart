@@ -139,3 +139,29 @@ int rackSeriesScore({
   }
   return hinted > visual ? hinted : visual;
 }
+
+/// [bestOrderedMeldScore] ile aynı bölme, ama perlerin kendisini döndürür.
+/// SERİ AÇ'ta sunucuya yalnız bunlar gönderilir: gösterge ne sayıyorsa açılış da
+/// onu kullanır, dağınık taşlar elde kalır.
+List<List<String>> bestOrderedMelds(List<String> ids, Map<String, Map<String, dynamic>> byId) {
+  final memo = <int, (int, List<List<String>>)>{};
+  (int, List<List<String>>) solve(int index) {
+    if (index >= ids.length) return (0, const []);
+    final cached = memo[index];
+    if (cached != null) return cached;
+    var best = solve(index + 1);
+    for (var end = index + 2; end < ids.length; end++) {
+      final candidate = ids.sublist(index, end + 1);
+      final tiles = candidate.map((value) => byId[value]).whereType<Map<String, dynamic>>().toList();
+      if (tiles.length != candidate.length) continue;
+      final score = scoreMeld(tiles);
+      if (score == null) continue;
+      final rest = solve(end + 1);
+      if (score + rest.$1 > best.$1) best = (score + rest.$1, [candidate, ...rest.$2]);
+    }
+    memo[index] = best;
+    return best;
+  }
+
+  return solve(0).$2;
+}

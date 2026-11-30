@@ -19,7 +19,8 @@ def test_permanent_replaces_and_temporary_expires(tmp_path):
     assert badges['permanent']['gift_type'] == 'trophy'        # geçici, kalıcıyı silmez
     tea = next(x for x in badges['temporary'] if x['gift_type'] == 'tea')
     slipper = next(x for x in badges['temporary'] if x['gift_type'] == 'slipper')
-    assert slipper['expires_at'] - slipper['at'] == 600 and tea['expires_at'] - tea['at'] == 300
-    later = gift_badges(s.get('b'), now=time.time() + 400)
-    assert [x['gift_type'] for x in later['temporary']] == ['slipper']
-    assert gift_badges(s.get('b'), now=time.time() + 700)['temporary'] == []
+    # Kullanıcı kararı: yüze atılan hediyenin izi 5 sn sonra silinir; ikram 5 dk kalır.
+    assert slipper['expires_at'] - slipper['at'] == 5 and tea['expires_at'] - tea['at'] == 300
+    later = gift_badges(s.get('b'), now=time.time() + 10)
+    assert [x['gift_type'] for x in later['temporary']] == ['tea']
+    assert gift_badges(s.get('b'), now=time.time() + 400)['temporary'] == []

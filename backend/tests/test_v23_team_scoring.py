@@ -159,3 +159,18 @@ def test_single_hand_finish_opened_rivals_write_their_hand():
     assert sc[1] == 22 * m
     assert sc[2] == 30 * m
     assert sc[3] == 404 * m
+
+
+def test_turbo_does_not_multiply_points_single_hand_finish_404():
+    # Kullanıcı: okeyle bitmeden elden bitişte açmayan 404 yazar; Turbo x2 puanı
+    # katlamaz (808 değil), turbo yalnız para hesabındadır.
+    room, safe, n = _setup('solo')
+    room.state.multiplier = 2
+    for seat in (1, 2, 3):
+        room.state.player(seat).opened = False
+        room.state.player(seat).penalty = 0
+    room._finish_by_player(0, Tile('fin', safe, 3), elden_finish=True)
+    sc = room.state.round_scores
+    assert sc[0] == -404
+    assert sc[1] == sc[2] == sc[3] == 404
+    assert room.state.round_finish_flags['joker_finish'] is False

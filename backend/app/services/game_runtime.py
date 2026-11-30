@@ -710,9 +710,10 @@ class Room:
             else:
                 base=rack;note='Elde kalan taş toplamı'
             raw_total=base+p.penalty
-            total=raw_total*self.state.multiplier
+            # Turbo çarpanı puanı katlamaz, yalnız parayı (kullanıcı kararı): ekranda 404 yazar.
+            total=raw_total
             scores[seat]=total
-            breakdown[seat]={'rack':rack,'remaining_points':rack,'remaining_tile_count':len(p.hand),'penalty':p.penalty,'base':base,'raw_total':raw_total,'multiplier':self.state.multiplier,'total':total,'opened':bool(p.opened),'opening_mode':p.opening_mode,'okey_points':(jokers*101 if p.opened and p.opening_mode=='pairs' else 0),'note':note+f' • Turbo x{self.state.multiplier}'}
+            breakdown[seat]={'rack':rack,'remaining_points':rack,'remaining_tile_count':len(p.hand),'penalty':p.penalty,'base':base,'raw_total':raw_total,'multiplier':self.state.multiplier,'total':total,'opened':bool(p.opened),'opening_mode':p.opening_mode,'okey_points':(jokers*101 if p.opened and p.opening_mode=='pairs' else 0),'note':note}
         self.state.phase='finished'
         self.state.winner_seat=None
         self.state.round_scores=scores
@@ -771,10 +772,11 @@ class Room:
             # +101 kural cezaları yazıldıkları gibi kalır; bitiş katsayısıyla katlanmaz.
             scored_penalty=p.penalty
             raw_total=scored_base+scored_penalty
-            total=raw_total*self.state.multiplier
+            # Turbo çarpanı puanı katlamaz, yalnız parayı (kullanıcı kararı): ekranda 404 yazar.
+            total=raw_total
             scores[seat]=total
             breakdown[seat]={'rack':rack,'remaining_points':rack,'remaining_tile_count':len(p.hand),'penalty':scored_penalty,'original_penalty':p.penalty,'base':scored_base,'raw_total':raw_total,'finish_multiplier':finish_multiplier,'multiplier':self.state.multiplier,'total':total,
-                'opened':bool(p.opened),'opening_mode':p.opening_mode,'okey_points':okey_points,'finisher':seat==finisher,'partner':seat==partner,'elden_finish':bool(elden_finish),'note':' • '.join(note+[f'Bitiş x{finish_multiplier}',f'Turbo x{self.state.multiplier}'])}
+                'opened':bool(p.opened),'opening_mode':p.opening_mode,'okey_points':okey_points,'finisher':seat==finisher,'partner':seat==partner,'elden_finish':bool(elden_finish),'note':' • '.join(note+[f'Bitiş x{finish_multiplier}'])}
         self.state.phase='finished'
         self.state.current_seat=finisher
         self.state.winner_seat=finisher

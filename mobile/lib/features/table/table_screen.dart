@@ -2951,8 +2951,13 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
         } else if (def != null && toSeatRaw != null && toSeatRaw >= 0) {
           final stickSeat = toSeatRaw;
           final nowSec = DateTime.now().millisecondsSinceEpoch ~/ 1000;
-          // İz/rozet: fırlatılanlar 10 dk, ikramlar 5 dk (sunucuyla aynı).
-          _localTraces.putIfAbsent(stickSeat, () => <String, int>{})[def.id] = nowSec + (def.style == 'stick' ? 600 : 300);
+          // İz/rozet: yüze atılanların izi 5 sn sonra silinir, ikramlar 5 dk (sunucuyla aynı).
+          _localTraces.putIfAbsent(stickSeat, () => <String, int>{})[def.id] = nowSec + (def.style == 'stick' ? 5 : 300);
+          if (def.style == 'stick') {
+            Future<void>.delayed(const Duration(milliseconds: 5600), () {
+              if (mounted) setState(() {});
+            });
+          }
           if (def.style == 'stick') {
             Future<void>.delayed(Duration(milliseconds: _reducedFx ? 0 : 560), () {
               if (!mounted) return;
@@ -3166,7 +3171,12 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     }
     // A completely packed rack with no explicit boundaries is the untouched
     // deal, not a manual declaration. In that case keep assisted auto-open.
-    return hasManualBoundary || _rackGroupStarts.isNotEmpty ? groups : const <List<String>>[];
+    if (!(hasManualBoundary || _rackGroupStarts.isNotEmpty)) return const <List<String>>[];
+    // Göstergeyle (X/101) aynı: her grup geçerli perlere bölünür, per olmayan
+    // dağınık taşlar gönderilmez (yoksa sunucu bütün eli açmak istendi sanıp
+    // "son taşı elde bırak" diye reddediyordu).
+    final byId = <String, Map<String, dynamic>>{for (final t in _serverHand) '${t['id']}': t};
+    return [for (final g in groups) ...bestOrderedMelds(g, byId)];
   }
 
   Future<void> _openSeriesRespectingRack() async {
@@ -7724,7 +7734,6 @@ class _RoundResultDialogState extends State<_RoundResultDialog> {
     final base = n(bd['base']);
     final penalty = n(bd['penalty']);
     final okey = n(bd['okey_points']);
-    final mult = n(bd['multiplier']) > 1 ? n(bd['multiplier']) : 1;
     final parts = <String>[];
     if (bd['finisher'] == true) {
       parts.add('${bd['elden_finish'] == true ? 'Elden bitti' : 'Bitirdi'}: $base');
@@ -7739,7 +7748,6 @@ class _RoundResultDialogState extends State<_RoundResultDialog> {
       parts.add('Elde kalan: $base');
     }
     if (penalty > 0) parts.add('ceza +$penalty');
-    if (mult > 1) parts.add('Turbo ×$mult');
     if (row['tie'] == true && bd['finisher'] != true) parts.add('Eşitlikte elde kalan: ${n(row['remaining'])}');
     return parts.join(' • ');
   }

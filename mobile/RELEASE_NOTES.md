@@ -1,3 +1,9 @@
+OKEYX 20.11.21
+
+• Düzeltme: Soldan taş alıp SERİ AÇ'a basınca, ıstakada dağınık duran taşlar yüzünden "son taşı elde bırak" hatası veriyordu. Artık yalnız göstergenin saydığı geçerli perler açılır, dağınık taşlar elde kalır.
+• Düzeltme: Turbo çarpanı artık el puanını katlamaz (yalnız parayı). Elden bitişte açmayan 404 yazar, 808 değil.
+• Yüze atılan hediyelerin izi 5 saniye sonra silinir, avatar karışmaz.
+
 OKEYX 20.11.20
 
 • 101 kuralı: Elden bitişte el açmış rakipler artık sabit 404 değil, elinde kalanı yazar (seri: kalan sayı, çift: kalan ×2). Açmayan 404 yazar.
