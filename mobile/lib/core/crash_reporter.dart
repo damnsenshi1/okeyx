@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/services.dart';
+
 import 'api_endpoint.dart';
 import 'config.dart';
 
@@ -20,6 +22,27 @@ abstract final class CrashReporter {
     _sent.add(key);
     _count++;
     unawaited(_send(text, '${stack ?? ''}', fatal, context));
+  }
+
+  static const _native = MethodChannel('com.senshilabs.okeyx_mobile/share');
+  static const _reasons = {2: 'SIGNALED', 3: 'LOW_MEMORY', 4: 'CRASH', 5: 'CRASH_NATIVE', 6: 'ANR', 7: 'INITIALIZATION_FAILURE'};
+
+  /// Önceki oturum Dart'ın göremediği bir nedenle kapandıysa (yerel çökme,
+  /// donma, bellek yetmezliği) Android'in kaydını bir kez gönderir.
+  static Future<void> reportPreviousExit() async {
+    if (!Platform.isAndroid) return;
+    try {
+      final raw = await _native.invokeMethod<List<dynamic>>('lastExits');
+      for (final item in raw ?? const []) {
+        final m = Map<String, dynamic>.from(item as Map);
+        final reason = _reasons[m['reason']] ?? 'REASON_${m['reason']}';
+        final when = DateTime.fromMillisecondsSinceEpoch((m['timestamp'] as num?)?.toInt() ?? 0).toIso8601String();
+        final info = 'zaman=$when durum=${m['status']} onem=${m['importance']} pss=${m['pss_kb']}KB rss=${m['rss_kb']}KB cihaz=${m['device']}\n${m['description'] ?? ''}\n${m['trace'] ?? ''}';
+        await _send('Önceki kapanış: $reason', info, true, 'android_exit:$reason');
+      }
+    } catch (_) {
+      // Eski Android ya da kanal yoksa sessizce geç.
+    }
   }
 
   static Future<void> _send(String error, String stack, bool fatal, String context) async {

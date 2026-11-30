@@ -30,6 +30,7 @@ class _PrizeWheelDialogState extends State<PrizeWheelDialog> with TickerProvider
   late final AnimationController _bulbs = AnimationController(vsync: this, duration: const Duration(milliseconds: 700))..repeat();
   late final AnimationController _win = AnimationController(vsync: this, duration: const Duration(milliseconds: 900));
   int _lastTickSeg = -1;
+  int _lastTickMs = 0;
   bool _done = false;
   late final int _index;
 
@@ -60,6 +61,11 @@ class _PrizeWheelDialogState extends State<PrizeWheelDialog> with TickerProvider
     final seg = ((_turns.value % 1) * rewards.length).floor();
     if (seg != _lastTickSeg) {
       _lastTickSeg = seg;
+      // Hızlı dönüşte saniyede onlarca ses/titreşim açmasın (eski telefonlarda yerel ses
+      // oynatıcıları tükenip uygulama kapanabiliyordu): en fazla 110 ms'de bir tık.
+      final now = DateTime.now().millisecondsSinceEpoch;
+      if (now - _lastTickMs < 110) return;
+      _lastTickMs = now;
       if (_spin.value < .97) {
         GameAudio.sfx('ui_tap', enabled: widget.sound, volume: .35);
         if (_spin.value > .7) HapticFeedback.selectionClick();
@@ -99,23 +105,25 @@ class _PrizeWheelDialogState extends State<PrizeWheelDialog> with TickerProvider
               ),
               Positioned(
                 top: 14,
+                // Eğik görünüm perspektif yerine düz basıklıkla: bazı telefonların grafik
+                // çizicisi perspektif + bulanıklık birlikteyken çöküyordu.
                 child: Transform(
                   alignment: Alignment.center,
-                  transform: Matrix4.identity()
-                    ..setEntry(3, 2, .0016)
-                    ..rotateX(.42),
+                  transform: Matrix4.diagonal3Values(1, .91, 1),
                   child: SizedBox(
                     width: d,
                     height: d,
                     child: Stack(alignment: Alignment.center, children: [
                       // Altın dış çerçeve + ampuller
-                      AnimatedBuilder(animation: _bulbs, builder: (context, _) => CustomPaint(size: Size.square(d), painter: _RimPainter(_bulbs.value, _done))),
+                      RepaintBoundary(child: AnimatedBuilder(animation: _bulbs, builder: (context, _) => CustomPaint(size: Size.square(d), painter: _RimPainter(_bulbs.value, _done)))),
                       AnimatedBuilder(
                         animation: _turns,
                         builder: (_, child) => Transform.rotate(angle: _turns.value * 2 * math.pi, child: child),
-                        child: AnimatedBuilder(
-                          animation: _win,
-                          builder: (context, _) => CustomPaint(size: Size.square(d * .84), painter: WheelFacePainter(rewards, highlight: _done ? _index : -1, glow: _win.value)),
+                        child: RepaintBoundary(
+                          child: AnimatedBuilder(
+                            animation: _win,
+                            builder: (context, _) => CustomPaint(size: Size.square(d * .84), painter: WheelFacePainter(rewards, highlight: _done ? _index : -1, glow: _win.value)),
+                          ),
                         ),
                       ),
                       // Orta göbek
@@ -197,7 +205,8 @@ class _RimPainter extends CustomPainter {
       final p = c + Offset(math.cos(a), math.sin(a)) * r * .965;
       final on = done ? ((t * 6).floor() % 2 == 0) : (((t * n).floor() + i) % 3 == 0);
       canvas.drawCircle(p, r * .03, Paint()..color = on ? const Color(0xFFFFF7D0) : const Color(0xFF8A6A2A));
-      if (on) canvas.drawCircle(p, r * .055, Paint()..color = const Color(0x55FFE58A)..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4));
+      // Hale: her karede bulanıklık filtresi yerine ucuz radyal geçiş.
+      if (on) canvas.drawCircle(p, r * .065, Paint()..shader = RadialGradient(colors: const [Color(0x88FFE58A), Color(0x00FFE58A)]).createShader(Rect.fromCircle(center: p, radius: r * .065)));
     }
   }
 

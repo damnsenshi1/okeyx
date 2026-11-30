@@ -42,6 +42,44 @@ class MainActivity : FlutterActivity() {
 
     private val shareChannel = "com.senshilabs.okeyx_mobile/share"
 
+    /// Android 11+: uygulamanın önceki kapanışları (çökme, yerel çökme, donma, bellek).
+    /// Dart tarafı bunları yakalayamaz; bir sonraki açılışta bir kez raporlanır.
+    private fun lastExits(): List<Map<String, Any?>> {
+        if (android.os.Build.VERSION.SDK_INT < 30) return emptyList()
+        return try {
+            val prefs = getSharedPreferences("okx_exit", MODE_PRIVATE)
+            val seen = prefs.getLong("seen_ts", 0L)
+            val am = getSystemService(android.app.ActivityManager::class.java) ?: return emptyList()
+            val wanted = setOf(
+                android.app.ApplicationExitInfo.REASON_CRASH,
+                android.app.ApplicationExitInfo.REASON_CRASH_NATIVE,
+                android.app.ApplicationExitInfo.REASON_ANR,
+                android.app.ApplicationExitInfo.REASON_LOW_MEMORY,
+                android.app.ApplicationExitInfo.REASON_INITIALIZATION_FAILURE,
+            )
+            val list = am.getHistoricalProcessExitReasons(packageName, 0, 5)
+                .filter { it.timestamp > seen && it.reason in wanted }
+            if (list.isNotEmpty()) prefs.edit().putLong("seen_ts", list.maxOf { it.timestamp }).apply()
+            list.map { e ->
+                var trace = ""
+                if (e.reason == android.app.ApplicationExitInfo.REASON_ANR) {
+                    try { trace = e.traceInputStream?.bufferedReader()?.use { r -> r.readText().take(4000) } ?: "" } catch (ex: Exception) { }
+                }
+                mapOf(
+                    "reason" to e.reason,
+                    "description" to (e.description ?: ""),
+                    "timestamp" to e.timestamp,
+                    "status" to e.status,
+                    "importance" to e.importance,
+                    "pss_kb" to e.pss,
+                    "rss_kb" to e.rss,
+                    "device" to "${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL} (Android ${android.os.Build.VERSION.RELEASE})",
+                    "trace" to trace,
+                )
+            }
+        } catch (e: Exception) { emptyList() }
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         // Bildirim kanalı en baştan hazır olsun: Firebase arka plan bildirimleri bu kanala düşer.
@@ -50,6 +88,7 @@ class MainActivity : FlutterActivity() {
             // Uygulama içi güncelleme: önbellek klasörü, kurulum izni ve APK kurulumu.
             when (call.method) {
                 "cacheDir" -> { result.success(cacheDir.absolutePath); return@setMethodCallHandler }
+                "lastExits" -> { result.success(lastExits()); return@setMethodCallHandler }
                 "permState" -> { result.success(permState()); return@setMethodCallHandler }
                 "requestRuntimePerms" -> {
                     val wanted = mutableListOf<String>()

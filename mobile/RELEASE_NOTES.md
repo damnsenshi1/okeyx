@@ -1,3 +1,9 @@
+OKEYX 20.11.17
+
+• Düzeltme: Günlük Şans Çarkı çevrilirken bazı telefonlarda oyunun kapanması giderildi (çark ışıkları ve eğik görünüm hafifletildi, dönüş tıklama sesleri seyreltildi).
+• Düzeltme: Masada bazı hediyelerin "PAT!/BOOM!" yazısı çizilirken oluşan çökme giderildi.
+• Uygulama beklenmedik şekilde kapanırsa nedeni bir sonraki açılışta otomatik olarak bize iletilir; sorunları daha hızlı buluruz.
+
 OKEYX 20.11.16
 
 • Yeni OKEYX logosu: oyun içinde (açılış, giriş, ana sayfa) ve uygulama ikonu olarak aynı altın çerçeveli, defne dallı logo.

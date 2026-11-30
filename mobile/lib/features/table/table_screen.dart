@@ -9116,7 +9116,7 @@ class _GiftFxPainter extends CustomPainter {
   /// Yazıyı (PAT!, BOOM!…) aynalamadan çizer.
   void _label(Canvas canvas, TextPainter tp, Offset topLeft) {
     if (dir >= 0) {
-      _label(canvas, tp, topLeft);
+      tp.paint(canvas, topLeft);
       return;
     }
     final cx = topLeft.dx + tp.width / 2;
@@ -9124,7 +9124,7 @@ class _GiftFxPainter extends CustomPainter {
     canvas.translate(cx, 0);
     canvas.scale(-1, 1);
     canvas.translate(-cx, 0);
-    _label(canvas, tp, topLeft);
+    tp.paint(canvas, topLeft);
     canvas.restore();
   }
 

@@ -75,6 +75,8 @@ void main() {
     runApp(const OkeyXApp());
     // Ads/WebView initialization was one of the biggest first-frame stalls on
     // low-end Android in device logs. Let the first UI frame settle first.
+    // Önceki oturum yerel çökme/donma/bellek nedeniyle kapandıysa raporla.
+    Future<void>.delayed(const Duration(seconds: 12), CrashReporter.reportPreviousExit);
     Future<void>.delayed(const Duration(seconds: 7), () async {
       try {
         await AdService.initialize();
