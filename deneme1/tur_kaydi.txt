@@ -1,0 +1,49 @@
+[18:49:13] emülatör açılışı bekleniyor
+[18:49:18] uygulama başlatılıyor
+[18:49:43] ekran: 01_acilis.png (2431006 bayt)
+[18:49:43] uygulama çalışıyor
+[18:49:55] ekran: 02_giris.png (812557 bayt)
+[18:50:19] BULUNAMADI: MİSAFİR OYNA MISAFIR Misafir
+[18:50:21] dokun (yer): MİSAFİR OYNA → 1830 605
+[18:50:54] ekran: 03_ana_sayfa.png (810508 bayt)
+[18:51:03] ekran: 04_ana_sayfa_2.png (809910 bayt)
+[18:51:24] BULUNAMADI: ÇEVİR
+[18:51:29] ekran: 05_lobi.png (809768 bayt)
+[18:51:36] ekran: 06_lobi_tablet.png (747861 bayt)
+[18:51:44] ekran: 07_lobi_telefon.png (809833 bayt)
+[18:52:04] BULUNAMADI: 101 Okey oyna
+[18:52:25] BULUNAMADI: Klasik Okey oyna
+[18:52:45] BULUNAMADI: Profilim
+[18:53:05] BULUNAMADI: Eğlence KÖY
+[18:53:26] BULUNAMADI: Slot
+[18:53:46] BULUNAMADI: Kazı
+[18:54:07] BULUNAMADI: Özel
+[18:54:27] BULUNAMADI: Oda Bul
+[18:54:27] ekran: 08_masalar.png (810113 bayt)
+[18:54:48] BULUNAMADI: MASA KUR
+[18:55:09] BULUNAMADI: Arkadaşlar
+[18:55:29] BULUNAMADI: Market
+[18:55:49] BULUNAMADI: Oda Bul
+[18:56:13] BULUNAMADI: HIZLI OYNA OYNA
+[18:56:16] ekran: 09_bekleme_odasi.png (810596 bayt)
+[18:56:24] ekran: 10_masa_1.png (810631 bayt)
+[18:56:32] ekran: 11_masa_2.png (810631 bayt)
+[18:56:40] ekran: 12_masa_3.png (810631 bayt)
+[18:56:47] ekran: 13_masa_4.png (810631 bayt)
+[18:56:56] ekran: 14_masa_5.png (810631 bayt)
+[18:57:05] ekran: 15_masa_6.png (810079 bayt)
+[18:57:14] ekran: 16_masa_7.png (810079 bayt)
+[18:57:23] ekran: 17_masa_8.png (810079 bayt)
+[18:57:32] ekran: 18_masa_9.png (810079 bayt)
+[18:57:41] ekran: 19_masa_10.png (810079 bayt)
+[18:58:45] ekran: 20_son.png (810922 bayt)
+[18:58:45] kayıt alındı: tur_1.mp4
+[18:58:45] kayıt alındı: tur_2.mp4
+boot: OK
+ekran_goruntusu: 20/20 (en az 6)
+ana_sayfa: 0
+oyun_masasi: 0
+uygulama_sonda_acik: 0
+cokme_anr: 0
+flutter_yakalanmamis_hata: 0 (bilgi)
+[18:58:46] tur bitti: KAPI KALDI

@@ -1,0 +1,1 @@
+4c57a6429c347086fc657402507cb56b85a3c83c3e3913da7f04fb65f6abfc80  mobile/build/app/outputs/flutter-apk/app-release.apk

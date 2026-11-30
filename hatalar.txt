@@ -1,0 +1,400 @@
+11-30 19:00:07.184 W/Conscrypt( 1437): Could not set socket write timeout: java.net.SocketException: Socket closed
+11-30 19:00:07.186 W/Conscrypt( 1437): Could not set socket write timeout: java.net.SocketException: Socket closed
+11-30 19:00:07.220 W/Binder  (  536): Caught a RuntimeException from the binder stub implementation.
+11-30 19:00:07.220 W/Binder  (  536): java.lang.ArrayIndexOutOfBoundsException: Array index out of range: 0
+11-30 19:00:07.225 W/Conscrypt( 1437): Could not set socket write timeout: java.net.SocketException: Socket closed
+11-30 19:00:07.994 E/PhenotypeFlagCommitter( 4057): java.util.concurrent.TimeoutException: Timed out waiting for Task
+11-30 19:00:08.007 W/Bugle   ( 2569): java.io.IOException: AUTHENTICATION_FAILED
+11-30 19:00:08.012 W/Bugle   ( 2569): java.io.IOException: AUTHENTICATION_FAILED
+11-30 19:00:08.068 W/WindowManager(  536): android.os.DeadObjectException
+11-30 19:00:08.379 W/ModernMediaScanner( 1769): android.database.sqlite.SQLiteConstraintException: UNIQUE constraint failed: files._data (code 2067 SQLITE_CONSTRAINT_UNIQUE)
+11-30 19:00:08.403 W/WindowManager(  536): Exception thrown during dispatchAppVisibility Window{e2de378 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity EXITING}
+11-30 19:00:08.403 W/WindowManager(  536): android.os.DeadObjectException
+11-30 19:00:08.687 E/SystemServiceRegistry( 1028): android.os.ServiceManager$ServiceNotFoundException: No service published for: ethernet
+11-30 19:00:08.837 E/OverlaySController( 1974): android.os.DeadObjectException
+11-30 19:00:10.163 W/AiAiAutofill( 1768): java.lang.SecurityException: caller is not user's Augmented Autofill Service
+11-30 19:00:10.426 I/flutter ( 4562): [IMPORTANT:flutter/shell/platform/android/android_context_gl_impeller.cc(105)] Using the Impeller rendering backend (OpenGLES).
+11-30 19:00:10.850 E/bwel    ( 1176): java.util.concurrent.TimeoutException: Timed out waiting for Task
+11-30 19:00:15.591 W/Conscrypt( 1437): Could not set socket write timeout: java.net.SocketException: Socket closed
+11-30 19:00:15.621 W/FontLog ( 1176): java.util.concurrent.TimeoutException: Waited 10000 milliseconds (plus 5 milliseconds, 302087 nanoseconds delay) for dlrl@fbd854d[status=PENDING]
+11-30 19:00:15.627 D/StrictMode( 2006): 	at android.os.Parcel.readExceptionCode(Parcel.java:2956)
+11-30 19:00:15.627 D/StrictMode( 2006): 	at android.database.DatabaseUtils.readExceptionFromParcel(DatabaseUtils.java:139)
+11-30 19:00:15.628 D/StrictMode( 2006): 	at android.os.Parcel.readExceptionCode(Parcel.java:2956)
+11-30 19:00:15.628 D/StrictMode( 2006): 	at android.database.DatabaseUtils.readExceptionFromParcel(DatabaseUtils.java:139)
+11-30 19:00:16.371 W/Conscrypt( 1437): Could not set socket write timeout: java.net.SocketException: Socket closed
+11-30 19:00:16.950 E/AppWidgetServiceImpl(  536): android.os.DeadObjectException
+11-30 19:00:17.848 D/StrictMode( 2569): 	at android.os.Parcel.readExceptionCode(Parcel.java:2956)
+11-30 19:00:17.848 D/StrictMode( 2569): 	at android.database.DatabaseUtils.readExceptionFromParcel(DatabaseUtils.java:139)
+11-30 19:00:21.364 W/Conscrypt( 1176): Could not set socket write timeout: java.net.SocketException: Socket closed
+11-30 19:00:21.378 W/cr_AWNetworkFetcherTask( 4886): IOException during downloadToFile.
+11-30 19:00:21.378 W/cr_AWNetworkFetcherTask( 4886): java.io.IOException: Cleartext HTTP traffic to edgedl.me.gvt1.com not permitted
+11-30 19:00:21.402 W/BugleNetwork( 2569): RegistrationProvider: Got error in StatusRuntimeException. Notifying tachyon registration error listeners, error: 1, status: INVALID_ARGUMENT
+11-30 19:00:21.716 W/Conscrypt( 1176): Could not set socket write timeout: java.net.SocketException: Socket closed
+11-30 19:00:21.772 W/cr_AWNetworkFetcherTask( 4886): IOException during downloadToFile.
+11-30 19:00:21.772 W/cr_AWNetworkFetcherTask( 4886): java.io.IOException: Cleartext HTTP traffic to edgedl.me.gvt1.com not permitted
+11-30 19:00:21.772 W/cr_AWNetworkFetcherTask( 4886): IOException during downloadToFile.
+11-30 19:00:21.772 W/cr_AWNetworkFetcherTask( 4886): java.io.IOException: Cleartext HTTP traffic to redirector.gvt1.com not permitted
+11-30 19:00:21.837 W/cr_AWNetworkFetcherTask( 4886): IOException during downloadToFile.
+11-30 19:00:21.837 W/cr_AWNetworkFetcherTask( 4886): java.io.IOException: Cleartext HTTP traffic to edgedl.me.gvt1.com not permitted
+11-30 19:00:21.922 W/GnpSdk  ( 4057): java.lang.NullPointerException: Unable to get GrowthKit Component from host app: com.google.android.calendar
+11-30 19:00:22.286 W/Conscrypt( 1176): Could not set socket write timeout: java.net.SocketException: Socket closed
+11-30 19:00:22.318 W/Conscrypt( 1176): Could not set socket write timeout: java.net.SocketException: Socket closed
+11-30 19:00:23.707 W/SnapshotHandler( 1974): java.io.FileNotFoundException: /data/user/0/com.google.android.googlequicksearchbox/files/phenotype/shared/com.google.android.libraries.notifications#com.google.android.googlequicksearchbox.pb: open failed: ENOENT (No such file or directory)
+11-30 19:00:23.707 W/SnapshotHandler( 1974): Caused by: android.system.ErrnoException: open failed: ENOENT (No such file or directory)
+11-30 19:00:23.744 W/SnapshotHandler( 1974): java.io.FileNotFoundException: /data/user/0/com.google.android.googlequicksearchbox/files/phenotype/shared/com.google.android.libraries.notifications.platform#com.google.android.googlequicksearchbox.pb: open failed: ENOENT (No such file or directory)
+11-30 19:00:23.744 W/SnapshotHandler( 1974): Caused by: android.system.ErrnoException: open failed: ENOENT (No such file or directory)
+11-30 19:00:24.059 E/RecoverySnapshotStorage(  536): java.io.FileNotFoundException: /data/system/recoverablekeystore/snapshots/10119.xml: open failed: ENOENT (No such file or directory)
+11-30 19:00:24.059 E/RecoverySnapshotStorage(  536): Caused by: android.system.ErrnoException: open failed: ENOENT (No such file or directory)
+11-30 19:00:24.326 E/RecoverySnapshotStorage(  536): java.io.FileNotFoundException: /data/system/recoverablekeystore/snapshots/10119.xml: open failed: ENOENT (No such file or directory)
+11-30 19:00:24.326 E/RecoverySnapshotStorage(  536): Caused by: android.system.ErrnoException: open failed: ENOENT (No such file or directory)
+11-30 19:00:24.336 W/RecoverableKeyStoreGms( 1437): [WrappingKeyManager] InternalRecoveryServiceException during wrapping key generation [CONTEXT service_id=172 ]
+11-30 19:00:24.336 W/RecoverableKeyStoreGms( 1437): android.security.keystore.recovery.InternalRecoveryServiceException: Failed to import secret key.
+11-30 19:00:24.336 W/RecoverableKeyStoreGms( 1437): 	at android.security.keystore.recovery.RecoveryController.wrapUnexpectedServiceSpecificException(RecoveryController.java:773)
+11-30 19:00:24.336 W/RecoverableKeyStoreGms( 1437): Caused by: android.os.ServiceSpecificException: Failed to import secret key. (code 22)
+11-30 19:00:24.336 W/RecoverableKeyStoreGms( 1437): 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3025)
+11-30 19:00:24.336 W/RecoverableKeyStoreGms( 1437): 	at android.os.Parcel.createException(Parcel.java:2995)
+11-30 19:00:24.336 W/RecoverableKeyStoreGms( 1437): 	at android.os.Parcel.readException(Parcel.java:2978)
+11-30 19:00:24.336 W/RecoverableKeyStoreGms( 1437): 	at android.os.Parcel.readException(Parcel.java:2920)
+11-30 19:00:24.485 E/Vision  ( 1437): Couldn't read checkbot setting: android.provider.Settings$SettingNotFoundException: multi_cb
+11-30 19:00:24.775 W/NetworkScheduler( 1176): java.lang.IllegalArgumentException: Only the following extra parameter types are supported: Integer, Long, Double, String, Boolean, and nested Bundles with the same restrictions.
+11-30 19:00:24.942 W/Conscrypt( 1176): Could not set socket write timeout: java.net.SocketException: Socket closed
+11-30 19:00:24.963 W/Conscrypt( 1176): Could not set socket write timeout: java.net.SocketException: Socket closed
+11-30 19:00:25.365 E/PhenotypeFlagCommitter( 5104): java.util.concurrent.TimeoutException: Timed out waiting for Task
+11-30 19:00:26.019 W/ModernMediaScanner( 1769): android.database.sqlite.SQLiteConstraintException: UNIQUE constraint failed: files._data (code 2067 SQLITE_CONSTRAINT_UNIQUE)
+11-30 19:00:26.114 W/Conscrypt( 1437): Could not set socket write timeout: java.net.SocketException: Socket closed
+11-30 19:00:26.143 W/Conscrypt( 1437): Could not set socket write timeout: java.net.SocketException: Socket closed
+11-30 19:00:26.172 E/SystemServiceRegistry( 1227): android.os.ServiceManager$ServiceNotFoundException: No service published for: ethernet
+11-30 19:00:26.646 E/RecoverySnapshotStorage(  536): java.io.FileNotFoundException: /data/system/recoverablekeystore/snapshots/10119.xml: open failed: ENOENT (No such file or directory)
+11-30 19:00:26.646 E/RecoverySnapshotStorage(  536): Caused by: android.system.ErrnoException: open failed: ENOENT (No such file or directory)
+11-30 19:00:26.652 W/RecoverableKeyStoreGms( 1437): [WrappingKeyManager] InternalRecoveryServiceException during wrapping key generation [CONTEXT service_id=172 ]
+11-30 19:00:26.652 W/RecoverableKeyStoreGms( 1437): android.security.keystore.recovery.InternalRecoveryServiceException: Failed to import secret key.
+11-30 19:00:26.652 W/RecoverableKeyStoreGms( 1437): 	at android.security.keystore.recovery.RecoveryController.wrapUnexpectedServiceSpecificException(RecoveryController.java:773)
+11-30 19:00:26.652 W/RecoverableKeyStoreGms( 1437): Caused by: android.os.ServiceSpecificException: Failed to import secret key. (code 22)
+11-30 19:00:26.652 W/RecoverableKeyStoreGms( 1437): 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3025)
+11-30 19:00:26.652 W/RecoverableKeyStoreGms( 1437): 	at android.os.Parcel.createException(Parcel.java:2995)
+11-30 19:00:26.652 W/RecoverableKeyStoreGms( 1437): 	at android.os.Parcel.readException(Parcel.java:2978)
+11-30 19:00:26.652 W/RecoverableKeyStoreGms( 1437): 	at android.os.Parcel.readException(Parcel.java:2920)
+11-30 19:00:26.753 W/NetworkScheduler( 1176): java.lang.IllegalArgumentException: Only the following extra parameter types are supported: Integer, Long, Double, String, Boolean, and nested Bundles with the same restrictions.
+11-30 19:00:26.843 W/MediaProvider( 1769): java.io.IOException: Failed to update quota type for /storage/emulated/0/Android
+11-30 19:00:26.848 W/MediaProvider( 1769): java.io.IOException: Failed to update quota type for /storage/emulated/0/Android/media
+11-30 19:00:27.005 W/FileUtils(  536): android.system.ErrnoException: chmod failed: ENOENT (No such file or directory)
+11-30 19:00:27.321 E/IndexablesProvider( 5521): java.lang.IllegalStateException: We should initialize FormFactorUtils before getting instance.
+11-30 19:00:29.817 I/AndroidRuntime( 4699): VM exiting with result code 0, cleanup skipped.
+11-30 19:00:29.934 I/AndroidRuntime( 5613): VM exiting with result code 0, cleanup skipped.
+11-30 19:00:30.576 W/AsyncOperation( 1176): OperationException[Status{statusCode=unknown status code: 29503, resolution=null}]
+11-30 19:00:31.034 W/CorpusConfigHelper( 1974): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+11-30 19:00:31.328 E/VS.BluetoothShim( 1791): java.lang.NoSuchMethodException: android.bluetooth.BluetoothHeadset.startScoUsingVirtualVoiceCall [class android.bluetooth.BluetoothDevice]
+11-30 19:00:32.037 E/PhenotypeFlagCommitter( 1176): java.util.concurrent.TimeoutException: Timed out waiting for Task
+11-30 19:00:33.369 W/Conscrypt( 1176): Could not set socket write timeout: java.net.SocketException: Socket closed
+11-30 19:00:33.400 W/Conscrypt( 1176): Could not set socket write timeout: java.net.SocketException: Socket closed
+11-30 19:00:33.480 W/GLSUser ( 1176): [AppCertManager] Exception while requesting key: 
+11-30 19:00:33.480 W/GLSUser ( 1176): java.io.IOException: Invalid device key response.
+11-30 19:00:33.579 W/PhenotypeRegOp( 1437): java.util.concurrent.TimeoutException: Timed out waiting for Task
+11-30 19:00:33.643 E/RecoverySnapshotStorage(  536): java.io.FileNotFoundException: /data/system/recoverablekeystore/snapshots/10119.xml: open failed: ENOENT (No such file or directory)
+11-30 19:00:33.643 E/RecoverySnapshotStorage(  536): Caused by: android.system.ErrnoException: open failed: ENOENT (No such file or directory)
+11-30 19:00:33.651 W/RecoverableKeyStoreGms( 1437): [WrappingKeyManager] InternalRecoveryServiceException during wrapping key generation [CONTEXT service_id=172 ]
+11-30 19:00:33.651 W/RecoverableKeyStoreGms( 1437): android.security.keystore.recovery.InternalRecoveryServiceException: Failed to import secret key.
+11-30 19:00:33.651 W/RecoverableKeyStoreGms( 1437): 	at android.security.keystore.recovery.RecoveryController.wrapUnexpectedServiceSpecificException(RecoveryController.java:773)
+11-30 19:00:33.651 W/RecoverableKeyStoreGms( 1437): Caused by: android.os.ServiceSpecificException: Failed to import secret key. (code 22)
+11-30 19:00:33.651 W/RecoverableKeyStoreGms( 1437): 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3025)
+11-30 19:00:33.651 W/RecoverableKeyStoreGms( 1437): 	at android.os.Parcel.createException(Parcel.java:2995)
+11-30 19:00:33.651 W/RecoverableKeyStoreGms( 1437): 	at android.os.Parcel.readException(Parcel.java:2978)
+11-30 19:00:33.651 W/RecoverableKeyStoreGms( 1437): 	at android.os.Parcel.readException(Parcel.java:2920)
+11-30 19:00:34.001 E/enyj    ( 1437): java.lang.RuntimeException: ManagedChannel allocation site
+11-30 19:00:34.002 E/enyj    ( 1437): java.lang.RuntimeException: ManagedChannel allocation site
+11-30 19:00:34.119 W/SliceDataConverter( 1227): java.lang.IllegalStateException: Invalid preference controller: com.android.settings.accessibility.VibrationMainSwitchPreferenceController
+11-30 19:00:34.119 W/SliceDataConverter( 1227): Caused by: java.lang.reflect.InvocationTargetException
+11-30 19:00:34.119 W/SliceDataConverter( 1227): Caused by: java.lang.RuntimeException: Can't create handler inside thread Thread[binder:1227_2,5,main] that has not called Looper.prepare()
+11-30 19:00:34.124 W/SliceDataConverter( 1227): java.lang.IllegalStateException: Invalid preference controller: com.android.settings.applications.appinfo.ManageAppLocalePreferenceController
+11-30 19:00:34.124 W/SliceDataConverter( 1227): Caused by: java.lang.ClassNotFoundException: com.android.settings.applications.appinfo.ManageAppLocalePreferenceController
+11-30 19:00:34.124 W/SliceDataConverter( 1227): Caused by: java.lang.ClassNotFoundException: com.android.settings.applications.appinfo.ManageAppLocalePreferenceController
+11-30 19:00:34.154 E/SystemServiceRegistry( 1227): android.os.ServiceManager$ServiceNotFoundException: No service published for: ethernet
+11-30 19:00:34.163 W/SliceDataConverter( 1227): java.lang.IllegalStateException: Invalid preference controller: com.android.settings.network.NetworkProviderSimsCategoryController
+11-30 19:00:34.163 W/SliceDataConverter( 1227): Caused by: java.lang.NoSuchMethodException: com.android.settings.network.NetworkProviderSimsCategoryController.<init> [class android.content.Context, class java.lang.String]
+11-30 19:00:34.353 W/PeoplePU( 1437): java.lang.IllegalArgumentException: Unknown component: ComponentInfo{com.google.android.syncadapters.contacts/com.google.android.syncadapters.contacts.ProxyGalProvider}
+11-30 19:00:34.353 W/PeoplePU( 1437): 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3015)
+11-30 19:00:34.353 W/PeoplePU( 1437): 	at android.os.Parcel.createException(Parcel.java:2995)
+11-30 19:00:34.353 W/PeoplePU( 1437): 	at android.os.Parcel.readException(Parcel.java:2978)
+11-30 19:00:34.353 W/PeoplePU( 1437): 	at android.os.Parcel.readException(Parcel.java:2920)
+11-30 19:00:34.364 W/PeoplePU( 1437): android.content.pm.PackageManager$NameNotFoundException: ComponentInfo{com.google.android.gms/com.google.android.gms.people.sync.focus.ContactsSyncAdapterService}
+11-30 19:00:34.405 E/bwel    ( 1176): java.util.concurrent.TimeoutException: Timed out waiting for Task
+11-30 19:00:34.466 W/Conscrypt( 1437): Could not set socket write timeout: java.net.SocketException: Socket closed
+11-30 19:00:34.489 W/Conscrypt( 1437): Could not set socket write timeout: java.net.SocketException: Socket closed
+11-30 19:00:34.597 I/SemanticLocation( 1176): java.io.FileNotFoundException: /data/user/0/com.google.android.gms/files/model_bundle_metadata.pb: open failed: ENOENT (No such file or directory)
+11-30 19:00:34.597 I/SemanticLocation( 1176): Caused by: android.system.ErrnoException: open failed: ENOENT (No such file or directory)
+11-30 19:00:34.617 I/SemanticLocation( 1176): java.io.FileNotFoundException: /data/user/0/com.google.android.gms/files/model_bundle_metadata.pb: open failed: ENOENT (No such file or directory)
+11-30 19:00:34.617 I/SemanticLocation( 1176): Caused by: android.system.ErrnoException: open failed: ENOENT (No such file or directory)
+11-30 19:00:35.725 E/PhenotypeFlagCommitter( 1437): java.util.concurrent.TimeoutException: Timed out waiting for Task
+11-30 19:00:36.076 W/AsyncOperation( 1176): OperationException[Status{statusCode=Stale snapshot for com.google.android.apps.messaging#com.google.android.apps.messaging(change count changed - expected 3  but was 0), resolution=null}]
+11-30 19:00:36.139 E/PhenotypeFlagCommitter( 1437): java.util.concurrent.TimeoutException: Timed out waiting for Task
+11-30 19:00:36.582 W/AsyncOperation( 1176): OperationException[Status{statusCode=Stale snapshot for com.google.android.apps.messaging#com.google.android.apps.messaging(change count changed - expected 3  but was 2), resolution=null}]
+11-30 19:00:37.293 W/AsyncOperation( 1176): OperationException[Status{statusCode=Stale snapshot for com.google.android.apps.messaging#com.google.android.apps.messaging(change count changed - expected 4  but was 3), resolution=null}]
+11-30 19:00:37.400 W/AsyncOperation( 1176): OperationException[Status{statusCode=Stale snapshot for com.google.android.apps.messaging#com.google.android.apps.messaging(change count changed - expected 4  but was 3), resolution=null}]
+11-30 19:00:37.412 W/AsyncOperation( 1176): OperationException[Status{statusCode=Stale snapshot for com.google.android.apps.messaging#com.google.android.apps.messaging(change count changed - expected 4  but was 3), resolution=null}]
+11-30 19:00:38.873 E/StatsCompanionService(  536): android.content.pm.PackageManager$NameNotFoundException: com.google.android.trichromelibrary
+11-30 19:00:39.380 W/AsyncOperation( 1176): OperationException[Status{statusCode=Configuration snapshot too large. See go/ph-configuration-snapshot-too-large. Config package: com.google.android.apps.messaging#com.google.android.apps.messaging, resolution=null}]
+11-30 19:00:40.396 E/RoleControllerManager(  536): java.util.concurrent.TimeoutException
+11-30 19:00:40.567 W/CorpusConfigHelper( 1974): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+11-30 19:00:40.669 E/SystemServiceRegistry( 1227): android.os.ServiceManager$ServiceNotFoundException: No service published for: ethernet
+11-30 19:00:40.699 D/AndroidRuntime( 6045): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+11-30 19:00:40.713 I/AndroidRuntime( 6045): Using default boot image
+11-30 19:00:40.713 I/AndroidRuntime( 6045): Leaving lock profiling enabled
+11-30 19:00:40.861 W/WifiService(  536): Permission violation - getConfiguredNetworks not allowed for uid=10107, packageName=com.google.android.settings.intelligence, reason=java.lang.SecurityException: UID 10107 has no location permission
+11-30 19:00:40.895 D/AndroidRuntime( 6045): Calling main entry com.android.commands.uiautomator.Launcher
+11-30 19:00:41.048 W/CorpusConfigHelper( 1974): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+11-30 19:00:41.731 W/CorpusConfigHelper( 1974): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+11-30 19:00:42.284 D/AndroidRuntime( 6045): Shutting down VM
+11-30 19:00:44.091 W/CorpusConfigHelper( 1974): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+11-30 19:00:45.164 W/CorpusConfigHelper( 1974): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+11-30 19:00:45.595 W/CorpusConfigHelper( 1974): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+11-30 19:00:45.655 I/AndroidRuntime( 6119): VM exiting with result code 0, cleanup skipped.
+11-30 19:00:47.360 D/AndroidRuntime( 6196): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+11-30 19:00:47.410 I/AndroidRuntime( 6196): Using default boot image
+11-30 19:00:47.410 I/AndroidRuntime( 6196): Leaving lock profiling enabled
+11-30 19:00:47.648 D/AndroidRuntime( 6196): Calling main entry com.android.commands.uiautomator.Launcher
+11-30 19:00:49.162 W/CorpusConfigHelper( 1974): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+11-30 19:00:49.693 D/AndroidRuntime( 6196): Shutting down VM
+11-30 19:00:50.306 I/AndroidRuntime( 6286): VM exiting with result code 0, cleanup skipped.
+11-30 19:00:50.393 W/CorpusConfigHelper( 1974): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+11-30 19:00:51.184 I/AndroidRuntime( 6351): VM exiting with result code 0, cleanup skipped.
+11-30 19:00:52.272 D/AndroidRuntime( 6476): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+11-30 19:00:52.275 I/AndroidRuntime( 6476): Using default boot image
+11-30 19:00:52.275 I/AndroidRuntime( 6476): Leaving lock profiling enabled
+11-30 19:00:52.330 W/CorpusConfigHelper( 1974): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+11-30 19:00:52.407 D/AndroidRuntime( 6476): Calling main entry com.android.commands.uiautomator.Launcher
+11-30 19:00:52.808 I/AndroidRuntime( 6480): VM exiting with result code 0, cleanup skipped.
+11-30 19:00:53.741 I/AndroidRuntime( 6544): VM exiting with result code 0, cleanup skipped.
+11-30 19:00:54.030 W/CorpusConfigHelper( 1974): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+11-30 19:00:54.230 D/AndroidRuntime( 6476): Shutting down VM
+11-30 19:00:54.521 I/AndroidRuntime( 6577): VM exiting with result code 0, cleanup skipped.
+11-30 19:00:54.909 W/CorpusConfigHelper( 1974): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+11-30 19:00:55.117 I/AndroidRuntime( 6598): VM exiting with result code 0, cleanup skipped.
+11-30 19:00:55.604 I/AndroidRuntime( 6627): VM exiting with result code 0, cleanup skipped.
+11-30 19:00:55.805 D/AndroidRuntime( 6646): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+11-30 19:00:55.809 I/AndroidRuntime( 6646): Using default boot image
+11-30 19:00:55.809 I/AndroidRuntime( 6646): Leaving lock profiling enabled
+11-30 19:00:55.921 D/AndroidRuntime( 6646): Calling main entry com.android.commands.uiautomator.Launcher
+11-30 19:00:55.926 I/AndroidRuntime( 6653): VM exiting with result code 0, cleanup skipped.
+11-30 19:00:55.960 W/CorpusConfigHelper( 1974): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+11-30 19:00:57.945 I/AndroidRuntime( 6699): VM exiting with result code 0, cleanup skipped.
+11-30 19:00:58.075 W/CorpusConfigHelper( 1974): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+11-30 19:00:59.246 D/AndroidRuntime( 6646): Shutting down VM
+11-30 19:01:00.595 I/AndroidRuntime( 6733): VM exiting with result code 0, cleanup skipped.
+11-30 19:01:01.083 I/AndroidRuntime( 6778): VM exiting with result code 0, cleanup skipped.
+11-30 19:01:02.445 I/AndroidRuntime( 6816): VM exiting with result code 0, cleanup skipped.
+11-30 19:01:03.060 W/PeoplePU( 1437): android.content.pm.PackageManager$NameNotFoundException: ComponentInfo{com.google.android.gms/com.google.android.gms.people.sync.focus.ContactsSyncAdapterService}
+11-30 19:01:03.060 W/PeoplePU( 1437): java.lang.IllegalArgumentException: Unknown component: ComponentInfo{com.google.android.syncadapters.contacts/com.google.android.syncadapters.contacts.ContactsSyncAdapterService}
+11-30 19:01:03.060 W/PeoplePU( 1437): 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3015)
+11-30 19:01:03.060 W/PeoplePU( 1437): 	at android.os.Parcel.createException(Parcel.java:2995)
+11-30 19:01:03.060 W/PeoplePU( 1437): 	at android.os.Parcel.readException(Parcel.java:2978)
+11-30 19:01:03.060 W/PeoplePU( 1437): 	at android.os.Parcel.readException(Parcel.java:2920)
+11-30 19:01:03.060 W/PeoplePU( 1437): Caused by: android.os.RemoteException: Remote stack trace:
+11-30 19:01:03.066 W/PeoplePU( 1437): java.lang.IllegalArgumentException: Unknown component: ComponentInfo{com.google.android.syncadapters.contacts/com.google.android.syncadapters.contacts.ContactsSyncAdapterService}
+11-30 19:01:03.066 W/PeoplePU( 1437): 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3015)
+11-30 19:01:03.066 W/PeoplePU( 1437): 	at android.os.Parcel.createException(Parcel.java:2995)
+11-30 19:01:03.066 W/PeoplePU( 1437): 	at android.os.Parcel.readException(Parcel.java:2978)
+11-30 19:01:03.066 W/PeoplePU( 1437): 	at android.os.Parcel.readException(Parcel.java:2920)
+11-30 19:01:03.066 W/PeoplePU( 1437): java.lang.IllegalArgumentException: Unknown component: ComponentInfo{com.google.android.syncadapters.contacts/com.google.android.syncadapters.contacts.ProxyGalProvider}
+11-30 19:01:03.066 W/PeoplePU( 1437): 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3015)
+11-30 19:01:03.066 W/PeoplePU( 1437): 	at android.os.Parcel.createException(Parcel.java:2995)
+11-30 19:01:03.066 W/PeoplePU( 1437): 	at android.os.Parcel.readException(Parcel.java:2978)
+11-30 19:01:03.066 W/PeoplePU( 1437): 	at android.os.Parcel.readException(Parcel.java:2920)
+11-30 19:01:03.660 I/AndroidRuntime( 6861): VM exiting with result code 0, cleanup skipped.
+11-30 19:01:04.440 I/AndroidRuntime( 6889): VM exiting with result code 0, cleanup skipped.
+11-30 19:01:05.192 I/AndroidRuntime( 6936): VM exiting with result code 0, cleanup skipped.
+11-30 19:01:05.819 D/AndroidRuntime( 6963): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+11-30 19:01:05.835 I/AndroidRuntime( 6963): Using default boot image
+11-30 19:01:05.835 I/AndroidRuntime( 6963): Leaving lock profiling enabled
+11-30 19:01:05.953 I/SemanticLocation( 1176): java.io.FileNotFoundException: /data/user/0/com.google.android.gms/files/model_bundle_metadata.pb: open failed: ENOENT (No such file or directory)
+11-30 19:01:05.953 I/SemanticLocation( 1176): Caused by: android.system.ErrnoException: open failed: ENOENT (No such file or directory)
+11-30 19:01:06.097 W/CorpusConfigHelper( 1974): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+11-30 19:01:06.154 D/AndroidRuntime( 6963): Calling main entry com.android.commands.uiautomator.Launcher
+11-30 19:01:06.672 I/SemanticLocation( 1176): java.io.FileNotFoundException: /data/user/0/com.google.android.gms/files/model_bundle_metadata.pb: open failed: ENOENT (No such file or directory)
+11-30 19:01:06.672 I/SemanticLocation( 1176): Caused by: android.system.ErrnoException: open failed: ENOENT (No such file or directory)
+11-30 19:01:07.738 D/AndroidRuntime( 6963): Shutting down VM
+11-30 19:01:08.553 W/NetworkScheduler( 1176): java.lang.IllegalArgumentException: Only the following extra parameter types are supported: Integer, Long, Double, String, Boolean, and nested Bundles with the same restrictions.
+11-30 19:01:08.813 W/CorpusConfigHelper( 1974): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+11-30 19:01:10.409 W/CorpusConfigHelper( 1974): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+11-30 19:01:10.769 W/CorpusConfigHelper( 1974): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+11-30 19:01:11.017 E/cr_CronetUrlRequestContext( 1974): Exception in upload method
+11-30 19:01:11.770 D/SettingsSliceProvider( 1227): java.lang.IllegalStateException: Invalid Slices key from path: wifi_calling
+11-30 19:01:14.724 D/AndroidRuntime( 7109): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+11-30 19:01:14.735 I/AndroidRuntime( 7109): Using default boot image
+11-30 19:01:14.735 I/AndroidRuntime( 7109): Leaving lock profiling enabled
+11-30 19:01:14.980 D/AndroidRuntime( 7109): Calling main entry com.android.commands.uiautomator.Launcher
+11-30 19:01:16.317 D/AndroidRuntime( 7109): Shutting down VM
+11-30 19:01:16.376 W/GmsPipelineLogger( 1437): java.lang.NullPointerException
+11-30 19:01:23.514 D/AndroidRuntime( 7218): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+11-30 19:01:23.520 I/AndroidRuntime( 7218): Using default boot image
+11-30 19:01:23.520 I/AndroidRuntime( 7218): Leaving lock profiling enabled
+11-30 19:01:23.929 D/AndroidRuntime( 7218): Calling main entry com.android.commands.uiautomator.Launcher
+11-30 19:01:25.340 E/PermissionControllerManager(  536): java.util.concurrent.TimeoutException
+11-30 19:01:25.944 D/AndroidRuntime( 7218): Shutting down VM
+11-30 19:01:26.825 I/AndroidRuntime( 7263): VM exiting with result code 0, cleanup skipped.
+11-30 19:01:27.018 I/AndroidRuntime( 7285): VM exiting with result code 0, cleanup skipped.
+11-30 19:01:30.039 W/CorpusConfigHelper( 1974): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+11-30 19:01:31.044 D/AndroidRuntime( 7345): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+11-30 19:01:31.078 I/AndroidRuntime( 7345): Using default boot image
+11-30 19:01:31.079 I/AndroidRuntime( 7345): Leaving lock profiling enabled
+11-30 19:01:31.319 D/AndroidRuntime( 7345): Calling main entry com.android.commands.uiautomator.Launcher
+11-30 19:01:31.982 E/SystemServiceRegistry( 1227): android.os.ServiceManager$ServiceNotFoundException: No service published for: ethernet
+11-30 19:01:32.752 E/d       ( 1974): RuntimeException while executing runnable cb{com.google.apps.tiktok.tracing.ej@1d17280} with executor MoreExecutors.directExecutor()
+11-30 19:01:32.752 E/d       ( 1974): java.lang.NullPointerException: Attempt to read from field 'java.lang.String com.google.android.libraries.mdi.download.ae.b' on a null object reference in method 'void com.google.android.libraries.mdi.download.h.bq.gH(java.lang.Object)'
+11-30 19:01:32.848 E/d       ( 1974): RuntimeException while executing runnable cb{com.google.apps.tiktok.tracing.ej@6a50cfe} with executor MoreExecutors.directExecutor()
+11-30 19:01:32.848 E/d       ( 1974): java.lang.NullPointerException: Attempt to read from field 'java.lang.String com.google.android.libraries.mdi.download.ae.b' on a null object reference in method 'void com.google.android.libraries.mdi.download.h.bq.gH(java.lang.Object)'
+11-30 19:01:32.954 D/AndroidRuntime( 7345): Shutting down VM
+11-30 19:01:34.077 E/d       ( 1974): RuntimeException while executing runnable cb{com.google.apps.tiktok.tracing.ej@664d451} with executor MoreExecutors.directExecutor()
+11-30 19:01:34.077 E/d       ( 1974): java.lang.NullPointerException: Attempt to read from field 'java.lang.String com.google.android.libraries.mdi.download.ae.b' on a null object reference in method 'void com.google.android.libraries.mdi.download.h.bq.gH(java.lang.Object)'
+11-30 19:01:34.935 W/CorpusConfigHelper( 1974): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+11-30 19:01:35.857 W/GLSUser ( 1176): [AppCertManager] Exception while requesting key: 
+11-30 19:01:35.857 W/GLSUser ( 1176): java.util.concurrent.ExecutionException: avvw: Parse Proto Exception.
+11-30 19:01:35.857 W/GLSUser ( 1176): Caused by: avvw: Parse Proto Exception.
+11-30 19:01:38.635 W/CorpusConfigHelper( 1974): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+11-30 19:01:40.160 W/CorpusConfigHelper( 1974): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+11-30 19:01:43.383 I/AndroidRuntime( 7584): VM exiting with result code 0, cleanup skipped.
+11-30 19:01:43.920 I/AndroidRuntime( 7613): VM exiting with result code 0, cleanup skipped.
+11-30 19:01:44.520 I/AndroidRuntime( 7632): VM exiting with result code 0, cleanup skipped.
+11-30 19:01:44.925 I/AndroidRuntime( 7654): VM exiting with result code 0, cleanup skipped.
+11-30 19:01:48.218 E/SystemServiceRegistry( 1227): android.os.ServiceManager$ServiceNotFoundException: No service published for: ethernet
+11-30 19:01:48.697 W/CorpusConfigHelper( 1974): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+11-30 19:01:50.074 W/CorpusConfigHelper( 1974): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+11-30 19:01:51.686 W/CorpusConfigHelper( 1974): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+11-30 19:01:54.446 I/AndroidRuntime( 7770): VM exiting with result code 0, cleanup skipped.
+11-30 19:01:55.104 I/AndroidRuntime( 7792): VM exiting with result code 0, cleanup skipped.
+11-30 19:01:55.663 I/AndroidRuntime( 7812): VM exiting with result code 0, cleanup skipped.
+11-30 19:01:59.431 D/AndroidRuntime( 7882): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+11-30 19:01:59.440 I/AndroidRuntime( 7882): Using default boot image
+11-30 19:01:59.442 I/AndroidRuntime( 7882): Leaving lock profiling enabled
+11-30 19:01:59.713 D/AndroidRuntime( 7882): Calling main entry com.android.commands.uiautomator.Launcher
+11-30 19:02:00.990 D/AndroidRuntime( 7882): Shutting down VM
+11-30 19:02:01.347 W/CorpusConfigHelper( 1974): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+11-30 19:02:02.491 W/CorpusConfigHelper( 1974): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+11-30 19:02:03.209 W/CorpusConfigHelper( 1974): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+11-30 19:02:04.890 W/CorpusConfigHelper( 1974): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+11-30 19:02:05.441 D/AndroidRuntime( 7975): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+11-30 19:02:05.445 I/AndroidRuntime( 7975): Using default boot image
+11-30 19:02:05.445 I/AndroidRuntime( 7975): Leaving lock profiling enabled
+11-30 19:02:05.621 D/AndroidRuntime( 7975): Calling main entry com.android.commands.uiautomator.Launcher
+11-30 19:02:07.334 D/AndroidRuntime( 7975): Shutting down VM
+11-30 19:02:13.409 W/AsyncOperation( 1176): OperationException[Status{statusCode=Stale snapshot for com.google.android.gms.clearcut_client#com.google.android.gm(change count changed - expected 5  but was 4), resolution=null}]
+11-30 19:02:14.682 E/d       ( 1974): RuntimeException while executing runnable cb{com.google.apps.tiktok.tracing.ej@8fd6b3} with executor MoreExecutors.directExecutor()
+11-30 19:02:14.682 E/d       ( 1974): java.lang.NullPointerException: Attempt to read from field 'java.lang.String com.google.android.libraries.mdi.download.ae.b' on a null object reference in method 'void com.google.android.libraries.mdi.download.h.bq.gH(java.lang.Object)'
+11-30 19:02:15.271 D/AndroidRuntime( 8067): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+11-30 19:02:15.281 I/AndroidRuntime( 8067): Using default boot image
+11-30 19:02:15.284 I/AndroidRuntime( 8067): Leaving lock profiling enabled
+11-30 19:02:15.522 D/AndroidRuntime( 8067): Calling main entry com.android.commands.uiautomator.Launcher
+11-30 19:02:16.404 E/d       ( 1974): RuntimeException while executing runnable cb{com.google.apps.tiktok.tracing.ej@cf4543a} with executor MoreExecutors.directExecutor()
+11-30 19:02:16.404 E/d       ( 1974): java.lang.NullPointerException: Attempt to read from field 'java.lang.String com.google.android.libraries.mdi.download.ae.b' on a null object reference in method 'void com.google.android.libraries.mdi.download.h.bq.gH(java.lang.Object)'
+11-30 19:02:16.842 D/AndroidRuntime( 8067): Shutting down VM
+11-30 19:02:22.234 D/AndroidRuntime( 8209): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+11-30 19:02:22.239 I/AndroidRuntime( 8209): Using default boot image
+11-30 19:02:22.239 I/AndroidRuntime( 8209): Leaving lock profiling enabled
+11-30 19:02:22.418 D/AndroidRuntime( 8209): Calling main entry com.android.commands.uiautomator.Launcher
+11-30 19:02:22.492 E/PackageManager(  536): java.util.concurrent.TimeoutException: [Optimistic Bind] Didn't bind to resolver in time!
+11-30 19:02:23.818 D/AndroidRuntime( 8209): Shutting down VM
+11-30 19:02:24.323 W/ConfigFileUtils( 8260): Failed to read asset ChimeraModuleSetList.pb: java.io.FileNotFoundException: ChimeraModuleSetList.pb
+11-30 19:02:28.178 W/GmsPipelineLogger( 8208): java.lang.NullPointerException
+11-30 19:02:31.493 D/AndroidRuntime( 8549): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+11-30 19:02:31.527 I/AndroidRuntime( 8549): Using default boot image
+11-30 19:02:31.530 I/AndroidRuntime( 8549): Leaving lock profiling enabled
+11-30 19:02:31.686 E/A       ( 1974): java.util.concurrent.CancellationException: Task was cancelled.
+11-30 19:02:31.737 E/BgTaskExecutorImpl( 1974): java.util.concurrent.CancellationException: Task was cancelled.
+11-30 19:02:32.051 D/AndroidRuntime( 8549): Calling main entry com.android.commands.uiautomator.Launcher
+11-30 19:02:32.503 I/AndroidRuntime( 8558): VM exiting with result code 0, cleanup skipped.
+11-30 19:02:33.096 I/AndroidRuntime( 8609): VM exiting with result code 0, cleanup skipped.
+11-30 19:02:33.702 D/AndroidRuntime( 8549): Shutting down VM
+11-30 19:02:34.011 E/A       ( 1974): java.util.concurrent.CancellationException: Task was cancelled.
+11-30 19:02:34.416 E/BgTaskExecutorImpl( 1974): java.util.concurrent.CancellationException: Task was cancelled.
+11-30 19:02:35.119 E/dlpn    ( 8208): RuntimeException while executing runnable dlqc{qze@c3ac9c2} with executor MoreExecutors.directExecutor()
+11-30 19:02:35.119 E/dlpn    ( 8208): java.lang.NullPointerException: Attempt to get length of null array
+11-30 19:02:38.257 W/GLSUser ( 8208): [AppCertManager] Exception while requesting key: 
+11-30 19:02:38.257 W/GLSUser ( 8208): java.util.concurrent.ExecutionException: avvw: Parse Proto Exception.
+11-30 19:02:38.257 W/GLSUser ( 8208): Caused by: avvw: Parse Proto Exception.
+11-30 19:02:38.489 W/Conscrypt( 8208): Could not set socket write timeout: java.net.SocketException: Socket closed
+11-30 19:02:38.526 D/AndroidRuntime( 8714): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+11-30 19:02:38.534 I/AndroidRuntime( 8714): Using default boot image
+11-30 19:02:38.534 I/AndroidRuntime( 8714): Leaving lock profiling enabled
+11-30 19:02:38.805 D/AndroidRuntime( 8714): Calling main entry com.android.commands.uiautomator.Launcher
+11-30 19:02:39.311 W/Conscrypt( 8208): Could not set socket write timeout: java.net.SocketException: Socket closed
+11-30 19:02:40.043 D/AndroidRuntime( 8714): Shutting down VM
+11-30 19:02:44.572 D/AndroidRuntime( 8781): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+11-30 19:02:44.578 I/AndroidRuntime( 8781): Using default boot image
+11-30 19:02:44.578 I/AndroidRuntime( 8781): Leaving lock profiling enabled
+11-30 19:02:44.808 D/AndroidRuntime( 8781): Calling main entry com.android.commands.uiautomator.Launcher
+11-30 19:02:46.261 D/AndroidRuntime( 8781): Shutting down VM
+11-30 19:02:49.852 W/AsyncOperation( 8208): OperationException[Status{statusCode=Stale snapshot for com.google.android.gms.time#com.google.android.gms(change count changed - expected 3  but was 0), resolution=null}]
+11-30 19:02:51.270 D/AndroidRuntime( 8843): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+11-30 19:02:51.277 I/AndroidRuntime( 8843): Using default boot image
+11-30 19:02:51.289 I/AndroidRuntime( 8843): Leaving lock profiling enabled
+11-30 19:02:51.557 D/AndroidRuntime( 8843): Calling main entry com.android.commands.uiautomator.Launcher
+11-30 19:02:52.929 D/AndroidRuntime( 8843): Shutting down VM
+11-30 19:02:57.696 D/AndroidRuntime( 8933): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+11-30 19:02:57.700 I/AndroidRuntime( 8933): Using default boot image
+11-30 19:02:57.700 I/AndroidRuntime( 8933): Leaving lock profiling enabled
+11-30 19:02:57.982 D/AndroidRuntime( 8933): Calling main entry com.android.commands.uiautomator.Launcher
+11-30 19:02:59.646 D/AndroidRuntime( 8933): Shutting down VM
+11-30 19:03:04.562 W/AsyncOperation( 8208): OperationException[Status{statusCode=Stale snapshot for com.google.android.gms.magictether(change count changed - expected 1  but was 0), resolution=null}]
+11-30 19:03:04.961 W/AsyncOperation( 8208): OperationException[Status{statusCode=Stale snapshot for com.google.android.libraries.consentverifier#com.google.android.gms(change count changed - expected 4  but was 1), resolution=null}]
+11-30 19:03:05.201 I/AndroidRuntime( 9036): VM exiting with result code 0, cleanup skipped.
+11-30 19:03:10.915 E/SystemServiceRegistry( 1028): android.os.ServiceManager$ServiceNotFoundException: No service published for: ethernet
+11-30 19:03:11.670 E/SystemServiceRegistry( 1028): android.os.ServiceManager$ServiceNotFoundException: No service published for: ethernet
+11-30 19:03:12.993 E/SystemServiceRegistry( 1028): android.os.ServiceManager$ServiceNotFoundException: No service published for: ethernet
+11-30 19:03:20.506 W/CorpusConfigHelper( 1974): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+11-30 19:03:21.431 W/CorpusConfigHelper( 1974): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+11-30 19:03:22.482 W/CorpusConfigHelper( 1974): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+11-30 19:03:23.053 W/CorpusConfigHelper( 1974): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+11-30 19:03:24.006 W/CorpusConfigHelper( 1974): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+11-30 19:03:27.465 E/SystemServiceRegistry( 1028): android.os.ServiceManager$ServiceNotFoundException: No service published for: ethernet
+11-30 19:03:28.102 E/SystemServiceRegistry( 1028): android.os.ServiceManager$ServiceNotFoundException: No service published for: ethernet
+11-30 19:03:28.680 E/SystemServiceRegistry( 1028): android.os.ServiceManager$ServiceNotFoundException: No service published for: ethernet
+11-30 19:03:31.394 W/NetworkScheduler( 8208): java.lang.IllegalArgumentException: Only the following extra parameter types are supported: Integer, Long, Double, String, Boolean, and nested Bundles with the same restrictions.
+11-30 19:03:34.749 W/ModernMediaScanner( 1769): Failed to visit /data/data/com.android.providers.downloads/cache/08202014-metadata.txt: java.nio.file.NoSuchFileException: /data/data/com.android.providers.downloads/cache/08202014-metadata.txt
+11-30 19:03:34.761 W/ModernMediaScanner( 1769): Failed to visit /data/data/com.android.providers.downloads/cache/08202014-pins.txt: java.nio.file.NoSuchFileException: /data/data/com.android.providers.downloads/cache/08202014-pins.txt
+11-30 19:03:35.517 W/ModernMediaScanner( 1769): Failed to visit /data/data/com.android.providers.downloads/cache/11042026-sms-denylist-metadata.txt: java.nio.file.NoSuchFileException: /data/data/com.android.providers.downloads/cache/11042026-sms-denylist-metadata.txt
+11-30 19:03:35.636 W/ModernMediaScanner( 1769): Failed to visit /data/data/com.android.providers.downloads/cache/11042026-sms-denylist.txt: java.nio.file.NoSuchFileException: /data/data/com.android.providers.downloads/cache/11042026-sms-denylist.txt
+11-30 19:03:37.369 E/AssistantConnector( 9220): java.lang.IllegalStateException: Failed to query AGSA value. This is most likely caused by a Google signature check failure. Please make sure both of the AGSA app and the client app are either release or dev builds.
+11-30 19:03:37.429 I/SemanticLocation( 8208): java.io.FileNotFoundException: /data/user/0/com.google.android.gms/files/model_bundle_metadata.pb: open failed: ENOENT (No such file or directory)
+11-30 19:03:37.429 I/SemanticLocation( 8208): Caused by: android.system.ErrnoException: open failed: ENOENT (No such file or directory)
+11-30 19:03:38.073 W/PeoplePU( 8260): java.lang.IllegalArgumentException: Unknown component: ComponentInfo{com.google.android.syncadapters.contacts/com.google.android.syncadapters.contacts.ContactsSyncAdapterService}
+11-30 19:03:38.073 W/PeoplePU( 8260): 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3015)
+11-30 19:03:38.073 W/PeoplePU( 8260): 	at android.os.Parcel.createException(Parcel.java:2995)
+11-30 19:03:38.073 W/PeoplePU( 8260): 	at android.os.Parcel.readException(Parcel.java:2978)
+11-30 19:03:38.073 W/PeoplePU( 8260): 	at android.os.Parcel.readException(Parcel.java:2920)
+11-30 19:03:38.073 W/PeoplePU( 8260): Caused by: android.os.RemoteException: Remote stack trace:
+11-30 19:03:38.085 W/PeoplePU( 8260): java.lang.IllegalArgumentException: Unknown component: ComponentInfo{com.google.android.syncadapters.contacts/com.google.android.syncadapters.contacts.ContactsSyncAdapterService}
+11-30 19:03:38.085 W/PeoplePU( 8260): 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3015)
+11-30 19:03:38.085 W/PeoplePU( 8260): 	at android.os.Parcel.createException(Parcel.java:2995)
+11-30 19:03:38.085 W/PeoplePU( 8260): 	at android.os.Parcel.readException(Parcel.java:2978)
+11-30 19:03:38.085 W/PeoplePU( 8260): 	at android.os.Parcel.readException(Parcel.java:2920)
+11-30 19:03:38.137 W/PeoplePU( 8260): java.lang.IllegalArgumentException: Unknown component: ComponentInfo{com.google.android.syncadapters.contacts/com.google.android.syncadapters.contacts.ProxyGalProvider}
+11-30 19:03:38.137 W/PeoplePU( 8260): 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3015)
+11-30 19:03:38.137 W/PeoplePU( 8260): 	at android.os.Parcel.createException(Parcel.java:2995)
+11-30 19:03:38.137 W/PeoplePU( 8260): 	at android.os.Parcel.readException(Parcel.java:2978)
+11-30 19:03:38.137 W/PeoplePU( 8260): 	at android.os.Parcel.readException(Parcel.java:2920)
+11-30 19:03:38.580 I/SemanticLocation( 8208): java.io.FileNotFoundException: /data/user/0/com.google.android.gms/files/model_bundle_metadata.pb: open failed: ENOENT (No such file or directory)
+11-30 19:03:38.580 I/SemanticLocation( 8208): Caused by: android.system.ErrnoException: open failed: ENOENT (No such file or directory)
+11-30 19:03:39.380 W/PhenotypeFlagCommitter( 8208): java.util.concurrent.TimeoutException: Timed out waiting for Task
+11-30 19:03:39.712 W/ModernMediaScanner( 1769): Failed to visit /data/data/com.android.providers.downloads/cache/model.smfb.metadata: java.nio.file.NoSuchFileException: /data/data/com.android.providers.downloads/cache/model.smfb.metadata
+11-30 19:03:39.784 W/ModernMediaScanner( 1769): Failed to visit /data/data/com.android.providers.downloads/cache/model.smfb: java.nio.file.NoSuchFileException: /data/data/com.android.providers.downloads/cache/model.smfb
+11-30 19:03:40.378 W/ModernMediaScanner( 1769): Failed to visit /data/data/com.android.providers.downloads/cache/en.fb.metadata: java.nio.file.NoSuchFileException: /data/data/com.android.providers.downloads/cache/en.fb.metadata
+11-30 19:03:40.390 W/ModernMediaScanner( 1769): Failed to visit /data/data/com.android.providers.downloads/cache/en.fb: java.nio.file.NoSuchFileException: /data/data/com.android.providers.downloads/cache/en.fb
+11-30 19:03:40.572 W/ModernMediaScanner( 1769): Failed to visit /data/data/com.android.providers.downloads/cache/en.model.metadata: java.nio.file.NoSuchFileException: /data/data/com.android.providers.downloads/cache/en.model.metadata
+11-30 19:03:40.581 W/ModernMediaScanner( 1769): Failed to visit /data/data/com.android.providers.downloads/cache/en.model: java.nio.file.NoSuchFileException: /data/data/com.android.providers.downloads/cache/en.model
+11-30 19:03:41.023 D/AndroidRuntime( 9420): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+11-30 19:03:41.027 I/AndroidRuntime( 9420): Using default boot image
+11-30 19:03:41.028 I/AndroidRuntime( 9420): Leaving lock profiling enabled
+11-30 19:03:41.154 D/AndroidRuntime( 9420): Calling main entry com.android.commands.uiautomator.Launcher
+11-30 19:03:41.383 E/PhenotypeFlagCommitter( 8208): java.util.concurrent.TimeoutException: Timed out waiting for Task
+11-30 19:03:42.801 D/AndroidRuntime( 9420): Shutting down VM
+11-30 19:03:43.134 W/CorpusConfigHelper( 1974): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+11-30 19:03:43.645 E/PhenotypeFlagCommitter( 8208): java.util.concurrent.TimeoutException: Timed out waiting for Task
+11-30 19:03:48.040 W/TapAndPay( 8208): java.lang.NullPointerException: NfcAdapter is null
+11-30 19:03:50.053 W/GLSUser ( 8208): [AppCertManager] Exception while requesting key: 
+11-30 19:03:50.053 W/GLSUser ( 8208): java.util.concurrent.ExecutionException: avvw: Parse Proto Exception.
+11-30 19:03:50.053 W/GLSUser ( 8208): Caused by: avvw: Parse Proto Exception.
+11-30 19:03:51.673 I/AndroidRuntime( 9538): VM exiting with result code 0, cleanup skipped.
+11-30 19:03:52.121 I/AndroidRuntime( 9565): VM exiting with result code 0, cleanup skipped.
+11-30 19:03:52.375 I/AndroidRuntime( 9584): VM exiting with result code 0, cleanup skipped.
+11-30 19:03:53.782 D/AndroidRuntime( 9615): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+11-30 19:03:53.789 I/AndroidRuntime( 9615): Using default boot image
+11-30 19:03:53.789 I/AndroidRuntime( 9615): Leaving lock profiling enabled

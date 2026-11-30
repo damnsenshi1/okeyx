@@ -1,0 +1,84 @@
+[19:00:05] emülatör açılışı bekleniyor
+[19:00:08] uygulama başlatılıyor
+[19:00:32] ekran: 01_acilis.png (2428795 bayt)
+[19:00:32] uygulama çalışıyor
+[19:00:43] pencere kapatıldı → 1832 634
+[19:00:51] ekran: 02_giris.png (12639 bayt)
+[19:01:09] araya giren pencere kapatıldı → 1284 891
+[19:01:18] araya giren pencere kapatıldı → 2061 139
+[19:01:30] BULUNAMADI: MİSAFİR OYNA MISAFIR Misafir
+[19:01:34] lobi açıldı, misafir girişi gerekmedi
+[19:02:14] ekran: 03_ana_sayfa.png (3009309 bayt)
+[19:02:30] ekran: 04_ana_sayfa_2.png (3009309 bayt)
+[19:02:57] BULUNAMADI: ÇEVİR
+[19:03:09] ekran: 05_lobi.png (3009309 bayt)
+[19:03:26] ekran: 06_lobi_tablet.png (1907632 bayt)
+[19:03:40] ekran: 07_lobi_telefon.png (3009309 bayt)
+[19:03:44] dokun: 101 Okey oyna → 963 524
+[19:03:52] ekran: 08_mod_101.png (1029775 bayt)
+[19:03:57] dokun: Kapat → 1987 127
+[19:04:02] dokun: Klasik Okey oyna → 1507 524
+[19:04:08] ekran: 09_mod_klasik.png (1165260 bayt)
+[19:04:12] dokun: Kapat → 1987 197
+[19:04:17] dokun: Profilim → 569 84
+[19:04:24] ekran: 10_profilim.png (875113 bayt)
+[19:04:27] dokun: Ana Sayfa → 1087 985
+[19:04:33] dokun: Eğlence → 2086 615
+[19:04:40] ekran: 11_eglence_koyu.png (585230 bayt)
+[19:04:44] dokun: KEDİ SAHİPLEN → 802 954
+[19:04:49] dokun: SAHİPLEN → 1408 862
+[19:04:55] ekran: 12_dost_odasi.png (669951 bayt)
+[19:04:58] dokun: BESLE → 1816 504
+[19:05:00] ekran: 13_dost_besleme.png (647072 bayt)
+[19:05:06] dokun: ÇİFTLİK → 683 68
+[19:05:14] ekran: 14_ciftlik.png (2701768 bayt)
+[19:05:15] köy sonrası uygulama çalışıyor
+[19:05:21] dokun: Slot → 2086 253
+[19:05:30] ekran: 15_slot.png (2396766 bayt)
+[19:05:34] dokun: ÇEVİR → 2166 977
+[19:05:39] ekran: 16_slot_donuyor.png (2390678 bayt)
+[19:05:48] ekran: 17_slot_sonuc.png (2480713 bayt)
+[19:05:48] slot sonrası uygulama çalışıyor
+[19:05:54] dokun: Kazı → 2086 434
+[19:06:01] ekran: 18_kazi_kazan.png (779598 bayt)
+[19:06:02] kazı kazan sonrası uygulama çalışıyor
+[19:06:08] dokun: Özel → 2086 795
+[19:06:17] ekran: 19_ozel_masalar.png (648871 bayt)
+[19:06:21] dokun: Oda Bul → 683 998
+[19:06:29] ekran: 20_masalar.png (650149 bayt)
+[19:06:33] dokun: MASA KUR → 2174 252
+[19:06:44] ekran: 21_masa_kur_1.png (643224 bayt)
+[19:06:47] dokun: DEVAM ET → 2098 943
+[19:06:55] ekran: 22_masa_kur_2.png (643224 bayt)
+[19:06:58] dokun: GELİŞMİŞ AYARLAR → 1776 678
+[19:07:07] ekran: 23_masa_kur_gelismis.png (664921 bayt)
+[19:07:26] dokun: VAZGEÇ → 1732 943
+[19:07:32] dokun: VAZGEÇ → 1749 943
+[19:07:37] dokun: Arkadaşlar → 1490 998
+[19:07:46] ekran: 24_arkadaslar.png (614594 bayt)
+[19:07:49] dokun: Market → 2198 998
+[19:07:57] ekran: 25_market.png (634805 bayt)
+[19:08:00] dokun: Oda Bul → 683 998
+[19:08:11] dokun: HIZLI OYNA → 1811 252
+[19:08:25] ekran: 26_bekleme_odasi.png (565405 bayt)
+[19:08:35] ekran: 27_masa_1.png (324906 bayt)
+[19:08:50] ekran: 28_masa_2.png (1513307 bayt)
+[19:09:04] ekran: 29_masa_3.png (1512650 bayt)
+[19:09:21] ekran: 30_masa_4.png (1526824 bayt)
+[19:09:31] ekran: 31_masa_5.png (1526823 bayt)
+[19:09:41] ekran: 32_masa_6.png (1527079 bayt)
+[19:09:52] ekran: 33_masa_7.png (849274 bayt)
+[19:10:04] ekran: 34_masa_8.png (852157 bayt)
+[19:10:14] ekran: 35_masa_9.png (858376 bayt)
+[19:10:25] ekran: 36_masa_10.png (864978 bayt)
+[19:11:31] ekran: 37_son.png (654446 bayt)
+[19:11:32] kayıt alındı: tur_1.mp4
+[19:11:32] kayıt alındı: tur_2.mp4
+boot: OK
+ekran_goruntusu: 37/37 (en az 6)
+ana_sayfa: 1
+oyun_masasi: 1
+uygulama_sonda_acik: 1
+cokme_anr: 0
+flutter_yakalanmamis_hata: 0 (bilgi)
+[19:11:33] tur bitti: kapı geçti
