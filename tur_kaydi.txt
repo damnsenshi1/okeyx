@@ -1,0 +1,24 @@
+[05:04:11] emülatör açılışı bekleniyor
+[05:04:15] uygulama başlatılıyor
+[05:04:39] ekran: 01_acilis.png (671106 bayt)
+[05:04:39] uygulama çalışıyor
+[05:04:52] ekran: 02_giris.png (671106 bayt)
+[05:04:56] dokun: MİSAFİR OYNA → 1832 634
+[05:05:35] ekran: 03_ana_sayfa.png (231483 bayt)
+[05:05:50] ekran: 04_ana_sayfa_2.png (231483 bayt)
+[05:06:15] BULUNAMADI: Eğlence Köyü EĞLENCE
+[05:06:40] BULUNAMADI: Masalar MASALAR
+[05:06:46] ekran: 05_masalar.png (231483 bayt)
+[05:07:18] BULUNAMADI: MASA KUR
+[05:07:46] BULUNAMADI: HIZLI OYNA OYNA
+[05:07:54] ekran: 06_bekleme_odasi.png (231483 bayt)
+[05:08:12] ekran: 07_masa_1.png (231483 bayt)
+[05:08:26] ekran: 08_masa_2.png (231483 bayt)
+[05:08:40] ekran: 09_masa_3.png (231483 bayt)
+[05:08:52] ekran: 10_masa_4.png (231483 bayt)
+[05:09:05] ekran: 11_masa_5.png (231483 bayt)
+[05:09:18] ekran: 12_masa_6.png (231483 bayt)
+[05:09:32] ekran: 13_masa_7.png (231483 bayt)
+[05:09:44] ekran: 14_masa_8.png (231483 bayt)
+[05:09:56] ekran: 15_masa_9.png (231483 bayt)
+[05:10:09] ekran: 16_masa_10.png (231483 bayt)
