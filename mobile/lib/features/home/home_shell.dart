@@ -16,6 +16,9 @@ import '../../core/remote_config.dart';
 import '../../core/telemetry.dart';
 import '../../widgets/game_mode_picker.dart';
 import '../../widgets/okx_kit.dart';
+import '../../widgets/okx_ds.dart';
+import '../../design/okx_assets.dart';
+import 'lobby_home.dart';
 import '../../widgets/reconnect_splash.dart';
 import '../../widgets/invite_toast.dart';
 import '../../core/live_hub.dart';
@@ -120,17 +123,6 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   String _leagueScope = 'global';
   String _gameCategory = 'Tümü';
 
-  List<(int, IconData, String)> get _visibleDestinations => [
-    (0, Icons.sports_esports_rounded, 'Oyunlar'),
-    (1, Icons.table_bar_rounded, 'Masalar'),
-    (2, Icons.emoji_events_rounded, 'Etkinlikler'),
-    (3, Icons.groups_rounded, 'Sosyal'),
-    (4, Icons.shield_rounded, 'Kulüp'),
-    if (_liveFeatures.chanceHallEnabled) (5, Icons.auto_awesome_rounded, 'Şans'),
-    (8, Icons.pets_rounded, 'Köy'),
-    (6, Icons.storefront_rounded, 'Mağaza'),
-    if (_isStaff) (7, Icons.admin_panel_settings_rounded, 'Operasyon'),
-  ];
 
   bool get _isStaff => _map(_phase4Hub['staff'])['enabled'] == true || _staffFallback;
   List<Map<String, dynamic>> get _liveEvents => _list(_phase4Hub['live_events']).map(_map).toList();
@@ -898,245 +890,273 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   Widget build(BuildContext context) => Scaffold(
         backgroundColor: OkeyXColors.ink,
         body: Stack(children: [
-          Positioned.fill(child: OkxRoom(
-          child: SafeArea(
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                final compact = constraints.maxHeight < 470 || constraints.maxWidth < 850;
-                final railWidth = compact ? 70.0 : 86.0;
-                return Column(
-                  children: [
-                    _topBar(compact),
-                    Expanded(
-                      child: Row(
-                        children: [
-                          _navigation(railWidth, compact),
-                          Expanded(
-                            child: Stack(
-                              children: [
-                                Positioned.fill(
-                                  child: AnimatedSwitcher(
-                                    duration: (_preferences.reducedMotionEnabled || _preferences.dataSaverEnabled) ? Duration.zero : const Duration(milliseconds: 200),
-                                    child: KeyedSubtree(key: ValueKey(_selected), child: _page(_selected, compact)),
-                                  ),
-                                ),
-                                // Global sohbet: her sayfada sağ altta, açılır/kapanır.
-                                if (!_loading)
-                                  Positioned.fill(child: LobbyChatDock(api: _api, onOpenFull: _openChat)),
-                                if (_loading)
-                                  const Positioned.fill(
-                                    child: ColoredBox(
-                                      color: Color(0x99000000),
-                                      child: Center(child: CircularProgressIndicator(color: OkeyXColors.gold)),
+          if (_selected == 0)
+            Positioned.fill(
+              child: OkxLobbyHome(
+                data: _lobbyData(),
+                actions: _lobbyActions(),
+                coinKey: _coinKey,
+                openRooms: _rooms.length,
+              ),
+            )
+          else
+            Positioned.fill(
+              child: OkxRoom(
+                child: SafeArea(
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final compact = constraints.maxHeight < 470 || constraints.maxWidth < 850;
+                      return Padding(
+                        padding: const EdgeInsets.fromLTRB(10, 6, 10, 6),
+                        child: Column(
+                          children: [
+                            OkxTopBar(data: _lobbyData(), actions: _lobbyActions(), compact: compact, coinKey: _coinKey),
+                            const SizedBox(height: 6),
+                            Expanded(
+                              child: Stack(
+                                children: [
+                                  Positioned.fill(
+                                    child: AnimatedSwitcher(
+                                      duration: (_preferences.reducedMotionEnabled || _preferences.dataSaverEnabled) ? Duration.zero : const Duration(milliseconds: 200),
+                                      child: KeyedSubtree(key: ValueKey(_selected), child: _page(_selected, compact)),
                                     ),
                                   ),
-                              ],
+                                  // Global sohbet: her sayfada sağ altta, açılır/kapanır.
+                                  if (!_loading) Positioned.fill(child: LobbyChatDock(api: _api, onOpenFull: _openChat)),
+                                ],
+                              ),
                             ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                );
-              },
+                            const SizedBox(height: 6),
+                            _bottomNav(compact),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ),
             ),
-          ),
-        )),
+          if (_loading)
+            const Positioned.fill(
+              child: ColoredBox(
+                color: Color(0x99000000),
+                child: OkxStatusView(kind: OkxStatusKind.loading, message: 'Lobi yükleniyor…'),
+              ),
+            ),
           if (_resumeSplash != null)
             Positioned.fill(child: ReconnectSplash(kind: _resumeSplash!)),
         ]),
       );
 
-  Widget _navigation(double width, bool compact) => Container(
-        width: width,
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(colors: [Color(0x59000000), Color(0x00000000)]),
-        ),
-        child: Column(
-          children: [
-            const SizedBox(height: 8),
-            Expanded(
-              child: ListView.builder(
-                padding: EdgeInsets.zero,
-                itemCount: _visibleDestinations.length,
-                itemBuilder: (context, index) {
-                  final item = _visibleDestinations[index];
-                  final selected = _selected == item.$1;
-                  return Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                    child: GestureDetector(
-                      onTap: () {
-                        unawaited(GameAudio.sfx('ui_tap', enabled: _preferences.soundEnabled, volume: .65));
-                        if (item.$1 == 8) {
-                          _openFunVillage();
-                          return;
-                        }
-                        setState(() => _selected = item.$1);
-                      },
-                      child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 160),
-                        height: compact ? 54 : 62,
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(14),
-                          gradient: selected ? const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x2EFFD278), Color(0x0DFFD278)]) : null,
-                          border: Border.all(color: selected ? const Color(0x80E8C478) : Colors.transparent, width: 1.4),
-                        ),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Stack(clipBehavior: Clip.none, children: [
-                              Icon(item.$2, color: item.$1 == 8 ? const Color(0xFF8FE3A8) : selected ? const Color(0xFFFFE3A0) : OkeyXColors.muted, size: compact ? 20 : 22),
-                              if (item.$1 == 8 && _funBadge > 0)
-                                Positioned(
-                                  right: -8,
-                                  top: -5,
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-                                    decoration: BoxDecoration(color: OkeyXColors.danger, borderRadius: BorderRadius.circular(99)),
-                                    child: Text('$_funBadge', style: const TextStyle(fontSize: 8, fontWeight: FontWeight.w900, color: Colors.white)),
-                                  ),
-                                ),
-                            ]),
-                            const SizedBox(height: 4),
-                            FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: Text(
-                                item.$3.toUpperCase(),
-                                maxLines: 1,
-                                style: TextStyle(fontSize: compact ? 8.5 : 9.5, letterSpacing: .5, fontWeight: FontWeight.w800, color: selected ? const Color(0xFFFFE3A0) : OkeyXColors.muted),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  );
-                },
-              ),
-            ),
-          ],
-        ),
-      );
+  // ------------------------------------------------------------ YENİ LOBİ (20.11.23)
+  final GlobalKey _coinKey = GlobalKey();
 
-  Widget _topBar(bool compact) {
-    final level = _level;
+  void _go(int index) {
+    unawaited(GameAudio.sfx('ui_tap', enabled: _preferences.soundEnabled, volume: .65));
+    if (index == 8) {
+      _openFunVillage();
+      return;
+    }
+    setState(() => _selected = index);
+  }
+
+  OkxLobbyData _lobbyData() {
     final xp = _xp;
     final nextXp = _integer(_account['next_level_xp'], fallback: 0);
     final levelStart = _integer(_account['level_xp_start'], fallback: 0);
     final progress = nextXp > levelStart ? ((xp - levelStart) / (nextXp - levelStart)).clamp(0.0, 1.0) : ((xp % 1000) / 1000).clamp(0.0, 1.0);
-    return Container(
-      height: compact ? 58 : 66,
-      padding: EdgeInsets.symmetric(horizontal: compact ? 12 : 18),
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x8C000000), Color(0x26000000)]),
-        border: Border(bottom: BorderSide(color: OkeyXColors.line)),
-      ),
-      child: Row(
-        children: [
-          Image.asset('assets/brand/okeyx_logo.webp', height: compact ? 30 : 36, fit: BoxFit.contain),
-          SizedBox(width: compact ? 10 : 18),
-          Flexible(
-            child: GestureDetector(
-              onTap: _openSettings,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  OkxAvatar(name: _profile.displayName, imageUrl: _profile.avatarUrl, size: compact ? 34 : 40),
-                  const SizedBox(width: 12),
-                  Flexible(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(_profile.displayName, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: OkeyXColors.text)),
-                        const SizedBox(height: 4),
-                        Row(mainAxisSize: MainAxisSize.min, children: [
-                          Text('LV $level', style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: OkeyXColors.muted)),
-                          const SizedBox(width: 7),
-                          SizedBox(
-                            width: compact ? 60 : 96,
-                            height: 6,
-                            child: ClipRRect(
-                              borderRadius: BorderRadius.circular(6),
-                              child: Stack(fit: StackFit.expand, children: [
-                                const ColoredBox(color: Color(0x80000000)),
-                                FractionallySizedBox(
-                                  alignment: Alignment.centerLeft,
-                                  widthFactor: progress,
-                                  child: const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(colors: [Color(0xFF3CCF8E), Color(0xFF9FF0C6)]))),
-                                ),
-                              ]),
-                            ),
-                          ),
-                          if (!compact) ...[
-                            const SizedBox(width: 7),
-                            Text('${okxFormat(xp)} XP', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: OkeyXColors.dim)),
-                          ],
-                        ]),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const Spacer(),
-          GestureDetector(
-            onTap: () => setState(() => _selected = 6),
-            child: OkxMoneyPill(icon: const OkxCoin(size: 18), value: !_walletSynced ? '…' : compact ? okxShort(_chips) : okxFormat(_chips), onPlus: () => setState(() => _selected = 6)),
-          ),
-          const SizedBox(width: 8),
-          GestureDetector(
-            onTap: () => setState(() => _selected = 6),
-            child: OkxMoneyPill(icon: const OkxGem(size: 16), value: !_walletSynced ? '…' : okxShort(_integer(_account['diamonds'], fallback: _profile.diamonds)), onPlus: () => setState(() => _selected = 6)),
-          ),
-          const SizedBox(width: 8),
-          _roundIcon(_preferences.radioEnabled ? Icons.graphic_eq_rounded : Icons.radio_rounded, _showRadioMenu, active: _preferences.radioEnabled),
-          const SizedBox(width: 6),
-          _roundIcon(Icons.notifications_rounded, _showNotifications, badge: _integer(_notifications['unread'])),
-          const SizedBox(width: 6),
-          _roundIcon(Icons.settings_rounded, _openSettings),
-        ],
-      ),
+    final activity = _activity.isEmpty ? const <String, dynamic>{} : _activity[_activityIndex % _activity.length];
+    final message = '${activity['message'] ?? ''}'.trim();
+    return OkxLobbyData(
+      name: _profile.displayName,
+      avatarUrl: _profile.avatarUrl,
+      level: _level,
+      xpProgress: progress.toDouble(),
+      xpText: nextXp > levelStart ? '${okxFormat(xp - levelStart)} / ${okxFormat(nextXp - levelStart)}' : '${okxFormat(xp)} XP',
+      coins: !_walletSynced ? '…' : okxShort(_chips),
+      diamonds: !_walletSynced ? '…' : okxShort(_integer(_account['diamonds'], fallback: _profile.diamonds)),
+      vipLevel: _integer(_map(_phase4Hub['vip'])['level']),
+      notifications: _integer(_notifications['unread']),
+      friendRequests: _requests.length,
+      villageBadge: _funBadge,
+      eventBadge: _liveEvents.where((e) => e['claimable'] == true).length,
+      radioOn: _preferences.radioEnabled,
+      staff: _isStaff,
+      chatPreview: message.isEmpty ? null : message,
     );
   }
 
-  Widget _roundIcon(IconData icon, VoidCallback onTap, {int badge = 0, bool active = false}) => GestureDetector(
-        onTap: onTap,
-        child: Stack(
-          clipBehavior: Clip.none,
-          children: [
-            Container(
-              width: 40,
-              height: 40,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: const Color(0xFF101E17),
-                image: const DecorationImage(image: AssetImage('assets/textures/leather.jpg'), repeat: ImageRepeat.repeat),
-                border: Border.all(color: active ? OkeyXColors.cyan : OkeyXColors.line, width: active ? 1.6 : 1),
-                boxShadow: const [BoxShadow(color: Color(0x59000000), blurRadius: 10, offset: Offset(0, 4))],
-              ),
-              child: Icon(icon, size: 19, color: active ? OkeyXColors.mint : const Color(0xFFFFE9B0)),
-            ),
-            if (badge > 0)
-              Positioned(
-                right: -3,
-                top: -3,
-                child: Container(
-                  constraints: const BoxConstraints(minWidth: 18),
-                  height: 18,
-                  padding: const EdgeInsets.symmetric(horizontal: 4),
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(color: OkeyXColors.flame, borderRadius: BorderRadius.circular(9), border: Border.all(color: OkeyXColors.night, width: 2)),
-                  child: Text('${math.min(badge, 99)}', style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w900, color: Colors.white)),
-                ),
-              ),
-          ],
-        ),
+  OkxLobbyActions _lobbyActions() => OkxLobbyActions(
+        onProfile: () => _go(9),
+        onStore: () => _go(6),
+        onGift: () => _go(2),
+        onNotifications: _showNotifications,
+        onRadio: _showRadioMenu,
+        onSettings: _openSettings,
+        onOperations: _isStaff ? () => _go(7) : null,
+        onRanking: () => _go(2),
+        onVip: () => _go(6),
+        onTasks: () => _go(2),
+        onEvents: () => _go(2),
+        onClub: () => _go(4),
+        onPlay101: () => _openModeSheet(false),
+        onPlayKlasik: () => _openModeSheet(true),
+        onSlot: () => _openChanceGame('slot'),
+        onScratch: () => _openChanceGame('scratch'),
+        onVillage: _openFunVillage,
+        onPrivateTables: () {
+          _roomFilter = 'private';
+          _go(1);
+        },
+        onCreateRoom: () {
+          if (!_busy) unawaited(_createRoomDialog());
+        },
+        onFindRoom: () {
+          _roomFilter = 'all';
+          _go(1);
+        },
+        onHome: () => _go(0),
+        onFriends: () => _go(3),
+        onMessages: _openChat,
+        onChat: _openChat,
       );
+
+  Widget _bottomNav(bool compact) {
+    final a = _lobbyActions();
+    final d = _lobbyData();
+    return OkxBottomNav(height: compact ? 50 : 58, items: [
+      OkxNavItem(icon: OkxIcon.createRoom, label: 'Oda Kur', onTap: a.onCreateRoom),
+      OkxNavItem(icon: OkxIcon.findRoom, label: 'Oda Bul', onTap: a.onFindRoom, selected: _selected == 1),
+      OkxNavItem(icon: OkxIcon.home, label: 'Ana Sayfa', onTap: a.onHome, highlight: true),
+      OkxNavItem(icon: OkxIcon.friends, label: 'Arkadaşlar', onTap: a.onFriends, selected: _selected == 3, badge: d.friendRequests),
+      OkxNavItem(icon: OkxIcon.messages, label: 'Mesaj', onTap: a.onMessages),
+      OkxNavItem(icon: OkxIcon.market, label: 'Market', onTap: a.onStore, selected: _selected == 6),
+    ]);
+  }
+
+  /// Lobiden doğrudan şans oyunu: salon verisi yoksa önce yüklenir.
+  Future<void> _openChanceGame(String kind) async {
+    unawaited(GameAudio.sfx('ui_tap', enabled: _preferences.soundEnabled, volume: .65));
+    if (_map(_phase4Hub['side_games']).isEmpty) {
+      try {
+        final hub = await _api.phase4Hub();
+        if (!mounted) return;
+        setState(() => _phase4Hub = _mergeStaffFallback(_map(hub)));
+      } catch (_) {}
+    }
+    if (!mounted) return;
+    final hall = ChanceHall(api: _api, hub: _phase4Hub, onRefresh: _refreshEconomy, onMessage: _flash, onWalletChanged: _applyWalletImmediate, onOpenStore: () => setState(() => _selected = 6), soundEnabled: _preferences.soundEnabled, vibrationEnabled: _preferences.vibrationEnabled);
+    final opened = await hall.openGame(context, kind);
+    if (!opened && mounted) {
+      // Oyun bu an kapalıysa salona götür (orada durumu görülür).
+      setState(() => _selected = 5);
+    }
+  }
+
+  /// 101 / Klasik kartı: mod ayarları + HIZLI OYNA / MASA KUR / ANTRENMAN.
+  /// Ayarlar mevcut lobi durumunu (_variant, _turbo, _entryFee...) kullanır.
+  Future<void> _openModeSheet(bool classic) async {
+    unawaited(GameAudio.sfx('ui_tap', enabled: _preferences.soundEnabled, volume: .65));
+    setState(() {
+      if (classic) {
+        if (_variant != 'duz') _lastRuleVariant = _variant;
+        _variant = 'duz';
+        _turbo = false;
+      } else if (_variant == 'duz') {
+        _variant = _lastRuleVariant;
+      }
+    });
+    const fees = [1000, 5000, 10000, 25000, 100000];
+    final action = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(builder: (context, localSet) {
+        void update(VoidCallback f) {
+          setState(f);
+          localSet(() {});
+        }
+
+        Widget row(String label, Widget child) => Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Row(children: [
+                SizedBox(width: 92, child: Text(label, style: OkxText.label.copyWith(color: const Color(0xFFFFE08A)))),
+                Expanded(child: SingleChildScrollView(scrollDirection: Axis.horizontal, child: child)),
+              ]),
+            );
+        return OkxDialogFrame(
+          title: classic ? 'Klasik Okey' : '101 Okey',
+          maxWidth: 640,
+          onClose: () => Navigator.pop(dialogContext),
+          actions: [
+            OkxButton.ghost(label: 'ANTRENMAN', icon: Icons.school_rounded, height: 42, fontSize: 12, onTap: () => Navigator.pop(dialogContext, 'practice')),
+            OkxButton(label: 'MASA KUR', icon: Icons.add_rounded, height: 42, fontSize: 12, onTap: () => Navigator.pop(dialogContext, 'create')),
+            SizedBox(width: 170, child: OkxPlayButton(label: 'HIZLI OYNA', height: 44, onTap: () => Navigator.pop(dialogContext, 'quick'))),
+          ],
+          child: SingleChildScrollView(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+              Text(
+                classic ? '14 taşı diz, son taşla bitir. Açılış yok.' : 'Seri ya da çift aç, 101 puanla elini bitir.',
+                style: OkxText.subtitle.copyWith(fontSize: 12.5, color: OkeyXColors.cream),
+              ),
+              const SizedBox(height: 12),
+              if (!classic)
+                row('KURAL', Row(children: [
+                  OkxChip(label: 'Katlamasız', selected: _variant == 'non_fold', onTap: () => update(() => _variant = 'non_fold')),
+                  const SizedBox(width: 6),
+                  OkxChip(label: 'Katlamalı', selected: _variant == 'fold', onTap: () => update(() => _variant = 'fold')),
+                ])),
+              if (!classic)
+                row('HIZ', Row(children: [
+                  OkxChip(label: 'Normal', selected: !_turbo, onTap: () => update(() => _turbo = false)),
+                  const SizedBox(width: 6),
+                  OkxChip(label: '★ Turbo', selected: _turbo, onTap: () => update(() => _turbo = true)),
+                ])),
+              row('YARDIM', Row(children: [
+                OkxChip(label: 'Yardımlı', selected: _assisted, onTap: () => update(() => _assisted = true)),
+                const SizedBox(width: 6),
+                OkxChip(label: 'Yardımsız', selected: !_assisted, onTap: () => update(() => _assisted = false)),
+              ])),
+              row('EL SAYISI', Row(children: [
+                for (final r in const [1, 2, 3]) ...[
+                  OkxChip(label: '$r El', selected: _rounds == r, onTap: () => update(() => _rounds = r)),
+                  const SizedBox(width: 6),
+                ],
+              ])),
+              row('GİRİŞ', Row(children: [
+                for (final f in fees) ...[
+                  OkxChip(label: okxShort(f), selected: _entryFee == f, leading: _entryFee == f ? const OkxIconView(OkxIcon.coin, size: 14) : null, onTap: () => update(() => _entryFee = f)),
+                  const SizedBox(width: 6),
+                ],
+              ])),
+              Text(
+                _turbo && !classic ? 'Turbo: giriş x10 • ödül x10 • $_rounds el • ${okxShort(_entryFee * 10)} giriş' : '4 oyuncu • $_rounds el • ${okxShort(_entryFee)} giriş • ${_rooms.length} açık masa',
+                style: OkxText.subtitle,
+              ),
+              const SizedBox(height: 4),
+              GestureDetector(
+                onTap: () => Navigator.pop(dialogContext, 'tutorial'),
+                child: Text('Nasıl oynanır?', style: OkxText.label.copyWith(color: OkeyXColors.mint, decoration: TextDecoration.underline)),
+              ),
+            ]),
+          ),
+        );
+      }),
+    );
+    if (!mounted || action == null) return;
+    switch (action) {
+      case 'quick':
+        if (!_busy) await _quickPlay();
+      case 'create':
+        if (!_busy) await _createRoomDialog();
+      case 'practice':
+        if (!_busy) await _practicePlay();
+      case 'tutorial':
+        _openTutorial();
+    }
+  }
 
   Widget _page(int index, bool compact) => switch (index) {
         0 => _home(compact),
+        9 => _home(compact),
         1 => _tables(compact),
         2 => _events(compact),
         3 => _socialPage(compact),
@@ -1148,12 +1168,20 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       };
 
   // ------------------------------------------------------------ ANA EKRAN
+  /// "Profilim": eski ana sayfanın tüm içeriği (oyun kartı, kısayollar, canlı
+  /// akış, ödüller, arkadaşlar, istatistikler, son maçlar) burada korunur.
   Widget _home(bool compact) => RefreshIndicator(
         onRefresh: _loadHub,
         color: OkeyXColors.gold,
         child: ListView(
-          padding: EdgeInsets.fromLTRB(compact ? 8 : 14, compact ? 10 : 14, compact ? 10 : 16, 18),
+          padding: EdgeInsets.fromLTRB(compact ? 8 : 14, compact ? 4 : 8, compact ? 10 : 16, 18),
           children: [
+            OkxScreenHeader(
+              title: 'Profilim',
+              subtitle: '${_profile.displayName} • Seviye $_level',
+              icon: OkxIcon.profile,
+              actions: [OkxButton.ghost(label: 'AYARLAR', icon: Icons.settings_rounded, height: 38, fontSize: 11, onTap: _openSettings)],
+            ),
             LayoutBuilder(builder: (context, c) {
               final wide = c.maxWidth >= 760;
               final left = Column(
@@ -2455,6 +2483,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                 'klasik' => duz,
                 'turbo' => r['turbo'] == true || r['game_mode'] == 'turbo',
                 'open' => _integer(r['players']) < 4 && r['locked'] != true,
+                'private' => r['locked'] == true || r['private'] == true,
                 _ => true,
               };
             }).toList()
@@ -2478,7 +2507,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                 SizedBox(
                   height: 34,
                   child: ListView(scrollDirection: Axis.horizontal, children: [
-                    for (final f in const [('all', 'Tümü'), ('okey101', '101 Okey'), ('klasik', 'Klasik Okey'), ('turbo', '★ Turbo'), ('open', 'Boş koltuklu')])
+                    for (final f in const [('all', 'Tümü'), ('okey101', '101 Okey'), ('klasik', 'Klasik Okey'), ('turbo', '★ Turbo'), ('open', 'Boş koltuklu'), ('private', 'Özel masalar')])
                       Padding(
                         padding: const EdgeInsets.only(right: 7),
                         child: OkxChip(label: f.$2, selected: _roomFilter == f.$1, onTap: () => setState(() => _roomFilter = f.$1)),

@@ -186,6 +186,25 @@ class ChanceHall extends StatelessWidget {
     );
   }
 
+  /// Lobiden doğrudan bir şans oyunu açar ('slot' | 'scratch' | 'guess').
+  /// Salon kartlarının açtığı pencerenin aynısıdır; oyun mantığı değişmez.
+  /// Oyun sunucuda kapalıysa false döner.
+  Future<bool> openGame(BuildContext context, String kind) async {
+    final games = _map(hub['side_games']);
+    final wallet = _salonWallet(_map(hub['wallet']));
+    final cfg = games[kind];
+    if (cfg == null) return false;
+    final Widget page = switch (kind) {
+      'slot' => SlotDialog(api: api, config: _map(cfg), wallet: wallet, onRefresh: onRefresh, onMessage: onMessage, onOpenStore: onOpenStore, onWalletChanged: onWalletChanged, soundEnabled: soundEnabled, vibrationEnabled: vibrationEnabled),
+      'scratch' => ScratchDialog(api: api, config: _map(cfg), wallet: wallet, onRefresh: onRefresh, onOpenStore: onOpenStore, onWalletChanged: onWalletChanged, soundEnabled: soundEnabled),
+      'guess' => GuessDialog(api: api, config: _map(cfg), wallet: wallet, onRefresh: onRefresh, onOpenStore: onOpenStore, onWalletChanged: onWalletChanged, soundEnabled: soundEnabled),
+      _ => const SizedBox.shrink(),
+    };
+    if (page is SizedBox) return false;
+    await _open(context, page);
+    return true;
+  }
+
   Future<void> _open(BuildContext context, Widget page) async {
     await GameAudio.sfx('ui_tap', enabled: soundEnabled, volume: .7);
     if (!context.mounted) return;

@@ -1,0 +1,590 @@
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+
+import '../../core/app_theme.dart';
+import '../../design/okx_assets.dart';
+import '../../design/okx_placeholders.dart';
+import '../../widgets/okx_ds.dart';
+import '../../widgets/okx_kit.dart';
+
+/// Lobi ve üst bar için gerçek hesap verisi (sunucudan gelir; burada sabit
+/// değer yoktur).
+class OkxLobbyData {
+  final String name;
+  final String? avatarUrl;
+  final int level;
+  final double xpProgress;
+  final String xpText;
+  final String coins;
+  final String diamonds;
+  final int vipLevel;
+  final int notifications;
+  final int friendRequests;
+  final int villageBadge;
+  final int eventBadge;
+  final bool radioOn;
+  final bool staff;
+  final String? chatPreview;
+  const OkxLobbyData({
+    required this.name,
+    this.avatarUrl,
+    required this.level,
+    required this.xpProgress,
+    required this.xpText,
+    required this.coins,
+    required this.diamonds,
+    this.vipLevel = 0,
+    this.notifications = 0,
+    this.friendRequests = 0,
+    this.villageBadge = 0,
+    this.eventBadge = 0,
+    this.radioOn = false,
+    this.staff = false,
+    this.chatPreview,
+  });
+}
+
+/// Lobi eylemleri: her düğme mevcut bir akışa bağlanır.
+class OkxLobbyActions {
+  final VoidCallback onProfile;
+  final VoidCallback onStore;
+  final VoidCallback onGift;
+  final VoidCallback onNotifications;
+  final VoidCallback onRadio;
+  final VoidCallback onSettings;
+  final VoidCallback? onOperations;
+  final VoidCallback onRanking;
+  final VoidCallback onVip;
+  final VoidCallback onTasks;
+  final VoidCallback onEvents;
+  final VoidCallback onClub;
+  final VoidCallback onPlay101;
+  final VoidCallback onPlayKlasik;
+  final VoidCallback onSlot;
+  final VoidCallback onScratch;
+  final VoidCallback onVillage;
+  final VoidCallback onPrivateTables;
+  final VoidCallback onCreateRoom;
+  final VoidCallback onFindRoom;
+  final VoidCallback onHome;
+  final VoidCallback onFriends;
+  final VoidCallback onMessages;
+  final VoidCallback onChat;
+  const OkxLobbyActions({
+    required this.onProfile,
+    required this.onStore,
+    required this.onGift,
+    required this.onNotifications,
+    required this.onRadio,
+    required this.onSettings,
+    this.onOperations,
+    required this.onRanking,
+    required this.onVip,
+    required this.onTasks,
+    required this.onEvents,
+    required this.onClub,
+    required this.onPlay101,
+    required this.onPlayKlasik,
+    required this.onSlot,
+    required this.onScratch,
+    required this.onVillage,
+    required this.onPrivateTables,
+    required this.onCreateRoom,
+    required this.onFindRoom,
+    required this.onHome,
+    required this.onFriends,
+    required this.onMessages,
+    required this.onChat,
+  });
+}
+
+/// Ortak üst bar: logo, avatar + seviye + XP, altın, elmas, ikonlar.
+class OkxTopBar extends StatelessWidget {
+  final OkxLobbyData data;
+  final OkxLobbyActions actions;
+  final bool compact;
+  final GlobalKey? coinKey;
+  const OkxTopBar({super.key, required this.data, required this.actions, this.compact = false, this.coinKey});
+
+  @override
+  Widget build(BuildContext context) {
+    final h = compact ? 52.0 : 60.0;
+    final iconSize = compact ? 38.0 : 44.0;
+    return SizedBox(
+      height: h,
+      child: LayoutBuilder(builder: (context, c) {
+        final narrow = c.maxWidth < 820;
+        return Row(
+          children: [
+            OkxArt(OkxAssets.logo, height: h * .86, placeholder: const Text('OKEYX', style: OkxText.display)),
+            SizedBox(width: narrow ? 6 : 12),
+            Flexible(
+              flex: 5,
+              child: OkxPressable(
+                onTap: actions.onProfile,
+                semanticLabel: 'Profilim',
+                pressedScale: .97,
+                child: _ProfileBlock(data: data, height: h, narrow: narrow),
+              ),
+            ),
+            const Spacer(),
+            OkxBalance(icon: OkxIcon.coin, value: data.coins, onPlus: actions.onStore, iconKey: coinKey),
+            SizedBox(width: narrow ? 5 : 8),
+            OkxBalance(icon: OkxIcon.gem, value: data.diamonds, onPlus: actions.onStore),
+            SizedBox(width: narrow ? 6 : 12),
+            OkxRoundIconButton(icon: OkxIcon.gift, size: iconSize, onTap: actions.onGift, dot: data.eventBadge > 0, tooltip: 'Hediye'),
+            const SizedBox(width: 6),
+            OkxRoundIconButton(icon: OkxIcon.bell, size: iconSize, onTap: actions.onNotifications, badge: data.notifications, tooltip: 'Bildirimler'),
+            if (!narrow) ...[
+              const SizedBox(width: 6),
+              OkxRoundIconButton(
+                icon: OkxIcon.radio,
+                size: iconSize,
+                onTap: actions.onRadio,
+                tooltip: 'Radyo',
+                child: Icon(data.radioOn ? Icons.graphic_eq_rounded : Icons.radio_rounded, size: iconSize * .5, color: data.radioOn ? OkeyXColors.mint : const Color(0xFFFFD45A)),
+              ),
+            ],
+            if (actions.onOperations != null) ...[
+              const SizedBox(width: 6),
+              OkxRoundIconButton(icon: OkxIcon.settings, size: iconSize, onTap: actions.onOperations, tooltip: 'Operasyon', child: Icon(Icons.admin_panel_settings_rounded, size: iconSize * .5, color: const Color(0xFFFFD45A))),
+            ],
+            const SizedBox(width: 6),
+            OkxRoundIconButton(icon: OkxIcon.settings, size: iconSize, onTap: actions.onSettings, tooltip: 'Ayarlar'),
+          ],
+        );
+      }),
+    );
+  }
+}
+
+class _ProfileBlock extends StatelessWidget {
+  final OkxLobbyData data;
+  final double height;
+  final bool narrow;
+  const _ProfileBlock({required this.data, required this.height, required this.narrow});
+
+  @override
+  Widget build(BuildContext context) {
+    final avatar = height * .78;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SizedBox(
+          width: avatar + 6,
+          height: height,
+          child: Stack(
+            clipBehavior: Clip.none,
+            alignment: Alignment.center,
+            children: [
+              Container(
+                width: avatar + 6,
+                height: avatar + 6,
+                decoration: const BoxDecoration(shape: BoxShape.circle, gradient: okxGoldRim, boxShadow: OkxShadows.soft),
+                padding: const EdgeInsets.all(3),
+                child: ClipOval(child: OkxAvatar(name: data.name, imageUrl: data.avatarUrl, size: avatar)),
+              ),
+              if (data.vipLevel > 0)
+                Positioned(
+                  bottom: -4,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                    decoration: BoxDecoration(borderRadius: BorderRadius.circular(99), gradient: okxGoldRim, boxShadow: OkxShadows.soft),
+                    child: Text('VIP${data.vipLevel}', style: const TextStyle(fontSize: 9, height: 1.1, fontWeight: FontWeight.w900, color: Color(0xFF5A1405))),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(width: 8),
+        Flexible(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(mainAxisSize: MainAxisSize.min, children: [
+                Flexible(child: Text(data.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: OkxText.title.copyWith(fontSize: narrow ? 14 : 16, fontStyle: FontStyle.italic))),
+                const SizedBox(width: 6),
+                OkxLevelBadge(level: data.level, size: height * .5),
+              ]),
+              const SizedBox(height: 3),
+              Row(mainAxisSize: MainAxisSize.min, children: [
+                Text('Lv ${data.level}', style: OkxText.label.copyWith(fontSize: 11)),
+                const SizedBox(width: 6),
+                SizedBox(width: narrow ? 64 : 112, child: OkxXpBar(value: data.xpProgress, height: 9)),
+                if (!narrow) ...[
+                  const SizedBox(width: 6),
+                  Text(data.xpText, style: OkxText.subtitle.copyWith(fontSize: 9.5)),
+                ],
+              ]),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Mor seviye rozeti; sayı her zaman gerçek seviyeden yazılır.
+class OkxLevelBadge extends StatelessWidget {
+  final int level;
+  final double size;
+  const OkxLevelBadge({super.key, required this.level, this.size = 30});
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: size * 1.08,
+      height: size,
+      child: Stack(alignment: Alignment.center, children: [
+        Positioned.fill(child: OkxArt(OkxAssets.levelBadge, placeholder: const SizedBox.shrink())),
+        // Resimdeki sayının üstünü örten mor disk + gerçek seviye.
+        Container(
+          width: size * .62,
+          height: size * .62,
+          decoration: const BoxDecoration(
+            shape: BoxShape.circle,
+            gradient: RadialGradient(center: Alignment(-.2, -.4), colors: [Color(0xFFB07BFF), Color(0xFF6A2BD8), Color(0xFF3B1180)]),
+          ),
+          alignment: Alignment.center,
+          child: FittedBox(
+            child: Padding(
+              padding: const EdgeInsets.all(2),
+              child: Text('$level', style: const TextStyle(fontFamily: OkeyXFonts.number, color: Colors.white, fontSize: 16, shadows: [Shadow(color: Color(0x99000000), offset: Offset(0, 1))])),
+            ),
+          ),
+        ),
+      ]),
+    );
+  }
+}
+
+/// OKEYX ana lobi. Tam ekran: Boğaz manzarası, karakter, yan menü, iki oyun
+/// kartı, dört özellik kartı ve alt gezinme.
+class OkxLobbyHome extends StatefulWidget {
+  final OkxLobbyData data;
+  final OkxLobbyActions actions;
+  final GlobalKey? coinKey;
+  final int openRooms;
+  const OkxLobbyHome({super.key, required this.data, required this.actions, this.coinKey, this.openRooms = 0});
+
+  @override
+  State<OkxLobbyHome> createState() => _OkxLobbyHomeState();
+}
+
+class _OkxLobbyHomeState extends State<OkxLobbyHome> with SingleTickerProviderStateMixin {
+  late final AnimationController _intro = AnimationController(vsync: this, duration: const Duration(milliseconds: 520));
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (okxReduceMotion(context)) {
+        _intro.value = 1;
+      } else {
+        _intro.forward();
+      }
+    });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    for (final p in [OkxAssets.lobbyBackground, OkxAssets.lobbyCharacter, OkxAssets.card101, OkxAssets.cardKlasik]) {
+      if (OkxAssetIndex.has(p)) precacheImage(AssetImage(p), context).catchError((_) {});
+    }
+  }
+
+  @override
+  void dispose() {
+    _intro.dispose();
+    super.dispose();
+  }
+
+  Widget _enter(Widget child, double from, {Offset offset = const Offset(0, .04)}) => AnimatedBuilder(
+        animation: _intro,
+        child: child,
+        builder: (context, child) {
+          final t = Curves.easeOutCubic.transform(((_intro.value - from) / (1 - from)).clamp(0.0, 1.0));
+          return Opacity(opacity: t, child: FractionalTranslation(translation: offset * (1 - t), child: child));
+        },
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final d = widget.data;
+    final a = widget.actions;
+    final pad = MediaQuery.paddingOf(context);
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        // Arka plan sahnesi
+        OkxArt(OkxAssets.lobbyBackground, fit: BoxFit.cover, quality: FilterQuality.low, placeholder: const DecoratedBox(decoration: okeyXBackdrop)),
+        const IgnorePointer(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Color(0xA6060A1C), Color(0x10060A1C), Color(0x00060A1C), Color(0xCC060A1C)],
+                stops: [0, .22, .6, 1],
+              ),
+            ),
+          ),
+        ),
+        LayoutBuilder(builder: (context, c) {
+          final w = c.maxWidth, h = c.maxHeight;
+          final compact = h < 430 || w < 820;
+          final left = math.max(pad.left, 10.0);
+          final right = math.max(pad.right, 10.0);
+          final topH = compact ? 52.0 : 60.0;
+          final navH = compact ? 54.0 : 62.0;
+          final top = math.max(pad.top, 6.0);
+          final bottom = math.max(pad.bottom, 6.0);
+          final sideW = compact ? 66.0 : 78.0;
+          final bodyTop = top + topH + 8;
+          final bodyBottom = h - bottom - navH - 18;
+          final bodyH = math.max(120.0, bodyBottom - bodyTop);
+          final rightW = (w * .24).clamp(170.0, 300.0);
+          // Ortadaki iki kart: kalan alana ve yüksekliğe sığacak boyda.
+          final centerLeft = left + sideW + w * .17;
+          final centerRight = w - right - rightW - 14;
+          final centerW = math.max(220.0, centerRight - centerLeft);
+          final cardH = math.min(bodyH, (centerW - 14) / 2 / .94);
+          final cardW = cardH * .94;
+          final cardsW = cardW * 2 + 14;
+          final cardsX = centerRight - cardsW;
+          final charH = h * .9;
+          return Stack(
+            children: [
+              // Karakter (yan menünün arkasında, sol altta)
+              Positioned(
+                left: left + sideW * .35,
+                bottom: 0,
+                height: charH,
+                width: charH * .58,
+                child: IgnorePointer(
+                  child: _enter(
+                    OkxArt(OkxAssets.lobbyCharacter, fit: BoxFit.contain, alignment: Alignment.bottomLeft, placeholder: OkxPlaceholders.character()),
+                    0,
+                    offset: const Offset(-.06, 0),
+                  ),
+                ),
+              ),
+              Positioned(left: left, right: right, top: top, height: topH, child: _enter(OkxTopBar(data: d, actions: a, compact: compact, coinKey: widget.coinKey), 0, offset: const Offset(0, -.3))),
+              Positioned(
+                left: left,
+                top: bodyTop,
+                width: sideW,
+                height: math.min(bodyH, compact ? 300.0 : 380.0),
+                child: _enter(
+                  OkxSideMenu(width: sideW, items: [
+                    OkxNavItem(icon: OkxIcon.ranking, label: 'Sıralama', onTap: a.onRanking),
+                    OkxNavItem(icon: OkxIcon.vip, label: 'VIP', onTap: a.onVip),
+                    OkxNavItem(icon: OkxIcon.tasks, label: 'Görevler', onTap: a.onTasks, badge: d.eventBadge),
+                    OkxNavItem(icon: OkxIcon.events, label: 'Etkinlik', onTap: a.onEvents),
+                    OkxNavItem(icon: OkxIcon.club, label: 'Kulüp', onTap: a.onClub),
+                  ]),
+                  .1,
+                  offset: const Offset(-.3, 0),
+                ),
+              ),
+              // Oyun kartları
+              Positioned(
+                left: cardsX,
+                top: bodyTop + (bodyH - cardH) / 2,
+                width: cardsW,
+                height: cardH,
+                child: _enter(
+                  Row(children: [
+                    SizedBox(width: cardW, child: _ModeCard(art: OkxAssets.card101, title: '101 Okey', tone: OkxCardTone.ruby, tiles: const [(1, 0), (0, 2), (1, 0)], onTap: a.onPlay101, rooms: widget.openRooms)),
+                    const SizedBox(width: 14),
+                    SizedBox(width: cardW, child: _ModeCard(art: OkxAssets.cardKlasik, title: 'Klasik Okey', tone: OkxCardTone.emerald, tiles: const [(7, 3), (11, 0), (12, 3)], onTap: a.onPlayKlasik)),
+                  ]),
+                  .2,
+                ),
+              ),
+              // Özellik kartları
+              Positioned(
+                right: right,
+                top: bodyTop,
+                width: rightW,
+                height: bodyH,
+                child: _enter(
+                  Column(children: [
+                    for (final (i, card) in [
+                      OkxFeatureCard(title: 'Slot', art: OkxAssets.cardSlot, artPlaceholder: OkxPlaceholders.slot(), tone: OkxCardTone.violet, onTap: a.onSlot),
+                      OkxFeatureCard(title: 'Kazı\nKazan', art: OkxAssets.cardScratch, artPlaceholder: OkxPlaceholders.scratch(), tone: OkxCardTone.violet, onTap: a.onScratch),
+                      OkxFeatureCard(title: 'Eğlence\nKöyü', art: OkxAssets.cardVillage, artPlaceholder: OkxPlaceholders.village(), tone: OkxCardTone.navy, onTap: a.onVillage, badge: d.villageBadge),
+                      OkxFeatureCard(title: 'Özel\nMasalar', art: OkxAssets.cardPrivate, artPlaceholder: OkxPlaceholders.privateTables(), tone: OkxCardTone.violet, onTap: a.onPrivateTables),
+                    ].indexed) ...[
+                      if (i > 0) const SizedBox(height: 8),
+                      Expanded(child: card),
+                    ],
+                  ]),
+                  .3,
+                  offset: const Offset(.2, 0),
+                ),
+              ),
+              // Sohbet balonu (sol alt)
+              if (d.chatPreview != null && w >= 760)
+                Positioned(
+                  left: left,
+                  bottom: bottom + 6,
+                  width: math.min(w * .26, 320),
+                  child: _enter(_ChatBubble(text: d.chatPreview!, onTap: a.onChat), .4),
+                ),
+              // Alt gezinme
+              Positioned(
+                left: d.chatPreview != null && w >= 760 ? left + math.min(w * .26, 320) + 10 : left + sideW + 10,
+                right: right,
+                bottom: bottom,
+                child: _enter(
+                  OkxBottomNav(height: navH, items: [
+                    OkxNavItem(icon: OkxIcon.createRoom, label: 'Oda Kur', onTap: a.onCreateRoom),
+                    OkxNavItem(icon: OkxIcon.findRoom, label: 'Oda Bul', onTap: a.onFindRoom),
+                    OkxNavItem(icon: OkxIcon.home, label: 'Ana Sayfa', onTap: a.onHome, selected: true, highlight: true),
+                    OkxNavItem(icon: OkxIcon.friends, label: 'Arkadaşlar', onTap: a.onFriends, badge: d.friendRequests),
+                    OkxNavItem(icon: OkxIcon.messages, label: 'Mesaj', onTap: a.onMessages),
+                    OkxNavItem(icon: OkxIcon.market, label: 'Market', onTap: a.onStore),
+                  ]),
+                  .35,
+                  offset: const Offset(0, .4),
+                ),
+              ),
+            ],
+          );
+        }),
+      ],
+    );
+  }
+}
+
+class _ModeCard extends StatelessWidget {
+  final String art;
+  final String title;
+  final List<Color> tone;
+  final List<(int, int)> tiles;
+  final VoidCallback onTap;
+  final int rooms;
+  const _ModeCard({required this.art, required this.title, required this.tone, required this.tiles, required this.onTap, this.rooms = 0});
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(builder: (context, c) {
+      final w = c.maxWidth, h = c.maxHeight;
+      final hasArt = OkxAssetIndex.has(art);
+      return OkxPressable(
+        onTap: onTap,
+        pressedScale: .97,
+        semanticLabel: '$title oyna',
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Positioned.fill(
+              child: hasArt
+                  ? DecoratedBox(
+                      decoration: BoxDecoration(borderRadius: BorderRadius.circular(w * .08), boxShadow: [...OkxShadows.card, BoxShadow(color: tone.first.withValues(alpha: .45), blurRadius: 30, spreadRadius: -6)]),
+                      child: OkxArt(art, fit: BoxFit.fill, placeholder: const SizedBox.shrink()),
+                    )
+                  : OkxGameCard(
+                      tone: tone,
+                      glow: true,
+                      child: Column(children: [
+                        const Spacer(),
+                        Text(title.replaceFirst(' ', '\n'), textAlign: TextAlign.center, style: OkxText.display.copyWith(fontSize: h * .13)),
+                        const Spacer(),
+                        _TileFan(tiles: tiles, height: h * .26),
+                        SizedBox(height: h * .22),
+                      ]),
+                    ),
+            ),
+            // Gerçek OYNA düğmesi (resimdeki düğmenin tam üstünde)
+            Positioned(
+              left: w * .13,
+              right: w * .14,
+              top: h * .755,
+              height: h * .165,
+              child: OkxPlayButton(label: 'Oyna', height: h * .165, onTap: onTap),
+            ),
+            if (rooms > 0)
+              Positioned(
+                top: h * .03,
+                right: w * .05,
+                child: OkxPill(
+                  padding: const EdgeInsets.fromLTRB(7, 2, 8, 2),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    Container(width: 7, height: 7, decoration: const BoxDecoration(shape: BoxShape.circle, color: OkeyXColors.mint)),
+                    const SizedBox(width: 4),
+                    Text('$rooms masa', style: OkxText.label.copyWith(fontSize: 10)),
+                  ]),
+                ),
+              ),
+          ],
+        ),
+      );
+    });
+  }
+}
+
+/// Yer tutucu kartlarda yelpaze taşlar (gerçek taş görünümüyle).
+class _TileFan extends StatelessWidget {
+  final List<(int, int)> tiles;
+  final double height;
+  const _TileFan({required this.tiles, required this.height});
+
+  static const _colors = [OkeyXColors.tileRed, OkeyXColors.tileYellow, OkeyXColors.tileBlack, OkeyXColors.tileBlue];
+
+  @override
+  Widget build(BuildContext context) {
+    final tw = height * .72;
+    return SizedBox(
+      height: height,
+      width: tw * 3.1,
+      child: Stack(alignment: Alignment.center, children: [
+        for (final (i, t) in tiles.indexed)
+          Positioned(
+            left: i * tw * 1.02,
+            child: Transform.rotate(
+              angle: (i - 1) * .14,
+              child: Container(
+                width: tw,
+                height: height,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(tw * .14),
+                  gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFFFBF0), Color(0xFFF1E3C6)]),
+                  boxShadow: OkxShadows.soft,
+                ),
+                alignment: Alignment.center,
+                child: Text('${t.$1}', style: TextStyle(fontFamily: OkeyXFonts.number, fontSize: height * .5, color: _colors[t.$2 % 4])),
+              ),
+            ),
+          ),
+      ]),
+    );
+  }
+}
+
+class _ChatBubble extends StatelessWidget {
+  final String text;
+  final VoidCallback onTap;
+  const _ChatBubble({required this.text, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) => OkxPressable(
+        onTap: onTap,
+        pressedScale: .98,
+        semanticLabel: 'Sohbet',
+        child: OkxPill(
+          padding: const EdgeInsets.fromLTRB(6, 6, 12, 6),
+          child: Row(children: [
+            const OkxIconView(OkxIcon.chat, size: 30),
+            const SizedBox(width: 8),
+            Expanded(child: Text(text, maxLines: 2, overflow: TextOverflow.ellipsis, style: OkxText.body.copyWith(fontSize: 12, color: OkeyXColors.cream))),
+          ]),
+        ),
+      );
+}
