@@ -109,8 +109,14 @@ sleep 8; dismiss; shot giris
 # Oturum açıksa lobi doğrudan gelir; yedek koordinata dokunmak lobideki bir karta basardı.
 if seen "Ana Sayfa" "Oda Bul"; then log "oturum açık: lobi görünüyor, misafir girişi atlandı"
 elif ! tap "MİSAFİR OYNA" "MISAFIR" "Misafir"; then
-  # Ekran dökümü alınamazsa giriş düğmesinin bilinen yeri (yatay 2400x1080).
-  log "dokun (yer): MİSAFİR OYNA → 1830 605"; a 10 shell input tap 1830 605
+  # Arama sürerken lobi açılmış olabilir (oturum kendiliğinden geri geldi):
+  # o zaman yedek dokunuş lobideki bir karta basardı, yapılmaz.
+  if seen "Ana Sayfa" "Oda Bul"; then
+    log "lobi açıldı, misafir girişi gerekmedi"
+  else
+    # Ekran dökümü alınamazsa giriş düğmesinin bilinen yeri (yatay 2400x1080).
+    log "dokun (yer): MİSAFİR OYNA → 1830 605"; a 10 shell input tap 1830 605
+  fi
 fi
 sleep 25
 dismiss; sleep 3; dismiss; shot ana_sayfa
