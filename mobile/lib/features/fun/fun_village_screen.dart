@@ -1308,17 +1308,20 @@ class _FunVillageScreenState extends State<FunVillageScreen> with TickerProvider
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
       decoration: BoxDecoration(color: const Color(0x33000000), borderRadius: BorderRadius.circular(14)),
-      child: Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
-        step('crop:wheat', 'Ek'),
-        arrow,
-        step('feed', 'Yem'),
-        arrow,
-        step('img:assets/fun/chicken.webp', 'Besle'),
-        arrow,
-        step('egg', 'Ürün'),
-        arrow,
-        step('chip', 'Jeton'),
-      ]),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          step('crop:wheat', 'Ek'),
+          arrow,
+          step('feed', 'Yem'),
+          arrow,
+          step('img:assets/fun/chicken.webp', 'Besle'),
+          arrow,
+          step('egg', 'Ürün'),
+          arrow,
+          step('chip', 'Jeton'),
+        ]),
+      ),
     );
   }
 
