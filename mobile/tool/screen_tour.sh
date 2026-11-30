@@ -110,7 +110,9 @@ dismiss; sleep 3; dismiss; shot ana_sayfa
 seen "Masalar" "MASALAR" && HOME_OK=1
 sleep 4; dismiss; shot ana_sayfa_2
 # Günlük Şans Çarkı'nı gerçekten çevir (çökme olursa kapı FATAL/ANR ile yakalar).
-if tap "ÇEVİR"; then sleep 2; shot cark_donuyor; sleep 7; shot cark_odul; alive && log "çark sonrası uygulama çalışıyor" || log "UYARI: çark sonrası uygulama süreci yok"; a 10 shell input keyevent 4; sleep 2; dismiss; fi
+# Ödül penceresi boş bir yere (üst çubuğun ortası) dokunarak kapatılır; geri tuşu ve
+# genel "pencere kapat" taraması kullanılmaz (arkadaki OYNA düğmesine basabiliyordu).
+if tap "ÇEVİR"; then sleep 2; shot cark_donuyor; sleep 7; shot cark_odul; alive && log "çark sonrası uygulama çalışıyor" || log "UYARI: çark sonrası uygulama süreci yok"; a 10 shell input tap 900 60; sleep 3; shot cark_sonrasi; fi
 # Yeni ekranlar (kapıyı etkilemez, yalnız görüntü): Eğlence Köyü
 if tap "KÖY" "Eğlence Köyü" "EĞLENCE"; then sleep 5; shot eglence_koyu; tap "ÇİFTLİK" >/dev/null && sleep 3 && shot ciftlik; a 10 shell input keyevent 4; sleep 3; fi
 

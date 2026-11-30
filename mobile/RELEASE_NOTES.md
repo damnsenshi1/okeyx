@@ -2,6 +2,7 @@ OKEYX 20.11.17
 
 • Düzeltme: Günlük Şans Çarkı çevrilirken bazı telefonlarda oyunun kapanması giderildi (çark ışıkları ve eğik görünüm hafifletildi, dönüş tıklama sesleri seyreltildi).
 • Düzeltme: Masada bazı hediyelerin "PAT!/BOOM!" yazısı çizilirken oluşan çökme giderildi.
+• Slot çevirirken mama veya yem düşerse sonuç yazısında görünür (Eğlence Köyü'nün yeni mama/yem sistemine hazırlık).
 • Uygulama beklenmedik şekilde kapanırsa nedeni bir sonraki açılışta otomatik olarak bize iletilir; sorunları daha hızlı buluruz.
 
 OKEYX 20.11.16
