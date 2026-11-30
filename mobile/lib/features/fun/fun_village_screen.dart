@@ -1212,25 +1212,41 @@ class _FunVillageScreenState extends State<FunVillageScreen> with TickerProvider
           final s = shop[kind]!;
           final price = _i(s['price']);
           out.add(Positioned(
-            left: spot.dx * box.width - aw / 2,
-            top: spot.dy * box.height - ah,
-            width: aw,
-            height: ah,
+            left: spot.dx * box.width - aw / 2 - 40,
+            top: spot.dy * box.height - ah - 6,
+            width: aw + 80,
+            height: ah + 30,
             child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
               onTap: _busy ? null : () => unawaited(_buyAnimal(kind, price)),
-              child: Stack(alignment: Alignment.center, children: [
-                Opacity(opacity: .35, child: ColorFiltered(colorFilter: const ColorFilter.matrix(<double>[.33, .33, .33, 0, 0, .33, .33, .33, 0, 0, .33, .33, .33, 0, 0, 0, 0, 0, 1, 0]), child: Image.asset(kind == 'cow' ? 'assets/fun/cow.webp' : 'assets/fun/chicken.webp', cacheHeight: 300))),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-                  decoration: BoxDecoration(color: const Color(0xE60B1610), borderRadius: BorderRadius.circular(99), border: Border.all(color: _gold)),
-                  child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    const Icon(Icons.add_rounded, size: 13, color: _gold),
-                    const FunArt('coin', size: 13),
-                    const SizedBox(width: 2),
-                    Text(_money(price), style: const TextStyle(fontFamily: OkeyXFonts.number, fontSize: 11.5, color: _gold)),
-                  ]),
-                ),
-              ]),
+              child: AnimatedBuilder(
+                animation: _clock,
+                builder: (context, child) {
+                  final k = (math.sin(_clock.value * math.pi * 2 * 3 + j) + 1) / 2;
+                  return Opacity(opacity: .6 + .2 * k, child: child);
+                },
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  SizedBox(
+                    width: aw,
+                    height: ah,
+                    child: ColorFiltered(
+                      colorFilter: const ColorFilter.matrix(<double>[.6, .3, .1, 0, 10, .2, .7, .1, 0, 10, .2, .3, .5, 0, 10, 0, 0, 0, .85, 0]),
+                      child: Image.asset(kind == 'cow' ? 'assets/fun/cow.webp' : 'assets/fun/chicken.webp', fit: BoxFit.contain, alignment: Alignment.bottomCenter, cacheHeight: 300),
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                    decoration: BoxDecoration(color: const Color(0xF20B1610), borderRadius: BorderRadius.circular(99), border: Border.all(color: _gold)),
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      const Icon(Icons.add_rounded, size: 13, color: _gold),
+                      Text(kind == 'cow' ? 'İNEK ' : 'TAVUK ', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 10, color: Colors.white)),
+                      const FunArt('coin', size: 12),
+                      const SizedBox(width: 2),
+                      Text(_money(price), style: const TextStyle(fontFamily: OkeyXFonts.number, fontSize: 11, color: _gold)),
+                    ]),
+                  ),
+                ]),
+              ),
             ),
           ));
         }
