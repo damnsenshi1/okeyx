@@ -329,9 +329,14 @@ class _LoginScreenState extends State<LoginScreen> {
     final fg = google ? const Color(0xFF1D3529) : (dark ? okxTextDark : OkeyXColors.cream);
     return Opacity(
       opacity: onTap == null ? .55 : 1,
-      child: GestureDetector(
-        onTap: onTap,
-        child: Container(
+      child: Semantics(
+        button: true,
+        enabled: onTap != null,
+        label: '$label. $subtitle',
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: onTap,
+          child: Container(
           height: 58,
           padding: const EdgeInsets.symmetric(horizontal: 14),
           decoration: BoxDecoration(
@@ -371,12 +376,16 @@ class _LoginScreenState extends State<LoginScreen> {
               Icon(Icons.arrow_forward_rounded, size: 18, color: fg.withValues(alpha: .8)),
             ],
           ),
+          ),
         ),
       ),
     );
   }
 
-  Widget _messageView() => Container(
+  Widget _messageView() => Semantics(
+        liveRegion: true,
+        label: _message,
+        child: Container(
         width: double.infinity,
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
         decoration: BoxDecoration(
