@@ -4791,7 +4791,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       'club_full': 'Kulüp dolu.',
       'club_name_taken': 'Bu kulüp adı alınmış.',
       'club_name_too_short': 'Kulüp adı çok kısa.',
-      'transfer_daily_limit': 'Günlük transfer limitine ulaştın.',
+      'account_session_replaced': 'Hesabın başka bir cihazda açıldı. Bu cihazdaki oturum kapatıldı.',
       'transfer_minimum': 'Transfer tutarı minimumun altında.',
       'cannot_transfer_self': 'Kendine altın gönderemezsin.',
       'achievement_locked': 'Bu başarım henüz açılmadı.',
