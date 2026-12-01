@@ -75,10 +75,13 @@ class _InviteToastState extends State<InviteToast> with TickerProviderStateMixin
               margin: const EdgeInsets.only(top: 8, right: 10),
               padding: const EdgeInsets.fromLTRB(11, 10, 11, 9),
               decoration: BoxDecoration(
-                color: const Color(0xF2121E18),
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: OkeyXColors.gold.withValues(alpha: .62)),
-                boxShadow: const [BoxShadow(color: Color(0x99000000), blurRadius: 18, offset: Offset(0, 8))],
+                borderRadius: BorderRadius.circular(18),
+                gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xF21B3026), Color(0xF20C1511)]),
+                border: Border.all(color: OkeyXColors.neon.withValues(alpha: .58), width: 1.2),
+                boxShadow: const [
+                  BoxShadow(color: Color(0xCC000000), blurRadius: 24, offset: Offset(0, 10)),
+                  BoxShadow(color: Color(0x333DFF9A), blurRadius: 22, spreadRadius: -7),
+                ],
               ),
               child: Column(mainAxisSize: MainAxisSize.min, children: [
                 Row(children: [
