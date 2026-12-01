@@ -4,37 +4,37 @@ import 'package:flutter/material.dart';
 /// zümrüt ve altın premium arayüz. Eski adlar korunur (tüm ekranlar bunları
 /// kullanıyor), değerleri yeni sisteme göre güncellendi.
 abstract final class OkeyXColors {
-  static const ink = Color(0xFF070B0A);
-  static const night = Color(0xFF0B1210);
-  static const deep = Color(0xFF111B17);
-  static const panel = Color(0xF2111C17);
-  static const panelSoft = Color(0xE616251E);
-  static const teal = Color(0xFF17B77A);
+  static const ink = Color(0xFF10091F);
+  static const night = Color(0xFF160D2A);
+  static const deep = Color(0xFF211337);
+  static const panel = Color(0xF21C1230);
+  static const panelSoft = Color(0xE6261940);
+  static const teal = Color(0xFF7542B8);
   /// Olumlu/aktif vurgu: neon yeşil.
-  static const cyan = Color(0xFF4DFFC1);
-  static const electricBlue = Color(0xFF40C8FF);
+  static const cyan = Color(0xFFBFA0FF);
+  static const electricBlue = Color(0xFF55A8FF);
   /// Altın vurgu: para, seviye, ödül, ikincil eylem.
-  static const gold = Color(0xFFE2B24A);
-  static const amber = Color(0xFFF29A0E);
-  static const flame = Color(0xFFC2412F);
+  static const gold = Color(0xFFFFC84D);
+  static const amber = Color(0xFFFF982E);
+  static const flame = Color(0xFFE34243);
   /// Ana eylem, canlı, çevrimiçi, işine yarayan taş.
-  static const mint = Color(0xFF56F5A6);
-  static const neon = Color(0xFF4DFFC1);
-  static const emerald = Color(0xFF14573F);
+  static const mint = Color(0xFF55D995);
+  static const neon = Color(0xFFFFD36A);
+  static const emerald = Color(0xFF176B4B);
   static const danger = Color(0xFFFF5470);
   static const ruby = Color(0xFFFF4D8D);
-  static const rubyDeep = Color(0xFF8F2637);
+  static const rubyDeep = Color(0xFF8E174F);
 
-  static const cream = Color(0xFFF6EBD3);
+  static const cream = Color(0xFFFFF0D7);
   static const text = Color(0xFFF6F2E8);
-  static const muted = Color(0xFFA9BFB3);
-  static const dim = Color(0xFF6F8A7C);
-  static const line = Color(0xFF21392E);
-  static const line2 = Color(0xFF2E4A3C);
+  static const muted = Color(0xFFC4B4D8);
+  static const dim = Color(0xFF88749F);
+  static const line = Color(0xFF49305F);
+  static const line2 = Color(0xFF74518F);
   static const brassLight = Color(0xFFF3D27F);
   static const brass = Color(0xFFE2B24A);
   static const brassDark = Color(0xFFB9862A);
-  static const brassShadow = Color(0xFF6A4512);
+  static const brassShadow = Color(0xFF70421B);
   static const felt = Color(0xFF145C43);
   static const feltDark = Color(0xFF0F4A35);
   static const wood = Color(0xFF5A3520);
@@ -55,8 +55,8 @@ abstract final class OkeyXFonts {
 
 ThemeData buildOkeyXTheme() {
   const scheme = ColorScheme.dark(
-    primary: OkeyXColors.neon,
-    onPrimary: Color(0xFF04241A),
+    primary: OkeyXColors.gold,
+    onPrimary: Color(0xFF321B05),
     secondary: OkeyXColors.gold,
     onSecondary: Color(0xFF241603),
     surface: OkeyXColors.deep,
@@ -114,9 +114,9 @@ ThemeData buildOkeyXTheme() {
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
-        backgroundColor: OkeyXColors.neon,
-        foregroundColor: const Color(0xFF04241A),
-        disabledBackgroundColor: const Color(0xFF1A2A22),
+        backgroundColor: OkeyXColors.gold,
+        foregroundColor: const Color(0xFF321B05),
+        disabledBackgroundColor: const Color(0xFF352643),
         shape: rounded,
         textStyle: const TextStyle(fontFamily: OkeyXFonts.sans, fontWeight: FontWeight.w800, letterSpacing: .4),
       ),
@@ -174,6 +174,6 @@ const okeyXBackdrop = BoxDecoration(
   gradient: LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [Color(0xFF1B1230), Color(0xFF070B0A), Color(0xFF130D20)],
+    colors: [Color(0xFF32184D), Color(0xFF10091F), Color(0xFF17102E)],
   ),
 );
