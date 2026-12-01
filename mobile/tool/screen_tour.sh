@@ -108,7 +108,7 @@ sleep 8; dismiss; shot giris
 
 if ! tap "MİSAFİR OYNA" "MISAFIR" "Misafir"; then
   # Ekran dökümü alınamazsa giriş düğmesinin bilinen yeri (yatay 2400x1080).
-  log "dokun (yer): MİSAFİR OYNA → 1830 605"; a 10 shell input tap 1830 605
+  log "dokun (yer): MİSAFİR OYNA → 1400 490"; a 10 shell input tap 1400 490
 fi
 sleep 25
 dismiss; sleep 3; dismiss; shot ana_sayfa
