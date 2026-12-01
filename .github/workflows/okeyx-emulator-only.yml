@@ -1,0 +1,66 @@
+name: OKEYX yalnız emülatör ekran turu
+
+on:
+  push:
+    branches: [codex/okeyx-reference-complete-ui]
+    paths:
+      - '.github/workflows/okeyx-emulator-only.yml'
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  emulator-tour:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Son başarılı APK derlemesinin artifact'ini indir
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          RUN_ID=$(gh run list --repo "${{ github.repository }}" --workflow mobil_tur.yml --branch "${{ github.ref_name }}" --limit 10 --json databaseId --jq '.[0].databaseId')
+          test -n "$RUN_ID" || { echo "::error::Önceki APK derlemesi bulunamadı"; exit 1; }
+          echo "Kullanılan APK run: $RUN_ID"
+          gh run download "$RUN_ID" --repo "${{ github.repository }}" --name okeyx-apk --dir /tmp/okeyx-apk
+          APK=$(find /tmp/okeyx-apk -name '*.apk' -type f | head -n 1)
+          test -n "$APK" || { echo "::error::APK artifact içinde bulunamadı"; exit 1; }
+          mkdir -p mobile/build/app/outputs/flutter-apk
+          cp "$APK" mobile/build/app/outputs/flutter-apk/app-release.apk
+
+      - name: KVM aç
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Emülatör ekran turu
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 33
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-boot-timeout: 900
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -memory 4096 -cores 4 -feature -Vulkan
+          script: |
+            set -e
+            adb wait-for-device
+            for i in $(seq 1 90); do
+              [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1" ] && break
+              sleep 3
+            done
+            adb install -r mobile/build/app/outputs/flutter-apk/app-release.apk
+            OUT="$GITHUB_WORKSPACE/tour_out" bash mobile/tool/screen_tour.sh
+
+      - name: Ekran turu sonuçlarını yükle
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: okeyx-ekran-turu
+          path: tour_out/
+          retention-days: 14
