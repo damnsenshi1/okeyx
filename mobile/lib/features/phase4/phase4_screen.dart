@@ -196,30 +196,35 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
       (Icons.auto_awesome_rounded, 'OKEY PASS'),
     ];
     return SizedBox(
-      height: widget.compact ? 46 : 45,
+      height: widget.compact ? 50 : 52,
       child: Row(children: [
         for (var i = 0; i < labels.length; i++)
           Expanded(
             child: Padding(
-              padding: EdgeInsets.only(right: i == labels.length - 1 ? 0 : 5),
+              padding: EdgeInsets.only(right: i == labels.length - 1 ? 0 : 6),
               child: Material(
-                color: _tab == i ? OkeyXColors.mint.withValues(alpha: .16) : const Color(0x99182D23),
-                borderRadius: BorderRadius.circular(13),
+                color: _tab == i ? OkeyXColors.mint.withValues(alpha: .18) : const Color(0x99182D23),
+                borderRadius: BorderRadius.circular(14),
                 child: InkWell(
                   onTap: () => _switchTab(i),
-                  borderRadius: BorderRadius.circular(13),
-                  child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                    Icon(labels[i].$1, size: 15, color: _tab == i ? OkeyXColors.mint : Colors.white54),
-                    const SizedBox(height: 2),
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(
-                        labels[i].$2,
-                        maxLines: 1,
-                        style: TextStyle(fontSize: widget.compact ? 5.7 : 7.2, color: _tab == i ? Colors.white : Colors.white54, fontWeight: FontWeight.w900),
+                  borderRadius: BorderRadius.circular(14),
+                  child: Semantics(
+                    button: true,
+                    selected: _tab == i,
+                    label: labels[i].$2,
+                    child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                      Icon(labels[i].$1, size: 18, color: _tab == i ? OkeyXColors.mint : Colors.white60),
+                      const SizedBox(height: 3),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          labels[i].$2,
+                          maxLines: 1,
+                          style: TextStyle(fontSize: widget.compact ? 8.0 : 9.5, letterSpacing: .25, color: _tab == i ? Colors.white : Colors.white70, fontWeight: FontWeight.w900),
+                        ),
                       ),
-                    ),
-                  ]),
+                    ]),
+                  ),
                 ),
               ),
             ),

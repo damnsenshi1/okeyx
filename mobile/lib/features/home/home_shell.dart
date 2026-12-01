@@ -1162,6 +1162,8 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                   const SizedBox(height: 12),
                   _shortcutRow(compact),
                   const SizedBox(height: 12),
+                  _chanceGamesCard(compact),
+                  const SizedBox(height: 12),
                   _tickerBar(),
                 ],
               );
@@ -1213,17 +1215,17 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     final fees = const [1000, 5000, 10000, 25000, 100000];
     final heroH = compact ? 250.0 : 284.0;
     final classic = _variant == 'duz';
-    // Her modun kendi canlı rengi: 101 Okey zümrüt-turkuaz, Klasik Okey mor-pembe.
+    // Referanstaki oyun ayrımı: 101 Okey yakut, Klasik Okey zümrüt.
     final colors = classic
-        ? const [Color(0xFF6ABC95), Color(0xFFC0269E), Color(0xFFFF5A6E)]
-        : const [Color(0xFF0BA37F), Color(0xFF0E7FA8), Color(0xFF4FB081)];
+        ? const [Color(0xFF07583C), Color(0xFF0A8050), Color(0xFFC9A34B)]
+        : const [Color(0xFF8E171A), Color(0xFFC92320), Color(0xFFE69A36)];
     return AnimatedContainer(
       duration: const Duration(milliseconds: 450),
       curve: Curves.easeOutCubic,
       height: heroH,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(30),
-        gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: colors),
+        color: const Color(0xFF07121B),
         border: Border.all(color: const Color(0x66FFFFFF), width: 1.2),
         boxShadow: [
           BoxShadow(color: colors[1].withValues(alpha: .55), blurRadius: 34, spreadRadius: -6, offset: const Offset(0, 14)),
@@ -1233,6 +1235,42 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       child: ClipRRect(
         borderRadius: BorderRadius.circular(29),
         child: Stack(children: [
+          const Positioned.fill(
+            child: Image(
+              image: AssetImage('assets/lobby/bosphorus_dusk.png'),
+              fit: BoxFit.cover,
+              alignment: Alignment.center,
+            ),
+          ),
+          Positioned.fill(
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 450),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.centerLeft,
+                  end: Alignment.centerRight,
+                  colors: [
+                    colors[0].withValues(alpha: .48),
+                    colors[1].withValues(alpha: .30),
+                    const Color(0xA607121B),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            right: compact ? -8 : 4,
+            top: compact ? 0 : 4,
+            width: heroH * .76,
+            height: heroH * .76,
+            child: const IgnorePointer(
+              child: Image(
+                image: AssetImage('assets/lobby/lobby_character.png'),
+                fit: BoxFit.contain,
+                alignment: Alignment.topCenter,
+              ),
+            ),
+          ),
           // Parlak üst ışık ve büyük filigran.
           Positioned.fill(child: IgnorePointer(child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.white.withValues(alpha: .18), Colors.white.withValues(alpha: 0), Colors.black.withValues(alpha: .18)], stops: const [0, .45, 1]))))),
           Positioned(right: compact ? 150 : 200, bottom: -30, child: IgnorePointer(child: Text(classic ? 'OKEY' : '101', style: TextStyle(fontFamily: OkeyXFonts.number, fontSize: compact ? 150 : 190, color: Colors.white.withValues(alpha: .07), height: 1)))),
@@ -1459,6 +1497,42 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       ],
     );
   }
+
+  Widget _chanceGamesCard(bool compact) => Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(18),
+        child: InkWell(
+          onTap: _busy ? null : () => setState(() => _selected = 5),
+          borderRadius: BorderRadius.circular(18),
+          child: Ink(
+            padding: EdgeInsets.symmetric(horizontal: compact ? 12 : 16, vertical: compact ? 11 : 14),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(18),
+              gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF39215C), Color(0xFF211638), Color(0xFF171326)]),
+              border: Border.all(color: const Color(0x88C26DFF)),
+              boxShadow: const [BoxShadow(color: Color(0x226F2DA8), blurRadius: 14, offset: Offset(0, 5))],
+            ),
+            child: Row(children: [
+              Container(
+                width: compact ? 38 : 44,
+                height: compact ? 38 : 44,
+                decoration: BoxDecoration(borderRadius: BorderRadius.circular(13), gradient: const LinearGradient(colors: [Color(0xFFB644FF), Color(0xFF6429B5)])),
+                child: Icon(Icons.casino_rounded, color: Colors.white, size: compact ? 21 : 24),
+              ),
+              SizedBox(width: compact ? 10 : 13),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('Şans Salonu', style: TextStyle(fontSize: compact ? 13 : 15, fontWeight: FontWeight.w900, color: OkeyXColors.cream)),
+                  const SizedBox(height: 3),
+                  Text('Slot • Kazı Kazan • Hipodrom', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: compact ? 10 : 11, fontWeight: FontWeight.w600, color: OkeyXColors.muted)),
+                ]),
+              ),
+              const SizedBox(width: 8),
+              const Icon(Icons.arrow_forward_ios_rounded, size: 15, color: Color(0xFFE4B7FF)),
+            ]),
+          ),
+        ),
+      );
 
   Widget _tickerBar() {
     final row = _activity.isEmpty ? const <String, dynamic>{} : _activity[_activityIndex % _activity.length];

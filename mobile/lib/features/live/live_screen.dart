@@ -239,17 +239,33 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
     final on = _filter == id;
     return Padding(
       padding: const EdgeInsets.only(left: 6),
-      child: GestureDetector(
-        onTap: () => setState(() => _filter = id),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 160),
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12),
-            color: on ? OkeyXColors.gold.withValues(alpha: .18) : Colors.transparent,
-            border: Border.all(color: on ? OkeyXColors.gold : Colors.white12),
+      child: Semantics(
+        button: true,
+        selected: on,
+        label: 'Masa filtresi: $label',
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () {
+            if (_filter != id) setState(() => _filter = id);
+          },
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            curve: Curves.easeOutCubic,
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(12),
+              color: on ? OkeyXColors.gold.withValues(alpha: .2) : const Color(0x22121F18),
+              border: Border.all(color: on ? OkeyXColors.gold : OkeyXColors.line2, width: on ? 1.4 : 1),
+              boxShadow: on ? const [BoxShadow(color: Color(0x1FE2B24A), blurRadius: 8, offset: Offset(0, 2))] : null,
+            ),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              if (on) ...[
+                const Icon(Icons.check_rounded, size: 12, color: OkeyXColors.gold),
+                const SizedBox(width: 4),
+              ],
+              Text(label, style: TextStyle(fontSize: 10.5, fontWeight: on ? FontWeight.w900 : FontWeight.w800, color: on ? OkeyXColors.gold : OkeyXColors.muted)),
+            ]),
           ),
-          child: Text(label, style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: on ? OkeyXColors.gold : OkeyXColors.muted)),
         ),
       ),
     );
