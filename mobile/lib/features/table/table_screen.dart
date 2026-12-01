@@ -7599,6 +7599,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     // Bekleme odası durumları hata değildir; geri sayım zaten görünür.
     if (key == 'quick_match_waiting_for_players' || key == 'round_intro') return '';
     final messages = {
+      'account_session_replaced': 'Hesabın başka bir cihazda açıldı. Bu cihazdaki oturum kapatıldı.',
       'below_opening_threshold': 'Açılış ${_integer(_state['min_opening_score'], fallback: 101)} puanın altında kaldı. +101 ceza.',
       'not_enough_pairs': 'Çift açmak için en az ${_integer(_state['min_opening_pairs'], fallback: 5)} çift gerekli. +101 ceza.',
       'must_use_left_tile_first':
