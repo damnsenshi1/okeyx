@@ -3896,10 +3896,10 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
   String get _viewerTileSkin=>_tileSkinForSeat(_viewerSeat);
 
   int _parseTableTransferAmount(String raw) {
-    var text=raw.trim().toLowerCase().replaceAll(RegExp(r'\\s+'), '');
+    var text=raw.trim().toLowerCase().replaceAll(' ', '');
     if(text.isEmpty)return 0;
     var multiplier=1;
-    final hasSuffix=RegExp(r'[kmb]$').hasMatch(text);
+    final hasSuffix=text.endsWith('k')||text.endsWith('m')||text.endsWith('b');
     if(text.endsWith('k')){multiplier=1000;text=text.substring(0,text.length-1);}
     else if(text.endsWith('m')){multiplier=1000000;text=text.substring(0,text.length-1);}
     else if(text.endsWith('b')){multiplier=1000000000;text=text.substring(0,text.length-1);}
