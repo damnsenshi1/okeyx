@@ -18,7 +18,7 @@ class OkxModeTabs extends StatelessWidget {
         decoration: BoxDecoration(
           color: onFelt ? const Color(0x59000000) : const Color(0x33000000),
           borderRadius: BorderRadius.circular(height / 2),
-          border: Border.all(color: const Color(0x66C77BFF)),
+          border: Border.all(color: const Color(0x33E8C478)),
         ),
         child: Row(children: [
           for (final opt in const [(false, '101 OKEY', 'Seri ve çift açmalı'), (true, 'KLASİK OKEY', '14 taşı diz, bitir')])
@@ -124,9 +124,9 @@ class OkxPairSwitch extends StatelessWidget {
           height: height,
           padding: const EdgeInsets.all(3),
           decoration: BoxDecoration(
-            color: const Color(0x66200F30),
+            color: const Color(0x52000000),
             borderRadius: BorderRadius.circular(height / 2),
-            border: Border.all(color: const Color(0x557E55A0)),
+            border: Border.all(color: const Color(0x26FFFFFF)),
           ),
           child: Row(children: [_side(false), _side(true)]),
         ),
