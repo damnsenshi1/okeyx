@@ -4415,10 +4415,19 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   }
 
   int _parseCoinTransferAmount(String raw) {
-    var text=raw.trim().toLowerCase().replaceAll(RegExp(r'\\s+'), '');
+    var text=raw.trim().toLowerCase().replaceAll(' ', '');
     if(text.isEmpty)return 0;
     var multiplier=1;
-    final hasSuffix=RegExp(r'[kmb]
+    final hasSuffix=text.endsWith('k')||text.endsWith('m')||text.endsWith('b');
+    if(text.endsWith('k')){multiplier=1000;text=text.substring(0,text.length-1);}
+    else if(text.endsWith('m')){multiplier=1000000;text=text.substring(0,text.length-1);}
+    else if(text.endsWith('b')){multiplier=1000000000;text=text.substring(0,text.length-1);}
+    if(!hasSuffix)text=text.replaceAll('.', '').replaceAll(',', '');
+    final value=double.tryParse(text.replaceAll(',', '.'));
+    if(value==null||value<=0)return 0;
+    return (value*multiplier).round();
+  }
+
   Future<void> _showCoinTransfer(Map<String,dynamic> friend) async {
     if(_busy)return;
     final targetId='${friend['id']??''}'.trim();
