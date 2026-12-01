@@ -4431,21 +4431,21 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     final targetId='${friend['id']??''}'.trim();
     if(targetId.isEmpty)return;
     final name='${friend['name']??'Arkadaş'}';
-    final controller=TextEditingController(text:'100K');
-    var selected=100000;
+    final controller=TextEditingController();
+    var selected=0;
     final amount=await showDialog<int>(context:context,builder:(dialogContext)=>StatefulBuilder(builder:(dialogContext,setLocal){
       final parsed=_parseCoinTransferAmount(controller.text);
-      final enough=parsed>=1000 && parsed<=2000000 && parsed<=_chips;
+      final enough=parsed>=1 && parsed<=_chips;
       return AlertDialog(
         title:Row(children:[const Icon(Icons.paid_rounded,color:OkeyXColors.gold),const SizedBox(width:7),Expanded(child:Text('$name • Altın Gönder',maxLines:1,overflow:TextOverflow.ellipsis))]),
         content:SizedBox(width:430,child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[
-          Text('Bakiyen ${_format(_chips)} altın • Günlük arkadaş transferi sunucuda korunur.',style:const TextStyle(fontSize:8,color:Colors.white54)),
+          Text('Bakiyen ${_format(_chips)} altın • Günlük gönderim limiti yok.',style:const TextStyle(fontSize:8,color:Colors.white54)),
           const SizedBox(height:10),
           Wrap(spacing:6,runSpacing:6,children:[for(final q in const [10000,50000,100000,500000,1000000,2000000]) ChoiceChip(label:Text(_format(q)),selected:selected==q,onSelected:(_){selected=q;controller.text=q>=1000000?'${q~/1000000}M':'${q~/1000}K';setLocal((){});})]),
           const SizedBox(height:10),
-          TextField(controller:controller,keyboardType:TextInputType.text,onChanged:(_)=>setLocal((){selected=0;}),decoration:const InputDecoration(labelText:'Miktar',hintText:'100K • 1M • 2000000',prefixIcon:Icon(Icons.monetization_on_rounded))),
+          TextField(controller:controller,keyboardType:TextInputType.text,onChanged:(_)=>setLocal((){selected=0;}),decoration:const InputDecoration(labelText:'Miktar',hintText:'Örn. 1250000 veya 1.25M',prefixIcon:Icon(Icons.monetization_on_rounded))),
           const SizedBox(height:7),
-          Text(parsed<1000?'Minimum 1.000 altın.':parsed>2000000?'Tek seferde en fazla 2M.':parsed>_chips?'Bakiyen yetersiz.':'Gönderilecek: ${_format(parsed)} altın',style:TextStyle(fontSize:8,fontWeight:FontWeight.w800,color:enough?OkeyXColors.mint:OkeyXColors.danger)),
+          Text(parsed<1?'Göndermek istediğin altın miktarını yaz.':parsed>_chips?'Bakiyen yetersiz.':'Gönderilecek: ${_format(parsed)} altın',style:TextStyle(fontSize:8,fontWeight:FontWeight.w800,color:enough?OkeyXColors.mint:OkeyXColors.danger)),
         ])),
         actions:[TextButton(onPressed:()=>Navigator.pop(dialogContext),child:const Text('VAZGEÇ')),FilledButton.icon(onPressed:enough?()=>Navigator.pop(dialogContext,parsed):null,icon:const Icon(Icons.send_rounded,size:16),label:const Text('GÖNDER'))],
       );
@@ -4464,9 +4464,6 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         final message=switch(code){
           'friends_only'=>'Altın yalnızca arkadaşlara gönderilebilir.',
           'insufficient_balance'=>'Bakiyen yetersiz.',
-          'transfer_minimum'=>'Minimum 1.000 altın gönderebilirsin.',
-          'transfer_too_large'=>'Tek seferde en fazla 2M gönderebilirsin.',
-          'transfer_daily_limit'=>'Bugünkü arkadaş transfer hakkın doldu.',
           _=>'Altın gönderilemedi • $code',
         };
         _flash(message);
