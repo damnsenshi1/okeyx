@@ -1886,7 +1886,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
               clipBehavior: Clip.antiAlias,
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(24),
-                border: Border.all(color: const Color(0x88E2B24A), width: 1.3),
+                border: Border.all(color: const Color(0xCCFFC84D), width: 1.5),
                 gradient: const LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
@@ -1896,7 +1896,21 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
               ),
               child: Stack(
                 children: [
-                  const Positioned(top: -105, left: 200, child: _LobbyGlow(size: 300, color: Color(0x1FE8C478))),
+                  const Positioned.fill(
+                    child: Image(image: AssetImage('assets/lobby/bosphorus_dusk.png'), fit: BoxFit.cover),
+                  ),
+                  const Positioned.fill(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.centerLeft,
+                          end: Alignment.centerRight,
+                          colors: [Color(0x8C160A2C), Color(0x6B170D2D), Color(0xD90D081B)],
+                        ),
+                      ),
+                    ),
+                  ),
+                  const Positioned(top: -105, left: 200, child: _LobbyGlow(size: 300, color: Color(0x33FFC84D))),
                   const Positioned(bottom: -145, right: 210, child: _LobbyGlow(size: 330, color: Color(0x44F5B94E))),
                   Positioned.fill(
                     child: Padding(
