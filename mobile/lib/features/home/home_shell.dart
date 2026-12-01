@@ -978,14 +978,14 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                         height: compact ? 54 : 62,
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(14),
-                          gradient: selected ? const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x2EFFD278), Color(0x0DFFD278)]) : null,
-                          border: Border.all(color: selected ? const Color(0x80E8C478) : Colors.transparent, width: 1.4),
+                          gradient: selected ? const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0x443DFF9A), Color(0x1213573F)]) : null,
+                          border: Border.all(color: selected ? const Color(0x997CF2B8) : Colors.transparent, width: 1.4),
                         ),
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
                             Stack(clipBehavior: Clip.none, children: [
-                              Icon(item.$2, color: item.$1 == 8 ? const Color(0xFF8FE3A8) : selected ? const Color(0xFFFFE3A0) : OkeyXColors.muted, size: compact ? 20 : 22),
+                              Icon(item.$2, color: item.$1 == 8 ? OkeyXColors.neon : selected ? OkeyXColors.mint : OkeyXColors.muted, size: compact ? 20 : 22),
                               if (item.$1 == 8 && _funBadge > 0)
                                 Positioned(
                                   right: -8,
@@ -1003,7 +1003,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                               child: Text(
                                 item.$3.toUpperCase(),
                                 maxLines: 1,
-                                style: TextStyle(fontSize: compact ? 8.5 : 9.5, letterSpacing: .5, fontWeight: FontWeight.w800, color: selected ? const Color(0xFFFFE3A0) : OkeyXColors.muted),
+                                style: TextStyle(fontSize: compact ? 8.5 : 9.5, letterSpacing: .5, fontWeight: FontWeight.w800, color: selected ? OkeyXColors.mint : OkeyXColors.muted),
                               ),
                             ),
                           ],
@@ -1113,10 +1113,10 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                 shape: BoxShape.circle,
                 color: const Color(0xFF21142F),
                 image: const DecorationImage(image: AssetImage('assets/textures/leather.jpg'), repeat: ImageRepeat.repeat),
-                border: Border.all(color: active ? OkeyXColors.cyan : OkeyXColors.line, width: active ? 1.6 : 1),
+                border: Border.all(color: active ? OkeyXColors.neon : OkeyXColors.line, width: active ? 1.6 : 1),
                 boxShadow: const [BoxShadow(color: Color(0x59000000), blurRadius: 10, offset: Offset(0, 4))],
               ),
-              child: Icon(icon, size: 19, color: active ? OkeyXColors.mint : const Color(0xFFFFE9B0)),
+              child: Icon(icon, size: 19, color: active ? OkeyXColors.neon : const Color(0xFFFFE9B0)),
             ),
             if (badge > 0)
               Positioned(
