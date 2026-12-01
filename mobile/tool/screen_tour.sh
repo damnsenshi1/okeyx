@@ -87,7 +87,7 @@ a 10 shell settings put global animator_duration_scale 0
 a 10 logcat -c
 ( adb logcat -v time > "$OUT/logcat.txt" 2>&1 & echo $! > "$OUT/.logcat.pid" )
 
-rec(){ adb shell screenrecord --bit-rate 6000000 --time-limit 175 "/sdcard/tur_$1.mp4" 2>>"$OUT/adb_hata.txt" & echo $! > "$OUT/.rec.pid"; }
+rec(){ adb shell screenrecord --bit-rate 1500000 --time-limit 120 "/sdcard/tur_$1.mp4" 2>>"$OUT/adb_hata.txt" & echo $! > "$OUT/.rec.pid"; }
 rec 1
 # Yavaş yazılım GPU'sunda Android'in kendi başlatıcısı (Pixel Launcher) "yanıt
 # vermiyor" penceresi açıp turu kilitliyor: test süresince kapat, hata pencerelerini gizle.
