@@ -978,8 +978,8 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                         height: compact ? 54 : 62,
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(14),
-                          gradient: selected ? const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0x443DFF9A), Color(0x1213573F)]) : null,
-                          border: Border.all(color: selected ? const Color(0x997CF2B8) : Colors.transparent, width: 1.4),
+                          gradient: selected ? const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0x66FFC84D), Color(0x221B0D35)]) : null,
+                          border: Border.all(color: selected ? const Color(0xCCFFC84D) : Colors.transparent, width: 1.4),
                         ),
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
@@ -1261,11 +1261,11 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       height: heroH,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(30),
-        color: const Color(0xFF07121B),
-        border: Border.all(color: const Color(0x66FFFFFF), width: 1.2),
+        color: const Color(0xFF170D2B),
+        border: Border.all(color: const Color(0xCCFFC84D), width: 1.5),
         boxShadow: [
           BoxShadow(color: colors[1].withValues(alpha: .55), blurRadius: 34, spreadRadius: -6, offset: const Offset(0, 14)),
-          const BoxShadow(color: Color(0x9908100C), blurRadius: 24, offset: Offset(0, 12)),
+          const BoxShadow(color: Color(0xCC090514), blurRadius: 24, offset: Offset(0, 12)),
         ],
       ),
       child: ClipRRect(
@@ -1288,7 +1288,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                   colors: [
                     colors[0].withValues(alpha: .48),
                     colors[1].withValues(alpha: .30),
-                    const Color(0xA607121B),
+                    const Color(0xC90F0920),
                   ],
                 ),
               ),
