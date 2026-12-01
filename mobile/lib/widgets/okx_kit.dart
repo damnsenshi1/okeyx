@@ -60,7 +60,27 @@ class OkxRoom extends StatelessWidget {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          // Işık lekeleri: zümrüt, neon ve sıcak altın lamba.
+          // Referansın Boğaz/gece atmosferi: içerik okunurluğunu koruyan düşük opaklıklı ortak arka plan.
+          Positioned.fill(
+            child: IgnorePointer(
+              child: Opacity(
+                opacity: .13,
+                child: Image.asset('assets/lobby/bosphorus_dusk.png', fit: BoxFit.cover, alignment: Alignment.center),
+              ),
+            ),
+          ),
+          const IgnorePointer(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [Color(0x66160A2C), Color(0xCC10091F)],
+                ),
+              ),
+            ),
+          ),
+          // Işık lekeleri: mor, pembe ve sıcak altın lamba.
           const IgnorePointer(child: DecoratedBox(decoration: BoxDecoration(gradient: RadialGradient(center: Alignment(-.9, -.9), radius: .9, colors: [Color(0x66D65BFF), Color(0x00D65BFF)])))),
           const IgnorePointer(child: DecoratedBox(decoration: BoxDecoration(gradient: RadialGradient(center: Alignment(1.0, .9), radius: .9, colors: [Color(0x33FF4FA3), Color(0x00FF4FA3)])))),
           if (lamp) const IgnorePointer(child: DecoratedBox(decoration: BoxDecoration(gradient: RadialGradient(center: Alignment(.1, -1.3), radius: 1.0, colors: [Color(0x55FFC84D), Color(0x00FFC84D)])))),
