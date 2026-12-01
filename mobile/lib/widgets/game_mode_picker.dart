@@ -33,7 +33,7 @@ class OkxModeTabs extends StatelessWidget {
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(height / 2),
                     gradient: classic == opt.$1
-                        ? const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFD9A6FF), Color(0xFF9A4DDB)])
+                        ? const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFFE36B), Color(0xFFFFA928)])
                         : null,
                     boxShadow: classic == opt.$1 ? const [BoxShadow(color: Color(0x66000000), blurRadius: 6, offset: Offset(0, 2))] : const [],
                   ),
@@ -48,7 +48,7 @@ class OkxModeTabs extends StatelessWidget {
                           fontSize: height * .30,
                           fontWeight: FontWeight.w900,
                           letterSpacing: .8,
-                          color: classic == opt.$1 ? okxTextDarkMode : const Color(0xFFEADCF4),
+                          color: classic == opt.$1 ? okxTextDarkMode : const Color(0xFFE9DDC2),
                         ),
                       ),
                     ),
@@ -90,7 +90,7 @@ class OkxPairSwitch extends StatelessWidget {
     final selected = isRight == rightSelected;
     final label = isRight ? right : left;
     final icon = isRight ? rightIcon : leftIcon;
-    final fg = selected ? okxTextDarkMode : const Color(0xFFD9CBE7);
+    final fg = selected ? okxTextDarkMode : const Color(0xFFD8CCB0);
     return Expanded(
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
@@ -100,7 +100,7 @@ class OkxPairSwitch extends StatelessWidget {
           alignment: Alignment.center,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(height / 2),
-            gradient: selected ? const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFD9A6FF), Color(0xFF9A4DDB)]) : null,
+            gradient: selected ? const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFFE36B), Color(0xFFFFA928)]) : null,
           ),
           child: FittedBox(
             fit: BoxFit.scaleDown,
@@ -242,13 +242,13 @@ class OkxToggleChip extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 12),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(height / 2),
-            gradient: active ? const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFD9A6FF), Color(0xFF9A4DDB)]) : null,
+            gradient: active ? const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFFE36B), Color(0xFFFFA928)]) : null,
             color: active ? null : const Color(0x59000000),
             border: Border.all(color: active ? const Color(0x00000000) : const Color(0x40E8C478)),
           ),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
-            if (icon != null) ...[Icon(icon, size: 15, color: active ? okxTextDarkMode : const Color(0xFFEADCF4)), const SizedBox(width: 5)],
-            Text(label, maxLines: 1, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: active ? okxTextDarkMode : const Color(0xFFEADCF4))),
+            if (icon != null) ...[Icon(icon, size: 15, color: active ? okxTextDarkMode : const Color(0xFFE9DDC2)), const SizedBox(width: 5)],
+            Text(label, maxLines: 1, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: active ? okxTextDarkMode : const Color(0xFFE9DDC2))),
             const SizedBox(width: 6),
             Icon(Icons.swap_horiz_rounded, size: 14, color: active ? okxTextDarkMode.withValues(alpha: .7) : const Color(0x99E9DDC2)),
           ]),
