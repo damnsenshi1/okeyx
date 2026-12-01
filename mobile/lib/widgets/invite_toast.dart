@@ -73,7 +73,7 @@ class _InviteToastState extends State<InviteToast> with TickerProviderStateMixin
             child: Container(
               width: 300,
               margin: const EdgeInsets.only(top: 8, right: 10),
-              padding: const EdgeInsets.fromLTRB(8, 8, 8, 6),
+              padding: const EdgeInsets.fromLTRB(11, 10, 11, 9),
               decoration: BoxDecoration(
                 color: const Color(0xF2121E18),
                 borderRadius: BorderRadius.circular(14),
@@ -99,8 +99,8 @@ class _InviteToastState extends State<InviteToast> with TickerProviderStateMixin
                 AnimatedBuilder(
                   animation: _life,
                   builder: (_, __) => ClipRRect(
-                    borderRadius: BorderRadius.circular(2),
-                    child: LinearProgressIndicator(minHeight: 2, value: 1 - _life.value, backgroundColor: const Color(0x14FFFFFF), color: OkeyXColors.gold),
+                    borderRadius: BorderRadius.circular(99),
+                    child: LinearProgressIndicator(minHeight: 2, value: 1 - _life.value, backgroundColor: const Color(0x223DFF9A), color: OkeyXColors.neon),
                   ),
                 ),
               ]),
