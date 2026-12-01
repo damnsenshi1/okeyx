@@ -2120,7 +2120,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                       child: const Text('KLASİK MOD', style: TextStyle(fontSize: 7, color: OkeyXColors.gold, fontWeight: FontWeight.w900, letterSpacing: .7)),
                     ),
                     const Spacer(),
-                    Text('\${_rooms.length} AÇIK MASA', style: const TextStyle(fontSize: 6.5, color: Colors.white70, fontWeight: FontWeight.w900)),
+                    Text(_rooms.length.toString() + ' AÇIK MASA', style: const TextStyle(fontSize: 6.5, color: Colors.white70, fontWeight: FontWeight.w900)),
                   ]),
                   SizedBox(height: compact ? 9 : 12),
                   Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
