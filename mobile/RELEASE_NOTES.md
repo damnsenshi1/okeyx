@@ -1,3 +1,10 @@
+OKEYX 20.12.01 (build 336)
+
+• Lobi referans tasarımına uyarlama: 101 Okey ve Klasik Okey için ayrı büyük oyun kartları, altın çerçeveler, zengin mor/yakut/zümrüt yüzeyler ve daha belirgin oyun merkezi.
+• Ana sayfa düzeni yeniden kuruldu: lig ve sosyal durum, günlük ödül rayı, hızlı erişimler, Şans Salonu, Eğlence Köyü ve VIP/Market kartları aynı görsel hiyerarşide toplandı.
+• Boğaz arka planı ve lobi karakteri 101 Okey kartına taşındı; masa bulma, hızlı oyun, antrenman ve oyun ayarlarının mevcut işlevleri korundu.
+• Oyun kuralları, puanlama, hesap, ekonomi, davet, sunucu API'leri ve ayar kaydetme davranışları değiştirilmedi.
+
 OKEYX 20.12.01 (build 335)
 
 • Premium arayüz yenilemesi: siyaha yakın zemin, neon yeşil ana eylemler, altın para/ödül vurguları ve zümrüt cam paneller.
