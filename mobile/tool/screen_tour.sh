@@ -25,13 +25,21 @@ wait_boot(){
   return 1
 }
 
-shot(){ N=$((N+1)); local f; f="$OUT/ekran/$(printf '%02d_%s.png' "$N" "$1")"
-  a 45 exec-out screencap -p > "$f"
-  if [ "$(stat -c %s "$f" 2>/dev/null || echo 0)" -lt 2000 ]; then
-    a 30 shell screencap -p /sdcard/_s.png && a 30 pull /sdcard/_s.png "$f" >/dev/null
-  fi
-  local sz; sz=$(stat -c %s "$f" 2>/dev/null || echo 0)
-  [ "$sz" -ge 2000 ] && GOOD=$((GOOD+1))
+shot(){ N=$((N+1)); local f remote sz
+  f="$OUT/ekran/$(printf '%02d_%s.png' "$N" "$1")"; remote="/sdcard/okeyx_shot_$N.png"
+  rm -f "$f"
+  # exec-out bazı headless emülatörlerde boş dosya üretebiliyor; önce cihazda
+  # dosyaya yaz, sonra pull et. ADB çevrimdışıysa bir kez reconnect dene.
+  for attempt in 1 2 3; do
+    adb reconnect offline >/dev/null 2>&1 || true
+    if a 20 shell screencap -p "$remote" && a 30 pull "$remote" "$f" >/dev/null; then
+      sz=$(stat -c %s "$f" 2>/dev/null || echo 0)
+      [ "$sz" -ge 2000 ] && break
+    fi
+    rm -f "$f"; sleep 2
+  done
+  sz=$(stat -c %s "$f" 2>/dev/null || echo 0)
+  [ "$sz" -ge 2000 ] && GOOD=$((GOOD+1)) || log "HATA: ekran görüntüsü alınamadı (ADB/screencap)"
   log "ekran: $(basename "$f") ($sz bayt)"
   { echo "== $(basename "$f")"; a 10 shell top -b -n 1 -m 8 | tail -9; } >> "$OUT/cpu.txt"; }
 
