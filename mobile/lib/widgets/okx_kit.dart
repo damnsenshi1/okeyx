@@ -53,7 +53,7 @@ class OkxRoom extends StatelessWidget {
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFF0D1A15), Color(0xFF090E0C), Color(0xFF0A1712)],
+          colors: [Color(0xFF0B1712), Color(0xFF070B0A), Color(0xFF0E1E17)],
           stops: [0, .55, 1],
         ),
       ),
@@ -61,8 +61,8 @@ class OkxRoom extends StatelessWidget {
         fit: StackFit.expand,
         children: [
           // Işık lekeleri: zümrüt, neon ve sıcak altın lamba.
-          const IgnorePointer(child: DecoratedBox(decoration: BoxDecoration(gradient: RadialGradient(center: Alignment(-.9, -.9), radius: .9, colors: [Color(0x4413573F), Color(0x0013573F)])))),
-          const IgnorePointer(child: DecoratedBox(decoration: BoxDecoration(gradient: RadialGradient(center: Alignment(1.0, .9), radius: .9, colors: [Color(0x1A3DFF9A), Color(0x003DFF9A)])))),
+          const IgnorePointer(child: DecoratedBox(decoration: BoxDecoration(gradient: RadialGradient(center: Alignment(-.9, -.9), radius: .9, colors: [Color(0x553DFF9A), Color(0x003DFF9A)])))),
+          const IgnorePointer(child: DecoratedBox(decoration: BoxDecoration(gradient: RadialGradient(center: Alignment(1.0, .9), radius: .9, colors: [Color(0x223DFF9A), Color(0x003DFF9A)])))),
           if (lamp) const IgnorePointer(child: DecoratedBox(decoration: BoxDecoration(gradient: RadialGradient(center: Alignment(.1, -1.3), radius: 1.0, colors: [Color(0x40FFC845), Color(0x00FFC845)])))),
           const IgnorePointer(child: CustomPaint(painter: _SparklePainter())),
           child,
@@ -272,7 +272,7 @@ class OkxLeather extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Cam panel: mor-lacivert geçiş, üstte ışık şeridi, ince renkli kenar.
+    // Premium cam panel: derin zümrüt geçiş, neon kenar ve yumuşak gölge.
     return Container(
       width: width,
       height: height,
@@ -281,11 +281,11 @@ class OkxLeather extends StatelessWidget {
         gradient: const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xF2162A21), Color(0xF2111C17), Color(0xF20C1511)],
+          colors: [Color(0xF21B3026), Color(0xF2111C17), Color(0xF20B120F)],
           stops: [0, .55, 1],
         ),
         border: Border.all(color: borderColor ?? OkeyXColors.line2, width: 1.1),
-        boxShadow: shadows ?? const [BoxShadow(color: Color(0x800B1510), blurRadius: 26, offset: Offset(0, 12)), BoxShadow(color: Color(0x2213573F), blurRadius: 30, spreadRadius: -4)],
+        boxShadow: shadows ?? const [BoxShadow(color: Color(0xA6000000), blurRadius: 26, offset: Offset(0, 12)), BoxShadow(color: Color(0x333DFF9A), blurRadius: 28, spreadRadius: -8)],
       ),
       child: DecoratedBox(
         decoration: BoxDecoration(
@@ -317,7 +317,7 @@ class _StitchPainter extends CustomPainter {
     final rect = RRect.fromRectAndRadius(Offset.zero & size, Radius.circular(radius)).deflate(5);
     final path = Path()..addRRect(rect);
     final paint = Paint()
-      ..shader = const LinearGradient(colors: [Color(0x99E2B24A), Color(0x553DFF9A), Color(0x99E2B24A)]).createShader(Offset.zero & size)
+      ..shader = const LinearGradient(colors: [Color(0x99E2B24A), Color(0x884DFFC1), Color(0x99E2B24A)]).createShader(Offset.zero & size)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.2;
     canvas.drawPath(path, paint);
