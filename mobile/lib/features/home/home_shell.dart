@@ -4813,6 +4813,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     };
     final key = raw.split(':').first;
     final lower = key.toLowerCase();
+    if (lower.contains('account_session_replaced')) return 'Hesabın başka bir cihazda açıldı. Bu cihazdaki oturum kapatıldı.';
     if (lower.contains('supabase_session_missing') || key.contains('authentication_required')) return 'Oturum doğrulanamadı. Lütfen tekrar giriş yap.';
     if (lower.contains('auth_not_configured') || lower.contains('supabase_not_configured')) return 'Test sunucusunun Supabase bağlantısı eksik.';
     if (lower.contains('socketexception') || lower.contains('connection refused') || lower.contains('connection_refused')) return 'Oyun sunucusuna ulaşılamadı. USB/backend bağlantısını kontrol et.';
