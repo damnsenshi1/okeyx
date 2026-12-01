@@ -1,0 +1,75 @@
+[11:58:22] emülatör açılışı bekleniyor
+[11:58:30] uygulama başlatılıyor
+[11:58:55] ekran: 01_acilis.png (787882 bayt)
+[11:58:56] uygulama çalışıyor
+[11:59:07] pencere kapatıldı → 1832 634
+[11:59:39] UYARI: ekran dökümü alınamadı
+[11:59:39] ekran: 02_giris.png (0 bayt)
+[11:59:39] UYARI: ekran dökümü alınamadı
+[11:59:42] UYARI: ekran dökümü alınamadı
+[11:59:46] UYARI: ekran dökümü alınamadı
+[11:59:49] UYARI: ekran dökümü alınamadı
+[11:59:52] BULUNAMADI: MİSAFİR OYNA MISAFIR Misafir
+[11:59:52] dokun (yer): MİSAFİR OYNA → 1400 490
+[12:00:17] UYARI: ekran dökümü alınamadı
+[12:00:20] UYARI: ekran dökümü alınamadı
+[12:00:20] ekran: 03_ana_sayfa.png (0 bayt)
+[12:00:20] UYARI: ekran dökümü alınamadı
+[12:00:24] UYARI: ekran dökümü alınamadı
+[12:00:24] ekran: 04_ana_sayfa_2.png (0 bayt)
+[12:00:24] UYARI: ekran dökümü alınamadı
+[12:00:27] UYARI: ekran dökümü alınamadı
+[12:00:30] UYARI: ekran dökümü alınamadı
+[12:00:33] UYARI: ekran dökümü alınamadı
+[12:00:36] BULUNAMADI: ÇEVİR
+[12:00:36] UYARI: ekran dökümü alınamadı
+[12:00:39] UYARI: ekran dökümü alınamadı
+[12:00:42] UYARI: ekran dökümü alınamadı
+[12:00:46] UYARI: ekran dökümü alınamadı
+[12:00:49] BULUNAMADI: KÖY Eğlence Köyü EĞLENCE
+[12:00:49] UYARI: ekran dökümü alınamadı
+[12:00:52] UYARI: ekran dökümü alınamadı
+[12:00:55] UYARI: ekran dökümü alınamadı
+[12:00:58] UYARI: ekran dökümü alınamadı
+[12:01:01] BULUNAMADI: Şans ŞANS
+[12:01:01] UYARI: ekran dökümü alınamadı
+[12:01:04] UYARI: ekran dökümü alınamadı
+[12:01:07] UYARI: ekran dökümü alınamadı
+[12:01:10] UYARI: ekran dökümü alınamadı
+[12:01:13] BULUNAMADI: Masalar MASALAR
+[12:01:13] ekran: 05_masalar.png (0 bayt)
+[12:01:13] UYARI: ekran dökümü alınamadı
+[12:01:16] UYARI: ekran dökümü alınamadı
+[12:01:19] UYARI: ekran dökümü alınamadı
+[12:01:22] UYARI: ekran dökümü alınamadı
+[12:01:25] BULUNAMADI: MASA KUR
+[12:01:28] UYARI: ekran dökümü alınamadı
+[12:01:32] UYARI: ekran dökümü alınamadı
+[12:01:35] UYARI: ekran dökümü alınamadı
+[12:01:38] UYARI: ekran dökümü alınamadı
+[12:01:41] BULUNAMADI: HIZLI OYNA OYNA
+[12:01:41] UYARI: ekran dökümü alınamadı
+[12:01:41] ekran: 06_bekleme_odasi.png (0 bayt)
+[12:01:46] UYARI: ekran dökümü alınamadı
+[12:01:46] ekran: 07_masa_1.png (0 bayt)
+[12:01:51] UYARI: ekran dökümü alınamadı
+[12:01:51] ekran: 08_masa_2.png (0 bayt)
+[12:01:56] UYARI: ekran dökümü alınamadı
+[12:01:56] ekran: 09_masa_3.png (0 bayt)
+[12:02:01] UYARI: ekran dökümü alınamadı
+[12:02:01] ekran: 10_masa_4.png (0 bayt)
+[12:02:09] ekran: 11_masa_5.png (0 bayt)
+[12:02:17] ekran: 12_masa_6.png (0 bayt)
+[12:02:25] ekran: 13_masa_7.png (0 bayt)
+[12:02:33] ekran: 14_masa_8.png (0 bayt)
+[12:02:41] ekran: 15_masa_9.png (0 bayt)
+[12:02:49] ekran: 16_masa_10.png (0 bayt)
+[12:03:52] ekran: 17_son.png (0 bayt)
+boot: OK
+ekran_goruntusu: 1/17 (en az 6)
+ana_sayfa: 0
+oyun_masasi: 0
+uygulama_sonda_acik: 0
+cokme_anr: 0
+flutter_yakalanmamis_hata: 0 (bilgi)
+[12:03:54] tur bitti: KAPI KALDI

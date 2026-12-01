@@ -1,0 +1,15 @@
+12-01 12:05:34.924 D/StrictMode( 2968): 	at android.os.Parcel.readExceptionCode(Parcel.java:2956)
+12-01 12:05:34.924 D/StrictMode( 2968): 	at android.database.DatabaseUtils.readExceptionFromParcel(DatabaseUtils.java:139)
+12-01 12:05:36.797 E/SystemServiceRegistry(  941): android.os.ServiceManager$ServiceNotFoundException: No service published for: ethernet
+12-01 12:05:36.933 I/KeyboardDefManager( 1547): java.util.concurrent.CancellationException: Task was cancelled.
+12-01 12:05:37.442 E/OverlaySController( 1742): android.os.DeadObjectException
+12-01 12:05:37.537 I/flutter ( 4602): [IMPORTANT:flutter/shell/platform/android/android_context_gl_impeller.cc(105)] Using the Impeller rendering backend (OpenGLES).
+12-01 12:05:37.572 W/Binder  (  499): Caught a RuntimeException from the binder stub implementation.
+12-01 12:05:37.572 W/Binder  (  499): java.lang.ArrayIndexOutOfBoundsException: Array index out of range: 0
+12-01 12:05:37.727 W/AiAiAutofill( 1626): java.lang.SecurityException: caller is not user's Augmented Autofill Service
+12-01 12:05:38.236 W/AiAiAutofill( 1626): java.lang.SecurityException: caller is not user's Augmented Autofill Service
+12-01 12:05:38.248 W/Conscrypt( 1066): Could not set socket write timeout: java.net.SocketException: Socket closed
+12-01 12:05:38.568 W/Conscrypt( 1066): Could not set socket write timeout: java.net.SocketException: Socket closed
+12-01 12:05:41.027 W/GnpSdk  ( 3997): java.lang.NullPointerException: Unable to get GrowthKit Component from host app: com.google.android.calendar
+12-01 12:05:41.138 E/AppWidgetServiceImpl(  499): android.os.DeadObjectException
+12-01 12:05:42.812 W/ModernMediaScanner( 1621): android.database.sqlite.SQLiteConstraintException: UNIQUE constraint failed: files._data (code 2067 SQLITE_CONSTRAINT_UNIQUE)
