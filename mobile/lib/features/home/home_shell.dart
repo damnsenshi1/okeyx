@@ -2318,12 +2318,12 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(22),
               gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF48275F), Color(0xFF2C1B42), Color(0xFF171025)]),
-              border: Border.all(color: const Color(0x99D18BFF)),
+              border: Border.all(color: const Color(0x667BEADD)),
               boxShadow: const [BoxShadow(color: Color(0x77000000), blurRadius: 22, offset: Offset(0, 10)), BoxShadow(color: Color(0x33B45EFF), blurRadius: 25)],
             ),
             child: Stack(
               children: [
-                Positioned(top: -65, right: -45, child: Container(width: 190, height: 190, decoration: const BoxDecoration(shape: BoxShape.circle, gradient: RadialGradient(colors: [Color(0x55D18BFF), Color(0x00D18BFF)])))),
+                Positioned(top: -65, right: -45, child: Container(width: 190, height: 190, decoration: const BoxDecoration(shape: BoxShape.circle, gradient: RadialGradient(colors: [Color(0x335EE7F3), Color(0x005EE7F3)])))),
                 Padding(
                   padding: EdgeInsets.all(compact ? 10 : 14),
                   child: Row(children: [
