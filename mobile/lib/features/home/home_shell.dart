@@ -2050,13 +2050,15 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                 _heroModeChip('Turbo', _turbo, () => setState(() => _turbo = true), Icons.bolt_rounded),
                 _heroModeChip('Katlamasız', _variant == 'non_fold', () => setState(() => _variant = 'non_fold'), Icons.horizontal_rule_rounded),
                 _heroModeChip('Katlamalı', _variant == 'fold', () => setState(() => _variant = 'fold'), Icons.trending_up_rounded),
-                _heroModeChip('Klasik Okey', _variant == 'duz', () => setState(() => _variant = 'duz'), Icons.grid_view_rounded),
                 _heroModeChip(_assisted ? 'Yardımlı' : 'Yardımsız', true, () => setState(() => _assisted = !_assisted), _assisted ? Icons.auto_fix_high_rounded : Icons.psychology_alt_rounded),
               ]),
               const Spacer(),
               Row(children: [
                 Expanded(child: FilledButton.icon(
-                  onPressed: _busy ? null : _quickPlay,
+                  onPressed: _busy ? null : () {
+                    if (_variant == 'duz') setState(() => _variant = 'non_fold');
+                    unawaited(_quickPlay());
+                  },
                   icon: const Icon(Icons.bolt_rounded, size: 15),
                   label: const Text('HEMEN OYNA', style: TextStyle(fontSize: 7, fontWeight: FontWeight.w900)),
                 )),
