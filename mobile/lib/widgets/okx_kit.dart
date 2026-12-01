@@ -32,11 +32,11 @@ const redGradient = LinearGradient(
 );
 
 /// Renkli bölüm vurguları (her mod/özellik kendi renginde).
-const okxVioletGradient = LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF4DFFC1), Color(0xFF13573F)]);
-const okxCyanGradient = LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF4DF2FF), Color(0xFF2F7BFF)]);
-const okxPinkGradient = LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFFF7AC6), Color(0xFFFF3D6E)]);
-const okxOrangeGradient = LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFFFC94A), Color(0xFFFF6B2C)]);
-const okxEmeraldGradient = LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF3DFFB0), Color(0xFF0FA3A3)]);
+const okxVioletGradient = LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF9A52D8), Color(0xFF3B185E)]);
+const okxCyanGradient = LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF6FCBFF), Color(0xFF285AC8)]);
+const okxPinkGradient = LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFFF8AD4), Color(0xFFB72E88)]);
+const okxOrangeGradient = LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFFFD86B), Color(0xFFD86B24)]);
+const okxEmeraldGradient = LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF54DDA1), Color(0xFF147A65)]);
 
 const okxTextDark = Color(0xFF241603);
 
