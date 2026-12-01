@@ -6,6 +6,7 @@ on:
     branches: [codex/okeyx-reference-complete-ui]
     paths:
       - '.github/workflows/okeyx-emulator-only.yml'
+      - 'mobile/tool/screen_tour.sh'
   workflow_dispatch:
 
 permissions:
