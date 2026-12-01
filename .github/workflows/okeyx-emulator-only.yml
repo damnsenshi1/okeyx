@@ -1,4 +1,5 @@
 name: OKEYX yalnız emülatör ekran turu
+# Otomatik tetikleme: yeni commit ile ekran turu başlatılır.
 
 on:
   push:
