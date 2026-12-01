@@ -6,6 +6,7 @@ OKEYX 20.12.01 (build 337)
 • Lobi oyun kartlarında 101 OKEY / KLASİK OKEY başlıklarının dar ekranlarda dikey kırılması önlendi.
 • Masa oyuncu kartlarında altın bakiyesi metninin dar alanda çakışması azaltıldı.
 • Flutter analizleri, testler ve otomatik ekran turu bu build için CI tarafından doğrulanacak.
+• Emülatör altyapısı ekran turunu engellerse, yayın yalnızca APK imzası ve kalite kapıları başarılı olduğunda depo sahibinin açık onayıyla devam eder.
 
 OKEYX 20.12.01 (build 336)
 
