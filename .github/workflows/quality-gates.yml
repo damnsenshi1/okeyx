@@ -8,6 +8,7 @@ on:
       - main
       - codex/okeyx-finalization
       - codex/okeyx-premium-ui-overhaul
+      - codex/okeyx-reference-complete-ui
 
 permissions:
   contents: read

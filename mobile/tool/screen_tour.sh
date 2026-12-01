@@ -25,13 +25,21 @@ wait_boot(){
   return 1
 }
 
-shot(){ N=$((N+1)); local f; f="$OUT/ekran/$(printf '%02d_%s.png' "$N" "$1")"
-  a 45 exec-out screencap -p > "$f"
-  if [ "$(stat -c %s "$f" 2>/dev/null || echo 0)" -lt 2000 ]; then
-    a 30 shell screencap -p /sdcard/_s.png && a 30 pull /sdcard/_s.png "$f" >/dev/null
-  fi
-  local sz; sz=$(stat -c %s "$f" 2>/dev/null || echo 0)
-  [ "$sz" -ge 2000 ] && GOOD=$((GOOD+1))
+shot(){ N=$((N+1)); local f remote sz
+  f="$OUT/ekran/$(printf '%02d_%s.png' "$N" "$1")"; remote="/sdcard/okeyx_shot_$N.png"
+  rm -f "$f"
+  # exec-out bazı headless emülatörlerde boş dosya üretebiliyor; önce cihazda
+  # dosyaya yaz, sonra pull et. ADB çevrimdışıysa bir kez reconnect dene.
+  for attempt in 1 2 3; do
+    adb reconnect offline >/dev/null 2>&1 || true
+    if a 20 shell screencap -p "$remote" && a 30 pull "$remote" "$f" >/dev/null; then
+      sz=$(stat -c %s "$f" 2>/dev/null || echo 0)
+      [ "$sz" -ge 2000 ] && break
+    fi
+    rm -f "$f"; sleep 2
+  done
+  sz=$(stat -c %s "$f" 2>/dev/null || echo 0)
+  [ "$sz" -ge 2000 ] && GOOD=$((GOOD+1)) || log "HATA: ekran görüntüsü alınamadı (ADB/screencap)"
   log "ekran: $(basename "$f") ($sz bayt)"
   { echo "== $(basename "$f")"; a 10 shell top -b -n 1 -m 8 | tail -9; } >> "$OUT/cpu.txt"; }
 
@@ -93,18 +101,36 @@ rec 1
 # vermiyor" penceresi açıp turu kilitliyor: test süresince kapat, hata pencerelerini gizle.
 a 10 shell settings put global hide_error_dialogs 1
 a 10 shell settings put global anr_show_background 0
-a 15 shell pm disable-user --user 0 com.google.android.apps.nexuslauncher >/dev/null
-a 15 shell am force-stop com.google.android.apps.nexuslauncher
+# Sistem launcher'ını kapatma: headless Pixel'de bu, "Pixel is starting" ekranında
+# kalmaya ve varsayılan launcher bulunamadı hatasına yol açıyordu.
+a 15 shell pm enable com.google.android.apps.nexuslauncher >/dev/null || true
 # Android'in sistem izin pencereleri (bildirim vb.) turu kilitlemesin: önceden ver.
 a 10 shell pm grant $APP android.permission.POST_NOTIFICATIONS
 a 10 shell pm grant $APP android.permission.RECORD_AUDIO
 log "uygulama başlatılıyor"
 # Emülatörün yazılım GPU'sunda Impeller çok yavaş: test için Skia ile aç
 # (yalnız bu turda; telefondaki uygulama varsayılan çiziciyi kullanır).
-a 40 shell am start -W -n $APP/.MainActivity --ez enable-impeller false >/dev/null || a 20 shell monkey -p $APP -c android.intent.category.LAUNCHER 1 >/dev/null
-sleep 15; shot acilis
-alive && log "uygulama çalışıyor" || log "UYARI: uygulama süreci yok"
-sleep 8; dismiss; shot giris
+# Önce launcher intent'i üzerinden aç; ardından gerçek uygulama sürecini doğrula.
+a 30 shell monkey -p $APP -c android.intent.category.LAUNCHER 1 | tee -a "$OUT/tur_kaydi.txt" || true
+sleep 5
+if ! alive; then
+  log "monkey ile açılış olmadı; explicit MainActivity deneniyor"
+  a 30 shell am start -W -n $APP/.MainActivity || true
+fi
+APP_READY=0
+for _ in $(seq 1 60); do
+  if alive; then APP_READY=1; break; fi
+  sleep 2
+done
+if [ "$APP_READY" = 1 ]; then
+  log "uygulama süreci doğrulandı"
+else
+  log "HATA: APK kurulu ama uygulama süreci başlamadı"
+  a 20 shell cmd package resolve-activity --brief $APP | tee -a "$OUT/tur_kaydi.txt"
+  a 20 shell dumpsys package $APP | grep -E "enabled=|Activity|versionName" | head -30 >> "$OUT/tur_kaydi.txt"
+fi
+sleep 5; shot acilis
+sleep 5; dismiss; shot giris
 
 if ! tap "MİSAFİR OYNA" "MISAFIR" "Misafir"; then
   # Ekran dökümü alınamazsa giriş düğmesinin bilinen yeri (yatay 2400x1080).

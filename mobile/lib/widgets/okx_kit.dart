@@ -32,11 +32,11 @@ const redGradient = LinearGradient(
 );
 
 /// Renkli bölüm vurguları (her mod/özellik kendi renginde).
-const okxVioletGradient = LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF4DFFC1), Color(0xFF13573F)]);
-const okxCyanGradient = LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF4DF2FF), Color(0xFF2F7BFF)]);
-const okxPinkGradient = LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFFF7AC6), Color(0xFFFF3D6E)]);
-const okxOrangeGradient = LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFFFC94A), Color(0xFFFF6B2C)]);
-const okxEmeraldGradient = LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF3DFFB0), Color(0xFF0FA3A3)]);
+const okxVioletGradient = LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF9A52D8), Color(0xFF3B185E)]);
+const okxCyanGradient = LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF6FCBFF), Color(0xFF285AC8)]);
+const okxPinkGradient = LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFFF8AD4), Color(0xFFB72E88)]);
+const okxOrangeGradient = LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFFFD86B), Color(0xFFD86B24)]);
+const okxEmeraldGradient = LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF54DDA1), Color(0xFF147A65)]);
 
 const okxTextDark = Color(0xFF241603);
 
@@ -53,17 +53,37 @@ class OkxRoom extends StatelessWidget {
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFF0B1712), Color(0xFF070B0A), Color(0xFF0E1E17)],
+          colors: [Color(0xFF291440), Color(0xFF10091F), Color(0xFF1A1030)],
           stops: [0, .55, 1],
         ),
       ),
       child: Stack(
         fit: StackFit.expand,
         children: [
-          // Işık lekeleri: zümrüt, neon ve sıcak altın lamba.
-          const IgnorePointer(child: DecoratedBox(decoration: BoxDecoration(gradient: RadialGradient(center: Alignment(-.9, -.9), radius: .9, colors: [Color(0x553DFF9A), Color(0x003DFF9A)])))),
-          const IgnorePointer(child: DecoratedBox(decoration: BoxDecoration(gradient: RadialGradient(center: Alignment(1.0, .9), radius: .9, colors: [Color(0x223DFF9A), Color(0x003DFF9A)])))),
-          if (lamp) const IgnorePointer(child: DecoratedBox(decoration: BoxDecoration(gradient: RadialGradient(center: Alignment(.1, -1.3), radius: 1.0, colors: [Color(0x40FFC845), Color(0x00FFC845)])))),
+          // Referansın Boğaz/gece atmosferi: içerik okunurluğunu koruyan düşük opaklıklı ortak arka plan.
+          Positioned.fill(
+            child: IgnorePointer(
+              child: Opacity(
+                opacity: .13,
+                child: Image.asset('assets/lobby/bosphorus_dusk.png', fit: BoxFit.cover, alignment: Alignment.center),
+              ),
+            ),
+          ),
+          const IgnorePointer(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [Color(0x66160A2C), Color(0xCC10091F)],
+                ),
+              ),
+            ),
+          ),
+          // Işık lekeleri: mor, pembe ve sıcak altın lamba.
+          const IgnorePointer(child: DecoratedBox(decoration: BoxDecoration(gradient: RadialGradient(center: Alignment(-.9, -.9), radius: .9, colors: [Color(0x66D65BFF), Color(0x00D65BFF)])))),
+          const IgnorePointer(child: DecoratedBox(decoration: BoxDecoration(gradient: RadialGradient(center: Alignment(1.0, .9), radius: .9, colors: [Color(0x33FF4FA3), Color(0x00FF4FA3)])))),
+          if (lamp) const IgnorePointer(child: DecoratedBox(decoration: BoxDecoration(gradient: RadialGradient(center: Alignment(.1, -1.3), radius: 1.0, colors: [Color(0x55FFC84D), Color(0x00FFC84D)])))),
           const IgnorePointer(child: CustomPaint(painter: _SparklePainter())),
           child,
         ],
@@ -82,7 +102,7 @@ class _SparklePainter extends CustomPainter {
     for (var i = 0; i < 70; i++) {
       final o = Offset(rnd.nextDouble() * size.width, rnd.nextDouble() * size.height);
       final r = .6 + rnd.nextDouble() * 1.6;
-      p.color = [const Color(0x66FFFFFF), const Color(0x55FFD45A), const Color(0x443DFF9A), const Color(0x33F6EBD3)][i % 4];
+      p.color = [const Color(0x66FFFFFF), const Color(0x55FFD45A), const Color(0x44FF72C6), const Color(0x33F6EBD3)][i % 4];
       canvas.drawCircle(o, r, p);
     }
   }
@@ -281,11 +301,11 @@ class OkxLeather extends StatelessWidget {
         gradient: const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xF21B3026), Color(0xF2111C17), Color(0xF20B120F)],
+          colors: [Color(0xF23A2052), Color(0xF21D1232), Color(0xF20F091D)],
           stops: [0, .55, 1],
         ),
         border: Border.all(color: borderColor ?? OkeyXColors.line2, width: 1.1),
-        boxShadow: shadows ?? const [BoxShadow(color: Color(0xA6000000), blurRadius: 26, offset: Offset(0, 12)), BoxShadow(color: Color(0x333DFF9A), blurRadius: 28, spreadRadius: -8)],
+        boxShadow: shadows ?? const [BoxShadow(color: Color(0xA6000000), blurRadius: 26, offset: Offset(0, 12)), BoxShadow(color: Color(0x44D78BFF), blurRadius: 30, spreadRadius: -7)],
       ),
       child: DecoratedBox(
         decoration: BoxDecoration(
@@ -583,11 +603,11 @@ class OkxAvatar extends StatelessWidget {
   const OkxAvatar({super.key, required this.name, this.imageUrl, this.size = 52, this.ring, this.online = false, this.highlight = false, this.child});
 
   static const _palette = [
-    [Color(0xFF7A5A3C), Color(0xFF203B2E)],
+    [Color(0xFF8A5A48), Color(0xFF34204D)],
     [Color(0xFF4F7BB6), Color(0xFF1E3558)],
     [Color(0xFFB6554A), Color(0xFF5A1F19)],
-    [Color(0xFF5C9A6E), Color(0xFF1E4A2D)],
-    [Color(0xFF6BB390), Color(0xFF284B3A)],
+    [Color(0xFF9866B8), Color(0xFF38204E)],
+    [Color(0xFFB88A52), Color(0xFF4B2C35)],
   ];
 
   @override

@@ -11,7 +11,7 @@ name: OKEYX mobil kur + APK + gerçek ekran turu
 #   okeyx-ekran-turu  : okeyx_gercek_tur.mp4, okeyx_ekranlar.mp4, ekran/*.png, hatalar.txt
 on:
   push:
-    branches: [main, codex/okeyx-finalization]
+    branches: [main, codex/okeyx-finalization, codex/okeyx-reference-complete-ui]
     paths:
       - 'okeyx_mobil_yukle*.zip'
       - 'mobile/**'
@@ -154,7 +154,7 @@ jobs:
           profile: pixel_6
           disable-animations: true
           emulator-boot-timeout: 900
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -memory 2048 -cores 2 -feature -Vulkan
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -memory 4096 -cores 4 -feature -Vulkan
           script: 'READY=0; for i in $(seq 1 60); do adb shell uiautomator dump /sdcard/boot-ui.xml >/dev/null 2>&1 || true; BOOT_UI="$(adb shell cat /sdcard/boot-ui.xml 2>/dev/null || true)"; if [ -n "$BOOT_UI" ] && ! printf "%s" "$BOOT_UI" | grep -qi "Pixel is starting"; then READY=1; echo "Android arayüzü hazır"; break; fi; sleep 5; done; if [ "$READY" != "1" ]; then echo "Android ilk açılış ekranı 5 dakika içinde kapanmadı"; exit 1; fi; adb shell input keyevent 82 || true; sleep 10; adb install -r mobile/build/app/outputs/flutter-apk/app-release.apk; OUT=$GITHUB_WORKSPACE/tour_out bash mobile/tool/screen_tour.sh'
 
       - name: Emülatör turu (2. deneme)
@@ -170,7 +170,7 @@ jobs:
           profile: pixel_6
           disable-animations: true
           emulator-boot-timeout: 900
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -memory 2048 -cores 2 -feature -Vulkan
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -memory 4096 -cores 4 -feature -Vulkan
           script: 'mkdir -p tour_out/deneme1 && mv tour_out/ekran tour_out/ui tour_out/tur_kaydi.txt tour_out/kapi.txt tour_out/deneme1/ 2>/dev/null || true; READY=0; for i in $(seq 1 60); do adb shell uiautomator dump /sdcard/boot-ui.xml >/dev/null 2>&1 || true; BOOT_UI="$(adb shell cat /sdcard/boot-ui.xml 2>/dev/null || true)"; if [ -n "$BOOT_UI" ] && ! printf "%s" "$BOOT_UI" | grep -qi "Pixel is starting"; then READY=1; echo "Android arayüzü hazır"; break; fi; sleep 5; done; if [ "$READY" != "1" ]; then echo "Android ilk açılış ekranı 5 dakika içinde kapanmadı"; exit 1; fi; adb shell input keyevent 82 || true; sleep 10; adb install -r mobile/build/app/outputs/flutter-apk/app-release.apk; OUT=$GITHUB_WORKSPACE/tour_out bash mobile/tool/screen_tour.sh'
 
       - name: Emülatör kapısı (yalnız açık yayın onayında altyapı hatası tolere edilir)
