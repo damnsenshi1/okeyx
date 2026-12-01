@@ -52,10 +52,8 @@ jobs:
           script: |
             set -e
             adb wait-for-device
-            for i in $(seq 1 90); do
-              [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1" ] && break
-              sleep 3
-            done
+            # android-emulator-runner emülatörün boot tamamlanmasını zaten bekler.
+            adb shell getprop sys.boot_completed
             adb install -r mobile/build/app/outputs/flutter-apk/app-release.apk
             OUT="$GITHUB_WORKSPACE/tour_out" bash mobile/tool/screen_tour.sh
 
