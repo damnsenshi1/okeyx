@@ -1037,7 +1037,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
   Widget _coinPill(int chips) => Row(mainAxisSize: MainAxisSize.min, children: [
         Container(width: 10, height: 10, decoration: const BoxDecoration(shape: BoxShape.circle, gradient: RadialGradient(colors: [Color(0xFFFFE89A), Color(0xFFD99A1E)]))),
         const SizedBox(width: 3),
-        Text(_compactMoney(chips), style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w900, color: Color(0xFFFFE3A0), height: 1.1)),
+        Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: Text(_compactMoney(chips), maxLines: 1, softWrap: false, style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w900, color: Color(0xFFFFE3A0), height: 1.1)))),
       ]);
 
   Widget _streakPill(int streak) => _seatTag('🔥$streak', gold: true);
