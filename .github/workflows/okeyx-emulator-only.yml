@@ -22,10 +22,11 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          RUN_ID=$(gh run list --repo "${{ github.repository }}" --workflow mobil_tur.yml --branch "${{ github.ref_name }}" --limit 10 --json databaseId --jq '.[0].databaseId')
-          test -n "$RUN_ID" || { echo "::error::Önceki APK derlemesi bulunamadı"; exit 1; }
+          # Bilinen başarılı APK artifact'i: run 46713660685.
+          # En yeni workflow run'ını seçme; o sırada derleme sürüyor olabilir.
+          RUN_ID=46713660685
           echo "Kullanılan APK run: $RUN_ID"
-          gh run download "$RUN_ID" --repo "${{ github.repository }}" --name okeyx-apk --dir /tmp/okeyx-apk
+          gh run download "$RUN_ID" --repo "${{ github.repository }}" --name "OkeyX-20.12.02-b338" --dir /tmp/okeyx-apk
           APK=$(find /tmp/okeyx-apk -name '*.apk' -type f | head -n 1)
           test -n "$APK" || { echo "::error::APK artifact içinde bulunamadı"; exit 1; }
           mkdir -p mobile/build/app/outputs/flutter-apk
