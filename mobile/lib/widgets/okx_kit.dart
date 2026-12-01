@@ -281,11 +281,11 @@ class OkxLeather extends StatelessWidget {
         gradient: const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xF21B3026), Color(0xF2111C17), Color(0xF20B120F)],
+          colors: [Color(0xF23A2052), Color(0xF21D1232), Color(0xF20F091D)],
           stops: [0, .55, 1],
         ),
         border: Border.all(color: borderColor ?? OkeyXColors.line2, width: 1.1),
-        boxShadow: shadows ?? const [BoxShadow(color: Color(0xA6000000), blurRadius: 26, offset: Offset(0, 12)), BoxShadow(color: Color(0x333DFF9A), blurRadius: 28, spreadRadius: -8)],
+        boxShadow: shadows ?? const [BoxShadow(color: Color(0xA6000000), blurRadius: 26, offset: Offset(0, 12)), BoxShadow(color: Color(0x44D78BFF), blurRadius: 30, spreadRadius: -7)],
       ),
       child: DecoratedBox(
         decoration: BoxDecoration(
@@ -583,11 +583,11 @@ class OkxAvatar extends StatelessWidget {
   const OkxAvatar({super.key, required this.name, this.imageUrl, this.size = 52, this.ring, this.online = false, this.highlight = false, this.child});
 
   static const _palette = [
-    [Color(0xFF7A5A3C), Color(0xFF203B2E)],
+    [Color(0xFF8A5A48), Color(0xFF34204D)],
     [Color(0xFF4F7BB6), Color(0xFF1E3558)],
     [Color(0xFFB6554A), Color(0xFF5A1F19)],
-    [Color(0xFF5C9A6E), Color(0xFF1E4A2D)],
-    [Color(0xFF6BB390), Color(0xFF284B3A)],
+    [Color(0xFF9866B8), Color(0xFF38204E)],
+    [Color(0xFFB88A52), Color(0xFF4B2C35)],
   ];
 
   @override
