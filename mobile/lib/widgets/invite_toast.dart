@@ -75,9 +75,9 @@ class _InviteToastState extends State<InviteToast> with TickerProviderStateMixin
               margin: const EdgeInsets.only(top: 8, right: 10),
               padding: const EdgeInsets.fromLTRB(8, 8, 8, 6),
               decoration: BoxDecoration(
-                color: const Color(0xF2121E18),
+                color: const Color(0xF21B1229),
                 borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: OkeyXColors.gold.withValues(alpha: .45)),
+                border: Border.all(color: OkeyXColors.cyan.withValues(alpha: .62)),
                 boxShadow: const [BoxShadow(color: Color(0x99000000), blurRadius: 18, offset: Offset(0, 8))],
               ),
               child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -93,14 +93,14 @@ class _InviteToastState extends State<InviteToast> with TickerProviderStateMixin
                   ),
                   _round(Icons.close_rounded, OkeyXColors.danger, () => _finish(widget.onDecline)),
                   const SizedBox(width: 6),
-                  _round(Icons.check_rounded, OkeyXColors.neon, () => _finish(widget.onAccept)),
+                  _round(Icons.check_rounded, OkeyXColors.mint, () => _finish(widget.onAccept)),
                 ]),
                 const SizedBox(height: 6),
                 AnimatedBuilder(
                   animation: _life,
                   builder: (_, __) => ClipRRect(
                     borderRadius: BorderRadius.circular(2),
-                    child: LinearProgressIndicator(minHeight: 2, value: 1 - _life.value, backgroundColor: const Color(0x14FFFFFF), color: OkeyXColors.gold),
+                    child: LinearProgressIndicator(minHeight: 2, value: 1 - _life.value, backgroundColor: const Color(0x14FFFFFF), color: OkeyXColors.cyan),
                   ),
                 ),
               ]),
