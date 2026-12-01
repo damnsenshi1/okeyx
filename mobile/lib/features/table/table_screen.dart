@@ -2248,7 +2248,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
                         fit: BoxFit.scaleDown,
                         child: Padding(
                           padding: const EdgeInsets.all(6),
-                          child: Text(pairs ? '$value\nÇİFT' : '$value', textAlign: TextAlign.center, style: TextStyle(fontFamily: OkeyXFonts.number, fontSize: pairs ? 16 : 22, height: 1, color: const Color(0xFF182D23))),
+                          child: Text(pairs ? '$value\nÇİFT' : '$value', textAlign: TextAlign.center, style: TextStyle(fontFamily: OkeyXFonts.number, fontSize: pairs ? 16 : 22, height: 1, color: const Color(0xFF241638))),
                         ),
                       ),
                     ),
@@ -3631,7 +3631,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
         boxShadow: [const BoxShadow(color: Color(0x66000000), blurRadius: 10, offset: Offset(0, 5)),if(spawnColor!=Colors.transparent)BoxShadow(color:spawnColor.withValues(alpha:.38),blurRadius:16)],
       ),
       child: Row(children: [
-        Stack(clipBehavior:Clip.none,children:[CircleAvatar(radius: 12, backgroundColor: mine ? const Color(0xFF55517C) : const Color(0xFF2C5240), child: Text(initial, style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w900))),if(spawnColor!=Colors.transparent)Positioned(right:-5,top:-6,child:Icon(spawn=='spawn_fire'?Icons.local_fire_department_rounded:spawn=='spawn_lightning'?Icons.bolt_rounded:Icons.workspace_premium_rounded,size:11,color:spawnColor))]),
+        Stack(clipBehavior:Clip.none,children:[CircleAvatar(radius: 12, backgroundColor: mine ? const Color(0xFF67418A) : const Color(0xFF332044), child: Text(initial, style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w900))),if(spawnColor!=Colors.transparent)Positioned(right:-5,top:-6,child:Icon(spawn=='spawn_fire'?Icons.local_fire_department_rounded:spawn=='spawn_lightning'?Icons.bolt_rounded:Icons.workspace_premium_rounded,size:11,color:spawnColor))]),
         const SizedBox(width: 5),
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
           Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w900)),
@@ -3649,7 +3649,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
         padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 7),
         decoration: BoxDecoration(color: Colors.white.withValues(alpha: .045), borderRadius: BorderRadius.circular(15), border: Border.all(color: Colors.white12)),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          CircleAvatar(radius: 14, backgroundColor: const Color(0xFF396952), child: Text(initial, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w900))),
+          CircleAvatar(radius: 14, backgroundColor: const Color(0xFF4C3165), child: Text(initial, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w900))),
           const SizedBox(height: 3),
           FittedBox(child: Text(name, style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w900))),
           Text(relation, style: TextStyle(fontSize: 9, fontWeight: FontWeight.w900, color: relation == 'SEN' || relation == 'EŞİN' ? OkeyXColors.mint : Colors.white54)),
@@ -5335,7 +5335,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     await showDialog<void>(
       context:context,
       builder:(dialogContext)=>StatefulBuilder(builder:(context,setLocal)=>Dialog(
-        backgroundColor:const Color(0xF5172A21),
+        backgroundColor:const Color(0xF51A1030),
         shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(24),side:BorderSide(color:OkeyXColors.gold.withValues(alpha:.45))),
         child:SizedBox(width:430,height:245,child:Padding(padding:const EdgeInsets.all(14),child:Column(children:[
           Row(children:[const Icon(Icons.toys_rounded,color:OkeyXColors.gold),const SizedBox(width:8),const Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('MASA ALTI OYUNCAKLARI',style:TextStyle(fontSize:13,fontWeight:FontWeight.w900)),Text('Sadece sende görünür; gerçek ıstaka ve oyun akışı değişmez.',style:TextStyle(fontSize:9,color:Colors.white54))])),IconButton(onPressed:()=>Navigator.pop(dialogContext),icon:const Icon(Icons.close_rounded))]),
@@ -5765,7 +5765,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
                                   Expanded(flex:4,child:OutlinedButton.icon(style:OutlinedButton.styleFrom(foregroundColor:const Color(0xFFFF8E91),side:const BorderSide(color:Color(0x55FF5B63))),onPressed:_busy?null:_leaveWaitingRoom,icon:const Icon(Icons.logout_rounded,size:13),label:const FittedBox(child:Text('AYRIL')))),
                                   const SizedBox(width:6),
                                   Expanded(flex:7,child:FilledButton.icon(
-                                    style:FilledButton.styleFrom(backgroundColor:current<required?const Color(0xFF9A6A2F):tableReady?const Color(0xFF8A5A1C):const Color(0xFF284A39),foregroundColor:Colors.white,shadowColor:tableReady?OkeyXColors.gold:Colors.transparent,elevation:tableReady?14:2,padding:EdgeInsets.symmetric(vertical:shortViewport?9:11),side:BorderSide(color:tableReady?OkeyXColors.gold.withValues(alpha:.75):Colors.white12,width:tableReady?1.4:1)),
+                                    style:FilledButton.styleFrom(backgroundColor:current<required?const Color(0xFF9A6326):tableReady?const Color(0xFF9B5D18):const Color(0xFF38224F),foregroundColor:Colors.white,shadowColor:tableReady?OkeyXColors.gold:Colors.transparent,elevation:tableReady?14:2,padding:EdgeInsets.symmetric(vertical:shortViewport?9:11),side:BorderSide(color:tableReady?OkeyXColors.gold.withValues(alpha:.75):Colors.white12,width:tableReady?1.4:1)),
                                     onPressed:_busy?null:(current<required?_leaveForStore:(isHost?(tableReady?()=>_startMatchFromWaiting(required,current):(emptyCount==0&&notReadyCount>0&&offlineNotReady==notReadyCount?()=>unawaited(_forceStart(notReadyCount)):null)):(readySupported?()=>unawaited(_toggleReady(!myReady)):null))),
                                     icon:Icon(current<required?Icons.shopping_bag_rounded:(isHost?(tableReady?Icons.play_arrow_rounded:Icons.hourglass_bottom_rounded):(myReady?Icons.check_circle_rounded:Icons.front_hand_rounded)),size:16),
                                     label:FittedBox(child:Text(current<required?'ALTIN AL':isHost?(tableReady?'OYUNU BAŞLAT':emptyCount>0?'$emptyCount KOLTUK BOŞ':offlineNotReady==notReadyCount?'$notReadyCount BAĞLANTISIZ • BAŞLAT':'$notReadyCount HAZIR BEKLENİYOR'):(!readySupported?'MASA SAHİBİ BAŞLATACAK':myReady?'HAZIRIM ✓ (İPTAL)':'HAZIRIM'),style:const TextStyle(fontWeight:FontWeight.w900))),
@@ -5817,7 +5817,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
                                                       : 'BOTLAR YERLEŞİYOR';
                                       return FilledButton.icon(
                                         style: FilledButton.styleFrom(
-                                          backgroundColor: canHostStart ? const Color(0xFF8A5A1C) : null,
+                                          backgroundColor: canHostStart ? const Color(0xFF9B5D18) : null,
                                           foregroundColor: canHostStart ? Colors.white : null,
                                           elevation: canHostStart ? 12 : 2,
                                           shadowColor: OkeyXColors.gold.withValues(alpha: .65),
@@ -6339,7 +6339,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
         builder: (dialogContext) => StatefulBuilder(builder: (dialogContext, setDialog) {
           final size = MediaQuery.sizeOf(dialogContext);
           return Dialog(
-            backgroundColor: const Color(0xFF182D23),
+            backgroundColor: const Color(0xFF241638),
             insetPadding: const EdgeInsets.symmetric(horizontal: 40, vertical: 18),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: BorderSide(color: OkeyXColors.mint.withValues(alpha: .28))),
             child: ConstrainedBox(
@@ -6374,7 +6374,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
                           padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
                           decoration: BoxDecoration(color: Colors.white.withValues(alpha: .035), borderRadius: BorderRadius.circular(13), border: Border.all(color: Colors.white10)),
                           child: Row(children: [
-                            CircleAvatar(radius: 16, backgroundColor: const Color(0xFF284A3A), child: Text(name.isEmpty ? '?' : name.substring(0,1).toUpperCase(), style: const TextStyle(fontWeight: FontWeight.w900))),
+                            CircleAvatar(radius: 16, backgroundColor: const Color(0xFF38224F), child: Text(name.isEmpty ? '?' : name.substring(0,1).toUpperCase(), style: const TextStyle(fontWeight: FontWeight.w900))),
                             const SizedBox(width: 9),
                             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                               Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w900)),
@@ -6437,7 +6437,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     final pass=TextEditingController();
     try{
       final save=await showDialog<bool>(context:context,builder:(dialogContext)=>StatefulBuilder(builder:(context,setLocal)=>AlertDialog(
-        backgroundColor:const Color(0xFF172B22),
+        backgroundColor:const Color(0xFF211432),
         title:const Row(children:[Icon(Icons.tune_rounded,color:OkeyXColors.gold),SizedBox(width:8),Text('Masa ayarları')]),
         content:SizedBox(width:430,child:SingleChildScrollView(padding:const EdgeInsets.only(top:12),child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[
           // Üstte boşluk: kayan etiket ('Masa adı') kırpılmasın.
@@ -7083,7 +7083,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
           );
         }
         return Dialog(
-          backgroundColor: const Color(0xFF14241C),
+          backgroundColor: const Color(0xFF1C112C),
           insetPadding: const EdgeInsets.symmetric(horizontal: 40, vertical: 16),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22), side: BorderSide(color: OkeyXColors.gold.withValues(alpha: .3))),
           child: ConstrainedBox(
@@ -8231,7 +8231,7 @@ class _GiftPainter extends CustomPainter {
     final gold = Paint()..color = OkeyXColors.gold;
     final red = Paint()..color = const Color(0xFFE84D5B);
     final blue = Paint()..color = const Color(0xFF4DA3E8);
-    final dark = Paint()..color = const Color(0xFF182D23);
+    final dark = Paint()..color = const Color(0xFF241638);
 
     void sparkle(Offset p, double r, Paint paint) {
       canvas.drawCircle(p, r, paint);
