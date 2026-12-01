@@ -53,7 +53,7 @@ class OkxRoom extends StatelessWidget {
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFF0B1712), Color(0xFF070B0A), Color(0xFF0E1E17)],
+          colors: [Color(0xFF291440), Color(0xFF10091F), Color(0xFF1A1030)],
           stops: [0, .55, 1],
         ),
       ),
@@ -61,9 +61,9 @@ class OkxRoom extends StatelessWidget {
         fit: StackFit.expand,
         children: [
           // Işık lekeleri: zümrüt, neon ve sıcak altın lamba.
-          const IgnorePointer(child: DecoratedBox(decoration: BoxDecoration(gradient: RadialGradient(center: Alignment(-.9, -.9), radius: .9, colors: [Color(0x553DFF9A), Color(0x003DFF9A)])))),
-          const IgnorePointer(child: DecoratedBox(decoration: BoxDecoration(gradient: RadialGradient(center: Alignment(1.0, .9), radius: .9, colors: [Color(0x223DFF9A), Color(0x003DFF9A)])))),
-          if (lamp) const IgnorePointer(child: DecoratedBox(decoration: BoxDecoration(gradient: RadialGradient(center: Alignment(.1, -1.3), radius: 1.0, colors: [Color(0x40FFC845), Color(0x00FFC845)])))),
+          const IgnorePointer(child: DecoratedBox(decoration: BoxDecoration(gradient: RadialGradient(center: Alignment(-.9, -.9), radius: .9, colors: [Color(0x66D65BFF), Color(0x00D65BFF)])))),
+          const IgnorePointer(child: DecoratedBox(decoration: BoxDecoration(gradient: RadialGradient(center: Alignment(1.0, .9), radius: .9, colors: [Color(0x33FF4FA3), Color(0x00FF4FA3)])))),
+          if (lamp) const IgnorePointer(child: DecoratedBox(decoration: BoxDecoration(gradient: RadialGradient(center: Alignment(.1, -1.3), radius: 1.0, colors: [Color(0x55FFC84D), Color(0x00FFC84D)])))),
           const IgnorePointer(child: CustomPaint(painter: _SparklePainter())),
           child,
         ],
@@ -82,7 +82,7 @@ class _SparklePainter extends CustomPainter {
     for (var i = 0; i < 70; i++) {
       final o = Offset(rnd.nextDouble() * size.width, rnd.nextDouble() * size.height);
       final r = .6 + rnd.nextDouble() * 1.6;
-      p.color = [const Color(0x66FFFFFF), const Color(0x55FFD45A), const Color(0x443DFF9A), const Color(0x33F6EBD3)][i % 4];
+      p.color = [const Color(0x66FFFFFF), const Color(0x55FFD45A), const Color(0x44FF72C6), const Color(0x33F6EBD3)][i % 4];
       canvas.drawCircle(o, r, p);
     }
   }
