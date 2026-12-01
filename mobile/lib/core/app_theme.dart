@@ -4,23 +4,23 @@ import 'package:flutter/material.dart';
 /// zümrüt ve altın premium arayüz. Eski adlar korunur (tüm ekranlar bunları
 /// kullanıyor), değerleri yeni sisteme göre güncellendi.
 abstract final class OkeyXColors {
-  static const ink = Color(0xFF0A0712);
-  static const night = Color(0xFF110B1D);
-  static const deep = Color(0xFF191127);
-  static const panel = Color(0xF219122B);
-  static const panelSoft = Color(0xE6221738);
-  static const teal = Color(0xFF9A4DDB);
+  static const ink = Color(0xFF070B0A);
+  static const night = Color(0xFF0B1210);
+  static const deep = Color(0xFF111B17);
+  static const panel = Color(0xF2111C17);
+  static const panelSoft = Color(0xE616251E);
+  static const teal = Color(0xFF17B77A);
   /// Olumlu/aktif vurgu: neon yeşil.
-  static const cyan = Color(0xFFD18BFF);
-  static const electricBlue = Color(0xFF8D62FF);
+  static const cyan = Color(0xFF4DFFC1);
+  static const electricBlue = Color(0xFF40C8FF);
   /// Altın vurgu: para, seviye, ödül, ikincil eylem.
   static const gold = Color(0xFFE2B24A);
   static const amber = Color(0xFFF29A0E);
   static const flame = Color(0xFFC2412F);
   /// Ana eylem, canlı, çevrimiçi, işine yarayan taş.
-  static const mint = Color(0xFFCE8BFF);
-  static const neon = Color(0xFFD18BFF);
-  static const emerald = Color(0xFF512B78);
+  static const mint = Color(0xFF56F5A6);
+  static const neon = Color(0xFF4DFFC1);
+  static const emerald = Color(0xFF14573F);
   static const danger = Color(0xFFFF5470);
   static const ruby = Color(0xFFFF4D8D);
   static const rubyDeep = Color(0xFF8F2637);
@@ -29,8 +29,8 @@ abstract final class OkeyXColors {
   static const text = Color(0xFFF6F2E8);
   static const muted = Color(0xFFA9BFB3);
   static const dim = Color(0xFF6F8A7C);
-  static const line = Color(0xFF39264F);
-  static const line2 = Color(0xFF5A3977);
+  static const line = Color(0xFF21392E);
+  static const line2 = Color(0xFF2E4A3C);
   static const brassLight = Color(0xFFF3D27F);
   static const brass = Color(0xFFE2B24A);
   static const brassDark = Color(0xFFB9862A);
@@ -174,6 +174,6 @@ const okeyXBackdrop = BoxDecoration(
   gradient: LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [Color(0xFF1B1230), Color(0xFF0A0712), Color(0xFF130D20)],
+    colors: [Color(0xFF1B1230), Color(0xFF070B0A), Color(0xFF130D20)],
   ),
 );
