@@ -2039,7 +2039,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                 ]),
                 const SizedBox(width: 9),
                 Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('101 OKEY', style: TextStyle(fontSize: compact ? 19 : 24, height: .9, fontWeight: FontWeight.w900, letterSpacing: .3)),
+                  FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text('101 OKEY', maxLines: 1, softWrap: false, style: TextStyle(fontSize: compact ? 19 : 24, height: .9, fontWeight: FontWeight.w900, letterSpacing: .3))),
                   const SizedBox(height: 3),
                   Text(_modeSummary, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 6.7, color: Colors.white70, fontWeight: FontWeight.w700)),
                 ])),
@@ -2135,7 +2135,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                     ]),
                     const SizedBox(width: 9),
                     const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text('KLASİK OKEY', maxLines: 1, style: TextStyle(fontSize: 19, height: .95, fontWeight: FontWeight.w900, letterSpacing: .1)),
+                      FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text('KLASİK OKEY', maxLines: 1, softWrap: false, style: TextStyle(fontSize: 19, height: .95, fontWeight: FontWeight.w900, letterSpacing: .1))),
                       SizedBox(height: 4),
                       Text('Geleneksel oyun • 4 oyuncu', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 7.2, color: Colors.white70, fontWeight: FontWeight.w700)),
                     ])),
