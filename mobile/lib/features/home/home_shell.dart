@@ -4415,7 +4415,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   }
 
   int _parseCoinTransferAmount(String raw) {
-    var text=raw.trim().toLowerCase().replaceAll(RegExp(r'\\s+'), '');
+    var text=raw.trim().toLowerCase().replaceAll(RegExp(r'\s+'), '');
     if(text.isEmpty)return 0;
     var multiplier=1;
     final hasSuffix=text.endsWith('k')||text.endsWith('m')||text.endsWith('b');
