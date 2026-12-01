@@ -365,11 +365,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(14),
                 gradient: selected
-                    ? const LinearGradient(colors: [Color(0x55C77BFF), Color(0x182D1744)])
+                    ? const LinearGradient(colors: [Color(0x443DFF9A), Color(0x1213573F)])
                     : null,
                 border: Border.all(color: selected ? OkeyXColors.cyan.withValues(alpha: .78) : OkeyXColors.line.withValues(alpha: .28), width: selected ? 1.4 : 1),
                 boxShadow: selected
-                    ? const [BoxShadow(color: Color(0x33A34DDB), blurRadius: 12, offset: Offset(0, 3))]
+                    ? const [BoxShadow(color: Color(0x2213573F), blurRadius: 12, offset: Offset(0, 3))]
                     : null,
               ),
               child: Row(
