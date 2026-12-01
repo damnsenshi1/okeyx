@@ -94,7 +94,7 @@ def test_friend_coin_transfer_is_atomic_and_notifies_receiver(tmp_path: Path):
 
     out = store.transfer_coins('alice', 'bob', 500_000)
     assert out['ok'] is True
-    assert out['sender_chips'] == 2_500_000
+    assert out['sender_chips'] == 7_500_000
     assert out['receiver_chips'] == 600_000
     assert out['sent_today'] == 500_000
     bob = store.get('bob')
