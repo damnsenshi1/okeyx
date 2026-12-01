@@ -2,7 +2,8 @@ OKEYX 20.12.01 (build 337)
 
 • Arkadaşlara altın gönderme: serbest tutar girişi; günlük ve tek seferlik üst limit kaldırıldı. Gönderim yalnız mevcut bakiye kadar yapılabilir.
 • Altın transferi hem arkadaş listesinde hem masa içinden aynı şekilde çalışır; miktar biçimlendirme ve ondalıklı K/M giriş hataları düzeltildi.
-• Aynı hesapla yeni cihazda oturum açıldığında önceki oyun oturumu geçersiz kılınır.
+• Aynı hesapla yeni cihazda oturum açıldığında önceki oyun oturumu geçersiz kılınır; eski cihaz otomatik yeniden giriş yaparak oturumu geri alamaz.
+• Masa içindeki oyuncu kartlarında altın bakiyesi metni dar alanda ölçeklenir; transfer penceresi serbest tutar kabul eder.
 • Lobi oyun kartlarında 101 OKEY / KLASİK OKEY başlıklarının dar ekranlarda dikey kırılması önlendi.
 • Masa oyuncu kartlarında altın bakiyesi metninin dar alanda çakışması azaltıldı.
 • Flutter analizleri, testler ve otomatik ekran turu bu build için CI tarafından doğrulanacak.
