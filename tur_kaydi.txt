@@ -1,0 +1,98 @@
+[19:54:47] emülatör açılışı bekleniyor
+[19:54:50] uygulama başlatılıyor
+  bash arg: -p
+  bash arg: com.senshilabs.okeyx_mobile
+  bash arg: -c
+  bash arg: android.intent.category.LAUNCHER
+  bash arg: 1
+Events injected: 1
+## Network stats: elapsed time=216ms (0ms mobile, 0ms wifi, 216ms not connected)
+[19:54:57] uygulama süreci doğrulandı
+[19:55:11] ekran: 01_acilis.png (1098875 bayt)
+[19:55:19] pencere kapatıldı → 1832 634
+[19:56:32] UYARI: ekran dökümü alınamadı
+[19:56:38] HATA: ekran görüntüsü alınamadı (ADB/screencap)
+[19:56:38] ekran: 02_giris.png (0 bayt)
+[19:56:38] UYARI: ekran dökümü alınamadı
+[19:56:41] UYARI: ekran dökümü alınamadı
+[19:56:44] UYARI: ekran dökümü alınamadı
+[19:56:47] UYARI: ekran dökümü alınamadı
+[19:56:50] BULUNAMADI: MİSAFİR OYNA MISAFIR Misafir
+[19:56:50] dokun (yer): MİSAFİR OYNA → 1400 490
+[19:57:15] UYARI: ekran dökümü alınamadı
+[19:57:18] UYARI: ekran dökümü alınamadı
+[19:57:24] HATA: ekran görüntüsü alınamadı (ADB/screencap)
+[19:57:24] ekran: 03_ana_sayfa.png (0 bayt)
+[19:57:24] UYARI: ekran dökümü alınamadı
+[19:57:28] UYARI: ekran dökümü alınamadı
+[19:57:34] HATA: ekran görüntüsü alınamadı (ADB/screencap)
+[19:57:34] ekran: 04_ana_sayfa_2.png (0 bayt)
+[19:57:34] UYARI: ekran dökümü alınamadı
+[19:57:37] UYARI: ekran dökümü alınamadı
+[19:57:40] UYARI: ekran dökümü alınamadı
+[19:57:43] UYARI: ekran dökümü alınamadı
+[19:57:47] BULUNAMADI: ÇEVİR
+[19:57:47] UYARI: ekran dökümü alınamadı
+[19:57:50] UYARI: ekran dökümü alınamadı
+[19:57:53] UYARI: ekran dökümü alınamadı
+[19:57:56] UYARI: ekran dökümü alınamadı
+[19:57:59] BULUNAMADI: KÖY Eğlence Köyü EĞLENCE
+[19:57:59] UYARI: ekran dökümü alınamadı
+[19:58:02] UYARI: ekran dökümü alınamadı
+[19:58:05] UYARI: ekran dökümü alınamadı
+[19:58:08] UYARI: ekran dökümü alınamadı
+[19:58:11] BULUNAMADI: Şans ŞANS
+[19:58:11] UYARI: ekran dökümü alınamadı
+[19:58:14] UYARI: ekran dökümü alınamadı
+[19:58:17] UYARI: ekran dökümü alınamadı
+[19:58:20] UYARI: ekran dökümü alınamadı
+[19:58:23] BULUNAMADI: Masalar MASALAR
+[19:58:29] HATA: ekran görüntüsü alınamadı (ADB/screencap)
+[19:58:29] ekran: 05_masalar.png (0 bayt)
+[19:58:29] UYARI: ekran dökümü alınamadı
+[19:58:32] UYARI: ekran dökümü alınamadı
+[19:58:35] UYARI: ekran dökümü alınamadı
+[19:58:38] UYARI: ekran dökümü alınamadı
+[19:58:42] BULUNAMADI: MASA KUR
+[19:58:45] UYARI: ekran dökümü alınamadı
+[19:58:48] UYARI: ekran dökümü alınamadı
+[19:58:51] UYARI: ekran dökümü alınamadı
+[19:58:54] UYARI: ekran dökümü alınamadı
+[19:58:57] BULUNAMADI: HIZLI OYNA OYNA
+[19:58:57] UYARI: ekran dökümü alınamadı
+[19:59:03] HATA: ekran görüntüsü alınamadı (ADB/screencap)
+[19:59:03] ekran: 06_bekleme_odasi.png (0 bayt)
+[19:59:08] UYARI: ekran dökümü alınamadı
+[19:59:14] HATA: ekran görüntüsü alınamadı (ADB/screencap)
+[19:59:14] ekran: 07_masa_1.png (0 bayt)
+[19:59:19] UYARI: ekran dökümü alınamadı
+[19:59:25] HATA: ekran görüntüsü alınamadı (ADB/screencap)
+[19:59:25] ekran: 08_masa_2.png (0 bayt)
+[19:59:30] UYARI: ekran dökümü alınamadı
+[19:59:36] HATA: ekran görüntüsü alınamadı (ADB/screencap)
+[19:59:36] ekran: 09_masa_3.png (0 bayt)
+[19:59:41] UYARI: ekran dökümü alınamadı
+[19:59:47] HATA: ekran görüntüsü alınamadı (ADB/screencap)
+[19:59:47] ekran: 10_masa_4.png (0 bayt)
+[20:00:01] HATA: ekran görüntüsü alınamadı (ADB/screencap)
+[20:00:01] ekran: 11_masa_5.png (0 bayt)
+[20:00:15] HATA: ekran görüntüsü alınamadı (ADB/screencap)
+[20:00:15] ekran: 12_masa_6.png (0 bayt)
+[20:00:29] HATA: ekran görüntüsü alınamadı (ADB/screencap)
+[20:00:29] ekran: 13_masa_7.png (0 bayt)
+[20:00:43] HATA: ekran görüntüsü alınamadı (ADB/screencap)
+[20:00:43] ekran: 14_masa_8.png (0 bayt)
+[20:00:58] HATA: ekran görüntüsü alınamadı (ADB/screencap)
+[20:00:58] ekran: 15_masa_9.png (0 bayt)
+[20:01:12] HATA: ekran görüntüsü alınamadı (ADB/screencap)
+[20:01:12] ekran: 16_masa_10.png (0 bayt)
+[20:02:21] HATA: ekran görüntüsü alınamadı (ADB/screencap)
+[20:02:21] ekran: 17_son.png (0 bayt)
+boot: OK
+ekran_goruntusu: 1/17 (en az 6)
+ana_sayfa: 0
+oyun_masasi: 0
+uygulama_sonda_acik: 0
+cokme_anr: 0
+flutter_yakalanmamis_hata: 0 (bilgi)
+[20:02:22] tur bitti: KAPI KALDI

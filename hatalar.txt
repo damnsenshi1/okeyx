@@ -1,0 +1,120 @@
+12-01 19:54:49.922 E/OverlaySController( 2019): android.os.DeadObjectException
+12-01 19:54:50.050 D/AndroidRuntime( 5223): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-01 19:54:50.054 I/AndroidRuntime( 5223): Using default boot image
+12-01 19:54:50.054 I/AndroidRuntime( 5223): Leaving lock profiling enabled
+12-01 19:54:50.687 D/AndroidRuntime( 5223): Calling main entry com.android.commands.monkey.Monkey
+12-01 19:54:50.968 I/AndroidRuntime( 5223): VM exiting with result code 0.
+12-01 19:54:51.798 E/SystemServiceRegistry(  972): android.os.ServiceManager$ServiceNotFoundException: No service published for: ethernet
+12-01 19:54:52.197 I/KeyboardDefManager( 1717): java.util.concurrent.CancellationException: Task was cancelled.
+12-01 19:54:52.317 W/d2.P0   ( 5182): platform method missing - proto runtime falling back to safer methods: java.lang.NoSuchMethodException: sun.misc.Unsafe.copyMemory [class java.lang.Object, long, class java.lang.Object, long, long]
+12-01 19:54:52.356 W/AiAiAutofill( 1877): java.lang.SecurityException: caller is not user's Augmented Autofill Service
+12-01 19:54:52.502 I/flutter ( 5265): [IMPORTANT:flutter/shell/platform/android/android_context_gl_impeller.cc(105)] Using the Impeller rendering backend (OpenGLES).
+12-01 19:54:52.847 W/BcSmartspaceView( 5182): java.lang.SecurityException: No access to content://settings/secure/doze_always_on: Neither user 10153 nor current process has android.permission.INTERACT_ACROSS_USERS_FULL.
+12-01 19:54:52.847 W/BcSmartspaceView( 5182): 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3011)
+12-01 19:54:52.847 W/BcSmartspaceView( 5182): 	at android.os.Parcel.createException(Parcel.java:2995)
+12-01 19:54:52.847 W/BcSmartspaceView( 5182): 	at android.os.Parcel.readException(Parcel.java:2978)
+12-01 19:54:52.847 W/BcSmartspaceView( 5182): 	at android.os.Parcel.readException(Parcel.java:2920)
+12-01 19:54:52.847 W/BcSmartspaceView( 5182): Caused by: android.os.RemoteException: Remote stack trace:
+12-01 19:54:53.247 W/BcSmartspaceView( 5182): java.lang.SecurityException: No access to content://settings/secure/doze_always_on: Neither user 10153 nor current process has android.permission.INTERACT_ACROSS_USERS_FULL.
+12-01 19:54:53.247 W/BcSmartspaceView( 5182): 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3011)
+12-01 19:54:53.247 W/BcSmartspaceView( 5182): 	at android.os.Parcel.createException(Parcel.java:2995)
+12-01 19:54:53.247 W/BcSmartspaceView( 5182): 	at android.os.Parcel.readException(Parcel.java:2978)
+12-01 19:54:53.247 W/BcSmartspaceView( 5182): 	at android.os.Parcel.readException(Parcel.java:2920)
+12-01 19:54:54.141 W/AsyncOperation( 1172): OperationException[Status{statusCode=Stale snapshot for com.google.apps.dynamite.device#com.google.android.gm(change count changed - expected 1  but was 0), resolution=null}]
+12-01 19:54:54.357 W/PhenotypeRegOp( 1440): java.util.concurrent.TimeoutException: Timed out waiting for Task
+12-01 19:54:54.455 W/AsyncOperation( 1172): OperationException[Status{statusCode=Stale snapshot for com.google.apps.dynamite.device#com.google.android.gm(change count changed - expected 1  but was 0), resolution=null}]
+12-01 19:54:54.753 E/RecoverySnapshotStorage(  516): java.io.FileNotFoundException: /data/system/recoverablekeystore/snapshots/10119.xml: open failed: ENOENT (No such file or directory)
+12-01 19:54:54.753 E/RecoverySnapshotStorage(  516): Caused by: android.system.ErrnoException: open failed: ENOENT (No such file or directory)
+12-01 19:54:54.780 W/RecoverableKeyStoreGms( 1440): [WrappingKeyManager] InternalRecoveryServiceException during wrapping key generation [CONTEXT service_id=172 ]
+12-01 19:54:54.780 W/RecoverableKeyStoreGms( 1440): android.security.keystore.recovery.InternalRecoveryServiceException: Failed to import secret key.
+12-01 19:54:54.780 W/RecoverableKeyStoreGms( 1440): 	at android.security.keystore.recovery.RecoveryController.wrapUnexpectedServiceSpecificException(RecoveryController.java:773)
+12-01 19:54:54.780 W/RecoverableKeyStoreGms( 1440): Caused by: android.os.ServiceSpecificException: Failed to import secret key. (code 22)
+12-01 19:54:54.780 W/RecoverableKeyStoreGms( 1440): 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3025)
+12-01 19:54:54.780 W/RecoverableKeyStoreGms( 1440): 	at android.os.Parcel.createException(Parcel.java:2995)
+12-01 19:54:54.780 W/RecoverableKeyStoreGms( 1440): 	at android.os.Parcel.readException(Parcel.java:2978)
+12-01 19:54:54.780 W/RecoverableKeyStoreGms( 1440): 	at android.os.Parcel.readException(Parcel.java:2920)
+12-01 19:54:56.973 E/enyj    ( 1440): java.lang.RuntimeException: ManagedChannel allocation site
+12-01 19:54:57.095 E/PhenotypeFlagCommitter( 1440): java.util.concurrent.TimeoutException: Timed out waiting for Task
+12-01 19:54:57.544 I/NearbyDiscovery( 1172): java.util.concurrent.TimeoutException: Timed out waiting for Task
+12-01 19:54:57.622 W/AsyncOperation( 1172): OperationException[Status{statusCode=unknown status code: 29503, resolution=null}]
+12-01 19:54:57.720 W/PeoplePU( 1440): java.lang.IllegalArgumentException: Unknown component: ComponentInfo{com.google.android.syncadapters.contacts/com.google.android.syncadapters.contacts.ProxyGalProvider}
+12-01 19:54:57.720 W/PeoplePU( 1440): 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3015)
+12-01 19:54:57.720 W/PeoplePU( 1440): 	at android.os.Parcel.createException(Parcel.java:2995)
+12-01 19:54:57.720 W/PeoplePU( 1440): 	at android.os.Parcel.readException(Parcel.java:2978)
+12-01 19:54:57.720 W/PeoplePU( 1440): 	at android.os.Parcel.readException(Parcel.java:2920)
+12-01 19:54:57.720 W/PeoplePU( 1440): Caused by: android.os.RemoteException: Remote stack trace:
+12-01 19:54:57.754 W/PeoplePU( 1440): android.content.pm.PackageManager$NameNotFoundException: ComponentInfo{com.google.android.gms/com.google.android.gms.people.sync.focus.ContactsSyncAdapterService}
+12-01 19:54:59.601 W/Conscrypt( 1440): Could not set socket write timeout: java.net.SocketException: Socket closed
+12-01 19:54:59.651 E/PhenotypeFlagCommitter( 1440): java.util.concurrent.TimeoutException: Timed out waiting for Task
+12-01 19:55:00.272 W/Conscrypt( 1440): Could not set socket write timeout: java.net.SocketException: Socket closed
+12-01 19:55:00.943 I/SemanticLocation( 1172): java.io.FileNotFoundException: /data/user/0/com.google.android.gms/files/model_bundle_metadata.pb: open failed: ENOENT (No such file or directory)
+12-01 19:55:00.943 I/SemanticLocation( 1172): Caused by: android.system.ErrnoException: open failed: ENOENT (No such file or directory)
+12-01 19:55:00.959 I/SemanticLocation( 1172): java.io.FileNotFoundException: /data/user/0/com.google.android.gms/files/model_bundle_metadata.pb: open failed: ENOENT (No such file or directory)
+12-01 19:55:00.959 I/SemanticLocation( 1172): Caused by: android.system.ErrnoException: open failed: ENOENT (No such file or directory)
+12-01 19:55:01.650 E/RoleControllerManager(  516): java.util.concurrent.TimeoutException
+12-01 19:55:02.908 W/cr_AWNetworkFetcherTask( 5576): IOException during downloadToFile.
+12-01 19:55:02.908 W/cr_AWNetworkFetcherTask( 5576): java.io.IOException: Cleartext HTTP traffic to edgedl.me.gvt1.com not permitted
+12-01 19:55:02.910 W/cr_AWNetworkFetcherTask( 5576): IOException during downloadToFile.
+12-01 19:55:02.910 W/cr_AWNetworkFetcherTask( 5576): java.io.IOException: Cleartext HTTP traffic to redirector.gvt1.com not permitted
+12-01 19:55:03.033 W/cr_AWNetworkFetcherTask( 5576): IOException during downloadToFile.
+12-01 19:55:03.033 W/cr_AWNetworkFetcherTask( 5576): java.io.IOException: Cleartext HTTP traffic to edgedl.me.gvt1.com not permitted
+12-01 19:55:03.111 W/cr_AWNetworkFetcherTask( 5576): IOException during downloadToFile.
+12-01 19:55:03.111 W/cr_AWNetworkFetcherTask( 5576): java.io.IOException: Cleartext HTTP traffic to edgedl.me.gvt1.com not permitted
+12-01 19:55:03.253 W/FontLog ( 1172): java.lang.IllegalStateException: Cannot perform this operation because the connection pool has been closed.
+12-01 19:55:04.021 W/CorpusConfigHelper( 2019): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+12-01 19:55:04.206 E/VS.BluetoothShim( 1904): java.lang.NoSuchMethodException: android.bluetooth.BluetoothHeadset.startScoUsingVirtualVoiceCall [class android.bluetooth.BluetoothDevice]
+12-01 19:55:08.779 W/AsyncOperation( 1172): OperationException[Status{statusCode=Stale snapshot for com.google.android.libraries.communications.conference.device#com.google.android.gm(change count changed - expected 3  but was 0), resolution=null}]
+12-01 19:55:08.804 W/AsyncOperation( 1172): OperationException[Status{statusCode=Stale snapshot for com.google.apps.dynamite.device#com.google.android.gm(change count changed - expected 2  but was 0), resolution=null}]
+12-01 19:55:08.916 W/AsyncOperation( 1172): OperationException[Status{statusCode=Stale snapshot for com.google.android.apps.messaging#com.google.android.apps.messaging(change count changed - expected 3  but was 1), resolution=null}]
+12-01 19:55:08.917 W/AsyncOperation( 1172): OperationException[Status{statusCode=Stale snapshot for com.google.android.googlequicksearchbox(change count changed - expected 3  but was 1), resolution=null}]
+12-01 19:55:09.032 E/ApplicationPropertiesBu( 2019): java.lang.NumberFormatException: For input string: "messages"
+12-01 19:55:09.141 W/A       ( 2019): Exception while fetching versionCode for package[com.google.android.apps.tv.dreamx].
+12-01 19:55:09.141 W/A       ( 2019): android.content.pm.PackageManager$NameNotFoundException: com.google.android.apps.tv.dreamx
+12-01 19:55:09.142 W/A       ( 2019): Exception while fetching versionCode for package[com.google.android.apps.tv.launcherx].
+12-01 19:55:09.142 W/A       ( 2019): android.content.pm.PackageManager$NameNotFoundException: com.google.android.apps.tv.launcherx
+12-01 19:55:10.293 I/AndroidRuntime( 4617): VM exiting with result code 0, cleanup skipped.
+12-01 19:55:10.600 I/AndroidRuntime( 5911): VM exiting with result code 0, cleanup skipped.
+12-01 19:55:11.263 I/AndroidRuntime( 5933): VM exiting with result code 0, cleanup skipped.
+12-01 19:55:11.367 I/AndroidRuntime( 5952): VM exiting with result code 0, cleanup skipped.
+12-01 19:55:11.483 W/CorpusConfigHelper( 2019): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+12-01 19:55:11.547 I/AndroidRuntime( 5971): VM exiting with result code 0, cleanup skipped.
+12-01 19:55:11.624 I/AndroidRuntime( 5992): VM exiting with result code 0, cleanup skipped.
+12-01 19:55:11.712 I/AndroidRuntime( 6011): VM exiting with result code 0, cleanup skipped.
+12-01 19:55:11.786 I/AndroidRuntime( 6036): VM exiting with result code 0, cleanup skipped.
+12-01 19:55:11.875 I/AndroidRuntime( 6060): VM exiting with result code 0, cleanup skipped.
+12-01 19:55:12.039 I/AndroidRuntime( 6079): VM exiting with result code 0, cleanup skipped.
+12-01 19:55:12.182 I/AndroidRuntime( 6099): VM exiting with result code 0, cleanup skipped.
+12-01 19:55:12.304 I/AndroidRuntime( 6118): VM exiting with result code 0, cleanup skipped.
+12-01 19:55:12.737 I/AndroidRuntime( 6137): VM exiting with result code 0, cleanup skipped.
+12-01 19:55:12.845 I/AndroidRuntime( 6159): VM exiting with result code 0, cleanup skipped.
+12-01 19:55:12.984 I/AndroidRuntime( 6178): VM exiting with result code 0, cleanup skipped.
+12-01 19:55:13.080 I/AndroidRuntime( 6197): VM exiting with result code 0, cleanup skipped.
+12-01 19:55:13.150 I/AndroidRuntime( 6217): VM exiting with result code 0, cleanup skipped.
+12-01 19:55:13.302 I/AndroidRuntime( 6236): VM exiting with result code 0, cleanup skipped.
+12-01 19:55:13.865 E/StatsCompanionService(  516): android.content.pm.PackageManager$NameNotFoundException: com.google.android.trichromelibrary
+12-01 19:55:13.978 W/CorpusConfigHelper( 2019): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+12-01 19:55:14.269 W/AsyncOperation( 1172): OperationException[Status{statusCode=Stale snapshot for com.google.android.googlequicksearchbox(change count changed - expected 6  but was 5), resolution=null}]
+12-01 19:55:14.387 W/AsyncOperation( 1172): OperationException[Status{statusCode=Configuration snapshot too large. See go/ph-configuration-snapshot-too-large. Config package: com.google.android.apps.messaging#com.google.android.apps.messaging, resolution=null}]
+12-01 19:55:14.391 E/AndroidFutures( 2168): 	at cdxe.setException(PG:3)
+12-01 19:55:15.079 W/BcSmartspaceView( 5182): java.lang.SecurityException: No access to content://settings/secure/doze_always_on: Neither user 10153 nor current process has android.permission.INTERACT_ACROSS_USERS_FULL.
+12-01 19:55:15.079 W/BcSmartspaceView( 5182): 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3011)
+12-01 19:55:15.079 W/BcSmartspaceView( 5182): 	at android.os.Parcel.createException(Parcel.java:2995)
+12-01 19:55:15.079 W/BcSmartspaceView( 5182): 	at android.os.Parcel.readException(Parcel.java:2978)
+12-01 19:55:15.079 W/BcSmartspaceView( 5182): 	at android.os.Parcel.readException(Parcel.java:2920)
+12-01 19:55:15.079 W/BcSmartspaceView( 5182): Caused by: android.os.RemoteException: Remote stack trace:
+12-01 19:55:15.953 D/AndroidRuntime( 6409): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-01 19:55:15.969 I/AndroidRuntime( 6409): Using default boot image
+12-01 19:55:15.969 I/AndroidRuntime( 6409): Leaving lock profiling enabled
+12-01 19:55:16.222 D/AndroidRuntime( 6409): Calling main entry com.android.commands.uiautomator.Launcher
+12-01 19:55:17.164 I/AndroidRuntime( 6443): VM exiting with result code 0, cleanup skipped.
+12-01 19:55:17.216 I/AndroidRuntime( 6462): VM exiting with result code 0, cleanup skipped.
+12-01 19:55:17.271 I/AndroidRuntime( 6484): VM exiting with result code 0, cleanup skipped.
+12-01 19:55:17.330 I/AndroidRuntime( 6503): VM exiting with result code 0, cleanup skipped.
+12-01 19:55:17.513 D/AndroidRuntime( 6409): Shutting down VM
+12-01 19:55:18.386 W/CorpusConfigHelper( 2019): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+12-01 19:55:18.867 W/GmsPipelineLogger( 1440): java.lang.NullPointerException
+12-01 19:55:19.108 I/AndroidRuntime( 6553): VM exiting with result code 0, cleanup skipped.
+12-01 19:55:19.333 I/AndroidRuntime( 6574): VM exiting with result code 0, cleanup skipped.
+12-01 19:55:19.683 I/AndroidRuntime( 6603): VM exiting with result code 0, cleanup skipped.
+12-01 19:55:20.082 I/AndroidRuntime( 6626): VM exiting with result code 0, cleanup skipped.
+12-01 19:55:20.279 I/AndroidRuntime( 6649): VM exiting with result code 0, cleanup skipped.
