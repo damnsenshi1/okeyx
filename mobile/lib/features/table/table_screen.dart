@@ -3798,6 +3798,18 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
           body: SafeArea(
             child: Stack(
               children: [
+                const Positioned.fill(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: RadialGradient(
+                        center: Alignment.topCenter,
+                        radius: 1.25,
+                        colors: [Color(0xFF3A2055), Color(0xFF160D28), Color(0xFF090613)],
+                        stops: [0, .58, 1],
+                      ),
+                    ),
+                  ),
+                ),
                 Positioned.fill(child: TableFxLayer(controller: _fx, child: _gameSurface())),
                 if (!_loading && _state['started'] != true && '${_state['phase']}' == 'waiting')
                   Positioned.fill(child: _waitingRoomOverlay()),
