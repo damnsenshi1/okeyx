@@ -20,7 +20,7 @@ const brassGradient = LinearGradient(
 const greenGradient = LinearGradient(
   begin: Alignment.topCenter,
   end: Alignment.bottomCenter,
-  colors: [Color(0xFF8CFFC6), Color(0xFF3DFF9A), Color(0xFF1FCB76)],
+  colors: [Color(0xFFB0FFD5), Color(0xFF4DFFC1), Color(0xFF17B77A)],
   stops: [0, .5, 1],
 );
 
@@ -429,8 +429,8 @@ class _OkxButtonState extends State<OkxButton> {
         onTapUp: enabled ? (_) => setState(() => _down = false) : null,
         onTap: widget.onTap,
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 90),
-          curve: Curves.easeOut,
+          duration: const Duration(milliseconds: 125),
+          curve: Curves.easeOutCubic,
           height: widget.height,
           padding: widget.padding,
           transform: Matrix4.translationValues(0, _down ? 2 : 0, 0),
@@ -441,7 +441,8 @@ class _OkxButtonState extends State<OkxButton> {
             border: border == null ? null : Border.all(color: border, width: 1.4),
             boxShadow: [
               if (widget.style != OkxButtonStyle.ghost) BoxShadow(color: lip, offset: Offset(0, _down ? 1 : 3)),
-              BoxShadow(color: const Color(0x80000000), blurRadius: _down ? 6 : 16, offset: Offset(0, _down ? 3 : 8)),
+              BoxShadow(color: const Color(0x80000000), blurRadius: _down ? 7 : 18, offset: Offset(0, _down ? 3 : 8)),
+              if (widget.style == OkxButtonStyle.green && enabled) const BoxShadow(color: Color(0x443DFF9A), blurRadius: 18, spreadRadius: -5),
             ],
           ),
           alignment: Alignment.center,
@@ -475,14 +476,14 @@ class OkxIconTile extends StatelessWidget {
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(size * .28),
               color: active ? null : const Color(0xA60D1813),
-              gradient: active ? brassGradient : null,
+              gradient: active ? greenGradient : null,
               border: Border.all(color: active ? Colors.transparent : OkeyXColors.line2, width: 1.3),
               boxShadow: const [BoxShadow(color: Color(0x66000000), blurRadius: 12, offset: Offset(0, 6))],
             ),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(icon, size: size * .36, color: active ? okxTextDark : const Color(0xFFFFE9B0)),
+                Icon(icon, size: size * .36, color: active ? const Color(0xFF04241A) : const Color(0xFFFFE9B0)),
                 if (label != null) ...[
                   const SizedBox(height: 2),
                   FittedBox(
