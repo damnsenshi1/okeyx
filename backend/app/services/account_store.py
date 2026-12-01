@@ -662,14 +662,13 @@ class AccountStore:
     def transfer_coins(self,from_id:str,to_id:str,amount:int)->dict:
         """Server-authoritative friend-to-friend chip transfer.
 
-        Chips are social currency only; diamonds are deliberately non-transferable.
-        The relationship, sender balance and daily anti-abuse ceiling are checked
-        under one lock so two simultaneous taps cannot duplicate money.
+        No daily or per-transfer cap: a player may send any positive whole
+        amount up to their available balance. Friendship, balance and both
+        wallet mutations are checked atomically under the same lock.
         """
         amount=int(amount or 0)
         if from_id==to_id:return {'ok':False,'code':'cannot_transfer_self'}
-        if amount<1_000:return {'ok':False,'code':'transfer_minimum','minimum':1_000}
-        if amount>2_000_000:return {'ok':False,'code':'transfer_too_large','maximum':2_000_000}
+        if amount<1:return {'ok':False,'code':'transfer_minimum','minimum':1}
         with self._lock:
             sender=self._data.get('accounts',{}).get(from_id)
             receiver=self._data.get('accounts',{}).get(to_id)
@@ -682,16 +681,12 @@ class AccountStore:
             rt=receiver.setdefault('coin_transfers',{'day':today,'sent_today':0,'received_today':0,'history':[]})
             if st.get('day')!=today:st.update({'day':today,'sent_today':0,'received_today':0})
             if rt.get('day')!=today:rt.update({'day':today,'sent_today':0,'received_today':0})
-            daily_limit=5_000_000
-            already=int(st.get('sent_today',0) or 0)
-            if already+amount>daily_limit:
-                return {'ok':False,'code':'transfer_daily_limit','daily_limit':daily_limit,'remaining_today':max(0,daily_limit-already)}
             if int(sender.get('chips',0) or 0)<amount:return {'ok':False,'code':'insufficient_balance'}
             sender['chips']=int(sender.get('chips',0))-amount
             receiver['chips']=int(receiver.get('chips',0))+amount
             sender.setdefault('stats',{})['chips_spent']=int(sender.get('stats',{}).get('chips_spent',0))+amount
             receiver.setdefault('stats',{})['chips_won']=int(receiver.get('stats',{}).get('chips_won',0))+amount
-            st['sent_today']=already+amount
+            st['sent_today']=int(st.get('sent_today',0) or 0)+amount
             rt['received_today']=int(rt.get('received_today',0) or 0)+amount
             transfer_id=uuid.uuid4().hex[:12]
             created=_now()
@@ -712,8 +707,7 @@ class AccountStore:
             return {
                 'ok':True,'transfer_id':transfer_id,'amount':amount,
                 'sender_chips':sender['chips'],'receiver_chips':receiver['chips'],
-                'sent_today':st['sent_today'],'daily_limit':daily_limit,
-                'remaining_today':max(0,daily_limit-int(st['sent_today'])),
+                'sent_today':st['sent_today'],
             }
 
     def add_xp(self,player_id:str,amount:int,reason:str='')->dict:
