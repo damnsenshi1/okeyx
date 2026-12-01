@@ -2004,11 +2004,11 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
           borderRadius: BorderRadius.circular(22),
           gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF8E2637), Color(0xFF562039), Color(0xFF27182D), Color(0xFF100F18)]),
           border: Border.all(color: const Color(0xB8E2B24A), width: 1.5),
-          boxShadow: const [BoxShadow(color: Color(0x55E2B24A), blurRadius: 20, offset: Offset(0, 7)), BoxShadow(color: Color(0x99000000), blurRadius: 16, offset: Offset(0, 8))],
+          boxShadow: const [BoxShadow(color: Color(0x88FFC84D), blurRadius: 20, offset: Offset(0, 7)), BoxShadow(color: Color(0x99000000), blurRadius: 16, offset: Offset(0, 8))],
         ),
         child: Stack(children: [
           const Positioned.fill(child: Image(image: AssetImage('assets/lobby/bosphorus_dusk.png'), fit: BoxFit.cover, alignment: Alignment.centerLeft)),
-          const Positioned.fill(child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.centerLeft, end: Alignment.centerRight, colors: [Color(0xB98E2637), Color(0xC52C1B32), Color(0xEE101018)])))),
+          const Positioned.fill(child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.centerLeft, end: Alignment.centerRight, colors: [Color(0x66320B55), Color(0xA51A103A), Color(0xD90D0A20)])))),
           Positioned(right: -20, top: -8, bottom: -16, width: compact ? 105 : 142, child: IgnorePointer(child: Opacity(opacity: .62, child: Image.asset('assets/lobby/lobby_character.png', fit: BoxFit.contain, alignment: Alignment.bottomRight)))),
           const Positioned(top: -70, right: -45, child: _LobbyGlow(size: 190, color: Color(0x44F5C86B))),
           Positioned(right: -18, bottom: -25, child: Icon(Icons.table_bar_rounded, size: compact ? 105 : 135, color: Colors.white.withValues(alpha: .035))),
