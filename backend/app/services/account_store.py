@@ -399,6 +399,16 @@ class AccountStore:
             tmp.write_text(json.dumps(self._data,ensure_ascii=False,separators=(',',':')),encoding='utf-8')
             tmp.replace(self.path)
 
+    def rotate_session(self,player_id:str)->dict|None:
+        """Invalidate every older app session and issue one fresh account token."""
+        with self._lock:
+            account=self._data.get('accounts',{}).get(player_id)
+            if not account:return None
+            account['session_token']=secrets.token_urlsafe(32)
+            account['last_seen']=_now()
+            self._save()
+            return deepcopy(account)
+
     def verify(self,player_id:str,token:str|None)->bool:
         if not player_id or not token:return False
         with self._lock:
