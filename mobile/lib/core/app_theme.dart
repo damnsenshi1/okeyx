@@ -4,23 +4,23 @@ import 'package:flutter/material.dart';
 /// zümrüt ve altın premium arayüz. Eski adlar korunur (tüm ekranlar bunları
 /// kullanıyor), değerleri yeni sisteme göre güncellendi.
 abstract final class OkeyXColors {
-  static const ink = Color(0xFF090E0C);
-  static const night = Color(0xFF0D1612);
-  static const deep = Color(0xFF111C17);
+  static const ink = Color(0xFF070B0A);
+  static const night = Color(0xFF0B1210);
+  static const deep = Color(0xFF111B17);
   static const panel = Color(0xF2111C17);
   static const panelSoft = Color(0xE616251E);
-  static const teal = Color(0xFF1FB98A);
+  static const teal = Color(0xFF17B77A);
   /// Olumlu/aktif vurgu: neon yeşil.
-  static const cyan = Color(0xFF3DFF9A);
-  static const electricBlue = Color(0xFF4D7CFF);
+  static const cyan = Color(0xFF4DFFC1);
+  static const electricBlue = Color(0xFF40C8FF);
   /// Altın vurgu: para, seviye, ödül, ikincil eylem.
   static const gold = Color(0xFFE2B24A);
   static const amber = Color(0xFFF29A0E);
   static const flame = Color(0xFFC2412F);
   /// Ana eylem, canlı, çevrimiçi, işine yarayan taş.
-  static const mint = Color(0xFF3DFF9A);
-  static const neon = Color(0xFF3DFF9A);
-  static const emerald = Color(0xFF13573F);
+  static const mint = Color(0xFF56F5A6);
+  static const neon = Color(0xFF4DFFC1);
+  static const emerald = Color(0xFF14573F);
   static const danger = Color(0xFFFF5470);
   static const ruby = Color(0xFFFF4D8D);
   static const rubyDeep = Color(0xFF8F2637);
@@ -55,10 +55,10 @@ abstract final class OkeyXFonts {
 
 ThemeData buildOkeyXTheme() {
   const scheme = ColorScheme.dark(
-    primary: OkeyXColors.gold,
-    onPrimary: Color(0xFF241603),
-    secondary: OkeyXColors.mint,
-    onSecondary: OkeyXColors.ink,
+    primary: OkeyXColors.neon,
+    onPrimary: Color(0xFF04241A),
+    secondary: OkeyXColors.gold,
+    onSecondary: Color(0xFF241603),
     surface: OkeyXColors.deep,
     onSurface: OkeyXColors.text,
     error: OkeyXColors.danger,
@@ -114,8 +114,8 @@ ThemeData buildOkeyXTheme() {
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
-        backgroundColor: OkeyXColors.gold,
-        foregroundColor: const Color(0xFF241603),
+        backgroundColor: OkeyXColors.neon,
+        foregroundColor: const Color(0xFF04241A),
         disabledBackgroundColor: const Color(0xFF1A2A22),
         shape: rounded,
         textStyle: const TextStyle(fontFamily: OkeyXFonts.sans, fontWeight: FontWeight.w800, letterSpacing: .4),
@@ -123,8 +123,8 @@ ThemeData buildOkeyXTheme() {
     ),
     elevatedButtonTheme: ElevatedButtonThemeData(
       style: ElevatedButton.styleFrom(
-        backgroundColor: OkeyXColors.gold,
-        foregroundColor: const Color(0xFF241603),
+        backgroundColor: OkeyXColors.neon,
+        foregroundColor: const Color(0xFF04241A),
         shape: rounded,
         textStyle: const TextStyle(fontFamily: OkeyXFonts.sans, fontWeight: FontWeight.w800),
       ),
@@ -143,8 +143,8 @@ ThemeData buildOkeyXTheme() {
     ),
     chipTheme: ChipThemeData(
       backgroundColor: const Color(0x10FFEBC8),
-      selectedColor: OkeyXColors.gold.withValues(alpha: .85),
-      secondarySelectedColor: OkeyXColors.gold,
+      selectedColor: OkeyXColors.neon.withValues(alpha: .85),
+      secondarySelectedColor: OkeyXColors.neon,
       side: const BorderSide(color: OkeyXColors.line),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
       labelStyle: const TextStyle(color: OkeyXColors.cream, fontWeight: FontWeight.w800, fontSize: 12),
@@ -157,13 +157,13 @@ ThemeData buildOkeyXTheme() {
       trackOutlineColor: WidgetStateProperty.all(Colors.transparent),
     ),
     sliderTheme: SliderThemeData(
-      activeTrackColor: OkeyXColors.gold,
+      activeTrackColor: OkeyXColors.neon,
       inactiveTrackColor: const Color(0x66000000),
       thumbColor: const Color(0xFFFFF4D6),
-      overlayColor: OkeyXColors.gold.withValues(alpha: .12),
+      overlayColor: OkeyXColors.neon.withValues(alpha: .12),
       trackHeight: 5,
     ),
-    progressIndicatorTheme: const ProgressIndicatorThemeData(color: OkeyXColors.cyan, linearTrackColor: Color(0x66000000)),
+    progressIndicatorTheme: const ProgressIndicatorThemeData(color: OkeyXColors.neon, linearTrackColor: Color(0x66000000)),
     iconButtonTheme: IconButtonThemeData(style: IconButton.styleFrom(foregroundColor: const Color(0xFFFFE9B0), highlightColor: OkeyXColors.gold.withValues(alpha: .10))),
     popupMenuTheme: PopupMenuThemeData(color: const Color(0xFA0F1914), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: OkeyXColors.line2))),
   );
@@ -174,6 +174,6 @@ const okeyXBackdrop = BoxDecoration(
   gradient: LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [Color(0xFF0D1A15), Color(0xFF090E0C), Color(0xFF0A1712)],
+    colors: [Color(0xFF1B1230), Color(0xFF070B0A), Color(0xFF130D20)],
   ),
 );

@@ -1,3 +1,10 @@
+OKEYX 20.12.01 (build 335)
+
+• Premium arayüz yenilemesi: siyaha yakın zemin, neon yeşil ana eylemler, altın para/ödül vurguları ve zümrüt cam paneller.
+• Lobi, masa listesi, masa kurma önizlemesi, davet bildirimi ve ayarlar ekranında görsel bütünlük ve daha belirgin seçili durumlar.
+• Ortak buton, panel, geçiş ve bildirim bileşenleri yenilendi; masa/çuha görünümü ve oyun kuralları korundu.
+• Oyun mantığı, hesap, ekonomi, davet ve ayar kaydetme davranışları değiştirilmedi.
+
 OKEYX 20.12.01
 
 • Lobi görsel yenilemesi: Boğaz akşamı arka planı ve karakter illüstrasyonu; 101 Okey ve Klasik Okey kartlarında daha net renk ayrımı.
