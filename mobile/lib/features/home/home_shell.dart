@@ -1063,7 +1063,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                                 FractionallySizedBox(
                                   alignment: Alignment.centerLeft,
                                   widthFactor: progress,
-                                  child: const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(colors: [Color(0xFF9A4DDB), Color(0xFFD18BFF)]))),
+                                  child: const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(colors: [Color(0xFF9A4DDB), Color(0xFF7CF2B8)]))),
                                 ),
                               ]),
                             ),
@@ -1860,7 +1860,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
               ),
               child: Stack(
                 children: [
-                  const Positioned(top: -105, left: 200, child: _LobbyGlow(size: 300, color: Color(0x55C77BFF))),
+                  const Positioned(top: -105, left: 200, child: _LobbyGlow(size: 300, color: Color(0x1FE8C478))),
                   const Positioned(bottom: -145, right: 210, child: _LobbyGlow(size: 330, color: Color(0x44F5B94E))),
                   Positioned.fill(
                     child: Padding(
@@ -2662,7 +2662,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                 padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(10),
-                  gradient: full ? null : LinearGradient(colors: affordable ? const [Color(0xFFFFE36B), Color(0xFFFFA928)] : const [Color(0xFF8A6A3A), Color(0xFF75439A)]),
+                  gradient: full ? null : LinearGradient(colors: affordable ? const [Color(0xFFFFE36B), Color(0xFFFFA928)] : const [Color(0xFF8A6A3A), Color(0xFF36634D)]),
                   color: full ? const Color(0x22FFFFFF) : null,
                 ),
                 child: Text(full ? 'DOLU' : affordable ? 'OTUR' : 'ALTIN AL', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900, letterSpacing: .6, color: full ? OkeyXColors.muted : okxTextDark)),
@@ -3591,7 +3591,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     await showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        backgroundColor: const Color(0xFF1B1229),
+        backgroundColor: const Color(0xFF112019),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22), side: BorderSide(color: OkeyXColors.cyan.withValues(alpha: .48))),
         title: const Row(children: [Icon(Icons.account_balance_wallet_rounded, color: OkeyXColors.gold), SizedBox(width: 8), Text('ALTIN GEREKİYOR')]),
         content: SizedBox(width: 430, child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -3665,7 +3665,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                             decoration: BoxDecoration(
                               borderRadius: BorderRadius.circular(9),
                               gradient: selected == o.$1 ? const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFFE36B), Color(0xFFFFA928)]) : null,
-                              boxShadow: selected == o.$1 ? const [BoxShadow(color: Color(0xFF75439A), offset: Offset(0, 2))] : null,
+                              boxShadow: selected == o.$1 ? const [BoxShadow(color: Color(0xFF36634D), offset: Offset(0, 2))] : null,
                             ),
                             child: FittedBox(
                               fit: BoxFit.scaleDown,
@@ -3683,7 +3683,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                   onTap: () => localSet(() => changed(!value)),
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                    decoration: BoxDecoration(color: const Color(0x40000000), borderRadius: BorderRadius.circular(12), border: Border.all(color: const Color(0x55C77BFF))),
+                    decoration: BoxDecoration(color: const Color(0x40000000), borderRadius: BorderRadius.circular(12), border: Border.all(color: const Color(0x1FE8C478))),
                     child: Row(children: [
                       Icon(icon, size: 15, color: OkeyXColors.muted),
                       const SizedBox(width: 7),
@@ -3696,7 +3696,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                         alignment: value ? Alignment.centerRight : Alignment.centerLeft,
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(12),
-                          gradient: value ? const LinearGradient(colors: [Color(0xFF9A4DDB), Color(0xFFD18BFF)]) : null,
+                          gradient: value ? const LinearGradient(colors: [Color(0xFF9A4DDB), Color(0xFF7CF2B8)]) : null,
                           color: value ? null : const Color(0x1FFFFFFF),
                         ),
                         child: Container(width: 16, height: 16, decoration: BoxDecoration(shape: BoxShape.circle, color: value ? Colors.white : const Color(0xFFA9D9BC))),
@@ -3721,7 +3721,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         color: me ? null : const Color(0x8C0A130E),
-                        border: Border.all(color: me ? const Color(0xFFD18BFF) : const Color(0xB3D8A9FF), width: 2),
+                        border: Border.all(color: me ? const Color(0xFF7CF2B8) : const Color(0xB3E8C478), width: 2),
                         boxShadow: const [BoxShadow(color: Color(0x80000000), blurRadius: 8, offset: Offset(0, 3))],
                       ),
                       child: me
