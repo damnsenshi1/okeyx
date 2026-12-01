@@ -1,5 +1,7 @@
 OKEYX 20.12.01 (build 336)
 
+• Yayın notu: Flutter analiz ve testleri başarılı. CI Android emülatöründe ADB bağlantısı kararsız kaldığı için otomatik ekran turu tamamlanamadı; bu sürümde cihaz ekran doğrulaması yapılmadı.
+
 • Lobi referans tasarımına uyarlama: 101 Okey ve Klasik Okey için ayrı büyük oyun kartları, altın çerçeveler, zengin mor/yakut/zümrüt yüzeyler ve daha belirgin oyun merkezi.
 • Ana sayfa düzeni yeniden kuruldu: lig ve sosyal durum, günlük ödül rayı, hızlı erişimler, Şans Salonu, Eğlence Köyü ve VIP/Market kartları aynı görsel hiyerarşide toplandı.
 • Boğaz arka planı ve lobi karakteri 101 Okey kartına taşındı; masa bulma, hızlı oyun, antrenman ve oyun ayarlarının mevcut işlevleri korundu.
