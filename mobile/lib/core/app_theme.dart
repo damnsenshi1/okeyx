@@ -58,7 +58,7 @@ ThemeData buildOkeyXTheme() {
     primary: OkeyXColors.gold,
     onPrimary: Color(0xFF321B05),
     secondary: OkeyXColors.gold,
-    onSecondary: Color(0xFF241603),
+    onSecondary: Color(0xFF321B05),
     surface: OkeyXColors.deep,
     onSurface: OkeyXColors.text,
     error: OkeyXColors.danger,
@@ -123,8 +123,8 @@ ThemeData buildOkeyXTheme() {
     ),
     elevatedButtonTheme: ElevatedButtonThemeData(
       style: ElevatedButton.styleFrom(
-        backgroundColor: OkeyXColors.neon,
-        foregroundColor: const Color(0xFF04241A),
+        backgroundColor: OkeyXColors.gold,
+        foregroundColor: const Color(0xFF321B05),
         shape: rounded,
         textStyle: const TextStyle(fontFamily: OkeyXFonts.sans, fontWeight: FontWeight.w800),
       ),
@@ -132,7 +132,7 @@ ThemeData buildOkeyXTheme() {
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
         foregroundColor: OkeyXColors.cream,
-        backgroundColor: const Color(0x660A1310),
+        backgroundColor: const Color(0x66201032),
         side: const BorderSide(color: OkeyXColors.line2, width: 1.3),
         shape: rounded,
         textStyle: const TextStyle(fontFamily: OkeyXFonts.sans, fontWeight: FontWeight.w800),
@@ -158,7 +158,7 @@ ThemeData buildOkeyXTheme() {
     ),
     sliderTheme: SliderThemeData(
       activeTrackColor: OkeyXColors.neon,
-      inactiveTrackColor: const Color(0x66000000),
+      inactiveTrackColor: const Color(0x665D456F),
       thumbColor: const Color(0xFFFFF4D6),
       overlayColor: OkeyXColors.neon.withValues(alpha: .12),
       trackHeight: 5,
