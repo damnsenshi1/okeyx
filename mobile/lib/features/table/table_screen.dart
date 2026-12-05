@@ -438,10 +438,21 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
                       final ex = f.x(112), ey = f.y(14);
                       final x = sx + (ex - sx) * progress;
                       final y = sy + (ey - sy) * progress - math.sin(progress * math.pi) * f.y(60);
-                      return Positioned(left: x, top: y, child: Transform.rotate(angle: progress * math.pi * 2, child: Transform.scale(scale: 1 + .6 * math.sin(progress * math.pi), child: child)));
+                      return Positioned(left: x - 22, top: y - 22, child: Transform.rotate(angle: progress * math.pi * 1.2, child: Transform.scale(scale: .8 + .7 * math.sin(progress * math.pi), child: CustomPaint(size: const Size(44, 44), painter: _GlowStarPainter(progress)))));
                     },
-                    child: const Text('★', style: TextStyle(fontSize: 28, color: Color(0xFFFFD15C), shadows: [Shadow(color: Color(0xFFFFB52E), blurRadius: 18)])),
                   ),
+              // Varışta çarpan rozetinin üstünde "+N" yükselir.
+              if (_turboFxSeq > 0)
+                TweenAnimationBuilder<double>(
+                  key: ValueKey('turbo-plus-$_turboFxSeq'),
+                  tween: Tween(begin: 0.0, end: 1.0),
+                  duration: Duration(milliseconds: 1500 + _turboFxCount.clamp(1, 6) * 140),
+                  builder: (context, raw, _) {
+                    final q = ((raw - .55) / .45).clamp(0.0, 1.0);
+                    if (q <= 0 || q >= 1) return const SizedBox.shrink();
+                    return Positioned(left: f.x(150), top: f.y(30) - q * f.y(26), child: Opacity(opacity: (1 - q).clamp(0.0, 1.0), child: Transform.scale(scale: .8 + .5 * Curves.easeOutBack.transform(q.clamp(0, 1)), child: Text('+$_turboFxCount', style: const TextStyle(fontFamily: OkeyXFonts.number, fontSize: 24, color: Color(0xFFFFE27A), shadows: [Shadow(color: Color(0xFFFF9A2E), blurRadius: 14), Shadow(color: Colors.black54, blurRadius: 3, offset: Offset(0, 2))])))));
+                  },
+                ),
               Positioned(
                 right: f.x(12),
                 top: f.y(10),
@@ -1523,10 +1534,15 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       final latest = _map(_map(_state['discards'])['$seat']);
       if (latest.isNotEmpty) trail = <Map<String, dynamic>>[latest];
     }
-    if (trail.isEmpty) return const SizedBox.shrink();
-    if (trail.length > 3) trail = trail.sublist(trail.length - 3);
     final tw = f.s(34).clamp(26.0, 50.0).toDouble();
     final th = tw * 1.45;
+    final mine = seat == _viewerSeat;
+    // Taş atılmadan önce de yerler belli olsun: her oyuncunun atma yeri silik bir
+    // yuva olarak görünür; sıra bizdeyken bizim yuvamız parlar ve taş buraya sürüklenebilir.
+    if (trail.isEmpty) {
+      return Positioned(left: f.x(cx) - tw / 2 - 6, top: f.y(cy) - th / 2 - 6, child: mine ? _myDiscardTarget(tw, th, null) : _emptyDiscardSlot(tw, th, false));
+    }
+    if (trail.length > 3) trail = trail.sublist(trail.length - 3);
     final value = trail.last;
     final useful = '${_state['left_useful_tile_id'] ?? ''}' == '${value['id']}';
     final reason = useful ? '${_state['left_useful_reason'] ?? 'İŞİNE YARAR'}' : '';
@@ -1550,22 +1566,57 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
               onDragEnd: (details) => _handleExternalDragEnd('__left__', details, tw, th),
               child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: () => _takeLeftInto(null), child: pile),
             )
-          : pile,
+          : (mine ? _myDiscardTarget(tw, th, pile) : pile),
     );
   }
+
+  bool get _discardArmed => _draggingRackId != null && _canDiscardTile(_draggingRackId!);
+
+  Widget _emptyDiscardSlot(double tw, double th, bool armed) => AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        width: tw + 12,
+        height: th + 12,
+        padding: const EdgeInsets.all(6),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(tw * .18),
+            color: armed ? const Color(0x33FFD45A) : const Color(0x22000000),
+            border: Border.all(color: armed ? const Color(0xFFFFD45A) : const Color(0x40FFE3A0), width: armed ? 2 : 1.2),
+            boxShadow: armed ? const [BoxShadow(color: Color(0x66FFC24A), blurRadius: 16)] : null,
+          ),
+          alignment: Alignment.center,
+          child: Text(armed ? 'AT' : '', style: TextStyle(fontFamily: OkeyXFonts.number, fontSize: tw * .34, color: const Color(0xFFFFE7A0))),
+        ),
+      );
+
+  /// Bizim atma yerimiz: ıstakadan sürüklenen taş buraya bırakılınca atılır.
+  Widget _myDiscardTarget(double tw, double th, Widget? pile) => DragTarget<String>(
+        onWillAcceptWithDetails: (d) => !d.data.startsWith('__') && _canDiscardTile(d.data),
+        onAcceptWithDetails: (d) => unawaited(_discardTile(d.data)),
+        builder: (context, cand, _) {
+          final armed = _discardArmed || cand.isNotEmpty;
+          if (pile == null) return _emptyDiscardSlot(tw, th, armed);
+          return AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            decoration: armed ? BoxDecoration(borderRadius: BorderRadius.circular(tw * .2), boxShadow: [BoxShadow(color: const Color(0xFFFFC24A).withValues(alpha: cand.isNotEmpty ? .8 : .45), blurRadius: 18, spreadRadius: 1)]) : null,
+            child: pile,
+          );
+        },
+      );
 
   Widget _discardPileView(List<Map<String, dynamic>> trail, int seat, double tw, double th, {bool useful = false, bool canTake = false, String reason = ''}) {
     final count = trail.length;
     final glow = useful || canTake;
     return TweenAnimationBuilder<double>(
       key: ValueKey('discard-pile-$seat-${trail.last['id']}-$count'),
-      duration: _reducedFx ? Duration.zero : const Duration(milliseconds: 360),
-      curve: Curves.easeOutBack,
+      duration: _reducedFx ? Duration.zero : const Duration(milliseconds: 280),
+      curve: Curves.easeOutCubic,
       tween: Tween(begin: 0, end: 1),
-      // Atılan taş yukarıdan hafif dönerek düşer ve çuhaya "oturur".
-      builder: (context, v, child) => Transform.translate(
-        offset: Offset(0, -th * .55 * (1 - v)),
-        child: Transform.rotate(angle: .22 * (1 - v), child: Transform.scale(scale: 1.18 - .18 * v, child: child)),
+      // Atılan taş çuhaya yumuşakça oturur: dönme/zıplama yok.
+      builder: (context, v, child) => Opacity(
+        opacity: (.4 + .6 * v).clamp(0.0, 1.0),
+        child: Transform.translate(offset: Offset(0, -th * .08 * (1 - v)), child: Transform.scale(scale: 1.04 - .04 * v, child: child)),
       ),
       child: Column(mainAxisSize: MainAxisSize.min, children: [
         SizedBox(
@@ -2487,7 +2538,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     }
   }
 
-  String _tileImpactSfx(Map<String,dynamic> player,{String fallback='discard'}) {
+  String _tileImpactSfx(Map<String,dynamic> player,{String fallback='discard_soft'}) {
     final id='${_map(player['loadout'])['tiles']??'tiles_classic'}';
     if(id.contains('marble'))return 'tile_material_marble';
     if(id.contains('neon'))return 'tile_material_neon';
@@ -2575,14 +2626,14 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
         final latest = _map(_map(next['discards'])['$seat']);
         if (latest.isEmpty) return;
         if (seat == _viewerSeat) {
-          // Kendi atışımız: ıstakadan ıskarta yığınına uçuş + inme dumanı.
+          // Kendi atışımız: ıstakadan ıskarta yığınına yumuşak kayış.
           _fx.flyTileFrac(
             tile: _tile({...latest, 'face_down': false}),
             skinId: _tileSkinForSeat(seat),
             from: _fxSeatAnchor(seat),
             to: _fxPileAnchor(seat),
             puffOnLand: true,
-            duration: const Duration(milliseconds: 360),
+            duration: const Duration(milliseconds: 420),
           );
           return;
         }
@@ -2628,7 +2679,9 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     if (value['turbo'] == true && nextMultiplier > previousMultiplier && _state.isNotEmpty) {
       _turboFxSeq++;
       _turboFxCount = nextMultiplier - previousMultiplier;
-      unawaited(GameAudio.sfx('shockwave', enabled: _soundEnabled, volume: .62));
+      unawaited(GameAudio.sfx('star_rise', enabled: _soundEnabled, volume: .8));
+      final count = _turboFxCount.clamp(1, 6);
+      Future<void>.delayed(Duration(milliseconds: 780 + (count - 1) * 140), () => GameAudio.sfx('star_land', enabled: _soundEnabled, volume: .85));
     }
     final previousTurn = _lastTurnSeat;
     final previousIntro = _integer(_state['intro_until_ms']);
@@ -4318,7 +4371,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       builder: (context, candidates, rejected) {
         final active = candidates.isNotEmpty || hover;
         final shift = active && json != null && id != _draggingRackId
-            ? Offset(_rackHoverInsertAfter ? -.10 : .10, 0)
+            ? Offset(_rackHoverInsertAfter ? -.07 : .07, 0)
             : Offset.zero;
         return AnimatedContainer(
           duration: const Duration(milliseconds: 85),
@@ -4327,13 +4380,22 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
           decoration: active
               ? BoxDecoration(
                   borderRadius: BorderRadius.circular(9),
-                  border: Border.all(color: OkeyXColors.ruby, width: 2),
-                  color: OkeyXColors.ruby.withValues(alpha: .095),
-                  boxShadow: [BoxShadow(color: OkeyXColors.ruby.withValues(alpha: .20), blurRadius: 11)],
+                  border: Border.all(color: const Color(0xFFFFD45A), width: 1.6),
+                  color: const Color(0xFFFFD45A).withValues(alpha: .10),
+                  boxShadow: [BoxShadow(color: const Color(0xFFFFC24A).withValues(alpha: .22), blurRadius: 10)],
                 )
               : null,
           child: json == null
-              ? AnimatedOpacity(duration: const Duration(milliseconds: 85), opacity: active ? 1 : 0, child: Container(width: math.max(8.0, tileWidth * .22).toDouble(), height: tileHeight * .72, decoration: BoxDecoration(color: OkeyXColors.ruby.withValues(alpha: .32), borderRadius: BorderRadius.circular(99))))
+              ? AnimatedContainer(
+                  duration: const Duration(milliseconds: 140),
+                  width: tileWidth * .86,
+                  height: tileHeight * .86,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(tileWidth * .16),
+                    color: Colors.black.withValues(alpha: _draggingRackId != null ? .16 : .09),
+                    border: Border.all(color: Colors.white.withValues(alpha: _draggingRackId != null ? .16 : .05)),
+                  ),
+                )
               : AnimatedSlide(
                   duration: const Duration(milliseconds: 95),
                   curve: Curves.easeOutCubic,
@@ -4440,16 +4502,16 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       feedback: Material(
         color: Colors.transparent,
         child: Transform.scale(
-          scale: 1.065,
+          scale: 1.12,
           child: Container(
             width: width,
             height: height,
-            decoration: BoxDecoration(borderRadius: BorderRadius.circular(8), boxShadow: const [BoxShadow(color: Color(0x66000000), blurRadius: 14, offset: Offset(0, 7))]),
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(8), boxShadow: const [BoxShadow(color: Color(0x55000000), blurRadius: 18, offset: Offset(0, 12))]),
             child: TileWidget(tile: _tile(renderJson), skinId: _viewerTileSkin, bigNumber: _bigNumbers),
           ),
         ),
       ),
-      childWhenDragging: Opacity(opacity: .10, child: tile),
+      childWhenDragging: Opacity(opacity: .18, child: tile),
       onDragStarted: () {
         setState(() { _draggingRackId = id; _rackHoverSlot = slot; _rackHoverInsertAfter = false; });
         unawaited(GameAudio.sfx('tile_pick', enabled: _soundEnabled, volume: .62));
@@ -9806,4 +9868,37 @@ class _ReadyCtaState extends State<_ReadyCta> with SingleTickerProviderStateMixi
       child: OkxButton(label: widget.label, icon: widget.icon, style: widget.style, height: widget.height, fontSize: 14, expand: true, padding: const EdgeInsets.symmetric(horizontal: 10), onTap: widget.onTap),
     );
   }
+}
+
+/// Turbo yıldızı: parlak altın, iç ışıklı, arkasında hale ve kıvılcım izi.
+class _GlowStarPainter extends CustomPainter {
+  _GlowStarPainter(this.t);
+  final double t;
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = size.center(Offset.zero);
+    final r = size.shortestSide / 2;
+    canvas.drawCircle(c, r, Paint()..shader = RadialGradient(colors: [const Color(0xAAFFD45A), const Color(0x00FFB52E)]).createShader(Rect.fromCircle(center: c, radius: r)));
+    Path star(double ro, double ri) {
+      final p = Path();
+      for (var i = 0; i < 10; i++) {
+        final a = -math.pi / 2 + i * math.pi / 5;
+        final rr = i.isEven ? ro : ri;
+        final pt = c + Offset(math.cos(a), math.sin(a)) * rr;
+        i == 0 ? p.moveTo(pt.dx, pt.dy) : p.lineTo(pt.dx, pt.dy);
+      }
+      return p..close();
+    }
+    final outer = star(r * .62, r * .27);
+    canvas.drawPath(outer.shift(const Offset(0, 2)), Paint()..color = const Color(0x66000000));
+    canvas.drawPath(outer, Paint()..shader = const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFFFF6C8), Color(0xFFFFC531), Color(0xFFC77A12)]).createShader(Rect.fromCircle(center: c, radius: r * .62)));
+    canvas.drawPath(star(r * .36, r * .16), Paint()..color = const Color(0x99FFFFFF));
+    canvas.drawPath(outer, Paint()..style = PaintingStyle.stroke..strokeWidth = 1.2..color = const Color(0xFF8A5A14));
+    // parıltı çizgileri
+    final sp = Paint()..color = Colors.white.withValues(alpha: .7 * math.sin(t * math.pi))..strokeWidth = 1.4..strokeCap = StrokeCap.round;
+    canvas.drawLine(c + Offset(-r, 0), c + Offset(r, 0), sp);
+    canvas.drawLine(c + Offset(0, -r), c + Offset(0, r), sp);
+  }
+  @override
+  bool shouldRepaint(_GlowStarPainter old) => old.t != t;
 }

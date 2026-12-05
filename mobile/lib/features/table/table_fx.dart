@@ -157,12 +157,19 @@ class _TableFxLayerState extends State<TableFxLayer> {
           flip: flip,
           duration: duration,
           onLand: () {
-            if (puffOnLand) HapticFeedback.lightImpact();
-            if (puffOnLand) _puff(t, const Color(0xFFCFD4DA), global: false);
+            if (puffOnLand) HapticFeedback.selectionClick();
+            if (puffOnLand) _softLand(t, size);
             onLand?.call();
           },
           onDone: () => _remove(id),
         ));
+  }
+
+  /// Okey Plus tarzı yumuşak iniş: toz/duman yok; taşın altında kısa, sönük bir ışık
+  /// halkası açılıp kaybolur.
+  void _softLand(Offset at, Size size) {
+    if (_reduced) return;
+    _add((id) => _SoftLandFx(key: ValueKey('land$id'), origin: at, tileSize: size, onDone: () => _remove(id)));
   }
 
   void _puff(Offset at, Color color, {bool global = true}) {
@@ -256,7 +263,8 @@ class _FlyingTileFxState extends State<_FlyingTileFx>
   Widget build(BuildContext context) {
     final s = widget.size;
     final dist = (widget.to - widget.from).distance;
-    final maxLift = math.min(46.0, dist * .16);
+    // Yumuşak kayış: taş masada süzülür, zıplamaz (Okey Plus hissi).
+    final maxLift = math.min(14.0, dist * .05);
     return Positioned(
       left: 0,
       top: 0,
@@ -266,17 +274,16 @@ class _FlyingTileFxState extends State<_FlyingTileFx>
         animation: _c,
         builder: (context, _) {
           final t = _c.value;
-          final p = Curves.easeInOutCubic.transform((t / _flightShare).clamp(0.0, 1.0));
+          final p = Curves.easeOutQuart.transform((t / _flightShare).clamp(0.0, 1.0));
           final land = ((t - _flightShare) / (1 - _flightShare)).clamp(0.0, 1.0);
           final ground = Offset.lerp(widget.from, widget.to, p)!;
           final arc = math.sin(math.pi * p);
-          // İnişte hafif ezilme + tek küçük sekme: "tık" diye oturur.
-          final bounce = math.sin(math.pi * land) * (1 - land) * 3.5;
-          final lift = arc * maxLift + bounce;
-          final squash = math.sin(math.pi * land) * .05;
+          // İniş: sekme ve ezilme yok; taş kadife gibi yerine oturur.
+          final lift = arc * maxLift;
+          final squash = 0.0 * land;
           final flipAngle = widget.flip ? (1 - p) * math.pi : 0.0;
           final showBack = flipAngle > math.pi / 2;
-          final lifted = 1 + arc * .10;
+          final lifted = 1 + arc * .05;
           final shadowScale = 1 - arc * .3;
           final shadowA = .32 * (1 - arc * .5);
           final m = Matrix4.identity()
@@ -407,4 +414,39 @@ class _PuffPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_PuffPainter old) => old.origin != origin || old.color != color;
+}
+
+class _SoftLandFx extends StatefulWidget {
+  const _SoftLandFx({super.key, required this.origin, required this.tileSize, required this.onDone});
+  final Offset origin;
+  final Size tileSize;
+  final VoidCallback onDone;
+  @override
+  State<_SoftLandFx> createState() => _SoftLandFxState();
+}
+
+class _SoftLandFxState extends State<_SoftLandFx> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 420))..forward().whenComplete(() { if (mounted) widget.onDone(); });
+  @override
+  void dispose() { _c.dispose(); super.dispose(); }
+  @override
+  Widget build(BuildContext context) => Positioned.fill(child: RepaintBoundary(child: CustomPaint(painter: _SoftLandPainter(_c, widget.origin, widget.tileSize))));
+}
+
+class _SoftLandPainter extends CustomPainter {
+  _SoftLandPainter(this.anim, this.origin, this.tile) : super(repaint: anim);
+  final Animation<double> anim;
+  final Offset origin;
+  final Size tile;
+  @override
+  void paint(Canvas canvas, Size size) {
+    final q = Curves.easeOutCubic.transform(anim.value);
+    final a = (1 - anim.value) * .30;
+    final rect = Rect.fromCenter(center: origin + Offset(0, tile.height * .32), width: tile.width * (1.0 + .7 * q), height: tile.height * (.30 + .18 * q));
+    canvas.drawOval(rect, Paint()..shader = RadialGradient(colors: [Color.fromRGBO(255, 236, 190, a), const Color(0x00FFECBE)]).createShader(rect));
+    final rr = RRect.fromRectAndRadius(Rect.fromCenter(center: origin, width: tile.width * (1 + .14 * q), height: tile.height * (1 + .10 * q)), Radius.circular(tile.width * .16));
+    canvas.drawRRect(rr, Paint()..style = PaintingStyle.stroke..strokeWidth = 1.6..color = Color.fromRGBO(255, 225, 150, a * 1.4));
+  }
+  @override
+  bool shouldRepaint(_SoftLandPainter old) => false;
 }

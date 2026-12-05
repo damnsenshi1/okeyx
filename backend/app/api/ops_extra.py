@@ -293,10 +293,15 @@ def push_to_player(player_id: str, title: str, body: str, data: dict[str, str] |
     sender = fcm()
     if not sender:
         return 0
+    # Oyuncu şu an oyundaysa (lobi canlı bağlantısı ya da masa soketi açık) telefonuna
+    # push gönderme: bildirim zaten oyun içinde görünür. Oyun oynarken gelen davet
+    # bildirimi rahatsız ediyordu.
+    if player_online(player_id):
+        return 0
     acc = STORE.get(player_id) or {}
     prefs = acc.get('notification_prefs') or {}
     kind = (data or {}).get('kind', '')
-    pref_key = 'friend' if kind.startswith('friend') else 'invite' if kind == 'invite' else 'event' if kind in ('event', 'tournament', 'canak') else 'daily' if kind == 'daily_ready' else None
+    pref_key = 'friend' if kind.startswith('friend') else 'invite' if kind == 'invite' else 'event' if kind in ('event', 'tournament', 'canak') else 'daily' if kind in ('daily_ready',) else None
     if prefs.get('push') is False or (pref_key and prefs.get(pref_key) is False):
         return 0
     sent = 0
@@ -337,7 +342,96 @@ def notification_prefs(player_id: str, body: PrefsIn, x_account_token: str | Non
     return {'ok': True, 'prefs': STORE.set_notification_prefs(player_id, {k: v for k, v in body.model_dump().items() if v is not None}), 'push_available': fcm() is not None}
 
 
+def player_online(player_id: str) -> bool:
+    try:
+        from app.services import live_hub
+        if live_hub.is_online(player_id):
+            return True
+    except Exception:
+        pass
+    try:
+        from app.api import game as game_api
+        for rid, seats in list(game_api.SOCKETS.items()):
+            pids = (game_api.ROOM_META.get(rid) or {}).get('player_ids') or {}
+            for seat, sockets in list(seats.items()):
+                if sockets and pids.get(seat) == player_id:
+                    return True
+    except Exception:
+        pass
+    return False
+
+
+# Günlük "oyuna çağır" bildirimleri: oyuncu başına günde en fazla bir tane, öğle ya da
+# akşam penceresinde, sessiz saatlerde asla. Son 4 saatte oynamış olana gönderilmez.
+ENGAGE_WINDOWS = ((12, 14), (20, 22))  # Türkiye saati [başlangıç, bitiş)
+ENGAGE_LINES = [
+    ('Taşlar seni özledi', 'Masa kuruldu, çay demlendi. Bir el atmaya ne dersin?'),
+    ('Çark dönmeye hazır!', 'Bugünkü şans çarkın seni bekliyor, belki büyük ödül senindir.'),
+    ('Şans sandığın dolu', 'Anahtarların hazır, sandıkta ne çıkacağını merak etmiyor musun?'),
+    ('Rakipler ısınıyor', 'Masalarda yer kalmadan gel, 101 seni çağırıyor!'),
+    ('Okey senin elinde', 'Bugün eli okeyle bitirme günü olabilir. Hadi şansını dene!'),
+    ('Kahvehane açık', 'Arkadaşların masada, bir kişilik yer var. Katıl!'),
+    ('Elden bitir, gönlünü yap', 'Kısa bir el, büyük keyif. OKEYX seni bekliyor.'),
+]
+
+
+def _engage_message(pid: str, a: dict, today: str, yesterday: str, online: set[str], day_index: int) -> tuple[str, str, str]:
+    daily = a.get('daily') or {}
+    streak = int(daily.get('streak', 0) or 0)
+    if daily.get('last_claim_day') == yesterday and streak >= 2:
+        return (f'🔥 {streak + 1}. gün serin yanmasın!', 'Bugünkü günlük ödülünü al, serin devam etsin.', 'daily_ready')
+    friends_on = [f for f in (a.get('friends') or []) if f in online]
+    if friends_on:
+        f = STORE.get(friends_on[0]) or {}
+        name = str(f.get('name') or 'Arkadaşın')[:18]
+        more = f' ve {len(friends_on) - 1} arkadaşın daha' if len(friends_on) > 1 else ''
+        return (f'{name}{more} şu an oyunda', 'Masaya katıl ya da kendi masanı kurup davet et!', 'friend_online')
+    if daily.get('last_claim_day') != today:
+        return ('Günlük ödülün hazır! 🎁', 'Bugünün altını seni bekliyor, gir ve al.', 'daily_ready')
+    title, body = ENGAGE_LINES[(day_index + hash(pid)) % len(ENGAGE_LINES)]
+    return (title, body, 'daily_ready')
+
+
+def send_engagement_pushes(now: float | None = None, limit: int = 5000) -> int:
+    from app.services.account_store import _day_key
+    now = time.time() if now is None else now
+    tr_hour = int(((now + 3 * 3600) % 86400) // 3600)
+    window = next((w for w in ENGAGE_WINDOWS if w[0] <= tr_hour < w[1]), None)
+    if not window or not fcm():
+        return 0
+    today = _day_key(int(now))
+    yesterday = _day_key(int(now) - 86400)
+    day_index = int((now + 3 * 3600) // 86400)
+    try:
+        from app.services import live_hub
+        online = live_hub.online_ids()
+    except Exception:
+        online = set()
+    sent = 0
+    for pid, a in list(STORE._data.get('accounts', {}).items())[:limit]:
+        if not a.get('push_tokens') or pid in online:
+            continue
+        meta = a.setdefault('notif_meta', {})
+        if meta.get('engage_day') == today:
+            continue
+        last = float(a.get('last_seen', 0) or 0)
+        if now - last < 4 * 3600:
+            continue
+        # Uzun süredir gelmeyene her gün değil, haftada bir hatırlat.
+        if now - last > 30 * 86400 and day_index % 7:
+            continue
+        title, body, kind = _engage_message(pid, a, today, yesterday, online, day_index)
+        meta['engage_day'] = today
+        sent += push_to_player(pid, title, body, {'kind': kind})
+    return sent
+
+
 def send_daily_reminders(now: float | None = None) -> int:
+    """Eski tek tip hatırlatma yerine akıllı günlük çağrı (geriye uyumlu ad)."""
+    return send_engagement_pushes(now)
+
+
+def _legacy_daily_reminders(now: float | None = None) -> int:
     """Türkiye saatiyle 12:00'den sonra, günün ödülünü almamış ve push açık
     oyunculara günde bir kez hatırlatma gönderir."""
     from app.services.account_store import _day_key
@@ -383,7 +477,7 @@ def notify_started_events(now: float | None = None) -> int:
 
 
 async def background_ops_loop():
-    """Saatlik bakım: günlük ödül hatırlatması; 6 saatte bir Google iade senkronu."""
+    """Bakım döngüsü (30 dk): günlük çağrı bildirimleri, etkinlik duyurusu; 6 saatte bir Google iade senkronu."""
     import asyncio
     await asyncio.sleep(120)
     tick = 0
@@ -393,13 +487,13 @@ async def background_ops_loop():
                 await asyncio.to_thread(job)
             except Exception:
                 pass
-        if settings.google_play_service_account_json and tick % 6 == 0:
+        if settings.google_play_service_account_json and tick % 12 == 0:
             try:
                 await asyncio.to_thread(sync_google_refunds, 7)
             except Exception:
                 pass
         tick += 1
-        await asyncio.sleep(3600)
+        await asyncio.sleep(1800)
 
 
 # ---------------------------------------------------------------- performance diagnostics
