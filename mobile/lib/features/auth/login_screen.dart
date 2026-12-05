@@ -149,10 +149,10 @@ class _LoginScreenState extends State<LoginScreen> {
             SafeArea(
             child: LayoutBuilder(
               builder: (context, constraints) {
-                final compact = constraints.maxHeight < 430;
+                final compact = constraints.maxHeight < 460;
                 final wide = constraints.maxWidth >= 640;
                 final withCharacter = _showCharacter(constraints);
-                final hero = _hero(compact || !wide, logoH: withCharacter ? (constraints.maxHeight * .24).clamp(84.0, 150.0) : null);
+                final hero = _hero(compact || !wide, logoH: withCharacter ? (constraints.maxHeight * .19).clamp(64.0, 130.0) : null);
                 final panel = TweenAnimationBuilder<double>(
                   tween: Tween(begin: 0, end: 1),
                   duration: const Duration(milliseconds: 600),
@@ -165,12 +165,19 @@ class _LoginScreenState extends State<LoginScreen> {
                     child: AnimatedSwitcher(duration: const Duration(milliseconds: 220), child: _showEmail ? _emailPanel(compact) : _quickPanel(compact)),
                   ),
                 );
-                return SingleChildScrollView(
-                  padding: EdgeInsets.symmetric(horizontal: compact ? 14 : 22, vertical: compact ? 8 : 18),
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(minHeight: constraints.maxHeight - (compact ? 16 : 36)),
-                    child: Center(
-                      child: ConstrainedBox(
+                // E-posta formunda klavye açılır: kaydırılabilir. Hızlı girişte içerik her
+                // ekrana sığar (gerekirse orantılı küçülür, hiçbir şey kesilmez).
+                Widget frame(Widget child) => _showEmail
+                    ? SingleChildScrollView(
+                        padding: EdgeInsets.symmetric(horizontal: compact ? 14 : 22, vertical: compact ? 8 : 18),
+                        child: ConstrainedBox(constraints: BoxConstraints(minHeight: constraints.maxHeight - (compact ? 16 : 36)), child: Center(child: child)),
+                      )
+                    : Padding(
+                        padding: EdgeInsets.symmetric(horizontal: compact ? 14 : 22, vertical: compact ? 6 : 14),
+                        child: Center(child: FittedBox(fit: BoxFit.scaleDown, child: SizedBox(width: constraints.maxWidth - (compact ? 28 : 44), child: child))),
+                      );
+                return frame(
+                      ConstrainedBox(
                         constraints: const BoxConstraints(maxWidth: 1120),
                         child: withCharacter
                             ? Row(children: [
@@ -179,7 +186,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                   child: Center(
                                     child: ConstrainedBox(
                                       constraints: const BoxConstraints(maxWidth: 500),
-                                      child: Column(mainAxisSize: MainAxisSize.min, children: [hero, SizedBox(height: compact ? 6 : 12), panel]),
+                                      child: Column(mainAxisSize: MainAxisSize.min, children: [hero, SizedBox(height: compact ? 4 : 10), panel]),
                                     ),
                                   ),
                                 ),
@@ -188,8 +195,6 @@ class _LoginScreenState extends State<LoginScreen> {
                             ? Row(crossAxisAlignment: CrossAxisAlignment.center, children: [Expanded(flex: 50, child: hero), const SizedBox(width: 28), Expanded(flex: 50, child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 500), child: panel))])
                             : Column(mainAxisAlignment: MainAxisAlignment.center, mainAxisSize: MainAxisSize.min, children: [ConstrainedBox(constraints: const BoxConstraints(maxWidth: 560), child: hero), SizedBox(height: compact ? 10 : 18), ConstrainedBox(constraints: const BoxConstraints(maxWidth: 520), child: panel)]),
                       ),
-                    ),
-                  ),
                 );
               },
             ),
@@ -205,9 +210,9 @@ class _LoginScreenState extends State<LoginScreen> {
     logoH ??= compact ? 170.0 : 250.0;
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0, end: 1),
-      duration: const Duration(milliseconds: 900),
-      curve: Curves.easeOutBack,
-      builder: (context, v, child) => Opacity(opacity: v.clamp(0, 1), child: Transform.scale(scale: .85 + .15 * v, child: child)),
+      duration: const Duration(milliseconds: 1100),
+      curve: Curves.elasticOut,
+      builder: (context, v, child) => Opacity(opacity: v.clamp(0, 1), child: Transform.translate(offset: Offset(0, -60 * (1 - v)), child: Transform.scale(scale: .8 + .2 * v, child: child))),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -246,8 +251,8 @@ class _LoginScreenState extends State<LoginScreen> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Center(child: OkxRibbon('Hoş Geldin', height: 42)),
-          const SizedBox(height: 6),
+          Center(child: OkxRibbon('Hoş Geldin', height: compact ? 36 : 42)),
+          SizedBox(height: compact ? 2 : 6),
           Row(children: [
             const Expanded(child: Text('Yerini seç, masaya otur.', style: TextStyle(color: OkeyXColors.muted, fontSize: 12.5, fontWeight: FontWeight.w700))),
             Text('v${AppConfig.versionName}', style: const TextStyle(color: OkeyXColors.dim, fontSize: 10.5, fontWeight: FontWeight.w700)),
@@ -256,14 +261,14 @@ class _LoginScreenState extends State<LoginScreen> {
             const SizedBox(height: 10),
             Row(children: [const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: OkeyXColors.gold)), const SizedBox(width: 9), Expanded(child: Text(_busyLabel, style: const TextStyle(fontSize: 11.5, color: OkeyXColors.gold, fontWeight: FontWeight.w700)))]),
           ],
-          SizedBox(height: compact ? 14 : 18),
+          SizedBox(height: compact ? 10 : 18),
           if (widget.remoteConfig.googleEnabled)
-            _entryButton(textIcon: 'G', label: 'GOOGLE İLE GİR', subtitle: 'Tek dokunuş • ilerlemen hesabında güvende', style: OkxButtonStyle.green, onTap: _busy ? null : () => _run(() => widget.auth.signInWithGoogle(), working: 'Google giriş ekranı açılıyor…')),
-          if (widget.remoteConfig.googleEnabled) const SizedBox(height: 10),
-          _entryButton(icon: Icons.person_rounded, label: 'MİSAFİR OYNA', subtitle: 'Hemen başla, sonra hesabını bağla', style: OkxButtonStyle.brass, onTap: _busy ? null : () => _run(widget.auth.signInAnonymously, working: 'Misafir oturumun hazırlanıyor…')),
+            _entryButton(order: 0, compact: compact, textIcon: 'G', label: 'GOOGLE İLE GİR', subtitle: 'Tek dokunuş • ilerlemen hesabında güvende', style: OkxButtonStyle.green, onTap: _busy ? null : () => _run(() => widget.auth.signInWithGoogle(), working: 'Google giriş ekranı açılıyor…')),
+          if (widget.remoteConfig.googleEnabled) SizedBox(height: compact ? 8 : 10),
+          _entryButton(order: 1, compact: compact, icon: Icons.person_rounded, label: 'MİSAFİR OYNA', subtitle: 'Hemen başla, sonra hesabını bağla', style: OkxButtonStyle.brass, onTap: _busy ? null : () => _run(widget.auth.signInAnonymously, working: 'Misafir oturumun hazırlanıyor…')),
           if (_message.isNotEmpty) ...[const SizedBox(height: 10), _messageView()],
-          const SizedBox(height: 10),
-          _entryButton(icon: Icons.mail_rounded, label: 'E-POSTA İLE GİR / KAYIT OL', subtitle: 'Hesabın varsa giriş yap, yoksa yeni hesap aç', style: OkxButtonStyle.purple, onTap: _busy ? null : () => setState(() => _showEmail = true)),
+          SizedBox(height: compact ? 8 : 10),
+          _entryButton(order: 2, compact: compact, icon: Icons.mail_rounded, label: 'E-POSTA İLE GİR / KAYIT OL', subtitle: 'Hesabın varsa giriş yap, yoksa yeni hesap aç', style: OkxButtonStyle.purple, onTap: _busy ? null : () => setState(() => _showEmail = true)),
         ],
       );
 
@@ -360,6 +365,8 @@ class _LoginScreenState extends State<LoginScreen> {
       );
 
   Widget _entryButton({
+    int order = 0,
+    bool compact = false,
     IconData? icon,
     String? textIcon,
     required String label,
@@ -376,12 +383,18 @@ class _LoginScreenState extends State<LoginScreen> {
         : dark
             ? brassGradient
             : purpleGradient;
-    return Opacity(
+    // Düğmeler sırayla sağdan kayarak gelir.
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: Duration(milliseconds: 520 + order * 140),
+      curve: Interval((order * 140) / (520 + order * 140), 1, curve: Curves.easeOutBack),
+      builder: (context, v, child) => Opacity(opacity: v.clamp(0.0, 1.0), child: Transform.translate(offset: Offset(60 * (1 - v), 0), child: child)),
+      child: Opacity(
       opacity: onTap == null ? .55 : 1,
       child: GestureDetector(
         onTap: onTap,
         child: Container(
-          height: 58,
+          height: compact ? 50 : 58,
           padding: const EdgeInsets.all(2),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(18),
@@ -422,6 +435,7 @@ class _LoginScreenState extends State<LoginScreen> {
           ),
           ),
         ),
+      ),
       ),
     );
   }

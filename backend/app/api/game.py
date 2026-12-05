@@ -1862,10 +1862,10 @@ async def table_chat(room_id:str,body:ChatIn):
             shield=str((recv.get('notification_prefs') or {}).get('gift_shield') or 'all')
             if shield=='off' or (shield=='friends' and from_id not in (recv.get('friends') or [])):
                 raise HTTPException(403,'gifts_off')
-            # Spam sınırı: aynı kişiye 4 sn'de bir, dakikada en fazla 6 hediye.
+            # Spam sınırı: aynı kişiye en az 1,2 sn arayla ve dakikada en fazla 8 hediye.
             spam=m.setdefault('gift_pair_log',{});key=f"{body.seat}>{body.to_seat}"
             recent=[t for t in spam.get(key,[]) if _now()-t<60]
-            if (recent and _now()-recent[-1]<4) or len(recent)>=6:raise HTTPException(429,'gift_too_fast')
+            if (recent and _now()-recent[-1]<1.2) or len(recent)>=8:raise HTTPException(429,'gift_too_fast')
             spam[key]=recent+[_now()]
         gift=GIFT_CATALOG[value]
         # A table gift is paid once and animates around all seats; it is not persisted

@@ -52,3 +52,40 @@ def test_blocked_player_cannot_join_or_see_room():
     assert all(x['room_id'] != rid for x in rows)
     j = client.post(f'/api/game/{rid}/join', json={'player_id': stalker, 'account_token': s['session_token']})
     assert j.status_code == 403 and 'blocked_player_at_table' in j.text
+
+
+def test_gift_shield_and_spam(tmp_path, monkeypatch):
+    import asyncio
+    import pytest
+    from fastapi import HTTPException
+    from app.services.account_store import AccountStore
+    G.ROOMS.clear(); G.ROOM_META.clear(); G.SOCKETS.clear()
+    store = AccountStore(tmp_path / 'accounts.json')
+    for pid, name in [('p1', 'Bir'), ('p2', 'Iki')]:
+        store.ensure(pid, name, None, None, is_guest=False)
+    monkeypatch.setattr(G, 'STORE', store)
+    monkeypatch.setattr(G, '_persist_runtime', lambda force=False: None)
+    clock = [1000.0]
+    monkeypatch.setattr(G, '_now', lambda: clock[0])
+    a = store.get('p1')
+    c = G.create_room(G.CreateRoomIn(player_id='p1', account_token=a['session_token'], owner_name='Bir'))
+    b = store.get('p2')
+    j = asyncio.run(G.join_room(c['room_id'], G.JoinRoomIn(name='Iki', player_id='p2', account_token=b['session_token'])))
+
+    def send(value):
+        return asyncio.run(G.table_chat(c['room_id'], G.ChatIn(seat=c['seat'], reconnect_token=c['reconnect_token'], kind='gift', value=value, to_seat=j['seat'])))
+
+    store.set_notification_prefs('p2', {'gifts_on': False})
+    with pytest.raises(HTTPException) as err:
+        send('tea')
+    assert err.value.detail == 'gifts_off'
+    clock[0] += 2
+    store.set_notification_prefs('p2', {'gifts_on': True, 'gift_friends_only': False})
+    gifts = ['tea', 'coffee', 'simit', 'lokum', 'doner', 'ayran', 'rose', 'heart']
+    for g in gifts:
+        assert send(g)['ok'] is True
+        clock[0] += 6.5
+    with pytest.raises(HTTPException) as err:
+        send('kiss')
+    assert err.value.detail == 'gift_too_fast'
+    G.ROOMS.clear(); G.ROOM_META.clear(); G.SOCKETS.clear()

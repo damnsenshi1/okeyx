@@ -2783,8 +2783,11 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                 return _integer(y['players']).compareTo(_integer(x['players']));
               });
             final pad = compact ? 12.0 : 18.0;
-            final cardW = compact ? 236.0 : 256.0;
-            final cardH = compact ? 172.0 : 186.0;
+            // Kartlar ekran genişliğine göre eşit dağılır (boş alan kalmaz).
+            final inner = constraints.maxWidth - pad * 2;
+            final cols = math.max(2, (inner / (compact ? 236 : 256)).floor());
+            final cardW = (inner - (cols - 1) * 10) / cols;
+            final cardH = compact ? 168.0 : 180.0;
             return ListView(
               padding: EdgeInsets.fromLTRB(pad, pad, pad, compact ? 74 : 92),
               children: [
@@ -2866,7 +2869,8 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     }
   }
 
-  /// Yatay masa kartı: ad, oyun türü, giriş, 4 koltuk doluluğu (gerçek zamanlı).
+  /// Masa kartı: üstte kuşbakışı mini masa (mod renginde çuha, 4 koltuk), altta bilgiler.
+  /// Renk yalnız çuhada ve ince vurgu şeridinde; kart gövdesi Royal Night lacivert-mor.
   Widget _roomCard(Map<String, dynamic> room, double width) {
     final locked = room['locked'] == true;
     final players = _integer(room['players']).clamp(0, 4).toInt();
@@ -2878,89 +2882,119 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     final fee = _integer(room['entry_fee']);
     final required = _integer(room['required_balance'], fallback: fee);
     final affordable = _chips >= required;
-    final title = duz ? 'KLASİK OKEY' : '101 OKEY';
     final rule = duz ? 'Klasik' : room['variant'] == 'fold' ? 'Katlamalı' : 'Katlamasız';
     final owner = '${room['owner_name'] ?? ''}'.trim();
-    // Mod rengi: 101 yakut, Klasik zümrüt; turbo altın ışıltılı.
-    final tone = duz ? OkxCardTone.emerald : OkxCardTone.ruby;
-    final status = full ? ('DOLU', const Color(0xFFFF8E86)) : locked ? ('ŞİFRELİ', const Color(0xFFFFD45A)) : players == 0 ? ('BOŞ', OkeyXColors.mint) : ('${4 - players} KOLTUK BOŞ', OkeyXColors.mint);
+    final accent = duz ? const Color(0xFF17A86A) : const Color(0xFFD02A55);
+    final felt = duz ? const [Color(0xFF2FBF85), Color(0xFF0E6A45), Color(0xFF07402A)] : const [Color(0xFFE0476A), Color(0xFF8E1B3A), Color(0xFF4E0A20)];
+    final status = full ? ('DOLU', const Color(0xFFFF8E86)) : locked ? ('ŞİFRELİ', const Color(0xFFFFD45A)) : ('${4 - players} BOŞ', OkeyXColors.mint);
+    Widget seat(int i) {
+      final filled = i < players;
+      final human = i < humans;
+      final bot = !human && i < humans + bots;
+      return Container(
+        width: 26,
+        height: 26,
+        padding: const EdgeInsets.all(1.6),
+        decoration: BoxDecoration(shape: BoxShape.circle, gradient: filled ? okxGoldRim : null, color: filled ? null : const Color(0x55000000), border: filled ? null : Border.all(color: const Color(0x99FFE3A0), width: 1.2), boxShadow: const [BoxShadow(color: Color(0x66000000), blurRadius: 4, offset: Offset(0, 2))]),
+        child: Container(
+          decoration: BoxDecoration(shape: BoxShape.circle, color: human ? const Color(0xFF3A1E7A) : bot ? const Color(0xFF221445) : Colors.transparent),
+          child: Icon(human ? Icons.person_rounded : bot ? Icons.smart_toy_rounded : Icons.add_rounded, size: 14, color: filled ? const Color(0xFFFFE9B0) : const Color(0xCCFFE9B0)),
+        ),
+      );
+    }
     return SizedBox(
       width: width,
-      child: OkxGameCard(
-        tone: [tone[1], tone[2], const Color(0xFF12082C)],
-        radius: 18,
-        rim: 2.2,
-        glow: turbo,
-        padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+      child: GestureDetector(
         onTap: _busy || full ? null : () => _joinRoom(room),
-        semanticLabel: '${room['name'] ?? 'Masa'} katıl',
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [
-            Text(title, maxLines: 1, style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, letterSpacing: 1.2, color: Color(0xFFFFE08A))),
-            if (turbo) const Padding(padding: EdgeInsets.only(left: 4), child: Icon(Icons.bolt_rounded, size: 15, color: Color(0xFFFFD98A))),
-            const Spacer(),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-              decoration: BoxDecoration(color: status.$2.withValues(alpha: .16), borderRadius: BorderRadius.circular(99), border: Border.all(color: status.$2.withValues(alpha: .7))),
-              child: Row(mainAxisSize: MainAxisSize.min, children: [
-                if (locked) Padding(padding: const EdgeInsets.only(right: 3), child: Icon(Icons.lock_rounded, size: 11, color: status.$2)),
-                Text(status.$1, style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, color: status.$2)),
-              ]),
-            ),
-          ]),
-          const SizedBox(height: 3),
-          Text('${room['name'] ?? 'OkeyX Masası'}', maxLines: 1, overflow: TextOverflow.ellipsis, style: OkxText.display.copyWith(fontSize: 17)),
-          if (owner.isNotEmpty)
-            Row(children: [
-              const OkxArt(OkxAssets.sqPrivate, width: 16, height: 13, placeholder: Icon(Icons.workspace_premium_rounded, size: 13, color: OkeyXColors.gold)),
-              const SizedBox(width: 4),
-              Expanded(child: Text(owner, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: OkeyXColors.cream))),
-            ]),
-          Text('$rule • ${room['assisted'] == false ? 'Yardımsız' : 'Yardımlı'} • ${math.max(1, _integer(room['rounds']))} el • ${_integer(room['turn_seconds'], fallback: 35)} sn', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: Color(0xCCFFFFFF))),
-          const Spacer(),
-          Row(children: [
-            for (var i = 0; i < 4; i++)
-              Padding(
-                padding: const EdgeInsets.only(right: 4),
-                child: Container(
-                  width: 24,
-                  height: 24,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: i < players ? okxGoldRim : null,
-                    color: i < players ? null : const Color(0x33000000),
-                    border: i < players ? null : Border.all(color: const Color(0x66FFD86B)),
-                  ),
-                  padding: const EdgeInsets.all(1.6),
-                  child: Container(
-                    decoration: BoxDecoration(shape: BoxShape.circle, color: i < humans ? const Color(0xFF2B1462) : i < humans + bots ? const Color(0xFF1B1040) : Colors.transparent),
-                    child: Icon(i < humans ? Icons.person_rounded : i < humans + bots ? Icons.smart_toy_rounded : Icons.add_rounded, size: 13, color: i < players ? const Color(0xFFFFE9B0) : const Color(0x99FFE9B0)),
+        child: Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(18),
+            gradient: okxGoldRim,
+            boxShadow: [const BoxShadow(color: Color(0x88000000), blurRadius: 12, offset: Offset(0, 6)), if (turbo) const BoxShadow(color: Color(0x55FFC845), blurRadius: 16)],
+          ),
+          padding: const EdgeInsets.all(1.6),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(16.5),
+            child: DecoratedBox(
+              decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF2A1660), Color(0xFF1A0C40), Color(0xFF120830)])),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                // Mini masa
+                SizedBox(
+                  height: 92,
+                  child: Stack(alignment: Alignment.center, children: [
+                    Positioned.fill(child: DecoratedBox(decoration: BoxDecoration(gradient: RadialGradient(colors: [accent.withValues(alpha: .28), Colors.transparent], radius: .9)))),
+                    Container(
+                      width: width * .58,
+                      height: 54,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(40),
+                        gradient: RadialGradient(colors: felt, stops: const [0, .7, 1]),
+                        border: Border.all(color: const Color(0xFFB88A42), width: 3.5),
+                        boxShadow: const [BoxShadow(color: Color(0x99000000), blurRadius: 10, offset: Offset(0, 5))],
+                      ),
+                      alignment: Alignment.center,
+                      child: Row(mainAxisSize: MainAxisSize.min, children: [
+                        const OkxIconView(OkxIcon.coin, size: 16),
+                        const SizedBox(width: 4),
+                        Text(_format(fee), style: const TextStyle(fontFamily: OkeyXFonts.number, fontSize: 14, color: Color(0xFFFFE9B0), shadows: [Shadow(color: Colors.black54, blurRadius: 3)])),
+                      ]),
+                    ),
+                    Positioned(top: 4, child: seat(1)),
+                    Positioned(bottom: 4, child: seat(0)),
+                    Positioned(left: width * .21 - 26, child: seat(2)),
+                    Positioned(right: width * .21 - 26, child: seat(3)),
+                    Positioned(
+                      left: 8,
+                      top: 8,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                        decoration: BoxDecoration(borderRadius: BorderRadius.circular(99), color: accent, boxShadow: const [BoxShadow(color: Color(0x66000000), blurRadius: 4)]),
+                        child: Text(duz ? 'KLASİK' : '101', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w900, color: Colors.white, letterSpacing: .8)),
+                      ),
+                    ),
+                    if (turbo) const Positioned(left: 8, top: 30, child: Icon(Icons.bolt_rounded, size: 18, color: Color(0xFFFFD45A))),
+                    Positioned(
+                      right: 8,
+                      top: 8,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                        decoration: BoxDecoration(color: Colors.black.withValues(alpha: .4), borderRadius: BorderRadius.circular(99), border: Border.all(color: status.$2.withValues(alpha: .8))),
+                        child: Row(mainAxisSize: MainAxisSize.min, children: [
+                          if (locked) Padding(padding: const EdgeInsets.only(right: 3), child: Icon(Icons.lock_rounded, size: 11, color: status.$2)),
+                          Text(status.$1, style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900, color: status.$2)),
+                        ]),
+                      ),
+                    ),
+                  ]),
+                ),
+                Container(height: 2, decoration: BoxDecoration(gradient: LinearGradient(colors: [Colors.transparent, accent, Colors.transparent]))),
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(11, 6, 9, 8),
+                    child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                      Expanded(
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.end, children: [
+                          Text('${room['name'] ?? 'OkeyX Masası'}', maxLines: 1, overflow: TextOverflow.ellipsis, style: OkxText.display.copyWith(fontSize: 15.5)),
+                          if (owner.isNotEmpty) Text('👑 $owner', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: Color(0xFFFFE3A0))),
+                          Text('$rule • ${room['assisted'] == false ? 'Yardımsız' : 'Yardımlı'} • ${math.max(1, _integer(room['rounds']))} el', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: Color(0xAAFFFFFF))),
+                        ]),
+                      ),
+                      const SizedBox(width: 6),
+                      OkxButton(
+                        label: full ? 'DOLU' : affordable ? 'KATIL' : 'ALTIN AL',
+                        height: 32,
+                        fontSize: 11.5,
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        style: full ? OkxButtonStyle.ghost : affordable ? OkxButtonStyle.green : OkxButtonStyle.brass,
+                        onTap: _busy || full ? null : () => _joinRoom(room),
+                      ),
+                    ]),
                   ),
                 ),
-              ),
-            const Spacer(),
-            Text('$players/4', style: TextStyle(fontFamily: OkeyXFonts.number, fontSize: 15, color: full ? OkeyXColors.muted : const Color(0xFFFFE9B0))),
-          ]),
-          const SizedBox(height: 8),
-          Row(children: [
-            const OkxIconView(OkxIcon.coin, size: 18),
-            const SizedBox(width: 4),
-            Text(_format(fee), style: const TextStyle(fontFamily: OkeyXFonts.number, fontSize: 14, color: Color(0xFFFFD98A))),
-            if (turbo) const Text('  ×10', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: OkeyXColors.muted)),
-            const Spacer(),
-            SizedBox(
-              height: 30,
-              child: OkxButton(
-                label: full ? 'DOLU' : affordable ? 'KATIL' : 'ALTIN AL',
-                height: 30,
-                fontSize: 11.5,
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                style: full ? OkxButtonStyle.ghost : affordable ? OkxButtonStyle.green : OkxButtonStyle.brass,
-                onTap: _busy || full ? null : () => _joinRoom(room),
-              ),
+              ]),
             ),
-          ]),
-        ]),
+          ),
+        ),
       ),
     );
   }
