@@ -117,7 +117,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
               const Row(children: [
-                Icon(Icons.account_circle_rounded, color: OkeyXColors.cyan),
+                Icon(Icons.account_circle_rounded, color: OkeyXColors.gold),
                 SizedBox(width: 9),
                 OkxTitle('Profil fotoğrafı', size: 18),
               ]),
@@ -465,7 +465,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             final eliteCard = _acCard(
               gold: true,
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const Row(children: [OkxLabel('OKEYX ELITE', color: OkeyXColors.cyan), Spacer(), Text('alışverişle puan', style: TextStyle(fontSize: 10, color: OkeyXColors.muted, fontWeight: FontWeight.w800))]),
+                const Row(children: [OkxLabel('OKEYX ELITE', color: OkeyXColors.gold), Spacer(), Text('alışverişle puan', style: TextStyle(fontSize: 10, color: OkeyXColors.muted, fontWeight: FontWeight.w800))]),
                 const SizedBox(height: 6),
                 Row(children: [
                   _acBadge(widget.eliteLevel > 0 ? 'VIP${widget.eliteLevel}' : '—', OkeyXColors.gold, OkeyXColors.gold, okxTextDark),
@@ -817,7 +817,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           children: [
             ListTile(
               contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.verified_user_rounded, color: OkeyXColors.cyan),
+              leading: const Icon(Icons.verified_user_rounded, color: OkeyXColors.gold),
               title: const Text('Telefon izinleri', style: TextStyle(fontWeight: FontWeight.w800)),
               subtitle: const Text('Bildirim, mikrofon ve güncelleme yükleme izinlerini gör / ver'),
               trailing: const Icon(Icons.chevron_right_rounded),
@@ -942,7 +942,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Widget _legalBlock(String title, String body) => Padding(
         padding: const EdgeInsets.only(bottom: 16),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          OkxLabel(title, color: OkeyXColors.cyan),
+          OkxLabel(title, color: OkeyXColors.gold),
           const SizedBox(height: 6),
           Text(body, style: const TextStyle(fontSize: 13, color: Color(0xFFD9CBAE), height: 1.5, fontWeight: FontWeight.w500)),
         ]),

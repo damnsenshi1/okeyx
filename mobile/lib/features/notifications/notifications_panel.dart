@@ -175,14 +175,12 @@ class _NotificationsPanelState extends State<_NotificationsPanel> {
     final on = _filter == id;
     return Padding(
       padding: const EdgeInsets.only(right: 6),
-      child: Semantics(
-        button: true,
-        selected: on,
-        label: '$label${count > 0 ? ', $count okunmamış' : ''}',
-        child: Material(
-          color: Colors.transparent,
-          child: InkWell(
-            onTap: () => setState(() => _filter = id),
+      child: GestureDetector(
+        onTap: () => setState(() => _filter = id),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 160),
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(17),
             color: on ? OkeyXColors.gold.withValues(alpha: .16) : const Color(0x14FFFFFF),
             border: Border.all(color: on ? OkeyXColors.gold : Colors.transparent),
@@ -198,25 +196,8 @@ class _NotificationsPanelState extends State<_NotificationsPanel> {
                 decoration: BoxDecoration(color: OkeyXColors.neon.withValues(alpha: .2), borderRadius: BorderRadius.circular(8)),
                 child: Text('$count', style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, color: OkeyXColors.neon)),
               ),
-              child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Icon(icon, size: 13, color: on ? OkeyXColors.gold : OkeyXColors.muted),
-                const SizedBox(width: 5),
-                Text(label, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: on ? OkeyXColors.gold : OkeyXColors.muted)),
-                if (count > 0) ...[
-                  const SizedBox(width: 5),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-                    decoration: BoxDecoration(color: OkeyXColors.neon.withValues(alpha: .2), borderRadius: BorderRadius.circular(8)),
-                    child: Text('$count', style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w900, color: OkeyXColors.neon)),
-                  ),
-                ],
-                if (on) ...[
-                  const SizedBox(width: 4),
-                  const Icon(Icons.check_rounded, size: 12, color: OkeyXColors.gold),
-                ],
-              ]),
-            ),
-          ),
+            ],
+          ]),
         ),
       ),
     );

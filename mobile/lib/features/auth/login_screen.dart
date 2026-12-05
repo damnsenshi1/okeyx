@@ -378,14 +378,9 @@ class _LoginScreenState extends State<LoginScreen> {
             : purpleGradient;
     return Opacity(
       opacity: onTap == null ? .55 : 1,
-      child: Semantics(
-        button: true,
-        enabled: onTap != null,
-        label: '$label. $subtitle',
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: onTap,
-          child: Container(
+      child: GestureDetector(
+        onTap: onTap,
+        child: Container(
           height: 58,
           padding: const EdgeInsets.all(2),
           decoration: BoxDecoration(
@@ -431,34 +426,20 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
-  Widget _messageView() {
-    return Semantics(
-      liveRegion: true,
-      label: _message,
-      child: Container(
+  Widget _messageView() => Container(
         width: double.infinity,
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
         decoration: BoxDecoration(
-          color: (_messageIsError ? OkeyXColors.danger : OkeyXColors.mint)
-              .withValues(alpha: .10),
+          color: (_messageIsError ? OkeyXColors.danger : OkeyXColors.mint).withValues(alpha: .10),
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: (_messageIsError ? OkeyXColors.danger : OkeyXColors.mint)
-                .withValues(alpha: .4),
-          ),
+          border: Border.all(color: (_messageIsError ? OkeyXColors.danger : OkeyXColors.mint).withValues(alpha: .4)),
         ),
         child: Text(
           _message,
           textAlign: TextAlign.center,
-          style: TextStyle(
-            color: _messageIsError ? OkeyXColors.danger : OkeyXColors.mint,
-            fontSize: 12,
-            fontWeight: FontWeight.w700,
-          ),
+          style: TextStyle(color: _messageIsError ? OkeyXColors.danger : OkeyXColors.mint, fontSize: 12, fontWeight: FontWeight.w700),
         ),
-      ),
-    );
-  }
+      );
 
   Widget _modeButton(String label, bool selected, VoidCallback onTap) => GestureDetector(
         onTap: _busy ? null : onTap,

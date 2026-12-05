@@ -536,8 +536,8 @@ class _OkxButtonState extends State<OkxButton> {
         onTapUp: enabled ? (_) => setState(() => _down = false) : null,
         onTap: widget.onTap,
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 125),
-          curve: Curves.easeOutCubic,
+          duration: const Duration(milliseconds: 90),
+          curve: Curves.easeOut,
           height: widget.height,
           padding: ghost ? EdgeInsets.zero : const EdgeInsets.all(1.8),
           transform: Matrix4.translationValues(0, _down ? 2 : 0, 0),
@@ -586,7 +586,7 @@ class OkxIconTile extends StatelessWidget {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(icon, size: size * .36, color: active ? const Color(0xFF04241A) : const Color(0xFFFFE9B0)),
+                Icon(icon, size: size * .36, color: active ? okxTextDark : const Color(0xFFFFE9B0)),
                 if (label != null) ...[
                   const SizedBox(height: 2),
                   FittedBox(
