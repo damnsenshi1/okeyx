@@ -1,0 +1,381 @@
+== 01_acilis_splash.png
+  PID USER         PR  NI VIRT  RES  SHR S[%CPU] %MEM     TIME+ ARGS
+ 5275 u0_a144      20   0  14G 126M  84M R 65.5   3.2   0:00.12 com.google.android.gm
+  520 system       18  -2  15G 448M 306M S 55.1  11.4   0:47.46 system_server
+ 2577 u0_a116      20   0  13G  95M  53M S 31.0   2.4   0:01.79 com.google.android.as.oss
+ 3353 u0_a120      20   0  13G 179M 118M S 20.6   4.5   0:03.18 com.google.android.gms.unstable
+ 1168 u0_a120      20   0  13G 252M 177M S 20.6   6.4   0:07.06 com.google.android.gms.persistent
+ 1775 u0_a118      20   0  14G 296M 214M S 13.7   7.5   0:03.49 com.google.android.as
+ 2065 u0_a111      20   0  13G 184M 129M S  6.8   4.7   0:02.30 com.google.android.apps.messaging
+ 1392 u0_a120      20   0  13G 207M 138M S  6.8   5.2   0:04.46 com.google.android.gms
+== 02_acilis_yukleme.png
+  PID USER         PR  NI VIRT  RES  SHR S[%CPU] %MEM     TIME+ ARGS
+  520 system       18  -2  15G 369M 272M S 81.4   9.4   0:52.80 system_server
+ 1392 u0_a120      20   0  13G 201M 138M S 66.6   5.1   0:05.58 com.google.android.gms
+ 1168 u0_a120      20   0  13G 226M 152M S 55.5   5.7   0:14.72 com.google.android.gms.persistent
+ 3353 u0_a120      20   0  13G 176M 118M S 22.2   4.4   0:04.26 com.google.android.gms.unstable
+ 5526 u0_a107      20   0  13G 175M 130M S 18.5   4.4   0:01.38 com.google.android.settings.intelligence
+ 1223 system       20   0  13G 159M 116M S 14.8   4.0   0:03.08 com.android.settings
+  415 shell        20   0  10G 8.7M 3.2M S 11.1   0.2   0:01.26 adbd --root_seclabel=u:r:su:s0
+ 5843 shell        20   0  10G 4.9M 4.1M R  7.4   0.1   0:00.02 top -b -n 1 -m 8
+== 03_ana_lobi.png
+== 04_lobi_tablet_4x3.png
+== 05_etkinlikler.png
+== 06_masa_101.png
+== 07_masa_101_1.png
+== 08_masa_101_2.png
+== 09_masa_101_3.png
+== 10_masa_101_4.png
+== 11_masa_101_5.png
+== 12_masa_101_6.png
+== 13_son.png
+== 01_acilis_splash.png
+  PID USER         PR  NI VIRT  RES  SHR S[%CPU] %MEM     TIME+ ARGS
+ 2880 u0_a153      20   0  13G 109M  57M R  213   2.7   0:05.62 com.google.android.apps.wallpaper
+ 3896 u0_a174      10 -10  34G 278M 186M S  100   7.0   0:05.00 com.senshilabs.okeyx_mobile
+ 2951 u0_a119      20   0  13G 185M 118M R 66.6   4.7   0:01.48 com.google.android.gms.unstable
+  455 mediacodec   20   0  11G  73M  19M S 63.3   1.8   0:04.47 media.swcodec oid.media.swcodec/bin/mediaswcodec
+ 1436 u0_a119      20   0  14G 277M 209M S 36.6   7.0   0:03.01 com.google.android.gms
+ 3075 u0_a114      20   0  13G  96M  51M S 26.6   2.4   0:00.16 com.google.android.as.oss
+   55 root         20   0    0    0    0 S 23.3   0.0   0:01.03 [kswapd0]
+ 4290 u0_i9000     10 -10 231G 140M  84M S 20.0   3.5   0:00.14 com.google.android.webview:sandboxed_process0:org.chromium.content.app.Sandbo
+== 02_acilis_yukleme.png
+  PID USER         PR  NI VIRT  RES  SHR S[%CPU] %MEM     TIME+ ARGS
+  512 system       18  -2  15G 400M 283M S 86.6  10.2   0:41.39 system_server
+ 1796 u0_a117      20   0  14G 198M 103M S 56.6   5.0   0:04.74 com.google.android.as
+ 1164 u0_a119      20   0  14G 256M 176M S 53.3   6.5   0:08.35 com.google.android.gms.persistent
+ 1865 u0_a112      20   0  13G 188M 127M S 20.0   4.8   0:02.29 com.google.android.apps.messaging
+  405 shell        20   0  10G 8.7M 3.1M S 10.0   0.2   0:01.16 adbd --root_seclabel=u:r:su:s0
+  836 u0_a157      20   0  14G 236M 145M S  6.6   6.0   0:05.47 com.android.systemui
+ 5346 shell        20   0  10G 4.8M 4.1M R  3.3   0.1   0:00.03 top -b -n 1 -m 8
+ 4655 u0_a126      20   0  13G 141M  98M S  3.3   3.6   0:00.41 com.google.android.apps.docs
+== 03_ana_lobi.png
+  PID USER         PR  NI VIRT  RES  SHR S[%CPU] %MEM     TIME+ ARGS
+ 3896 u0_a174      10 -10  34G 292M 187M S 43.5   7.4   0:48.83 com.senshilabs.okeyx_mobile
+  332 system       -3  -8  11G  12M  10M S 38.4   0.3   0:15.68 android.hardware.graphics.composer@2.4-service
+  455 mediacodec   20   0  11G  68M  16M S 33.3   1.7   0:48.07 media.swcodec oid.media.swcodec/bin/mediaswcodec
+ 1164 u0_a119      20   0  14G 220M 149M S 15.3   5.6   0:26.15 com.google.android.gms.persistent
+ 3758 shell        20   0  11G  34M  25M S  7.6   0.8   0:08.60 screenrecord --bit-rate 6000000 --time-limit 175 /sdcard/tur_1.mp4
+ 1922 u0_a120      20   0  31G 298M 227M R  7.6   7.6   0:07.25 com.google.android.googlequicksearchbox:search
+ 7917 shell        20   0  10G 4.8M 4.0M R  5.1   0.1   0:00.03 top -b -n 1 -m 8
+ 2643 u0_a122      20   0  13G 100M  67M S  5.1   2.5   0:00.30 com.google.android.contacts
+== 04_lobi_tablet_4x3.png
+  PID USER         PR  NI VIRT  RES  SHR S[%CPU] %MEM     TIME+ ARGS
+  455 mediacodec   20   0  11G  69M  17M S 67.8   1.7   0:55.83 media.swcodec oid.media.swcodec/bin/mediaswcodec
+ 3896 u0_a174      10 -10  34G 296M 187M S 42.8   7.5   0:54.76 com.senshilabs.okeyx_mobile
+  512 system       18  -2  15G 284M 205M S 28.5   7.2   0:59.52 system_server
+ 1922 u0_a120      20   0  31G 308M 230M S 25.0   7.8   0:08.47 com.google.android.googlequicksearchbox:search
+  836 u0_a157      20   0  14G 201M 127M R 25.0   5.1   0:07.83 com.android.systemui
+  332 system       -3  -8  11G  12M  10M R 17.8   0.3   0:18.86 android.hardware.graphics.composer@2.4-service
+ 1164 u0_a119      20   0  14G 228M 150M S 14.2   5.8   0:27.99 com.google.android.gms.persistent
+ 8108 shell        20   0  10G 4.9M 4.1M R  7.1   0.1   0:00.02 top -b -n 1 -m 8
+== 05_masa_kur_tur.png
+  PID USER         PR  NI VIRT  RES  SHR S[%CPU] %MEM     TIME+ ARGS
+ 3896 u0_a174      10 -10  34G 296M 188M S 42.8   7.5   1:04.58 com.senshilabs.okeyx_mobile
+  332 system       -3  -8  11G  12M  10M S 39.2   0.3   0:23.84 android.hardware.graphics.composer@2.4-service
+  512 system       18  -2  15G 296M 201M S 28.5   7.5   1:02.03 system_server
+ 7633 u0_a107      20   0  13G 172M 131M S 21.4   4.4   0:00.42 com.google.android.settings.intelligence
+ 1164 u0_a119      20   0  14G 215M 150M S 21.4   5.4   0:31.26 com.google.android.gms.persistent
+ 8490 shell        20   0  10G 4.7M 4.0M R  7.1   0.1   0:00.01 top -b -n 1 -m 8
+ 1781 u0_a70       20   0  13G  92M  60M S  7.1   2.3   0:00.41 android.process.acore
+  440 logd         30  10  10G 3.2M 3.1M S  7.1   0.0   0:05.76 logcat -f /dev/hvc1 *:V
+== 06_masa_kur_kurallar.png
+  PID USER         PR  NI VIRT  RES  SHR S[%CPU] %MEM     TIME+ ARGS
+ 8927 u0_a119      20   0  13G 182M 121M S 56.2   4.6   0:01.35 com.google.android.gms.persistent
+ 3896 u0_a174      10 -10  34G 297M 187M S 50.0   7.5   1:17.48 com.senshilabs.okeyx_mobile
+  512 system       18  -2  15G 364M 260M S 31.2   9.3   1:06.22 system_server
+ 8942 u0_a119      20   0  13G 159M 114M S 15.6   4.0   0:00.71 com.google.android.gms
+ 9177 shell        20   0  10G 4.7M 4.0M R  6.2   0.1   0:00.02 top -b -n 1 -m 8
+ 1080 radio        20   0  13G 112M  77M S  6.2   2.8   0:02.29 com.android.phone
+  448 media        20   0  11G  30M  27M S  6.2   0.7   0:03.30 mediaserver
+  205 root         20   0    0    0    0 R  6.2   0.0   0:01.89 [jbd2/dm-34-8]
+== 07_oda_bul.png
+  PID USER         PR  NI VIRT  RES  SHR S[%CPU] %MEM     TIME+ ARGS
+ 8927 u0_a119      20   0  14G 214M 143M S 53.3   5.4   0:12.14 com.google.android.gms.persistent
+  332 system       -3  -8  11G  12M  10M R 46.6   0.3   0:39.60 android.hardware.graphics.composer@2.4-service
+ 3896 u0_a174      10 -10  34G 298M 188M S 36.6   7.6   1:33.83 com.senshilabs.okeyx_mobile
+ 9442 shell        20   0  10G 4.9M 4.1M R  6.6   0.1   0:00.02 top -b -n 1 -m 8
+ 3672 root         20   0    0    0    0 I  6.6   0.0   0:01.97 [kworker/u8:3-phy1]
+  512 system       18  -2  15G 278M 197M S  6.6   7.1   1:11.05 system_server
+  447 media        20   0  10G 7.5M 6.1M S  3.3   0.1   0:00.21 media.metrics diametrics
+  344 system       20   0  10G 5.1M 5.0M S  3.3   0.1   0:02.86 android.hardware.sensors@2.1-service.multihal
+== 08_profil.png
+  PID USER         PR  NI VIRT  RES  SHR S[%CPU] %MEM     TIME+ ARGS
+  332 system       -3  -8  11G  12M  10M S 45.1   0.3   0:47.70 android.hardware.graphics.composer@2.4-service
+ 8927 u0_a119      20   0  14G 212M 143M S 41.9   5.4   0:22.11 com.google.android.gms.persistent
+ 3896 u0_a174      10 -10  34G 297M 188M S 41.9   7.5   1:46.71 com.senshilabs.okeyx_mobile
+ 9811 shell        20   0  10G 4.7M 4.0M R  6.4   0.1   0:00.03 top -b -n 1 -m 8
+  512 system       18  -2  15G 280M 197M S  6.4   7.1   1:14.98 system_server
+ 2174 root         20   0    0    0    0 I  3.2   0.0   0:03.03 [kworker/1:3-virtio_vsock]
+  371 audioserver  20   0  11G  18M  17M S  3.2   0.4   0:01.73 audioserver
+  309 statsd       20   0  10G 4.8M 4.0M S  3.2   0.1   0:01.62 statsd
+== 09_eglence_koyu.png
+  PID USER         PR  NI VIRT  RES  SHR S[%CPU] %MEM     TIME+ ARGS
+ 3896 u0_a174      10 -10  34G 299M 188M S 66.6   7.6   2:17.97 com.senshilabs.okeyx_mobile
+  332 system       -3  -8  11G  12M  10M S 25.9   0.3   1:06.37 android.hardware.graphics.composer@2.4-service
+  512 system       18  -2  15G 283M 198M S 11.1   7.2   1:18.76 system_server
+  378 system       -3   0  11G  22M  18M S 11.1   0.5   0:46.59 surfaceflinger
+  344 system       20   0  10G 5.1M 5.0M S  7.4   0.1   0:04.40 android.hardware.sensors@2.1-service.multihal
+10404 shell        20   0  10G 4.7M 3.9M R  3.7   0.1   0:00.03 top -b -n 1 -m 8
+ 4600 u0_a84       20   0  13G  90M  60M S  3.7   2.3   0:00.54 com.google.android.documentsui
+ 1803 u0_a170      20   0  13G 106M  68M S  3.7   2.7   0:02.07 com.google.android.providers.media.module
+== 10_koy_dost.png
+  PID USER         PR  NI VIRT  RES  SHR S[%CPU] %MEM     TIME+ ARGS
+ 3896 u0_a174      10 -10  34G 299M 186M R 65.5   7.6   2:30.22 com.senshilabs.okeyx_mobile
+  332 system       -3  -8  11G  12M  10M S 24.1   0.3   1:11.96 android.hardware.graphics.composer@2.4-service
+10586 root         20   0    0    0    0 I  6.8   0.0   0:00.01 [kworker/u8:2-events_unbound]
+  455 mediacodec   20   0  11G  24M  18M S  6.8   0.6   1:06.95 media.swcodec oid.media.swcodec/bin/mediaswcodec
+  448 media        20   0  11G  31M  27M S  6.8   0.7   0:06.28 mediaserver
+  316 audioserver  20   0  10G 5.7M 5.5M S  6.8   0.1   0:02.70 android.hardware.audio.service
+10587 shell        20   0  10G 4.9M 4.1M R  3.4   0.1   0:00.03 top -b -n 1 -m 8
+10163 root         20   0    0    0    0 I  3.4   0.0   0:00.76 [kworker/1:0-virtio_vsock]
+== 11_koy_ciftlik.png
+  PID USER         PR  NI VIRT  RES  SHR S[%CPU] %MEM     TIME+ ARGS
+ 3896 u0_a174      10 -10  34G 300M 187M S 65.6   7.6   2:37.77 com.senshilabs.okeyx_mobile
+  332 system       -3  -8  11G  12M  10M S 28.1   0.3   1:14.91 android.hardware.graphics.composer@2.4-service
+  344 system       20   0  10G 5.1M 5.0M S  9.3   0.1   0:05.93 android.hardware.sensors@2.1-service.multihal
+10643 shell        20   0  10G 4.9M 4.1M R  6.2   0.1   0:00.02 top -b -n 1 -m 8
+ 3672 root         20   0    0    0    0 I  3.1   0.0   0:02.52 [kworker/u8:3-events_unbound]
+  512 system       18  -2  15G 288M 198M S  3.1   7.3   1:19.83 system_server
+  448 media        20   0  11G  31M  27M S  3.1   0.7   0:06.60 mediaserver
+  378 system       -3   0  11G  22M  18M S  3.1   0.5   0:48.00 surfaceflinger
+== 12_vip_elite.png
+  PID USER         PR  NI VIRT  RES  SHR S[%CPU] %MEM     TIME+ ARGS
+ 3896 u0_a174      10 -10  34G 296M 187M R 48.3   7.5   2:47.72 com.senshilabs.okeyx_mobile
+  332 system       -3  -8  11G  12M  10M R 48.3   0.3   1:20.62 android.hardware.graphics.composer@2.4-service
+10163 root         20   0    0    0    0 I  9.6   0.0   0:01.22 [kworker/1:0-virtio_vsock]
+ 3672 root         20   0    0    0    0 I  6.4   0.0   0:02.59 [kworker/u8:3-events_unbound]
+  344 system       20   0  10G 5.1M 5.0M S  6.4   0.1   0:06.53 android.hardware.sensors@2.1-service.multihal
+10724 shell        20   0  10G 4.9M 4.1M R  3.2   0.1   0:00.03 top -b -n 1 -m 8
+10586 root         20   0    0    0    0 I  0.0   0.0   0:00.21 [kworker/u8:2-events_unbound]
+ 9753 u0_a119      20   0  13G 139M 103M S  0.0   3.5   0:00.45 com.google.android.gms.ui
+== 13_market.png
+  PID USER         PR  NI VIRT  RES  SHR S[%CPU] %MEM     TIME+ ARGS
+ 3896 u0_a174      10 -10  34G 315M 187M S 50.0   8.0   2:54.93 com.senshilabs.okeyx_mobile
+  332 system       -3  -8  11G  12M  10M S 33.3   0.3   1:23.25 android.hardware.graphics.composer@2.4-service
+10777 shell        20   0  10G 4.8M 4.1M R 10.0   0.1   0:00.01 top -b -n 1 -m 8
+  448 media        20   0  11G  31M  27M S  6.6   0.8   0:07.36 mediaserver
+10163 root         20   0    0    0    0 I  3.3   0.0   0:01.82 [kworker/1:0-virtio_vsock]
+ 3672 root         20   0    0    0    0 I  3.3   0.0   0:02.72 [kworker/u8:3-events_unbound]
+  455 mediacodec   20   0  11G  24M  18M S  3.3   0.6   1:07.56 media.swcodec oid.media.swcodec/bin/mediaswcodec
+  378 system       -3   0  11G  22M  18M S  3.3   0.5   0:49.00 surfaceflinger
+== 14_envanter.png
+  PID USER         PR  NI VIRT  RES  SHR S[%CPU] %MEM     TIME+ ARGS
+ 3896 u0_a174      10 -10  34G 316M 189M S 60.0   8.0   3:03.00 com.senshilabs.okeyx_mobile
+  332 system       -3  -8  11G  12M  10M R 46.6   0.3   1:28.03 android.hardware.graphics.composer@2.4-service
+  378 system       -3   0  11G  22M  18M S 10.0   0.5   0:49.53 surfaceflinger
+10850 shell        20   0  10G 4.7M 4.0M R  6.6   0.1   0:00.02 top -b -n 1 -m 8
+  448 media        20   0  11G  31M  27M S  6.6   0.8   0:07.66 mediaserver
+  316 audioserver  20   0  10G 5.7M 5.5M S  3.3   0.1   0:03.62 android.hardware.audio.service
+10586 root         20   0    0    0    0 I  0.0   0.0   0:00.25 [kworker/u8:2-events_unbound]
+10163 root         20   0    0    0    0 R  0.0   0.0   0:02.30 [kworker/1:0+virtio_vsock]
+== 15_arkadaslar.png
+  PID USER         PR  NI VIRT  RES  SHR S[%CPU] %MEM     TIME+ ARGS
+ 3896 u0_a174      10 -10  34G 320M 197M R 53.3   8.1   3:10.95 com.senshilabs.okeyx_mobile
+  332 system       -3  -8  11G  12M  10M R 50.0   0.3   1:33.42 android.hardware.graphics.composer@2.4-service
+10903 shell        20   0  10G 4.8M 4.0M R  6.6   0.1   0:00.03 top -b -n 1 -m 8
+   10 root         20   0    0    0    0 R  6.6   0.0   0:04.28 [kworker/u8:1+events_unbound]
+  512 system       18  -2  15G 294M 199M S  3.3   7.5   1:21.29 system_server
+  455 mediacodec   20   0  11G  24M  18M S  3.3   0.6   1:07.94 media.swcodec oid.media.swcodec/bin/mediaswcodec
+  448 media        20   0  11G  31M  27M S  3.3   0.7   0:07.93 mediaserver
+  378 system       -3   0  11G  22M  18M S  3.3   0.5   0:49.94 surfaceflinger
+== 16_engellenenler.png
+  PID USER         PR  NI VIRT  RES  SHR S[%CPU] %MEM     TIME+ ARGS
+ 3896 u0_a174      10 -10  34G 319M 197M R 57.1   8.1   3:18.00 com.senshilabs.okeyx_mobile
+  332 system       -3  -8  11G  12M  10M S 39.2   0.3   1:37.17 android.hardware.graphics.composer@2.4-service
+ 8927 u0_a119      20   0  14G 209M 146M S 25.0   5.3   0:30.85 com.google.android.gms.persistent
+11081 shell        20   0  10G 4.9M 4.1M R 10.7   0.1   0:00.02 top -b -n 1 -m 8
+ 1922 u0_a120      20   0  31G 305M 233M S 10.7   7.7   0:14.25 com.google.android.googlequicksearchbox:search
+  512 system       18  -2  15G 299M 216M S 10.7   7.6   1:21.93 system_server
+ 8942 u0_a119      20   0  14G 182M 134M S  3.5   4.6   0:04.01 com.google.android.gms
+  448 media        20   0  11G  31M  27M S  3.5   0.7   0:08.19 mediaserver
+== 17_mesajlar.png
+  PID USER         PR  NI VIRT  RES  SHR S[%CPU] %MEM     TIME+ ARGS
+ 3896 u0_a174      10 -10  34G 319M 197M S 60.7   8.1   3:29.69 com.senshilabs.okeyx_mobile
+  332 system       -3  -8  11G  12M  10M S 42.8   0.3   1:43.86 android.hardware.graphics.composer@2.4-service
+11314 shell        20   0  10G 4.7M 4.0M R 10.7   0.1   0:00.02 top -b -n 1 -m 8
+ 3672 root         20   0    0    0    0 I  3.5   0.0   0:03.39 [kworker/u8:3-events_unbound]
+  344 system       20   0  10G 5.1M 5.0M S  3.5   0.1   0:08.92 android.hardware.sensors@2.1-service.multihal
+   50 root         20   0    0    0    0 R  3.5   0.0   0:04.45 [kworker/1:1+virtio_vsock]
+10586 root         20   0    0    0    0 I  0.0   0.0   0:00.33 [kworker/u8:2-events_unbound]
+10163 root         20   0    0    0    0 I  0.0   0.0   0:03.10 [kworker/1:0-virtio_vsock]
+== 18_kulup.png
+  PID USER         PR  NI VIRT  RES  SHR S[%CPU] %MEM     TIME+ ARGS
+ 3896 u0_a174      10 -10  34G 319M 197M S 53.5   8.1   3:41.48 com.senshilabs.okeyx_mobile
+  332 system       -3  -8  11G  12M  10M S 32.1   0.3   1:49.38 android.hardware.graphics.composer@2.4-service
+11401 root         20   0    0    0    0 I 10.7   0.0   0:00.04 [kworker/1:2-virtio_vsock]
+11424 shell        20   0  10G 4.8M 4.0M R  7.1   0.1   0:00.01 top -b -n 1 -m 8
+  448 media        20   0  11G  31M  27M S  7.1   0.8   0:09.29 mediaserver
+  378 system       -3   0  11G  22M  18M S  7.1   0.5   0:51.72 surfaceflinger
+  344 system       20   0  10G 5.1M 5.0M S  7.1   0.1   0:10.01 android.hardware.sensors@2.1-service.multihal
+  455 mediacodec   20   0  11G  24M  18M S  3.5   0.6   1:08.87 media.swcodec oid.media.swcodec/bin/mediaswcodec
+== 19_gorevler.png
+  PID USER         PR  NI VIRT  RES  SHR S[%CPU] %MEM     TIME+ ARGS
+ 3896 u0_a174      10 -10  34G 320M 197M S 46.8   8.1   3:48.97 com.senshilabs.okeyx_mobile
+  332 system       -3  -8  11G  12M  10M R 43.7   0.3   1:55.45 android.hardware.graphics.composer@2.4-service
+  836 u0_a157      20   0  14G 205M 130M S 34.3   5.2   0:13.91 com.android.systemui
+11504 shell        20   0  10G 4.7M 3.9M R  9.3   0.1   0:00.02 top -b -n 1 -m 8
+11401 root         20   0    0    0    0 I  3.1   0.0   0:00.60 [kworker/1:2-virtio_vsock]
+ 3672 root         20   0    0    0    0 I  3.1   0.0   0:03.80 [kworker/u8:3-events_unbound]
+  448 media        20   0  11G  31M  27M S  3.1   0.8   0:09.56 mediaserver
+  405 shell        20   0  10G 7.8M 3.0M S  3.1   0.2   0:08.63 adbd --root_seclabel=u:r:su:s0
+== 20_etkinlikler.png
+  PID USER         PR  NI VIRT  RES  SHR S[%CPU] %MEM     TIME+ ARGS
+ 3896 u0_a174      10 -10  34G 318M 197M S 48.4   8.1   4:14.21 com.senshilabs.okeyx_mobile
+  344 system       20   0  10G 5.1M 5.0M S  9.0   0.1   0:11.83 android.hardware.sensors@2.1-service.multihal
+11401 root         20   0    0    0    0 R  6.0   0.0   0:01.47 [kworker/1:2+virtio_vsock]
+ 3672 root         20   0    0    0    0 I  6.0   0.0   0:04.22 [kworker/u8:3-writeback]
+11724 shell        20   0  10G 4.8M 4.0M R  3.0   0.1   0:00.03 top -b -n 1 -m 8
+  448 media        20   0  11G  31M  27M S  3.0   0.8   0:10.69 mediaserver
+  405 shell        20   0  10G 8.7M 3.0M S  3.0   0.2   0:09.04 adbd --root_seclabel=u:r:su:s0
+  378 system       -3   0  11G  22M  18M S  3.0   0.5   0:53.37 surfaceflinger
+== 21_bildirimler.png
+  PID USER         PR  NI VIRT  RES  SHR S[%CPU] %MEM     TIME+ ARGS
+ 3896 u0_a174      10 -10  34G 310M 198M R 73.3   7.9   4:24.06 com.senshilabs.okeyx_mobile
+  332 system       -3  -8  11G  12M  10M R 56.6   0.3   2:21.43 android.hardware.graphics.composer@2.4-service
+  378 system       -3   0  11G  22M  18M S  6.6   0.5   0:53.97 surfaceflinger
+  344 system       20   0  10G 5.1M 5.0M S  6.6   0.1   0:12.62 android.hardware.sensors@2.1-service.multihal
+11841 shell        20   0  10G 4.8M 4.1M R  3.3   0.1   0:00.02 top -b -n 1 -m 8
+11401 root         20   0    0    0    0 I  3.3   0.0   0:02.03 [kworker/1:2-virtio_vsock]
+  455 mediacodec   20   0  11G  24M  18M S  3.3   0.6   1:09.97 media.swcodec oid.media.swcodec/bin/mediaswcodec
+11471 root         20   0    0    0    0 I  0.0   0.0   0:00.06 [kworker/0:0-events]
+== 22_ayarlar.png
+  PID USER         PR  NI VIRT  RES  SHR S[%CPU] %MEM     TIME+ ARGS
+  332 system       -3  -8  11G  12M  10M R 55.1   0.3   2:29.66 android.hardware.graphics.composer@2.4-service
+ 3896 u0_a174      10 -10  34G 311M 198M S 51.7   7.9   4:35.63 com.senshilabs.okeyx_mobile
+11925 shell        20   0  10G 4.9M 4.1M R 10.3   0.1   0:00.02 top -b -n 1 -m 8
+ 2174 root         20   0    0    0    0 I  3.4   0.0   0:04.24 [kworker/1:3-virtio_vsock]
+11471 root         20   0    0    0    0 I  0.0   0.0   0:00.07 [kworker/0:0-mm_percpu_wq]
+11401 root         20   0    0    0    0 I  0.0   0.0   0:02.18 [kworker/1:2-events]
+10586 root         20   0    0    0    0 I  0.0   0.0   0:00.65 [kworker/u8:2-events_unbound]
+10163 root         20   0    0    0    0 I  0.0   0.0   0:03.10 [kworker/1:0-virtio_vsock]
+== 23_mod_klasik.png
+  PID USER         PR  NI VIRT  RES  SHR S[%CPU] %MEM     TIME+ ARGS
+ 3896 u0_a174      10 -10  34G 313M 198M S 60.7   8.0   4:59.11 com.senshilabs.okeyx_mobile
+  332 system       -3  -8  11G  12M  10M R 50.0   0.3   2:44.31 android.hardware.graphics.composer@2.4-service
+12157 shell        20   0  10G 4.8M 4.1M R  7.1   0.1   0:00.02 top -b -n 1 -m 8
+  448 media        20   0  11G  31M  27M S  7.1   0.8   0:12.68 mediaserver
+  512 system       18  -2  15G 315M 217M S  3.5   8.0   1:27.78 system_server
+  455 mediacodec   20   0  11G  24M  18M S  3.5   0.6   1:11.06 media.swcodec oid.media.swcodec/bin/mediaswcodec
+  405 shell        20   0  10G 7.8M 3.0M S  3.5   0.2   0:10.19 adbd --root_seclabel=u:r:su:s0
+  371 audioserver  20   0  11G  18M  17M S  3.5   0.4   0:04.09 audioserver
+== 24_klasik_masa.png
+  PID USER         PR  NI VIRT  RES  SHR S[%CPU] %MEM     TIME+ ARGS
+ 3896 u0_a174      10 -10  34G 305M 190M S 42.3   7.7   5:14.01 com.senshilabs.okeyx_mobile
+12406 shell        20   0  10G 4.9M 4.1M R 11.5   0.1   0:00.01 top -b -n 1 -m 8
+  512 system       18  -2  15G 300M 217M S  7.6   7.6   1:28.58 system_server
+10586 root         20   0    0    0    0 I  3.8   0.0   0:01.00 [kworker/u8:2-events_unbound]
+  405 shell        20   0  10G 7.8M 3.0M S  3.8   0.2   0:10.75 adbd --root_seclabel=u:r:su:s0
+  344 system       20   0  10G 5.1M 5.0M S  3.8   0.1   0:16.47 android.hardware.sensors@2.1-service.multihal
+   50 root         20   0    0    0    0 I  3.8   0.0   0:06.83 [kworker/1:1-virtio_vsock]
+12352 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/u9:0-fscrypt_read_queue]
+== 25_klasik_masa_2.png
+  PID USER         PR  NI VIRT  RES  SHR S[%CPU] %MEM     TIME+ ARGS
+ 3896 u0_a174      10 -10  34G 304M 190M S  7.6   7.7   5:16.95 com.senshilabs.okeyx_mobile
+12522 shell        20   0  10G 4.7M 3.9M R  3.8   0.1   0:00.02 top -b -n 1 -m 8
+  344 system       20   0  10G 5.1M 5.0M S  3.8   0.1   0:16.82 android.hardware.sensors@2.1-service.multihal
+12472 u0_a112      20   0  13G 130M  92M S  0.0   3.3   0:00.30 com.google.android.apps.messaging
+12445 u0_a119      20   0  13G  78M  48M S  0.0   1.9   0:00.05 com.google.process.gservices
+12410 u0_a142      20   0  14G 126M  89M S  0.0   3.2   0:00.34 com.google.android.apps.photos
+12352 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/u9:0-fscrypt_read_queue]
+12059 root         20   0    0    0    0 I  0.0   0.0   0:00.05 [kworker/0:3-events]
+== 26_oda_bekleme.png
+  PID USER         PR  NI VIRT  RES  SHR S[%CPU] %MEM     TIME+ ARGS
+  455 mediacodec   20   0  11G  71M  17M S 71.4   1.8   1:33.66 media.swcodec oid.media.swcodec/bin/mediaswcodec
+  378 system       -3   0  11G  22M  18M S 57.1   0.5   1:06.66 surfaceflinger
+ 3896 u0_a174      10 -10  34G 310M 190M S 53.5   7.9   5:59.35 com.senshilabs.okeyx_mobile
+13374 shell        20   0  10G 4.8M 4.0M R  3.5   0.1   0:00.02 top -b -n 1 -m 8
+  512 system       18  -2  15G 307M 221M S  3.5   7.8   1:31.51 system_server
+  344 system       20   0  10G 5.1M 5.0M S  3.5   0.1   0:19.12 android.hardware.sensors@2.1-service.multihal
+   50 root         20   0    0    0    0 I  3.5   0.0   0:08.08 [kworker/1:1-virtio_vsock]
+12874 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/3:0H-kblockd]
+== 27_hazir_durumu.png
+  PID USER         PR  NI VIRT  RES  SHR S[%CPU] %MEM     TIME+ ARGS
+ 3896 u0_a174      10 -10  34G 309M 190M R 51.6   7.8   6:06.29 com.senshilabs.okeyx_mobile
+  332 system       -3  -8  11G  12M  10M S 51.6   0.3   3:08.69 android.hardware.graphics.composer@2.4-service
+  344 system       20   0  10G 5.1M 5.0M S  9.6   0.1   0:19.53 android.hardware.sensors@2.1-service.multihal
+13422 shell        20   0  10G 4.9M 4.1M R  6.4   0.1   0:00.01 top -b -n 1 -m 8
+   50 root         20   0    0    0    0 I  6.4   0.0   0:08.49 [kworker/1:1-virtio_vsock]
+12836 shell        20   0  11G  35M  25M S  3.2   0.8   0:09.82 screenrecord --bit-rate 6000000 --time-limit 175 /sdcard/tur_2.mp4
+12874 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/3:0H-kblockd]
+12759 u0_a119      20   0  13G 129M  97M S  0.0   3.2   0:00.23 com.google.android.gms.unstable
+== 28_masa_101.png
+  PID USER         PR  NI VIRT  RES  SHR S[%CPU] %MEM     TIME+ ARGS
+ 3896 u0_a174      10 -10  34G 308M 190M S 60.7   7.8   6:20.95 com.senshilabs.okeyx_mobile
+12836 shell        20   0  11G  35M  25M S 53.5   0.8   0:14.06 screenrecord --bit-rate 6000000 --time-limit 175 /sdcard/tur_2.mp4
+  344 system       20   0  10G 5.1M 5.0M S  7.1   0.1   0:20.41 android.hardware.sensors@2.1-service.multihal
+   50 root         20   0    0    0    0 I  7.1   0.0   0:09.44 [kworker/1:1-virtio_vsock]
+13617 shell        20   0  10G 4.8M 4.0M R  3.5   0.1   0:00.02 top -b -n 1 -m 8
+  512 system       18  -2  15G 310M 221M S  3.5   7.9   1:32.50 system_server
+12874 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/3:0H-kblockd]
+12759 u0_a119      20   0  13G 131M  97M S  0.0   3.3   0:00.27 com.google.android.gms.unstable
+== 29_masa_101_1.png
+  PID USER         PR  NI VIRT  RES  SHR S[%CPU] %MEM     TIME+ ARGS
+ 3896 u0_a174      10 -10  34G 310M 191M R 56.6   7.9   6:27.86 com.senshilabs.okeyx_mobile
+  332 system       -3  -8  11G  12M  10M S 53.3   0.3   3:13.51 android.hardware.graphics.composer@2.4-service
+13735 shell        20   0  10G 4.8M 4.0M R  3.3   0.1   0:00.02 top -b -n 1 -m 8
+  440 logd         30  10  10G 3.2M 3.1M S  3.3   0.0   0:10.29 logcat -f /dev/hvc1 *:V
+  344 system       20   0  10G 5.1M 5.0M S  3.3   0.1   0:20.92 android.hardware.sensors@2.1-service.multihal
+   50 root         20   0    0    0    0 I  3.3   0.0   0:09.94 [kworker/1:1-virtio_vsock]
+13734 root         20   0    0    0    0 I  0.0   0.0   0:00.00 [kworker/u8:0]
+12874 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/3:0H-kblockd]
+== 30_masa_101_2.png
+  PID USER         PR  NI VIRT  RES  SHR S[%CPU] %MEM     TIME+ ARGS
+  455 mediacodec   20   0  11G  71M  17M S 70.3   1.8   1:56.44 media.swcodec oid.media.swcodec/bin/mediaswcodec
+  378 system       -3   0  11G  22M  18M S 48.1   0.5   1:22.23 surfaceflinger
+ 3896 u0_a174      10 -10  34G 310M 191M S 37.0   7.9   6:37.41 com.senshilabs.okeyx_mobile
+13860 shell        20   0  10G 4.8M 4.0M R  7.4   0.1   0:00.01 top -b -n 1 -m 8
+ 1803 u0_a170      20   0  13G 105M  69M S  3.7   2.6   0:03.47 com.google.android.providers.media.module
+  371 audioserver  20   0  11G  19M  17M S  3.7   0.4   0:05.27 audioserver
+  344 system       20   0  10G 5.1M 5.0M S  3.7   0.1   0:21.47 android.hardware.sensors@2.1-service.multihal
+   50 root         20   0    0    0    0 R  3.7   0.0   0:10.58 [kworker/1:1+virtio_vsock]
+== 31_masa_101_3.png
+  PID USER         PR  NI VIRT  RES  SHR S[%CPU] %MEM     TIME+ ARGS
+ 3896 u0_a174      10 -10  34G 307M 191M S 26.9   7.8   6:43.66 com.senshilabs.okeyx_mobile
+13972 shell        20   0  10G 4.8M 4.1M R  3.8   0.1   0:00.02 top -b -n 1 -m 8
+ 1217 system       20   0  13G 154M 115M S  3.8   3.9   0:05.04 com.android.settings
+   50 root         20   0    0    0    0 I  3.8   0.0   0:11.17 [kworker/1:1-virtio_vsock]
+13734 root         20   0    0    0    0 I  0.0   0.0   0:00.36 [kworker/u8:0-events_unbound]
+12874 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/3:0H-kblockd]
+12836 shell        20   0  11G  35M  25M S  0.0   0.8   0:17.80 screenrecord --bit-rate 6000000 --time-limit 175 /sdcard/tur_2.mp4
+12759 u0_a119      20   0  13G 131M  97M S  0.0   3.3   0:00.29 com.google.android.gms.unstable
+== 32_masa_101_4.png
+  PID USER         PR  NI VIRT  RES  SHR S[%CPU] %MEM     TIME+ ARGS
+ 3896 u0_a174      10 -10  34G 313M 191M S 57.6   7.9   7:12.36 com.senshilabs.okeyx_mobile
+ 2174 root         20   0    0    0    0 I  7.6   0.0   0:07.99 [kworker/1:3-virtio_vsock]
+  344 system       20   0  10G 5.1M 5.0M S  7.6   0.1   0:24.34 android.hardware.sensors@2.1-service.multihal
+14336 shell        20   0  10G 4.7M 3.9M R  3.8   0.1   0:00.02 top -b -n 1 -m 8
+ 3672 root         20   0    0    0    0 I  3.8   0.0   0:06.35 [kworker/u8:3-events_unbound]
+  378 system       -3   0  11G  22M  18M S  3.8   0.5   1:31.98 surfaceflinger
+   25 root         20   0    0    0    0 S  3.8   0.0   0:00.27 [ksoftirqd/1]
+14297 u0_a142      20   0  14G 109M  78M S  0.0   2.7   0:00.17 com.google.android.apps.photos:mediametadataservice
+== 33_masa_101_5.png
+  PID USER         PR  NI VIRT  RES  SHR S[%CPU] %MEM     TIME+ ARGS
+ 3896 u0_a174      10 -10  34G 310M 191M S 82.1   7.9   7:20.12 com.senshilabs.okeyx_mobile
+  344 system       20   0  10G 5.1M 5.0M S  7.1   0.1   0:25.07 android.hardware.sensors@2.1-service.multihal
+14348 shell        20   0  10G 4.7M 3.9M R  3.5   0.1   0:00.03 top -b -n 1 -m 8
+ 3754 shell        20   0  10G 3.3M 2.7M S  3.5   0.0   0:01.60 logcat -v time
+  512 system       18  -2  15G 304M 221M S  3.5   7.7   1:35.75 system_server
+   50 root         20   0    0    0    0 I  3.5   0.0   0:13.02 [kworker/1:1-virtio_vsock]
+   14 root         -2   0    0    0    0 I  3.5   0.0   0:03.23 [rcu_preempt]
+14297 u0_a142      20   0  14G 112M  81M S  0.0   2.8   0:00.22 com.google.android.apps.photos:mediametadataservice
+== 34_masa_101_6.png
+  PID USER         PR  NI VIRT  RES  SHR S[%CPU] %MEM     TIME+ ARGS
+ 3896 u0_a174      10 -10  34G 309M 191M S 64.2   7.9   7:28.17 com.senshilabs.okeyx_mobile
+14359 shell        20   0  10G 4.7M 3.9M R  3.5   0.1   0:00.03 top -b -n 1 -m 8
+12059 root         20   0    0    0    0 I  3.5   0.0   0:00.22 [kworker/0:3-events]
+  344 system       20   0  10G 5.1M 5.0M S  3.5   0.1   0:25.51 android.hardware.sensors@2.1-service.multihal
+   50 root         20   0    0    0    0 I  3.5   0.0   0:13.32 [kworker/1:1-virtio_vsock]
+14297 u0_a142      20   0  14G 112M  81M S  0.0   2.8   0:00.22 com.google.android.apps.photos:mediametadataservice
+13978 u0_a119      20   0  13G 139M 104M S  0.0   3.5   0:00.72 com.google.android.gms
+13734 root         20   0    0    0    0 I  0.0   0.0   0:01.36 [kworker/u8:0-events_unbound]
+== 35_son.png
+  PID USER         PR  NI VIRT  RES  SHR S[%CPU] %MEM     TIME+ ARGS
+  332 system       -3  -8  11G  12M  10M S 57.1   0.3   3:56.97 android.hardware.graphics.composer@2.4-service
+ 3896 u0_a174      10 -10  34G 309M 191M S 53.5   7.8   7:56.72 com.senshilabs.okeyx_mobile
+  836 u0_a157      20   0  14G 210M 130M S 14.2   5.3   0:18.83 com.android.systemui
+13734 root         20   0    0    0    0 I  7.1   0.0   0:02.30 [kworker/u8:0-events_unbound]
+  344 system       20   0  10G 5.1M 5.0M S  7.1   0.1   0:26.97 android.hardware.sensors@2.1-service.multihal
+14389 shell        20   0  10G 4.9M 4.1M R  3.5   0.1   0:00.02 top -b -n 1 -m 8
+  405 shell        20   0  10G 7.8M 3.0M S  3.5   0.2   0:14.39 adbd --root_seclabel=u:r:su:s0
+   50 root         20   0    0    0    0 I  3.5   0.0   0:14.65 [kworker/1:1-events]

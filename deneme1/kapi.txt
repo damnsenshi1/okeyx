@@ -1,0 +1,8 @@
+boot: OK
+ekran_goruntusu: 2/13 (en az 6)
+ana_sayfa: 0
+oyun_masasi: 0
+uygulama_sonda_acik: 0
+cokme_anr: 0
+flutter_yakalanmamis_hata: 0 (bilgi)
+SONUC: KALDI

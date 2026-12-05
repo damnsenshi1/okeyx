@@ -1,0 +1,121 @@
+[17:20:07] emülatör açılışı bekleniyor
+[17:20:12] uygulama başlatılıyor
+[17:20:25] ekran: 01_acilis_splash.png (2330396 bayt)
+[17:20:38] ekran: 02_acilis_yukleme.png (2330396 bayt)
+[17:20:38] uygulama çalışıyor
+[17:20:47] pencere kapatıldı → 1525 792
+[17:20:52] pencere kapatıldı → 2061 139
+[17:20:58] pencere kapatıldı → 754 911
+[17:21:05] pencere kapatıldı → 1019 896
+[17:21:24] araya giren pencere kapatıldı → 2061 139
+[17:21:43] BULUNAMADI: MİSAFİR OYNA MISAFIR Misafir
+[17:21:46] lobi açıldı, misafir girişi gerekmedi
+[17:22:30] ekran: 03_ana_lobi.png (3042577 bayt)
+[17:22:48] ekran: 04_lobi_tablet_4x3.png (1925223 bayt)
+[17:23:04] dokun: Oda Kur → 489 993
+[17:23:15] ekran: 05_masa_kur_tur.png (1081658 bayt)
+[17:23:32] dokun: Boş koltukları botla doldur → 1776 528
+[17:23:37] dokun: DEVAM ET → 2094 945
+[17:23:44] ekran: 06_masa_kur_kurallar.png (1079394 bayt)
+[17:23:50] dokun: İPTAL → 1720 945
+[17:23:57] dokun: İPTAL → 1757 945
+[17:24:02] dokun: Oda Bul → 815 993
+[17:24:13] ekran: 07_oda_bul.png (951165 bayt)
+[17:24:23] dokun: Ana Sayfa → 1087 985
+[17:24:29] dokun: Profilim → 693 84
+[17:24:38] ekran: 08_profil.png (1024141 bayt)
+[17:25:07] BULUNAMADI: Şanslı Taşlar
+[17:25:16] dokun: Ana Sayfa → 1087 985
+[17:25:26] dokun: Eğlence → 2086 615
+[17:25:33] ekran: 09_eglence_koyu.png (607112 bayt)
+[17:25:37] dokun: KEDİ SAHİPLEN → 802 954
+[17:25:42] dokun: SAHİPLEN → 1375 842
+[17:25:49] dokun: BESLE → 1816 504
+[17:25:53] ekran: 10_koy_dost.png (672698 bayt)
+[17:25:56] dokun: ÇİFTLİK → 695 68
+[17:26:04] ekran: 11_koy_ciftlik.png (2722606 bayt)
+[17:26:11] dokun: VIP → 214 392
+[17:26:22] ekran: 12_vip_elite.png (925152 bayt)
+[17:26:25] dokun: Market → 2198 998
+[17:26:33] ekran: 13_market.png (848638 bayt)
+[17:26:37] dokun: ENVANTER → 984 475
+[17:26:46] ekran: 14_envanter.png (832829 bayt)
+[17:26:52] dokun: Arkadaşlar → 1490 998
+[17:27:01] ekran: 15_arkadaslar.png (787011 bayt)
+[17:27:05] dokun: ENGELLENENLER → 2142 247
+[17:27:13] ekran: 16_engellenenler.png (499575 bayt)
+[17:27:26] dokun: MESAJLAR → 1490 247
+[17:27:34] ekran: 17_mesajlar.png (525785 bayt)
+[17:27:41] dokun: Ana Sayfa → 1087 985
+[17:27:47] dokun: Kulüp → 215 788
+[17:27:55] ekran: 18_kulup.png (706280 bayt)
+[17:27:59] dokun: Görevler → 1264 307
+[17:28:09] ekran: 19_gorevler.png (706280 bayt)
+[17:28:35] BULUNAMADI: Etkinlik
+[17:28:56] ekran: 20_etkinlikler.png (706280 bayt)
+[17:28:59] dokun: Ana Sayfa → 1087 985
+[17:29:06] dokun: Bildirimler → 1922 84
+[17:29:13] ekran: 21_bildirimler.png (1485812 bayt)
+[17:29:18] dokun: Ayarlar → 2153 84
+[17:29:33] ekran: 22_ayarlar.png (635686 bayt)
+[17:29:58] BULUNAMADI: Destek ve yasal
+[17:30:08] dokun: Klasik Okey oyna → 1507 524
+[17:30:15] ekran: 23_mod_klasik.png (1250295 bayt)
+[17:30:18] dokun: ANTRENMAN → 846 848
+[17:30:40] ekran: 24_klasik_masa.png (1515462 bayt)
+[17:30:49] ekran: 25_klasik_masa_2.png (1514589 bayt)
+[17:30:54] dokun: AYRIL → 1408 656
+[17:31:07] dokun: Ana Sayfa → 1187 980
+[17:31:16] dokun: Oda Kur → 489 993
+[17:31:41] dokun: Boş koltukları botla doldur → 1776 528
+[17:31:45] dokun: DEVAM ET → 2094 945
+[17:31:57] dokun: MASAYI KUR → 2070 945
+[17:32:12] ekran: 26_oda_bekleme.png (868032 bayt)
+[17:32:25] ekran: 27_hazir_durumu.png (868032 bayt)
+[17:32:33] dokun: OYUNU BAŞLAT → 2097 802
+[17:32:53] ekran: 28_masa_101.png (1513560 bayt)
+[17:33:10] ekran: 29_masa_101_1.png (1513918 bayt)
+[17:33:29] ekran: 30_masa_101_2.png (1529608 bayt)
+[17:33:44] ekran: 31_masa_101_3.png (1529018 bayt)
+[17:34:23] BULUNAMADI: Oyun menüsü Menü
+[17:34:33] ekran: 32_masa_101_4.png (627961 bayt)
+[17:34:46] ekran: 33_masa_101_5.png (868032 bayt)
+[17:35:00] ekran: 34_masa_101_6.png (868032 bayt)
+[17:35:47] ekran: 35_son.png (875134 bayt)
+[17:35:48] kayıt alındı: tur_1.mp4
+[17:35:48] kayıt alındı: tur_2.mp4
+VAR  acilis_splash
+YOK  giris
+VAR  ana_lobi
+VAR  masa_kur
+VAR  oda_bul
+VAR  oda_bekleme
+YOK  hazir_durumu
+VAR  masa_101
+VAR  klasik_masa
+YOK  slot_ana
+YOK  slot_oynanis
+YOK  slot_kazanc
+YOK  kazi_kazan
+YOK  tas_tahmin
+VAR  eglence_koyu
+VAR  profil
+VAR  vip_elite
+VAR  market
+VAR  envanter
+VAR  arkadaslar
+VAR  mesajlar
+VAR  kulup
+VAR  gorevler
+VAR  etkinlikler
+VAR  ayarlar
+VAR  bildirimler
+YOK  sikayet_destek
+boot: OK
+ekran_goruntusu: 35/35 (en az 6)
+ana_sayfa: 1
+oyun_masasi: 1
+uygulama_sonda_acik: 1
+cokme_anr: 0
+flutter_yakalanmamis_hata: 0 (bilgi)
+[17:35:49] tur bitti: kapı geçti
