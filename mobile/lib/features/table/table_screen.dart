@@ -30,6 +30,7 @@ import 'game_api.dart';
 import 'gift_fx.dart';
 import 'series_score.dart';
 import 'table_fx.dart';
+import 'match_intro.dart';
 import '../../widgets/okx_ds.dart';
 import '../../design/okx_assets.dart';
 
@@ -3608,157 +3609,18 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       .map(_map)
       .firstWhere((p) => _integer(p['seat']) == seat, orElse: () => const <String, dynamic>{});
 
-  Widget _introOverlay() => Material(
-        color: const Color(0xFF060113),
-        child: Container(
-          decoration: const BoxDecoration(
-            gradient: RadialGradient(
-              center: Alignment(0, -.1),
-              radius: 1.15,
-              colors: [Color(0xFF0D684B), Color(0xFF084431), Color(0xFF031D17)],
-            ),
-          ),
-          child: ValueListenableBuilder<int>(
-            valueListenable: _nowMsNotifier,
-            builder: (context, now, _) {
-              final until = _integer(_state['intro_until_ms']);
-              final left = ((until - now) / 1000).ceil().clamp(1, 5).toInt();
-              final players = _list(_state['players']).map(_map).toList()
-                ..sort((a, b) => _integer(a['seat']).compareTo(_integer(b['seat'])));
-              Map<String, dynamic> at(int seat) => players.firstWhere((x) => _integer(x['seat']) == seat, orElse: () => const <String, dynamic>{});
-              return Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 1120, maxHeight: 520),
-                  child: Container(
-                    margin: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
-                    padding: const EdgeInsets.fromLTRB(18, 13, 18, 12),
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xF2170B38), Color(0xF20E0625)]),
-                      borderRadius: BorderRadius.circular(28),
-                      border: Border.all(color: OkeyXColors.gold.withValues(alpha: .72), width: 1.4),
-                      boxShadow: const [BoxShadow(color: Color(0x66000000), blurRadius: 32, offset: Offset(0, 14)), BoxShadow(color: Color(0x33F4C542), blurRadius: 24)],
-                    ),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          flex: 6,
-                          child: Stack(
-                            alignment: Alignment.center,
-                            children: [
-                              Container(
-                                width: 430,
-                                height: 232,
-                                decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(90),
-                                  gradient: const RadialGradient(colors: [Color(0xFF25A77A), Color(0xFF11734F), Color(0xFF084631)]),
-                                  border: Border.all(color: const Color(0xFFB88A42), width: 5),
-                                  boxShadow: const [BoxShadow(color: Color(0x5500D8C0), blurRadius: 30), BoxShadow(color: Color(0x77000000), blurRadius: 16, offset: Offset(0, 8))],
-                                ),
-                                child: Center(
-                                  child: Column(mainAxisSize: MainAxisSize.min, children: [
-                                    const Text('OKEYX', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900, color: Colors.white54, letterSpacing: 2)),
-                                    const SizedBox(height: 2),
-                                    Text('$left', style: const TextStyle(fontSize: 66, height: .9, fontWeight: FontWeight.w900, color: Colors.white)),
-                                    const SizedBox(height: 3),
-                                    const Text('TAŞLAR HAZIRLANIYOR', style: TextStyle(fontSize: 9, fontWeight: FontWeight.w900, color: OkeyXColors.gold, letterSpacing: .9)),
-                                  ]),
-                                ),
-                              ),
-                              Positioned(top: 0, child: _introSeatChip(at((_viewerSeat + 2) % 4), relation: 'RAKİP')),
-                              Positioned(bottom: 0, child: _introSeatChip(at(_viewerSeat), relation: 'SEN')),
-                              Positioned(left: 0, child: _introSeatChip(at((_viewerSeat + 3) % 4), relation: 'RAKİP')),
-                              Positioned(right: 0, child: _introSeatChip(at((_viewerSeat + 1) % 4), relation: 'RAKİP')),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 18),
-                        Expanded(
-                          flex: 4,
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(children: [
-                                Container(padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4), decoration: BoxDecoration(color: OkeyXColors.gold.withValues(alpha: .12), borderRadius: BorderRadius.circular(10), border: Border.all(color: OkeyXColors.gold.withValues(alpha: .35))), child: Text(_state['turbo'] == true ? '★ TURBO' : (_isDuz ? 'KLASİK OKEY' : '101 OKEY'), style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w900, color: OkeyXColors.gold, letterSpacing: .7))),
-                                const SizedBox(width: 5),
-                                Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4), decoration: BoxDecoration(color: Colors.white.withValues(alpha: .05), borderRadius: BorderRadius.circular(10)), child: Text('${_compactMoney(_integer(_state['entry_fee']))} ALTIN', style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w900, color: Colors.white70))),
-                              ]),
-                              const SizedBox(height: 10),
-                              const Text('OYUN\nBAŞLIYOR', style: TextStyle(fontSize: 38, height: .91, fontWeight: FontWeight.w900, letterSpacing: .7)),
-                              const SizedBox(height: 10),
-                              const Text('Hazır ol. Taşlar dağıtılıyor…', style: TextStyle(fontSize: 9, color: Colors.white60, fontWeight: FontWeight.w800)),
-                              const SizedBox(height: 12),
-                              Row(children: [
-                                const Icon(Icons.shuffle_rounded, size: 13, color: OkeyXColors.mint),
-                                const SizedBox(width: 5),
-                                Text(left <= 2 ? 'MASA AÇILIYOR' : 'TAŞLAR KARIŞIYOR', style: const TextStyle(fontSize: 9, color: Colors.white54, fontWeight: FontWeight.w900, letterSpacing: .5)),
-                              ]),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              );
-            },
-          ),
-        ),
+  Widget _introOverlay() => MatchIntro(
+        untilMs: _integer(_state['intro_until_ms']),
+        players: _list(_state['players']).map(_map).toList(),
+        viewerSeat: _viewerSeat,
+        modeLabel: _isDuz ? 'KLASİK OKEY' : '101 OKEY',
+        stakeLabel: '${_compactMoney(_integer(_state['entry_fee']))} ALTIN',
+        accent: _isDuz ? const Color(0xFF17A86A) : const Color(0xFFC21E4A),
+        turbo: _state['turbo'] == true,
+        sound: _soundEnabled,
+        reduced: _reducedFx,
+        avatarOf: _avatarUrlOf,
       );
-
-  Widget _introSeatChip(Map<String, dynamic> player, {required String relation}) {
-    final name = '${player['name'] ?? 'Oyuncu'}';
-    final initial = name.isEmpty ? 'O' : name.substring(0, 1).toUpperCase();
-    final mine = relation == 'SEN';
-    final spawn='${_map(player['loadout'])['spawn_fx'] ?? 'spawn_classic'}';
-    final spawnColor=spawn=='spawn_fire'?const Color(0xFFFF7A3D):spawn=='spawn_lightning'?const Color(0xFF66E8FF):spawn=='spawn_royal'?OkeyXColors.gold:Colors.transparent;
-    final chip = _introSeatChipBody(player, relation: relation, spawn: spawn, spawnColor: spawnColor, name: name, initial: initial, mine: mine);
-    // Masa giriş efekti: oyuncunun kartında kısa bir patlama (herkes görür).
-    if (spawn == 'spawn_classic' || _reducedFx) return chip;
-    // Efekt kartın ARKASINDA oynar: isim ve "SEN" yazısı hep okunur kalır.
-    return Stack(clipBehavior: Clip.none, children: [
-      Positioned(left: -34, right: -34, top: -30, bottom: -30, child: CosmeticFx(kind: 'spawn', id: spawn, duration: const Duration(milliseconds: 1900))),
-      chip,
-    ]);
-  }
-
-  Widget _introSeatChipBody(Map<String, dynamic> player, {required String relation, required String spawn, required Color spawnColor, required String name, required String initial, required bool mine}) {
-    return Container(
-      width: 92,
-      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 6),
-      decoration: BoxDecoration(
-        color: const Color(0xEE160E2B),
-        borderRadius: BorderRadius.circular(15),
-        border: Border.all(color: spawnColor!=Colors.transparent?spawnColor:(mine ? OkeyXColors.mint : Colors.white24), width: spawnColor!=Colors.transparent?2:mine?1.5:1),
-        boxShadow: [const BoxShadow(color: Color(0x66000000), blurRadius: 10, offset: Offset(0, 5)),if(spawnColor!=Colors.transparent)BoxShadow(color:spawnColor.withValues(alpha:.38),blurRadius:16)],
-      ),
-      child: Row(children: [
-        Stack(clipBehavior:Clip.none,children:[CircleAvatar(radius: 12, backgroundColor: mine ? const Color(0xFF5B4E7F) : const Color(0xFF322064), child: Text(initial, style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w900))),if(spawnColor!=Colors.transparent)Positioned(right:-5,top:-6,child:Icon(spawn=='spawn_fire'?Icons.local_fire_department_rounded:spawn=='spawn_lightning'?Icons.bolt_rounded:Icons.workspace_premium_rounded,size:11,color:spawnColor))]),
-        const SizedBox(width: 5),
-        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-          Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w900)),
-          Text(mine ? 'SEN' : (player['bot'] == true ? 'BOT' : 'OYUNCU'), style: TextStyle(fontSize: 9, color: mine ? OkeyXColors.mint : Colors.white38, fontWeight: FontWeight.w900)),
-        ])),
-      ]),
-    );
-  }
-
-  Widget _introPlayerChip(Map<String, dynamic> player, {required String relation}) {
-    final name = '${player['name'] ?? 'Oyuncu'}';
-    final initial = name.isEmpty ? 'O' : name.substring(0, 1).toUpperCase();
-    return Expanded(
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 7),
-        decoration: BoxDecoration(color: Colors.white.withValues(alpha: .045), borderRadius: BorderRadius.circular(15), border: Border.all(color: Colors.white12)),
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          CircleAvatar(radius: 14, backgroundColor: const Color(0xFF396952), child: Text(initial, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w900))),
-          const SizedBox(height: 3),
-          FittedBox(child: Text(name, style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w900))),
-          Text(relation, style: TextStyle(fontSize: 9, fontWeight: FontWeight.w900, color: relation == 'SEN' || relation == 'EŞİN' ? OkeyXColors.mint : Colors.white54)),
-        ]),
-      ),
-    );
-  }
 
   Future<void> _leaveDuringIntro() async {
     try {
