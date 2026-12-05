@@ -5960,14 +5960,15 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
                                   const SizedBox(width:6),
                                   Expanded(child:OkxButton.ghost(label:'AYAR',icon:Icons.tune_rounded,height:38,fontSize:11.5,padding:const EdgeInsets.symmetric(horizontal:8),onTap:isHost?_showRoomSettingsDialog:null)),
                                 ]),
-                                if(isHost) ...[
-                                  const SizedBox(height:6),
-                                  Row(children:[
-                                    Expanded(child:OkxButton.purple(label:'DAVET',icon:Icons.person_add_alt_1_rounded,height:38,fontSize:11.5,padding:const EdgeInsets.symmetric(horizontal:8),onTap:widget.profile.isGuest?_showAccountLinkRequired:_showInviteFriendDialog)),
+                                // Davet herkese açık: masadaki her oyuncu kendi arkadaşını çağırabilir.
+                                const SizedBox(height:6),
+                                Row(children:[
+                                  Expanded(child:OkxButton.purple(label:'DAVET',icon:Icons.person_add_alt_1_rounded,height:38,fontSize:11.5,padding:const EdgeInsets.symmetric(horizontal:8),onTap:emptyCount==0?null:(widget.profile.isGuest?_showAccountLinkRequired:_showInviteFriendDialog))),
+                                  if(isHost) ...[
                                     const SizedBox(width:6),
                                     Expanded(child:OkxButton.purple(label:'BOT EKLE',icon:Icons.smart_toy_rounded,height:38,fontSize:11.5,padding:const EdgeInsets.symmetric(horizontal:8),onTap:_busy||emptyCount==0?null:_showBotFillMenu)),
-                                  ]),
-                                ],
+                                  ],
+                                ]),
                                 const SizedBox(height:8),
                                 Row(children:[
                                   Expanded(flex:4,child:OkxButton.red(label:'AYRIL',icon:Icons.logout_rounded,height:52,fontSize:12,padding:const EdgeInsets.symmetric(horizontal:8),onTap:_busy?null:_leaveWaitingRoom)),

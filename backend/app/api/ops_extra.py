@@ -333,6 +333,9 @@ class PrefsIn(BaseModel):
     invite: bool | None = None
     daily: bool | None = None
     event: bool | None = None
+    gift_shield: str | None = None  # all | friends | off
+    gifts_on: bool | None = None
+    gift_friends_only: bool | None = None
 
 
 @router.post('/account/{player_id}/notification-prefs')

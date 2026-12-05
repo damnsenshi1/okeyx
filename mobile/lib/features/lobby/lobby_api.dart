@@ -154,7 +154,7 @@ class LobbyApiClient {
   }
 
   Future<List<Map<String, dynamic>>> rooms() async {
-    final out = await _get('/api/lobby/rooms');
+    final out = await _get('/api/lobby/rooms', query: {'player_id': profile.userId});
     return _list(out['rooms']).map(_map).toList();
   }
 

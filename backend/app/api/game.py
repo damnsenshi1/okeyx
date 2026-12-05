@@ -516,7 +516,28 @@ def _spectate_policy(m:dict)->str:
     if _spectators_allowed(m):return 'open'
     return 'friends'
 
+def _blocked_with_room(m:dict,pid:str|None)->bool:
+    """Masadaki gerçek oyunculardan biri bu oyuncuyu engellemişse (ya da tersi)
+    oyuncu o masaya oturamaz, izleyemez, masa ona listede görünmez."""
+    if not pid:return False
+    me=STORE.get(pid) or {}
+    mine=set(me.get('blocked') or [])
+    for other in (m.get('player_ids') or {}).values():
+        if not other or other==pid:continue
+        if other in mine:return True
+        o=STORE.get(other) or {}
+        if pid in (o.get('blocked') or []):return True
+    return False
+
+KICK_COOLDOWN_SECONDS=15*60
+
+def _kicked_recently(m:dict,pid:str|None)->bool:
+    if not pid:return False
+    until=float((m.get('kicked') or {}).get(pid,0) or 0)
+    return until>_now()
+
 def _can_spectate(m:dict,viewer_id:str|None)->bool:
+    if _blocked_with_room(m,viewer_id):return False
     policy=_spectate_policy(m)
     if policy=='open':return True
     if policy=='closed' or not viewer_id:return False
@@ -1047,21 +1068,27 @@ def _append_chat(room_id:str,seat:int,kind:str,value:str,to_seat:int|None=None)-
     return event
 
 @router.get('/lobby/rooms')
-def list_rooms():
+def list_rooms(player_id:str|None=None):
     out=[]
     for rid,r in ROOMS.items():
         st=r.state;m=_ensure_meta(rid,legacy=True)
+        if player_id and (_blocked_with_room(m,player_id) or _kicked_recently(m,player_id)):continue
         human=_human_count(rid)
         bot_count=_bot_count(rid)
         occupied=_occupied_count(rid)
         if st.phase!='waiting':continue
-        # Hayalet oda: içinde gerçek oyuncu kalmamış ya da herkesin bağlantısı
-        # 2 dakikadan uzun süredir kopuk olan bekleme odası listede görünmez.
+        # Maçı bitmiş (rövanş bekleyen) masa lobide "DOLU" diye kalmasın.
+        if getattr(st,'match_finished',False):continue
+        # Hayalet oda: içinde gerçek oyuncu kalmamış ya da gerçek oyuncuların
+        # hepsinin bağlantısı 30 saniyeden uzun süredir kopuk olan oda görünmez.
         if human<=0:continue
-        seats=list((m.get('player_ids') or {}).keys())
+        seats=[sx for sx,pid in (m.get('player_ids') or {}).items() if pid]
         if seats and not any(m.get('connected',{}).get(sx) for sx in seats):
             gone=[m.get('disconnect_at',{}).get(sx) for sx in seats]
-            if all(g and _now()-float(g)>120 for g in gone):continue
+            if all((not g) or _now()-float(g)>30 for g in gone):continue
+        # Tek gerçek oyuncu + botlarla dolmuş masa kimsenin katılamayacağı bir
+        # özel oyundur; lobide yer kaplamaz.
+        if occupied>=4 and human<=1 and bot_count>=3:continue
         out.append({
             'room_id':rid,'name':st.room_name,'variant':st.variant,'entry_fee':st.entry_fee,
             'assisted':st.assisted,'turbo':st.turbo,'rounds':st.max_rounds,'players':occupied,'human_players':human,'bot_players':bot_count,
@@ -1256,6 +1283,7 @@ async def quick_room(body:JoinRoomIn):
         if not m.get('quick_match'):continue
         if m.get('password_hash'):continue
         if not _level_compatible(rid,my_level):continue
+        if _kicked_recently(m,body.player_id) or _blocked_with_room(m,body.player_id):continue
         if body.turbo is not None and r.state.turbo!=body.turbo:continue
         if body.variant and r.state.variant!=body.variant:continue
         if body.team_mode and r.state.team_mode!=body.team_mode:continue
@@ -1339,6 +1367,8 @@ async def join_room(room_id:str,body:JoinRoomIn):
         seat=next(s for s,pid in m['player_ids'].items() if pid==body.player_id)
         return {'room_id':room_id,'seat':seat,'reconnect_token':m['seat_tokens'][seat],'state':_state(room_id,seat)}
     if r.state.phase!='waiting':raise HTTPException(409,'room_already_started')
+    if _kicked_recently(m,body.player_id):raise HTTPException(403,'kicked_recently')
+    if _blocked_with_room(m,body.player_id):raise HTTPException(403,'blocked_player_at_table')
     _preflight_balance(account,r.state.entry_fee,r.state.turbo)
     password_hash=m.get('password_hash')
     invited=body.player_id in m.get('invited_player_ids',set())
@@ -1583,6 +1613,7 @@ async def manage_room(room_id:str,body:ManageRoomIn):
         if target is None or target not in range(4) or target==body.seat:raise HTTPException(400,'bad_target_seat')
         pid=m.get('player_ids',{}).get(target)
         if not pid:raise HTTPException(404,'player_not_found')
+        m.setdefault('kicked',{})[pid]=_now()+KICK_COOLDOWN_SECONDS
         p=r.state.player(target)
         p.bot=True;p.user_id=f'bot-seat-{target}';p.name=['Sen','Deniz','Mert','Eylül'][target]
         m['player_ids'].pop(target,None);m['seat_tokens'].pop(target,None);m.setdefault('bot_seats',set()).discard(target);m.setdefault('ready_seats',set()).discard(target);m['connected'][target]=False;m['disconnect_at'][target]=_now()
@@ -1825,6 +1856,17 @@ async def table_chat(room_id:str,body:ChatIn):
         _chat_rate_limit(m,body.reconnect_token,body.kind)
         gift_id=value
         from_id=m['player_ids'].get(body.seat);to_id=None if table_gift else m['player_ids'].get(body.to_seat)
+        if to_id:
+            # Hediye kalkanı: alıcı hediyeleri kapattıysa ya da yalnız arkadaşlara açtıysa.
+            recv=STORE.get(to_id) or {}
+            shield=str((recv.get('notification_prefs') or {}).get('gift_shield') or 'all')
+            if shield=='off' or (shield=='friends' and from_id not in (recv.get('friends') or [])):
+                raise HTTPException(403,'gifts_off')
+            # Spam sınırı: aynı kişiye 4 sn'de bir, dakikada en fazla 6 hediye.
+            spam=m.setdefault('gift_pair_log',{});key=f"{body.seat}>{body.to_seat}"
+            recent=[t for t in spam.get(key,[]) if _now()-t<60]
+            if (recent and _now()-recent[-1]<4) or len(recent)>=6:raise HTTPException(429,'gift_too_fast')
+            spam[key]=recent+[_now()]
         gift=GIFT_CATALOG[value]
         # A table gift is paid once and animates around all seats; it is not persisted
         # as three separate profile gifts. Direct gifts keep normal recipient history.

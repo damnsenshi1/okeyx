@@ -697,6 +697,13 @@ class AccountStore:
             a=self._data['accounts'][player_id];cur=a.setdefault('notification_prefs',{})
             for k in ('push','friend','invite','daily','event'):
                 if k in prefs:cur[k]=bool(prefs[k])
+            if str(prefs.get('gift_shield') or '') in ('all','friends','off'):cur['gift_shield']=str(prefs['gift_shield'])
+            # İstemci iki anahtarla da ayarlayabilir: hediye al (aç/kapa) ve yalnız arkadaşlardan.
+            if 'gifts_on' in prefs or 'gift_friends_only' in prefs:
+                on=bool(prefs.get('gifts_on',cur.get('gift_shield','all')!='off'))
+                fo=bool(prefs.get('gift_friends_only',cur.get('gift_shield')=='friends'))
+                cur['gift_shield']='off' if not on else ('friends' if fo else 'all')
+                cur['gifts_on']=on;cur['gift_friends_only']=fo
             self._save();return dict(cur)
 
     def mark_notifications_read(self,player_id:str)->int:
