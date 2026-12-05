@@ -8,13 +8,17 @@ import '../../core/api_endpoint.dart';
 import '../../core/config.dart';
 import '../../core/remote_config.dart';
 import '../../core/telemetry.dart';
+import '../../design/okx_system_screen.dart';
 import '../home/home_shell.dart';
 import '../splash/splash_screen.dart';
+import '../../design/okx_assets.dart';
+import '../../widgets/okx_ds.dart';
+import '../../widgets/okx_kit.dart';
 import 'auth_service.dart';
 import 'login_screen.dart';
 import 'profile_repository.dart';
 
-enum _RootStage { loading, login, home, maintenance, update, recovery, error }
+enum _RootStage { loading, login, home, maintenance, update, recovery, error, sessionExpired }
 
 class AuthGate extends StatefulWidget {
   const AuthGate({super.key});
@@ -120,9 +124,13 @@ class _AuthGateState extends State<AuthGate> {
       return;
     }
     if (event.session?.user == null) {
+      // Oyuncu kendisi çıkış yapmadıysa (token süresi doldu / başka cihaz)
+      // "oturum süresi doldu" ekranı gösterilir.
+      final expired = _stage == _RootStage.home && !AuthService.userSignedOut;
+      AuthService.userSignedOut = false;
       setState(() {
         _bundle = null;
-        _stage = _RootStage.login;
+        _stage = expired ? _RootStage.sessionExpired : _RootStage.login;
       });
       return;
     }
@@ -219,6 +227,12 @@ class _AuthGateState extends State<AuthGate> {
         );
       case _RootStage.error:
         return _problemScreen(_error);
+      case _RootStage.sessionExpired:
+        return OkxSystemScreen(
+          kind: OkxSystemKind.sessionExpired,
+          actionLabel: 'TEKRAR GİRİŞ YAP',
+          onAction: () => setState(() => _stage = _RootStage.login),
+        );
     }
   }
 
@@ -240,34 +254,19 @@ class _AuthGateState extends State<AuthGate> {
     required String action,
     required Future<void> Function() onTap,
     Future<void> Function()? secondaryAction,
-  }) => Scaffold(
-        body: Container(
-          decoration: okeyXBackdrop,
-          alignment: Alignment.center,
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 470),
-              child: Container(
-                padding: const EdgeInsets.all(26),
-                decoration: BoxDecoration(color: OkeyXColors.panel, borderRadius: BorderRadius.circular(22), border: Border.all(color: Colors.white24)),
-                child: Column(
-                  children: [
-                    Icon(icon, size: 48, color: OkeyXColors.gold),
-                    const SizedBox(height: 12),
-                    Text(title, style: const TextStyle(fontSize: 23, fontWeight: FontWeight.w900)),
-                    const SizedBox(height: 7),
-                    Text(detail, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white60, height: 1.4)),
-                    const SizedBox(height: 18),
-                    FilledButton(onPressed: onTap, child: Text(action)),
-                    if (secondaryAction != null)
-                      TextButton(onPressed: secondaryAction, child: const Text('Oturumu kapat')),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
+  }) =>
+      OkxSystemScreen(
+        kind: icon == Icons.engineering_rounded
+            ? OkxSystemKind.maintenance
+            : icon == Icons.system_update_rounded
+                ? OkxSystemKind.update
+                : OkxSystemKind.offline,
+        title: title,
+        detail: detail,
+        actionLabel: action,
+        onAction: () => onTap(),
+        secondaryLabel: secondaryAction == null ? null : 'OTURUMU KAPAT',
+        onSecondary: secondaryAction == null ? null : () => secondaryAction(),
       );
 }
 
@@ -315,32 +314,34 @@ class _PasswordRecoveryScreenState extends State<_PasswordRecoveryScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        body: Container(
-          decoration: okeyXBackdrop,
-          alignment: Alignment.center,
+        body: OkxRoom(
+          background: OkxAssetIndex.firstAvailable(const [OkxAssets.authBackground, OkxAssets.lobbyBackground]),
+          child: Center(
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(24),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 440),
-              child: Container(
-                padding: const EdgeInsets.all(24),
-                decoration: BoxDecoration(color: OkeyXColors.panel, borderRadius: BorderRadius.circular(22), border: Border.all(color: Colors.white24)),
+              child: OkxPanel(
+                radius: 24,
+                glow: true,
+                padding: const EdgeInsets.fromLTRB(22, 10, 22, 20),
                 child: Column(
                   children: [
-                    const Icon(Icons.lock_reset_rounded, size: 46, color: OkeyXColors.gold),
+                    const OkxRibbon('Yeni parola', height: 42),
                     const SizedBox(height: 10),
-                    const Text('Yeni parola oluştur', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900)),
+                    const OkxIconView(OkxIcon.privacy, size: 54),
                     const SizedBox(height: 14),
                     TextField(controller: _password, obscureText: true, decoration: const InputDecoration(labelText: 'Yeni parola')),
                     const SizedBox(height: 9),
                     TextField(controller: _again, obscureText: true, decoration: const InputDecoration(labelText: 'Parolayı tekrar yaz')),
                     if (_error.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 9), child: Text(_error, style: const TextStyle(color: OkeyXColors.danger, fontSize: 11))),
                     const SizedBox(height: 14),
-                    SizedBox(width: double.infinity, child: FilledButton(onPressed: _busy ? null : _save, child: const Text('PAROLAYI KAYDET'))),
+                    OkxButton.green(label: 'PAROLAYI KAYDET', expand: true, height: 46, onTap: _busy ? null : _save),
                   ],
                 ),
               ),
             ),
+          ),
           ),
         ),
       );

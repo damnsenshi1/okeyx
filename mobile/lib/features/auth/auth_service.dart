@@ -136,7 +136,12 @@ class AuthService {
     await _client.auth.updateUser(UserAttributes(password: password));
   }
 
+  /// Oyuncu çıkışı kendisi başlattıysa true (oturum süresi doldu ekranı
+  /// yerine doğrudan giriş ekranı açılır).
+  static bool userSignedOut = false;
+
   Future<void> signOut() async {
+    userSignedOut = true;
     if (AppConfig.hasSupabase) await _client.auth.signOut();
   }
 
@@ -146,6 +151,7 @@ class AuthService {
     if (response.status < 200 || response.status >= 300) {
       throw StateError('account_delete_failed_${response.status}');
     }
+    userSignedOut = true;
     await _client.auth.signOut(scope: SignOutScope.local);
   }
 

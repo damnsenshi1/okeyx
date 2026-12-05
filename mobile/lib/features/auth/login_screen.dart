@@ -122,24 +122,46 @@ class _LoginScreenState extends State<LoginScreen> {
         backgroundColor: OkeyXColors.ink,
         body: OkxRoom(
           background: OkxAssetIndex.firstAvailable(const [OkxAssets.authBackground, OkxAssets.lobbyBackground]),
-          dim: .4,
+          dim: .22,
           child: Stack(children: [
+            const Positioned.fill(child: IgnorePointer(child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.centerLeft, end: Alignment.centerRight, colors: [Color(0x000B051D), Color(0x660B051D), Color(0xCC0B051D)], stops: [.25, .55, 1]))))),
             const Positioned.fill(child: IgnorePointer(child: _FloatingTiles())),
+            // Royal Night: solda lobideki karakter (geniş ekranlarda)
+            Positioned.fill(child: LayoutBuilder(builder: (context, c) {
+              if (!_showCharacter(c)) return const SizedBox.shrink();
+              final h = c.maxHeight * .97;
+              return Stack(children: [Positioned(
+                left: 0,
+                bottom: 0,
+                height: h,
+                width: h * .58,
+                child: IgnorePointer(
+                  child: TweenAnimationBuilder<double>(
+                    tween: Tween(begin: 0, end: 1),
+                    duration: const Duration(milliseconds: 700),
+                    curve: Curves.easeOutCubic,
+                    builder: (context, v, child) => Opacity(opacity: v, child: Transform.translate(offset: Offset(-40 * (1 - v), 0), child: child)),
+                    child: OkxArt(OkxAssets.lobbyCharacter, fit: BoxFit.contain, alignment: Alignment.bottomLeft, placeholder: const SizedBox.shrink()),
+                  ),
+                ),
+              )]);
+            })),
             SafeArea(
             child: LayoutBuilder(
               builder: (context, constraints) {
                 final compact = constraints.maxHeight < 430;
                 final wide = constraints.maxWidth >= 640;
-                final hero = _hero(compact || !wide);
+                final withCharacter = _showCharacter(constraints);
+                final hero = _hero(compact || !wide, logoH: withCharacter ? (constraints.maxHeight * .24).clamp(84.0, 150.0) : null);
                 final panel = TweenAnimationBuilder<double>(
                   tween: Tween(begin: 0, end: 1),
                   duration: const Duration(milliseconds: 600),
                   curve: Curves.easeOutCubic,
                   builder: (context, v, child) => Opacity(opacity: v, child: Transform.translate(offset: Offset(0, 18 * (1 - v)), child: child)),
-                  child: OkxLeather(
-                    stitch: true,
+                  child: OkxPanel(
                     radius: 24,
-                    padding: EdgeInsets.fromLTRB(compact ? 16 : 22, compact ? 14 : 20, compact ? 16 : 22, compact ? 12 : 18),
+                    glow: true,
+                    padding: EdgeInsets.fromLTRB(compact ? 16 : 22, compact ? 10 : 16, compact ? 16 : 22, compact ? 12 : 18),
                     child: AnimatedSwitcher(duration: const Duration(milliseconds: 220), child: _showEmail ? _emailPanel(compact) : _quickPanel(compact)),
                   ),
                 );
@@ -150,7 +172,19 @@ class _LoginScreenState extends State<LoginScreen> {
                     child: Center(
                       child: ConstrainedBox(
                         constraints: const BoxConstraints(maxWidth: 1120),
-                        child: wide
+                        child: withCharacter
+                            ? Row(children: [
+                                SizedBox(width: constraints.maxHeight * .97 * .5),
+                                Expanded(
+                                  child: Center(
+                                    child: ConstrainedBox(
+                                      constraints: const BoxConstraints(maxWidth: 500),
+                                      child: Column(mainAxisSize: MainAxisSize.min, children: [hero, SizedBox(height: compact ? 6 : 12), panel]),
+                                    ),
+                                  ),
+                                ),
+                              ])
+                            : wide
                             ? Row(crossAxisAlignment: CrossAxisAlignment.center, children: [Expanded(flex: 50, child: hero), const SizedBox(width: 28), Expanded(flex: 50, child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 500), child: panel))])
                             : Column(mainAxisAlignment: MainAxisAlignment.center, mainAxisSize: MainAxisSize.min, children: [ConstrainedBox(constraints: const BoxConstraints(maxWidth: 560), child: hero), SizedBox(height: compact ? 10 : 18), ConstrainedBox(constraints: const BoxConstraints(maxWidth: 520), child: panel)]),
                       ),
@@ -164,8 +198,11 @@ class _LoginScreenState extends State<LoginScreen> {
         ),
       );
 
-  Widget _hero(bool compact) {
-    final logoH = compact ? 170.0 : 250.0;
+  bool _showCharacter(BoxConstraints c) => c.maxWidth >= 640 && c.maxWidth / math.max(1.0, c.maxHeight) > 1.45 && OkxAssetIndex.has(OkxAssets.lobbyCharacter);
+
+  Widget _hero(bool compact, {double? logoH}) {
+    final small = logoH != null;
+    logoH ??= compact ? 170.0 : 250.0;
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0, end: 1),
       duration: const Duration(milliseconds: 900),
@@ -182,6 +219,7 @@ class _LoginScreenState extends State<LoginScreen> {
               child: Image.asset('assets/brand/okeyx_logo.webp', height: logoH, fit: BoxFit.contain, filterQuality: FilterQuality.medium),
             ),
           ),
+          if (!small) ...[
           SizedBox(height: compact ? 6 : 10),
           ShaderMask(
             shaderCallback: (r) => const LinearGradient(colors: [Color(0xFFFFE36B), Color(0xFFFF8A3D), Color(0xFFFF4D8D)]).createShader(r),
@@ -189,7 +227,8 @@ class _LoginScreenState extends State<LoginScreen> {
           ),
           const SizedBox(height: 6),
           Text('101 Okey • Klasik Okey • canlı rakipler • sohbet ve hediyeler', textAlign: TextAlign.center, style: TextStyle(color: OkeyXColors.muted, fontSize: compact ? 11 : 12.5, fontWeight: FontWeight.w700)),
-          if (!compact) ...[
+          ],
+          if (!compact && !small) ...[
             const SizedBox(height: 14),
             const Wrap(alignment: WrapAlignment.center, spacing: 8, runSpacing: 8, children: [
               _GlowChip(label: 'SUNUCU DOĞRULAMALI', icon: Icons.verified_rounded, color: Color(0xFF3DF2D0)),
@@ -207,12 +246,12 @@ class _LoginScreenState extends State<LoginScreen> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          const Center(child: OkxRibbon('Hoş Geldin', height: 42)),
+          const SizedBox(height: 6),
           Row(children: [
-            const Expanded(child: OkxTitle('Hoş geldin', size: 22)),
-            Text('v${AppConfig.versionName}', style: const TextStyle(color: OkeyXColors.dim, fontSize: 10, fontWeight: FontWeight.w700)),
+            const Expanded(child: Text('Yerini seç, masaya otur.', style: TextStyle(color: OkeyXColors.muted, fontSize: 12.5, fontWeight: FontWeight.w700))),
+            Text('v${AppConfig.versionName}', style: const TextStyle(color: OkeyXColors.dim, fontSize: 10.5, fontWeight: FontWeight.w700)),
           ]),
-          const SizedBox(height: 5),
-          const Text('Yerini seç, masaya otur.', style: TextStyle(color: OkeyXColors.muted, fontSize: 12, fontWeight: FontWeight.w600)),
           if (_busy) ...[
             const SizedBox(height: 10),
             Row(children: [const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: OkeyXColors.gold)), const SizedBox(width: 9), Expanded(child: Text(_busyLabel, style: const TextStyle(fontSize: 11.5, color: OkeyXColors.gold, fontWeight: FontWeight.w700)))]),
@@ -224,7 +263,7 @@ class _LoginScreenState extends State<LoginScreen> {
           _entryButton(icon: Icons.person_rounded, label: 'MİSAFİR OYNA', subtitle: 'Hemen başla, sonra hesabını bağla', style: OkxButtonStyle.brass, onTap: _busy ? null : () => _run(widget.auth.signInAnonymously, working: 'Misafir oturumun hazırlanıyor…')),
           if (_message.isNotEmpty) ...[const SizedBox(height: 10), _messageView()],
           const SizedBox(height: 10),
-          Center(child: TextButton(onPressed: _busy ? null : () => setState(() => _showEmail = true), child: const Text('E-posta ile giriş veya kayıt', style: TextStyle(fontSize: 11, color: OkeyXColors.muted, decoration: TextDecoration.underline)))),
+          _entryButton(icon: Icons.mail_rounded, label: 'E-POSTA İLE GİR / KAYIT OL', subtitle: 'Hesabın varsa giriş yap, yoksa yeni hesap aç', style: OkxButtonStyle.purple, onTap: _busy ? null : () => setState(() => _showEmail = true)),
         ],
       );
 
@@ -330,25 +369,31 @@ class _LoginScreenState extends State<LoginScreen> {
   }) {
     final dark = style == OkxButtonStyle.brass;
     final google = style == OkxButtonStyle.green;
-    final fg = google ? const Color(0xFF211640) : (dark ? okxTextDark : OkeyXColors.cream);
+    final fg = google ? const Color(0xFF211640) : (dark ? okxTextDark : Colors.white);
+    // Royal Night: altın metal çerçeveli, parlak dolgulu giriş düğmeleri.
+    final fill = google
+        ? const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFFFFFF), Color(0xFFEDE7F6)])
+        : dark
+            ? brassGradient
+            : purpleGradient;
     return Opacity(
       opacity: onTap == null ? .55 : 1,
       child: GestureDetector(
         onTap: onTap,
         child: Container(
           height: 58,
-          padding: const EdgeInsets.symmetric(horizontal: 14),
+          padding: const EdgeInsets.all(2),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(14),
-            gradient: dark ? brassGradient : null,
-            color: google ? Colors.white : (dark ? null : const Color(0xA636634D)),
-            border: dark || google ? null : Border.all(color: OkeyXColors.line2, width: 1.3),
+            borderRadius: BorderRadius.circular(18),
+            gradient: okxGoldRim,
             boxShadow: [
-              if (dark) const BoxShadow(color: Color(0xFFA8480A), offset: Offset(0, 3)),
-              if (google) const BoxShadow(color: Color(0x664D7CFF), blurRadius: 18),
+              BoxShadow(color: dark ? const Color(0xFF7A5414) : google ? const Color(0xFF6A5A90) : const Color(0xFF240757), offset: const Offset(0, 3)),
               const BoxShadow(color: Color(0x80000000), blurRadius: 14, offset: Offset(0, 7)),
             ],
           ),
+          child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(16), gradient: fill),
           child: Row(
             children: [
               SizedBox(
@@ -366,14 +411,15 @@ class _LoginScreenState extends State<LoginScreen> {
                   mainAxisAlignment: MainAxisAlignment.center,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(label, style: TextStyle(color: fg, fontSize: 13, fontWeight: FontWeight.w800, letterSpacing: .4)),
+                    Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: fg, fontSize: 13.5, fontWeight: FontWeight.w900, letterSpacing: .4, shadows: google || dark ? null : const [Shadow(color: Color(0x99000000), blurRadius: 2, offset: Offset(0, 1))])),
                     const SizedBox(height: 2),
-                    Text(subtitle, style: TextStyle(color: fg.withValues(alpha: .7), fontSize: 10.5, fontWeight: FontWeight.w600)),
+                    Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: fg.withValues(alpha: .78), fontSize: 10.5, fontWeight: FontWeight.w700)),
                   ],
                 ),
               ),
               Icon(Icons.arrow_forward_rounded, size: 18, color: fg.withValues(alpha: .8)),
             ],
+          ),
           ),
         ),
       ),

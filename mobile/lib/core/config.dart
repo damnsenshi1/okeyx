@@ -1,5 +1,8 @@
 class AppConfig {
   static const appName = 'OkeyX';
+  /// Önizleme derlemesi (yalnız önizleme APK'sında true): Ayarlar'da sistem
+  /// ekranlarını açan test menüsü görünür. Yayın derlemesinde kapalıdır.
+  static const preview = bool.fromEnvironment('OKEYX_PREVIEW');
   static const versionName = String.fromEnvironment('OKEYX_VERSION', defaultValue: '20.11.22');
   static const buildNumber = int.fromEnvironment('OKEYX_BUILD', defaultValue: 333);
   static const supabaseUrl = String.fromEnvironment('SUPABASE_URL');
