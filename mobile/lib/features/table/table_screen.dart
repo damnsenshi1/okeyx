@@ -5611,6 +5611,10 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
                         window: 40,
                         live: _tableChatLines(),
                         emptyText: 'Masaya ilk sözü sen söyle 👋',
+                        onAvatarTap: (l) {
+                          final pl = _list(_state['players']).map(_map).firstWhere((x) => '${x['player_id'] ?? ''}' == l.playerId, orElse: () => const <String, dynamic>{});
+                          if (pl.isNotEmpty) unawaited(_showPlayerCard(pl));
+                        },
                         loadOlder: (before) async {
                           final out = await _api.chatHistory(before: before);
                           final rows = _list(out['messages']).map(_map).map(_tableChatLine).toList();

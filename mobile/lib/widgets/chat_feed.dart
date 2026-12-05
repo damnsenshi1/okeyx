@@ -156,6 +156,7 @@ class ChatFeed extends StatefulWidget {
     this.loadOlder,
     this.window = 40,
     this.onLongPress,
+    this.onAvatarTap,
     this.compact = false,
     this.bubbles = false,
     this.emptyText = 'Henüz mesaj yok.',
@@ -165,6 +166,8 @@ class ChatFeed extends StatefulWidget {
   final ChatPageLoader? loadOlder;
   final int window;
   final void Function(ChatLine line)? onLongPress;
+  /// Avatara/isme dokununca (ortak profil kartını açmak için).
+  final void Function(ChatLine line)? onAvatarTap;
   final bool compact;
   /// Mesajlaşma uygulaması düzeni: kendi mesajın sağda altın balonda, diğerleri solda.
   final bool bubbles;
@@ -336,7 +339,7 @@ class _ChatFeedState extends State<ChatFeed> {
         padding: EdgeInsets.symmetric(horizontal: 8, vertical: widget.compact ? 4 : 6),
         decoration: l.deleted ? BoxDecoration(color: Colors.white.withValues(alpha: .02), borderRadius: BorderRadius.circular(10)) : chatFxDecoration(l.chatFx, l.mine),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Stack(clipBehavior: Clip.none, children: [
+          GestureDetector(onTap: widget.onAvatarTap == null || l.playerId.isEmpty ? null : () => widget.onAvatarTap!(l), child: Stack(clipBehavior: Clip.none, children: [
             Container(
               padding: EdgeInsets.all(ring == null ? 0 : 1.6),
               decoration: ring == null ? null : BoxDecoration(shape: BoxShape.circle, border: Border.all(color: ring, width: 1.6)),
@@ -344,7 +347,7 @@ class _ChatFeedState extends State<ChatFeed> {
             ),
             if (l.online)
               Positioned(right: -1, bottom: -1, child: Container(width: 7, height: 7, decoration: BoxDecoration(shape: BoxShape.circle, color: OkeyXColors.neon, border: Border.all(color: Colors.black, width: 1)))),
-          ]),
+          ])),
           const SizedBox(width: 7),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -433,7 +436,7 @@ class _ChatFeedState extends State<ChatFeed> {
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 3),
         child: Row(mainAxisAlignment: mine ? MainAxisAlignment.end : MainAxisAlignment.start, crossAxisAlignment: CrossAxisAlignment.end, children: [
-          if (!mine) ...[OkxAvatar(name: l.name, imageUrl: l.avatarUrl, size: 24), const SizedBox(width: 6)],
+          if (!mine) ...[GestureDetector(onTap: widget.onAvatarTap == null || l.playerId.isEmpty ? null : () => widget.onAvatarTap!(l), child: OkxAvatar(name: l.name, imageUrl: l.avatarUrl, size: 24)), const SizedBox(width: 6)],
           Flexible(child: bubble),
         ]),
       ),

@@ -1,4 +1,5 @@
 import time
+import uuid
 from app.api import ops_extra
 from app.services import live_hub
 
@@ -10,7 +11,7 @@ class FakeSender:
 
 
 def _acc(store, pid, **kw):
-    a = store._data.setdefault('accounts', {}).setdefault(pid, {'id': pid, 'name': pid, 'push_tokens': ['t-' + pid], 'friends': [], 'daily': {}, 'last_seen': 0})
+    a = store._data.setdefault('accounts', {})[pid] = {'id': pid, 'name': pid, 'push_tokens': ['t-' + pid], 'friends': [], 'daily': {}, 'last_seen': 0}
     a.update(kw); return a
 
 
@@ -29,12 +30,14 @@ def test_engagement_once_per_day_and_window(monkeypatch):
     base = 1_800_000_000 - (1_800_000_000 + 3 * 3600) % 86400  # TR gece yarısı
     noon = base + 12 * 3600 + 600
     night = base + 2 * 3600
-    _acc(ops_extra.STORE, 'p_eng1', last_seen=noon - 10 * 3600)
-    _acc(ops_extra.STORE, 'p_eng_recent', last_seen=noon - 600)
+    u = uuid.uuid4().hex[:6]
+    a1, a2 = 'p_eng1' + u, 'p_eng_recent' + u
+    _acc(ops_extra.STORE, a1, last_seen=noon - 10 * 3600)
+    _acc(ops_extra.STORE, a2, last_seen=noon - 600)
     assert ops_extra.send_engagement_pushes(night) == 0
     ops_extra.send_engagement_pushes(noon)
     who = {d[0] for d in fs.sent}
-    assert 't-p_eng1' in who and 't-p_eng_recent' not in who
+    assert 't-' + a1 in who and 't-' + a2 not in who
     n = len(fs.sent)
     ops_extra.send_engagement_pushes(noon + 8 * 3600)  # akşam penceresi, aynı gün
-    assert not any(d[0] == 't-p_eng1' for d in fs.sent[n:])
+    assert not any(d[0] == 't-' + a1 for d in fs.sent[n:])

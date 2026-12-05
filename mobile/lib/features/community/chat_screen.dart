@@ -9,6 +9,7 @@ import '../../widgets/chat_feed.dart';
 import '../../widgets/okx_ds.dart';
 import '../../widgets/okx_kit.dart';
 import '../lobby/lobby_api.dart';
+import 'player_profile_sheet.dart';
 import 'assistant_screen.dart';
 import 'dm_screen.dart';
 import 'social_sheets.dart';
@@ -257,6 +258,7 @@ class _CommunityChatScreenState extends State<CommunityChatScreen> {
                       : err != null && rows.isEmpty
                           ? Center(child: Text(err, textAlign: TextAlign.center, style: const TextStyle(color: OkeyXColors.muted)))
                           : ChatFeed(
+                            onAvatarTap: (l) => showPlayerProfileSheet(context, api: widget.api, playerId: l.playerId, seed: {'name': l.name, 'avatar_url': l.avatarUrl}),
                               key: ValueKey(_channel),
                               window: 60,
                               live: rows.map(_line).toList(),

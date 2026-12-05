@@ -31,6 +31,7 @@ import '../community/owner_center.dart';
 import '../community/lobby_chat_dock.dart';
 import '../community/assistant_screen.dart';
 import '../community/blocked_screen.dart';
+import '../community/player_profile_sheet.dart';
 import '../community/dm_screen.dart';
 import '../community/social_sheets.dart';
 import '../community/wallet_history_screen.dart';
@@ -1779,7 +1780,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         const SizedBox(height: 12),
         Row(children: [
           for (final p in online.take(4)) ...[
-            OkxAvatar(name: '${p['name'] ?? 'O'}', imageUrl: '${p['avatar_url'] ?? ''}', size: 36, online: true),
+            GestureDetector(onTap: () => _openProfile(p), child: OkxAvatar(name: '${p['name'] ?? 'O'}', imageUrl: '${p['avatar_url'] ?? ''}', size: 36, online: true)),
             const SizedBox(width: 12),
           ],
           if (online.isEmpty)
@@ -3447,7 +3448,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
               Padding(
                 padding: const EdgeInsets.only(top: 6),
                 child: Row(children: [
-                  OkxAvatar(name: '${p['name'] ?? 'Oyuncu'}', imageUrl: '${p['avatar_url'] ?? ''}', size: 28),
+                  GestureDetector(onTap: () => _openProfile(p), child: OkxAvatar(name: '${p['name'] ?? 'Oyuncu'}', imageUrl: '${p['avatar_url'] ?? ''}', size: 28)),
                   const SizedBox(width: 8),
                   Expanded(child: Text('${p['name'] ?? 'Oyuncu'}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w900))),
                   _requestActions(p, compact: true),
@@ -3466,7 +3467,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
             Padding(
               padding: const EdgeInsets.only(top: 6),
               child: Row(children: [
-                OkxAvatar(name: '${p['name'] ?? 'Oyuncu'}', imageUrl: '${p['avatar_url'] ?? ''}', size: 26),
+                GestureDetector(onTap: () => _openProfile(p), child: OkxAvatar(name: '${p['name'] ?? 'Oyuncu'}', imageUrl: '${p['avatar_url'] ?? ''}', size: 26)),
                 const SizedBox(width: 8),
                 Expanded(child: Text('${p['name'] ?? 'Oyuncu'}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800))),
                 if (_friends.any((x) => '${x['id']}' == '${p['id']}'))
@@ -3510,6 +3511,13 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
           Expanded(child: Text(text, style: const TextStyle(fontSize: 12, color: OkeyXColors.muted, fontWeight: FontWeight.w600))),
         ]),
       );
+
+  /// Ortak profil kartı (arkadaşlar, istekler, son oynadıkların, sohbet).
+  void _openProfile(Map<String, dynamic> p) {
+    final id = '${p['id'] ?? p['player_id'] ?? ''}';
+    if (id.isEmpty) return;
+    unawaited(showPlayerProfileSheet(context, api: _api, playerId: id, seed: p));
+  }
 
   Widget _requestActions(Map<String, dynamic> p, {bool compact = false}) => Row(mainAxisSize: MainAxisSize.min, children: [
         OkxButton.green(label: compact ? '' : 'KABUL', icon: compact ? Icons.check_rounded : null, height: compact ? 30 : 34, fontSize: 11, padding: EdgeInsets.symmetric(horizontal: compact ? 8 : 14), onTap: () => _acceptFriend('${p['id']}')),
@@ -3566,7 +3574,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         border: Border.all(color: inGame ? const Color(0x59E8C478) : const Color(0x14E8C478)),
       ),
       child: Row(children: [
-        OkxAvatar(name: name, imageUrl: '${p['avatar_url'] ?? ''}', size: 40, online: online || inGame),
+        GestureDetector(onTap: () => _openProfile(p), child: OkxAvatar(name: name, imageUrl: '${p['avatar_url'] ?? ''}', size: 40, online: online || inGame)),
         const SizedBox(width: 14),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
