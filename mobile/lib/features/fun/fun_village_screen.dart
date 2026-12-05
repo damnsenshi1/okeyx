@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import '../../widgets/okx_kit.dart';
+import '../../design/okx_assets.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/app_theme.dart';
@@ -249,7 +251,7 @@ class _FunVillageScreenState extends State<FunVillageScreen> with TickerProvider
     final packs = _l(_food['shop']).map(_m).toList();
     await showModalBottomSheet<void>(
       context: context,
-      backgroundColor: const Color(0xFF130D26),
+      backgroundColor: const Color(0xFF1E0B45),
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
       builder: (sheet) => StatefulBuilder(
@@ -373,8 +375,9 @@ class _FunVillageScreenState extends State<FunVillageScreen> with TickerProvider
           duration: const Duration(milliseconds: 220),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
           decoration: BoxDecoration(
-            gradient: on ? const LinearGradient(colors: [Color(0xFFFFE08A), Color(0xFFE2B24A)]) : null,
+            gradient: on ? okxGoldRim : null,
             borderRadius: BorderRadius.circular(99),
+            boxShadow: on ? const [BoxShadow(color: Color(0x66FFC845), blurRadius: 10)] : null,
           ),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             Icon(icon, size: 16, color: on ? const Color(0xFF2A1A04) : OkeyXColors.muted),
@@ -393,17 +396,17 @@ class _FunVillageScreenState extends State<FunVillageScreen> with TickerProvider
         child: Stack(clipBehavior: Clip.none, children: [
           Positioned.fill(
             child: Row(children: [
-              IconButton(onPressed: () => Navigator.maybePop(context), icon: const Icon(Icons.arrow_back_rounded)),
+              const SizedBox(width: 6),
+              OkxRoundIconButton(icon: OkxIcon.back, size: 40, tooltip: 'Geri', onTap: () => Navigator.maybePop(context)),
+              const SizedBox(width: 6),
               if (!narrow) ...[
-                ShaderMask(
-                  shaderCallback: (r) => const LinearGradient(colors: [Color(0xFFFFF1A8), Color(0xFFFFC845)]).createShader(r),
-                  child: const Text('EĞLENCE KÖYÜ', style: TextStyle(fontFamily: OkeyXFonts.number, fontSize: 17, color: Colors.white, letterSpacing: 1.2)),
-                ),
-                const SizedBox(width: 12),
+                const OkxArt(OkxAssets.sqVillage, width: 44, height: 40, placeholder: SizedBox.shrink()),
+                const OkxRibbon('Eğlence Köyü', height: 36),
+                const SizedBox(width: 10),
               ],
               Container(
                 padding: const EdgeInsets.all(3),
-                decoration: BoxDecoration(color: const Color(0xCC0E091A), borderRadius: BorderRadius.circular(99), border: Border.all(color: const Color(0x33FFFFFF))),
+                decoration: BoxDecoration(color: const Color(0xCC170A3C), borderRadius: BorderRadius.circular(99), border: Border.all(color: const Color(0xAAE2B24A), width: 1.3)),
                 child: Row(mainAxisSize: MainAxisSize.min, children: [tab(0, 'DOSTUM', Icons.pets_rounded), tab(1, 'ÇİFTLİK', Icons.agriculture_rounded)]),
               ),
               const Spacer(),
@@ -413,7 +416,8 @@ class _FunVillageScreenState extends State<FunVillageScreen> with TickerProvider
               const SizedBox(width: 6),
               _countPill('feed', _feed, onTap: () => unawaited(_openShop())),
               const SizedBox(width: 6),
-              IconButton(tooltip: 'Nasıl oynanır?', onPressed: _help, icon: const Icon(Icons.help_outline_rounded, color: OkeyXColors.muted)),
+              OkxRoundIconButton(icon: OkxIcon.help, size: 38, tooltip: 'Nasıl oynanır?', onTap: _help),
+              const SizedBox(width: 6),
             ]),
           ),
           ..._fxLayer('top', box),
@@ -449,7 +453,7 @@ class _FunVillageScreenState extends State<FunVillageScreen> with TickerProvider
   void _help() => showDialog<void>(
         context: context,
         builder: (c) => OkxAlert(
-          backgroundColor: const Color(0xFF160E2C),
+          backgroundColor: const Color(0xFF1E0B45),
           title: const Text('Eğlence Köyü nasıl işler?'),
           content: const SingleChildScrollView(
             child: Text(
@@ -478,7 +482,7 @@ class _FunVillageScreenState extends State<FunVillageScreen> with TickerProvider
     final name = await showDialog<String>(
       context: context,
       builder: (c) => OkxAlert(
-        backgroundColor: const Color(0xFF180F30),
+        backgroundColor: const Color(0xFF1E0B45),
         title: Text(kind == 'cat' ? 'Kedini sahiplen' : 'Köpeğini sahiplen'),
         content: Column(mainAxisSize: MainAxisSize.min, children: [
           Image.asset(kind == 'cat' ? 'assets/fun/cat_happy.webp' : 'assets/fun/dog_happy.webp', height: 110),
@@ -929,7 +933,7 @@ class _FunVillageScreenState extends State<FunVillageScreen> with TickerProvider
     final crops = _l(_farm['crops']).map(_m).toList();
     return showModalBottomSheet<String>(
       context: context,
-      backgroundColor: const Color(0xFF130D26),
+      backgroundColor: const Color(0xFF1E0B45),
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
       builder: (c) => SafeArea(
         child: Padding(
@@ -1028,7 +1032,7 @@ class _FunVillageScreenState extends State<FunVillageScreen> with TickerProvider
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => OkxAlert(
-        backgroundColor: const Color(0xFF180F30),
+        backgroundColor: const Color(0xFF1E0B45),
         title: Text(kind == 'chicken' ? 'Tavuk al' : 'İnek al'),
         content: Column(mainAxisSize: MainAxisSize.min, children: [
           Image.asset(kind == 'chicken' ? 'assets/fun/chicken.webp' : 'assets/fun/cow.webp', height: 110),
@@ -1054,7 +1058,7 @@ class _FunVillageScreenState extends State<FunVillageScreen> with TickerProvider
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => OkxAlert(
-        backgroundColor: const Color(0xFF180F30),
+        backgroundColor: const Color(0xFF1E0B45),
         title: const Text('Yeni tarla aç'),
         content: Text('${_money(price)} altına yeni bir tarla açılsın mı?'),
         actions: [
@@ -1078,7 +1082,7 @@ class _FunVillageScreenState extends State<FunVillageScreen> with TickerProvider
     }
     final id = await showModalBottomSheet<String>(
       context: context,
-      backgroundColor: const Color(0xFF130D26),
+      backgroundColor: const Color(0xFF1E0B45),
       builder: (c) => SafeArea(
         child: ListView(shrinkWrap: true, padding: const EdgeInsets.all(12), children: [
           const Text('KİMİN TARLASINI SULAYALIM?', style: TextStyle(fontWeight: FontWeight.w900, color: _gold)),
@@ -1294,7 +1298,7 @@ class _FunVillageScreenState extends State<FunVillageScreen> with TickerProvider
   Widget _chainRow() {
     Widget step(String art, String label) => Column(mainAxisSize: MainAxisSize.min, children: [
           art.startsWith('img:') ? Image.asset(art.substring(4), height: 26, cacheHeight: 80) : FunArt(art, size: 26),
-          Text(label, style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w800, color: OkeyXColors.muted)),
+          Text(label, style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: OkeyXColors.muted)),
         ]);
     const arrow = Icon(Icons.chevron_right_rounded, size: 14, color: OkeyXColors.muted);
     return Container(
@@ -1328,8 +1332,9 @@ class _FunVillageScreenState extends State<FunVillageScreen> with TickerProvider
     return Scaffold(
       backgroundColor: const Color(0xFF0D0819),
       body: Container(
+        // Royal Night köy: gün batımı moru gökyüzünden koyu çayıra geçiş.
         decoration: const BoxDecoration(
-          gradient: RadialGradient(center: Alignment(0, -.6), radius: 1.3, colors: [Color(0xFF231743), Color(0xFF0D0819)]),
+          gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF2A1462), Color(0xFF4A1F6E), Color(0xFF1C3A3A), Color(0xFF0B1A14)], stops: [0, .35, .75, 1]),
         ),
         child: SafeArea(
           child: Column(children: [

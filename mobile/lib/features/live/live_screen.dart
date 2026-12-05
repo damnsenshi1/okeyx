@@ -342,7 +342,7 @@ class _TableCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(7),
                   color: (playing ? OkeyXColors.danger : OkeyXColors.neon).withValues(alpha: .12 + .08 * pulse.value),
                 ),
-                child: Text(playing ? '● CANLI' : '● BEKLİYOR', style: TextStyle(fontSize: 9, fontWeight: FontWeight.w900, color: playing ? OkeyXColors.danger : OkeyXColors.neon)),
+                child: Text(playing ? '● CANLI' : '● BEKLİYOR', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, color: playing ? OkeyXColors.danger : OkeyXColors.neon)),
               ),
             ),
             const SizedBox(width: 6),

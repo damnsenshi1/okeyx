@@ -194,7 +194,7 @@ class _NotificationsPanelState extends State<_NotificationsPanel> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
                 decoration: BoxDecoration(color: OkeyXColors.neon.withValues(alpha: .2), borderRadius: BorderRadius.circular(8)),
-                child: Text('$count', style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w900, color: OkeyXColors.neon)),
+                child: Text('$count', style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, color: OkeyXColors.neon)),
               ),
             ],
           ]),

@@ -148,7 +148,7 @@ Future<Map<String, String>?> showStickerSheet(BuildContext context, LobbyApiClie
                   decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), color: Colors.white.withValues(alpha: .05), border: Border.all(color: const Color(0x55C99A3E))),
                   child: Column(children: [
                     Text('${s['emoji']}', style: const TextStyle(fontSize: 28)),
-                    Text('${s['label']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800, color: OkeyXColors.cream)),
+                    Text('${s['label']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: OkeyXColors.cream)),
                   ]),
                 ),
               ),

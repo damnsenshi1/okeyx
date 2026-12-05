@@ -494,7 +494,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   child: Column(children: [
                     Text(value, style: const TextStyle(fontFamily: OkeyXFonts.serif, fontSize: 19, fontWeight: FontWeight.w800, color: OkeyXColors.cream)),
                     const SizedBox(height: 2),
-                    Text(label, style: const TextStyle(fontSize: 9.5, color: OkeyXColors.muted, fontWeight: FontWeight.w900, letterSpacing: .5)),
+                    Text(label, style: const TextStyle(fontSize: 10.5, color: OkeyXColors.muted, fontWeight: FontWeight.w900, letterSpacing: .5)),
                   ]),
                 );
             final right = Column(children: [

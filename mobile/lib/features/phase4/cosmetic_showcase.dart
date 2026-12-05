@@ -444,7 +444,7 @@ class CosmeticCard3D extends StatelessWidget {
           borderRadius: BorderRadius.circular(7),
           border: Border.all(color: c.withValues(alpha: .8)),
         ),
-        child: Text(text, style: TextStyle(fontSize: 8, fontWeight: FontWeight.w900, letterSpacing: .4, color: dark ? c : const Color(0xFF1A0F3A))),
+        child: Text(text, style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, letterSpacing: .4, color: dark ? c : const Color(0xFF1A0F3A))),
       );
 
   static String _fmt(int v) => v.toString().replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => '.');

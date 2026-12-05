@@ -102,7 +102,7 @@ class _YanciCenterScreenState extends State<YanciCenterScreen> {
           const SizedBox(width: 9),
           const Expanded(child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('YANCI KULÜBÜ', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w900, letterSpacing: .7)),
-            Text('Canlı masayı izle • tarafını seç • totemini gönder', style: TextStyle(fontSize: 7, color: Colors.white54, fontWeight: FontWeight.w700)),
+            Text('Canlı masayı izle • tarafını seç • totemini gönder', style: TextStyle(fontSize: 9.5, color: Colors.white54, fontWeight: FontWeight.w700)),
           ])),
           IconButton(onPressed: _load, icon: const Icon(Icons.refresh_rounded)),
         ]),
@@ -148,7 +148,7 @@ class _YanciCenterScreenState extends State<YanciCenterScreen> {
                 for (var i = 0; i < math.min(4, players.length); i++)
                   Align(
                     alignment: const [Alignment(0, -.82), Alignment(.82, 0), Alignment(0, .82), Alignment(-.82, 0)][i],
-                    child: CircleAvatar(radius: 10, backgroundColor: players[i]['bot'] == true ? Colors.white24 : OkeyXColors.mint, child: Text('${players[i]['name'] ?? 'O'}'.substring(0, 1).toUpperCase(), style: const TextStyle(fontSize: 8.1, fontWeight: FontWeight.w900, color: Color(0xFF160E2D)))),
+                    child: CircleAvatar(radius: 10, backgroundColor: players[i]['bot'] == true ? Colors.white24 : OkeyXColors.mint, child: Text('${players[i]['name'] ?? 'O'}'.substring(0, 1).toUpperCase(), style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, color: Color(0xFF160E2D)))),
                   ),
               ]),
             ),
@@ -156,19 +156,19 @@ class _YanciCenterScreenState extends State<YanciCenterScreen> {
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
                 Expanded(child: Text('${table['name'] ?? 'OkeyX Masası'}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w900))),
-                Container(padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3), decoration: BoxDecoration(color: OkeyXColors.danger.withValues(alpha: .13), borderRadius: BorderRadius.circular(8)), child: const Text('● CANLI', style: TextStyle(fontSize: 7.8, color: OkeyXColors.danger, fontWeight: FontWeight.w900))),
+                Container(padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3), decoration: BoxDecoration(color: OkeyXColors.danger.withValues(alpha: .13), borderRadius: BorderRadius.circular(8)), child: const Text('● CANLI', style: TextStyle(fontSize: 10.5, color: OkeyXColors.danger, fontWeight: FontWeight.w900))),
               ]),
               const SizedBox(height: 5),
-              Text('${turbo ? '★ Turbo' : 'Standart'} • ${table['variant'] == 'duz' ? 'Klasik Okey' : table['variant'] == 'fold' ? 'Katlamalı' : 'Katlamasız'} • ${table['team_mode'] == 'paired' ? 'Eşli' : 'Tek'}', style: const TextStyle(fontSize: 7, color: Colors.white60, fontWeight: FontWeight.w700)),
+              Text('${turbo ? '★ Turbo' : 'Standart'} • ${table['variant'] == 'duz' ? 'Klasik Okey' : table['variant'] == 'fold' ? 'Katlamalı' : 'Katlamasız'} • ${table['team_mode'] == 'paired' ? 'Eşli' : 'Tek'}', style: const TextStyle(fontSize: 9.5, color: Colors.white60, fontWeight: FontWeight.w700)),
               const SizedBox(height: 3),
-              Text('${table['round_index']}/${table['max_rounds']} el • ${_money(_integer(table['entry_fee']))} altın masa', style: const TextStyle(fontSize: 7, color: OkeyXColors.gold, fontWeight: FontWeight.w800)),
+              Text('${table['round_index']}/${table['max_rounds']} el • ${_money(_integer(table['entry_fee']))} altın masa', style: const TextStyle(fontSize: 9.5, color: OkeyXColors.gold, fontWeight: FontWeight.w800)),
               const Spacer(),
               Row(children: [
                 const Icon(Icons.visibility_rounded, size: 13, color: Colors.white54),
                 const SizedBox(width: 4),
-                Text('${_integer(table['spectators'])} yancı', style: const TextStyle(fontSize: 7, color: Colors.white54)),
+                Text('${_integer(table['spectators'])} yancı', style: const TextStyle(fontSize: 9.5, color: Colors.white54)),
                 const Spacer(),
-                FilledButton.tonalIcon(onPressed: () => _open(table), icon: const Icon(Icons.chair_alt_rounded, size: 14), label: const Text('YANCI OL', style: TextStyle(fontSize: 7, fontWeight: FontWeight.w900))),
+                FilledButton.tonalIcon(onPressed: () => _open(table), icon: const Icon(Icons.chair_alt_rounded, size: 14), label: const Text('YANCI OL', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w900))),
               ]),
             ])),
           ]),
@@ -563,7 +563,7 @@ class _YanciTableScreenState extends State<YanciTableScreen> {
             ConstrainedBox(constraints: BoxConstraints(maxWidth: 110 * scale), child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12 * scale, fontWeight: FontWeight.w900))),
             Text(
               '${_integer(player['hand_count'])} taş${player['opened'] == true ? (player['opening_mode'] == 'pairs' ? ' • ÇİFT AÇTI' : ' • AÇTI ${_integer(player['opening_score'])}') : ''}',
-              style: TextStyle(fontSize: 9.5 * scale, color: active ? OkeyXColors.neon : OkeyXColors.muted, fontWeight: FontWeight.w800),
+              style: TextStyle(fontSize: 10.5 * scale, color: active ? OkeyXColors.neon : OkeyXColors.muted, fontWeight: FontWeight.w800),
             ),
           ]),
         ]),
@@ -674,7 +674,7 @@ class _YanciTableScreenState extends State<YanciTableScreen> {
                           color: (spectator ? OkeyXColors.gold : OkeyXColors.neon).withValues(alpha: .14),
                           borderRadius: BorderRadius.circular(6),
                         ),
-                        child: Text(spectator ? 'İZLEYİCİ' : 'OYUNCU', style: TextStyle(fontSize: 7.5, fontWeight: FontWeight.w900, color: spectator ? OkeyXColors.gold : OkeyXColors.neon)),
+                        child: Text(spectator ? 'İZLEYİCİ' : 'OYUNCU', style: TextStyle(fontSize: 10.0, fontWeight: FontWeight.w900, color: spectator ? OkeyXColors.gold : OkeyXColors.neon)),
                       ),
                       Expanded(
                         child: Text.rich(
@@ -749,7 +749,7 @@ class _YanciTableScreenState extends State<YanciTableScreen> {
       const SizedBox(height: 5),
       _predictionButton('ÇİFTTEN BİTER', 'pair_finish', prediction, canPredict, accent: OkeyXColors.mint),
       const SizedBox(height: 8),
-      const Text('Gerçek altın yok; yalnız izleyici puanı. Tahmin elin ilk iki turunda açıktır.', textAlign: TextAlign.center, style: TextStyle(fontSize: 9.5, color: Colors.white38)),
+      const Text('Gerçek altın yok; yalnız izleyici puanı. Tahmin elin ilk iki turunda açıktır.', textAlign: TextAlign.center, style: TextStyle(fontSize: 10.5, color: Colors.white38)),
     ]);
   }
 
@@ -768,7 +768,7 @@ class _YanciTableScreenState extends State<YanciTableScreen> {
 
   Widget _totemPanel() => Column(children: [
         Text('Kime: ${_player(_targetSeat)['name'] ?? 'Oyuncu'}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, color: OkeyXColors.gold, fontWeight: FontWeight.w900)),
-        const Text('Masada bir oyuncuya dokunarak seç', style: TextStyle(fontSize: 9.5, color: OkeyXColors.muted)),
+        const Text('Masada bir oyuncuya dokunarak seç', style: TextStyle(fontSize: 10.5, color: OkeyXColors.muted)),
         const SizedBox(height: 8),
         Expanded(
           child: GridView.count(
@@ -784,7 +784,7 @@ class _YanciTableScreenState extends State<YanciTableScreen> {
             ],
           ),
         ),
-        const Text('İzleyici elleri göremez. Totemler yalnız görseldir, oyuna etki etmez.', textAlign: TextAlign.center, style: TextStyle(fontSize: 9.5, height: 1.25, color: Colors.white38)),
+        const Text('İzleyici elleri göremez. Totemler yalnız görseldir, oyuna etki etmez.', textAlign: TextAlign.center, style: TextStyle(fontSize: 10.5, height: 1.25, color: Colors.white38)),
       ]);
 
   Widget _totemButton(String art, String title, String value) => Material(
@@ -821,7 +821,7 @@ class _YanciTableScreenState extends State<YanciTableScreen> {
       duration: const Duration(milliseconds: 220),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(color: const Color(0xEE191031), borderRadius: BorderRadius.circular(18), border: Border.all(color: color, width: left <= 5 ? 2 : 1), boxShadow: left <= 5 ? [BoxShadow(color: color.withValues(alpha: .28), blurRadius: 13)] : null),
-      child: Row(mainAxisSize: MainAxisSize.min, children: [Icon(Icons.timer_rounded, size: 14, color: color), const SizedBox(width: 5), Text('$left', style: TextStyle(fontSize: 13, color: color, fontWeight: FontWeight.w900)), const SizedBox(width: 5), const Text('SANİYE', style: TextStyle(fontSize: 8.5, color: Colors.white38, fontWeight: FontWeight.w900))]),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [Icon(Icons.timer_rounded, size: 14, color: color), const SizedBox(width: 5), Text('$left', style: TextStyle(fontSize: 13, color: color, fontWeight: FontWeight.w900)), const SizedBox(width: 5), const Text('SANİYE', style: TextStyle(fontSize: 10.5, color: Colors.white38, fontWeight: FontWeight.w900))]),
     );
   }
 

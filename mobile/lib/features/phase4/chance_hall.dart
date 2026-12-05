@@ -652,7 +652,7 @@ class _SlotDialogState extends State<SlotDialog> with TickerProviderStateMixin {
             const Icon(Icons.stars_rounded, color: Color(0xFFD6A8FF), size: 20),
             const SizedBox(width: 5),
             Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Text('SALON JETONU', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w900, color: Colors.white54, letterSpacing: .8)),
+              const Text('SALON JETONU', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, color: Colors.white54, letterSpacing: .8)),
               _Counter(value: _int(_wallet['coins']), style: const TextStyle(fontFamily: OkeyXFonts.number, fontSize: 15, color: Colors.white)),
             ]),
           ]),
@@ -803,7 +803,7 @@ class _SlotDialogState extends State<SlotDialog> with TickerProviderStateMixin {
             },
             child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
               Text(_auto ? 'DURDUR' : 'OTO', style: const TextStyle(fontFamily: OkeyXFonts.number, fontSize: 15, color: Colors.white)),
-              Text(_auto ? 'dokun' : 'basılı tut', style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w900, color: Colors.white70)),
+              Text(_auto ? 'dokun' : 'basılı tut', style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, color: Colors.white70)),
             ]),
           ),
         ),
@@ -1399,15 +1399,15 @@ class _HorseDialogState extends State<HorseDialog> {
               for (final horse in _horses)
                 Expanded(child: _horseLane(horse)),
               const SizedBox(height: 5),
-              Text(_result, style: TextStyle(fontSize: 9, fontWeight: FontWeight.w900, color: _result.startsWith('KAZANDIN') ? OkeyXColors.gold : Colors.white70)),
+              Text(_result, style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, color: _result.startsWith('KAZANDIN') ? OkeyXColors.gold : Colors.white70)),
             ]),
           ),
         ),
         const SizedBox(height: 7),
         Row(children: [
-          Expanded(child: SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [for (final value in _bets) Padding(padding: const EdgeInsets.only(right: 5), child: ChoiceChip(label: Text(_compact(value), style: const TextStyle(fontSize: 9.8)), selected: _bet == value, onSelected: _running ? null : (_) => setState(() => _bet = value)))]))),
+          Expanded(child: SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [for (final value in _bets) Padding(padding: const EdgeInsets.only(right: 5), child: ChoiceChip(label: Text(_compact(value), style: const TextStyle(fontSize: 10.5)), selected: _bet == value, onSelected: _running ? null : (_) => setState(() => _bet = value)))]))),
           const SizedBox(width: 8),
-          SizedBox(width: 170, height: 42, child: FilledButton.icon(onPressed: _running ? null : _race, icon: const Icon(Icons.flag_rounded), label: Text(_running ? 'YARIŞIYOR…' : 'YARIŞI BAŞLAT', style: const TextStyle(fontSize: 7.5, fontWeight: FontWeight.w900)))),
+          SizedBox(width: 170, height: 42, child: FilledButton.icon(onPressed: _running ? null : _race, icon: const Icon(Icons.flag_rounded), label: Text(_running ? 'YARIŞIYOR…' : 'YARIŞI BAŞLAT', style: const TextStyle(fontSize: 10.0, fontWeight: FontWeight.w900)))),
         ]),
       ]),
     );
@@ -1426,13 +1426,13 @@ class _HorseDialogState extends State<HorseDialog> {
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
         decoration: BoxDecoration(color: selected ? const Color(0x2273D6A8) : Colors.black12, borderRadius: BorderRadius.circular(12), border: Border.all(color: selected ? const Color(0x6673D6A8) : Colors.white10)),
         child: Row(children: [
-          SizedBox(width: 72, child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [Text('${horse['name']}', style: const TextStyle(fontSize: 8.5, fontWeight: FontWeight.w900)), Text('${horse['tag']} • ×${_decimal(horse['base_multiplier'])}', style: const TextStyle(fontSize: 9.4, color: Color(0x75FFFFFF)))])),
+          SizedBox(width: 72, child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [Text('${horse['name']}', style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900)), Text('${horse['tag']} • ×${_decimal(horse['base_multiplier'])}', style: const TextStyle(fontSize: 10.5, color: Color(0x75FFFFFF)))])),
           Expanded(child: LayoutBuilder(builder: (_, box) => Stack(alignment: Alignment.centerLeft, children: [
             Container(height: 3, decoration: BoxDecoration(color: Colors.white10, borderRadius: BorderRadius.circular(99))),
             AnimatedContainer(duration: const Duration(milliseconds: 80), curve: Curves.easeOut, width: box.maxWidth * finish, alignment: Alignment.centerRight, child: Text('🐎', style: TextStyle(fontSize: selected ? 20 : 17))),
           ]))),
           const SizedBox(width: 7),
-          SizedBox(width: 28, child: Text(rank >= 0 ? '#${rank + 1}' : '#$id', textAlign: TextAlign.right, style: TextStyle(fontSize: 8, fontWeight: FontWeight.w900, color: rank == 0 ? OkeyXColors.gold : Colors.white54))),
+          SizedBox(width: 28, child: Text(rank >= 0 ? '#${rank + 1}' : '#$id', textAlign: TextAlign.right, style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, color: rank == 0 ? OkeyXColors.gold : Colors.white54))),
         ]),
       ),
     );
@@ -1553,16 +1553,16 @@ class _CircusDialogState extends State<CircusDialog> {
                 alignment: WrapAlignment.center,
                 spacing: 8,
                 runSpacing: 8,
-                children: [for (var i = 0; i < _count; i++) AnimatedContainer(duration: const Duration(milliseconds: 65), width: 39, height: 39, decoration: BoxDecoration(shape: BoxShape.circle, color: i == _active ? OkeyXColors.gold : const Color(0xCC191031), border: Border.all(color: i == _target ? const Color(0xFFD795DC) : Colors.white12, width: i == _target ? 2.2 : 1), boxShadow: i == _active ? const [BoxShadow(color: Color(0x99F4C542), blurRadius: 15)] : const []), child: Center(child: Text('${i + 1}', style: TextStyle(fontSize: 8, fontWeight: FontWeight.w900, color: i == _active ? const Color(0xFF180F30) : Colors.white70))))],
+                children: [for (var i = 0; i < _count; i++) AnimatedContainer(duration: const Duration(milliseconds: 65), width: 39, height: 39, decoration: BoxDecoration(shape: BoxShape.circle, color: i == _active ? OkeyXColors.gold : const Color(0xCC191031), border: Border.all(color: i == _target ? const Color(0xFFD795DC) : Colors.white12, width: i == _target ? 2.2 : 1), boxShadow: i == _active ? const [BoxShadow(color: Color(0x99F4C542), blurRadius: 15)] : const []), child: Center(child: Text('${i + 1}', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, color: i == _active ? const Color(0xFF180F30) : Colors.white70))))],
               ),
               const Spacer(),
-              Text(_result, style: const TextStyle(fontSize: 8.5, fontWeight: FontWeight.w900)),
+              Text(_result, style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900)),
             ]),
           ),
         ),
         const SizedBox(height: 7),
         Row(children: [
-          Expanded(child: SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [for (final value in _bets) Padding(padding: const EdgeInsets.only(right: 5), child: ChoiceChip(label: Text(_compact(value), style: const TextStyle(fontSize: 9.8)), selected: _bet == value, onSelected: _running || _busy ? null : (_) => setState(() => _bet = value)))]))),
+          Expanded(child: SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [for (final value in _bets) Padding(padding: const EdgeInsets.only(right: 5), child: ChoiceChip(label: Text(_compact(value), style: const TextStyle(fontSize: 10.5)), selected: _bet == value, onSelected: _running || _busy ? null : (_) => setState(() => _bet = value)))]))),
           const SizedBox(width: 8),
           SizedBox(width: 155, height: 42, child: FilledButton.icon(onPressed: _busy ? null : (_running ? _stop : _start), icon: Icon(_running ? Icons.stop_circle_rounded : Icons.play_arrow_rounded), label: Text(_running ? 'DURDUR!' : 'BAŞLAT', style: const TextStyle(fontWeight: FontWeight.w900)))),
         ]),
@@ -1658,7 +1658,7 @@ class _DropDialogState extends State<DropDialog> {
               ),
             ),
             const SizedBox(height: 6),
-            Text(_result, style: const TextStyle(fontSize: 8.5, fontWeight: FontWeight.w900)),
+            Text(_result, style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900)),
             const SizedBox(height: 7),
             Row(
               children: [
@@ -1671,7 +1671,7 @@ class _DropDialogState extends State<DropDialog> {
                           Padding(
                             padding: const EdgeInsets.only(right: 5),
                             child: ChoiceChip(
-                              label: Text(_compact(v), style: const TextStyle(fontSize: 9.8)),
+                              label: Text(_compact(v), style: const TextStyle(fontSize: 10.5)),
                               selected: _bet == v,
                               onSelected: _busy ? null : (_) => setState(() => _bet = v),
                             ),
@@ -1762,9 +1762,9 @@ class _TowerDialogState extends State<TowerDialog>{
                                   const SizedBox(width: 8),
                                   Icon(i < _floor ? Icons.lock_open_rounded : Icons.lock_rounded, size: 14, color: i < _floor ? OkeyXColors.mint : OkeyXColors.gold),
                                   const SizedBox(width: 7),
-                                  Text('${i + 1}. KAT', style: const TextStyle(fontSize: 7, fontWeight: FontWeight.w900)),
+                                  Text('${i + 1}. KAT', style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w900)),
                                   const Spacer(),
-                                  Text('×${_decimal(mults[i])}', style: const TextStyle(fontSize: 8, fontWeight: FontWeight.w900, color: OkeyXColors.gold)),
+                                  Text('×${_decimal(mults[i])}', style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, color: OkeyXColors.gold)),
                                   const SizedBox(width: 8),
                                 ],
                               ),
@@ -1786,7 +1786,7 @@ class _TowerDialogState extends State<TowerDialog>{
                           child: Column(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              Text(_result, textAlign: TextAlign.center, style: const TextStyle(fontSize: 8.5, fontWeight: FontWeight.w900)),
+                              Text(_result, textAlign: TextAlign.center, style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900)),
                               const SizedBox(height: 12),
                               if (_cid != null && !_finished)
                                 Row(
@@ -1825,7 +1825,7 @@ class _TowerDialogState extends State<TowerDialog>{
                               Padding(
                                 padding: const EdgeInsets.only(right: 5),
                                 child: ChoiceChip(
-                                  label: Text(_compact(v), style: const TextStyle(fontSize: 9.8)),
+                                  label: Text(_compact(v), style: const TextStyle(fontSize: 10.5)),
                                   selected: _bet == v,
                                   onSelected: _cid != null || _busy ? null : (_) => setState(() => _bet = v),
                                 ),
@@ -1868,7 +1868,7 @@ class _DropBoardPainter extends CustomPainter{
       final hit=progress>.93&&i==active;
       final rect=RRect.fromRectAndRadius(Rect.fromLTWH(i*w+2,size.height-38,w-4,31),const Radius.circular(6));
       canvas.drawRRect(rect,Paint()..color=hit?const Color(0xFFB87920):const Color(0xFF1E143B));
-      final tp=TextPainter(text:TextSpan(text:labels[i],style:TextStyle(color:hit?Colors.white:const Color(0xFFB5D7D5),fontSize:7,fontWeight:FontWeight.w900)),textDirection:TextDirection.ltr)..layout();
+      final tp=TextPainter(text:TextSpan(text:labels[i],style:TextStyle(color:hit?Colors.white:const Color(0xFFB5D7D5),fontSize:9.5,fontWeight:FontWeight.w900)),textDirection:TextDirection.ltr)..layout();
       tp.paint(canvas,Offset(i*w+(w-tp.width)/2,size.height-28));
     }
     if(active>=0 && progress<1){
@@ -1911,7 +1911,7 @@ Widget _gameTile(BuildContext context, {required String title, required String s
             if (art == null) Positioned.fill(child: CustomPaint(painter: _ChanceArtPainter(kind: kind, accent: accent))),
             if (art != null) Positioned(right: 6, top: 18, bottom: 40, width: 104, child: OkxArt(art, fit: BoxFit.contain, placeholder: const SizedBox.shrink())),
             Positioned(left: 12, top: 10, child: Container(width: 36, height: 36, decoration: BoxDecoration(color: const Color(0xD91C1236), borderRadius: BorderRadius.circular(11), border: Border.all(color: accent.withValues(alpha: .6))), child: Icon(icon, color: accent, size: 21))),
-            Positioned(right: 10, top: 8, child: Container(padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3), decoration: BoxDecoration(gradient: purpleGradient, borderRadius: BorderRadius.circular(99), border: Border.all(color: const Color(0xFFFFD86B), width: 1.2)), child: Text(badge, style: const TextStyle(fontSize: 9.5, color: Colors.white, fontWeight: FontWeight.w900)))),
+            Positioned(right: 10, top: 8, child: Container(padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3), decoration: BoxDecoration(gradient: purpleGradient, borderRadius: BorderRadius.circular(99), border: Border.all(color: const Color(0xFFFFD86B), width: 1.2)), child: Text(badge, style: const TextStyle(fontSize: 10.5, color: Colors.white, fontWeight: FontWeight.w900)))),
             Positioned(left: 12, right: 110, bottom: 11, child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
               Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: OkxText.display.copyWith(fontSize: 16)),
               const SizedBox(height: 1),
@@ -2024,7 +2024,7 @@ Widget _premiumDialog(BuildContext context, {required String title, required Str
                 ]),
               ),
               const SizedBox(width: 6),
-              const Flexible(child: Text('OYUN İÇİ ALTIN • NAKİT YOK', maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.right, style: TextStyle(fontSize: 9, color: Colors.white38, fontWeight: FontWeight.w800))),
+              const Flexible(child: Text('OYUN İÇİ ALTIN • NAKİT YOK', maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.right, style: TextStyle(fontSize: 10.5, color: Colors.white38, fontWeight: FontWeight.w800))),
               const SizedBox(width: 6),
               OkxRoundIconButton(icon: OkxIcon.close, size: 36, onTap: () => Navigator.pop(context), tooltip: 'Kapat'),
             ]),
@@ -2040,13 +2040,13 @@ Widget _premiumDialog(BuildContext context, {required String title, required Str
 Widget _metricCard(String label, String value, IconData icon, Color accent) => Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
       decoration: BoxDecoration(color: accent.withValues(alpha: .055), borderRadius: BorderRadius.circular(12), border: Border.all(color: accent.withValues(alpha: .16))),
-      child: Row(children: [Icon(icon, size: 15, color: accent), const SizedBox(width: 6), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(label, style: const TextStyle(fontSize: 9, color: Colors.white54, fontWeight: FontWeight.w800)), Text(value, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w900))]))]),
+      child: Row(children: [Icon(icon, size: 15, color: accent), const SizedBox(width: 6), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(label, style: const TextStyle(fontSize: 10.5, color: Colors.white54, fontWeight: FontWeight.w800)), Text(value, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w900))]))]),
     );
 
 Widget _walletPill(IconData icon, String value, Color color) => Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
       decoration: BoxDecoration(color: color.withValues(alpha: .08), borderRadius: BorderRadius.circular(12), border: Border.all(color: color.withValues(alpha: .15))),
-      child: Row(children: [Icon(icon, size: 14, color: color), const SizedBox(width: 4), Text(value, style: TextStyle(fontSize: 8, color: color, fontWeight: FontWeight.w900))]),
+      child: Row(children: [Icon(icon, size: 14, color: color), const SizedBox(width: 4), Text(value, style: TextStyle(fontSize: 10.5, color: color, fontWeight: FontWeight.w900))]),
     );
 
 Widget _voucherBar(Map<String, dynamic> vouchers) {
@@ -2057,7 +2057,7 @@ Widget _voucherBar(Map<String, dynamic> vouchers) {
     child: Row(children: [
       const Icon(Icons.local_activity_rounded, color: OkeyXColors.gold, size: 15),
       const SizedBox(width: 6),
-      const Text('OYUN BİLETLERİ', style: TextStyle(fontSize: 7, color: OkeyXColors.gold, fontWeight: FontWeight.w900)),
+      const Text('OYUN BİLETLERİ', style: TextStyle(fontSize: 9.5, color: OkeyXColors.gold, fontWeight: FontWeight.w900)),
       const SizedBox(width: 9),
       Expanded(child: SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [for (final e in rows) Container(margin: const EdgeInsets.only(right: 5), padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4), decoration: BoxDecoration(color: Colors.black26, borderRadius: BorderRadius.circular(8)), child: Text('${_compact(_int(e.key))} ×${_int(e.value)}', style: const TextStyle(fontSize: 10.2, fontWeight: FontWeight.w900)))]))),
     ]),
@@ -2075,7 +2075,7 @@ Widget _slotSymbol(String id, bool win, bool spinning) {
     case 'okey': value='O'; tag='OKEY'; color=const Color(0xFF188A5B); break;
     case 'diamond': value='12'; tag='✦'; color=const Color(0xFF236FCE); break;
   }
-  final child=Container(width:38,height:47,alignment:Alignment.center,decoration:BoxDecoration(gradient:const LinearGradient(colors:[Color(0xFFFFFFFF),Color(0xFFFFFAF0),Color(0xFFE6D9C8)]),borderRadius:BorderRadius.circular(8),border:Border.all(color:win?OkeyXColors.gold:const Color(0xFFA6A3C7),width:win?2:1),boxShadow:win?const[BoxShadow(color:Color(0x99F4C542),blurRadius:13)]:const[BoxShadow(color:Color(0x55000000),blurRadius:3,offset:Offset(0,2))]),child:Column(mainAxisSize:MainAxisSize.min,children:[Text(value,style:TextStyle(fontSize:value=='O'?18:20,fontWeight:FontWeight.w900,color:color,height:.9)),if(tag.isNotEmpty)Text(tag,style:TextStyle(fontSize:5.2,fontWeight:FontWeight.w900,color:color,height:1))]));
+  final child=Container(width:38,height:47,alignment:Alignment.center,decoration:BoxDecoration(gradient:const LinearGradient(colors:[Color(0xFFFFFFFF),Color(0xFFFFFAF0),Color(0xFFE6D9C8)]),borderRadius:BorderRadius.circular(8),border:Border.all(color:win?OkeyXColors.gold:const Color(0xFFA6A3C7),width:win?2:1),boxShadow:win?const[BoxShadow(color:Color(0x99F4C542),blurRadius:13)]:const[BoxShadow(color:Color(0x55000000),blurRadius:3,offset:Offset(0,2))]),child:Column(mainAxisSize:MainAxisSize.min,children:[Text(value,style:TextStyle(fontSize:value=='O'?18:20,fontWeight:FontWeight.w900,color:color,height:.9)),if(tag.isNotEmpty)Text(tag,style:TextStyle(fontSize:9.0,fontWeight:FontWeight.w900,color:color,height:1))]));
   return AnimatedScale(scale: spinning ? .90 : 1,duration:const Duration(milliseconds:80),child:child);
 }
 
@@ -2120,7 +2120,7 @@ Future<void> _offerCoins(BuildContext context, {required int needed, required in
       backgroundColor: const Color(0xFF130D26),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: BorderSide(color: OkeyXColors.gold.withValues(alpha: .30))),
       title: const Row(children: [Icon(Icons.monetization_on_rounded, color: OkeyXColors.gold), SizedBox(width: 7), Text('ALTININ YETMİYOR')]),
-      content: Text('Bu oyun için ${_compact(needed)} altın gerekiyor. Bakiyen ${_compact(current)} • ${_compact(missing)} eksik. Günlük fırsatlardan uygun paketi seçebilirsin.', style: const TextStyle(fontSize: 9, color: Colors.white70)),
+      content: Text('Bu oyun için ${_compact(needed)} altın gerekiyor. Bakiyen ${_compact(current)} • ${_compact(missing)} eksik. Günlük fırsatlardan uygun paketi seçebilirsin.', style: const TextStyle(fontSize: 10.5, color: Colors.white70)),
       actions: [TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('VAZGEÇ')), FilledButton.icon(onPressed: () => Navigator.pop(dialogContext, true), icon: const Icon(Icons.storefront_rounded), label: const Text('PAKETLERE BAK'))],
     ),
   );

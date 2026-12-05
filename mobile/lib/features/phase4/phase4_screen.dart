@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import '../../widgets/okx_kit.dart';
+import '../../design/okx_assets.dart';
 
 import '../../widgets/okx_ds.dart';
 import '../../core/app_theme.dart';
@@ -131,7 +133,7 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
               ),
               if (_status.isNotEmpty) ...[
                 const SizedBox(height: 8),
-                Text(_status, style: const TextStyle(fontSize: 8, color: Colors.white54)),
+                Text(_status, style: const TextStyle(fontSize: 10.5, color: Colors.white54)),
               ],
             ],
           ),
@@ -152,38 +154,50 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
   Widget _hero(Map<String, dynamic> wallet, Map<String, dynamic> vip, Map<String, dynamic> pass) {
     final level = _int(vip['level']);
     final progress = (vip['progress'] as num?)?.toDouble() ?? 0;
-    return Container(
+    final elite = _map(_hub['elite_member'])['active'] == true;
+    // Royal Night: VIP/Elite mor-altın kart, kanatlı rozet ve seviye çubuğu.
+    return OkxGameCard(
+      tone: OkxCardTone.violet,
+      radius: 20,
+      rim: 2.6,
+      glow: elite,
       padding: EdgeInsets.all(widget.compact ? 10 : 14),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(colors: [Color(0xFF26184B), Color(0xFF120C24)]),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: OkeyXColors.gold.withValues(alpha: .28)),
-        boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 18, offset: Offset(0, 8))],
-      ),
       child: Row(
         children: [
-          Container(
-            width: widget.compact ? 46 : 58,
-            height: widget.compact ? 46 : 58,
-            decoration: BoxDecoration(shape: BoxShape.circle, color: OkeyXColors.gold.withValues(alpha: .12), border: Border.all(color: OkeyXColors.gold.withValues(alpha: .55))),
-            child: const Icon(Icons.workspace_premium_rounded, color: OkeyXColors.gold, size: 28),
-          ),
-          const SizedBox(width: 11),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('${_map(_hub['elite_member'])['active'] == true ? 'ELITE • ' : ''}VIP $level • OKEY PASS', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w900)),
-              const SizedBox(height: 5),
-              ClipRRect(borderRadius: BorderRadius.circular(99), child: LinearProgressIndicator(value: progress.clamp(0.0, 1.0).toDouble(), minHeight: 6, backgroundColor: Colors.white10, valueColor: const AlwaysStoppedAnimation(OkeyXColors.mint))),
-              const SizedBox(height: 5),
-              Text(vip['system'] == 'elite'
-                  ? (_int(vip['level']) == 0 ? 'OKEYX ELITE • ilk alışverişinle ELITE VIP 1 açılır • Okey Pass ${_int(pass['level'])}/${_int(pass['max_level'])}' : _int(vip['level']) >= _int(vip['max_level']) && _int(vip['max_level']) > 0 ? 'OKEYX ELITE • en üst seviye • Okey Pass ${_int(pass['level'])}/${_int(pass['max_level'])}' : 'OKEYX ELITE • sonraki seviyeye ${_compact(_int(vip['points_to_next']))} puan • Okey Pass ${_int(pass['level'])}/${_int(pass['max_level'])}')
-                  : 'Sonraki VIP: ${_moneyMinor(_int(vip['next_threshold_minor']))} • Okey Pass ${_int(pass['level'])}/${_int(pass['max_level'])}', style: const TextStyle(fontSize: 7.5, color: Colors.white60)),
+          SizedBox(
+            width: widget.compact ? 60 : 74,
+            height: widget.compact ? 52 : 64,
+            child: Stack(alignment: Alignment.center, children: [
+              const Positioned.fill(child: OkxArt(OkxAssets.vipBadge, placeholder: Icon(Icons.workspace_premium_rounded, color: OkeyXColors.gold, size: 34))),
+              if (level > 0) Positioned(bottom: 0, child: Text('$level', style: const TextStyle(fontFamily: OkeyXFonts.number, fontSize: 18, color: Colors.white, shadows: [Shadow(color: Colors.black, blurRadius: 4)]))),
             ]),
           ),
           const SizedBox(width: 10),
-          _wallet(Icons.monetization_on_rounded, _compact(_int(wallet['coins'])), OkeyXColors.gold),
-          const SizedBox(width: 5),
-          _wallet(Icons.diamond_rounded, _compact(_int(wallet['diamonds'])), const Color(0xFF7EE8FF)),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                if (elite) ...[
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                    decoration: BoxDecoration(borderRadius: BorderRadius.circular(99), gradient: okxGoldRim),
+                    child: const Text('ELITE', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, color: Color(0xFF3A1E02))),
+                  ),
+                  const SizedBox(width: 6),
+                ],
+                Flexible(child: Text('VIP $level • OKEY PASS ${_int(pass['level'])}/${_int(pass['max_level'])}', maxLines: 1, overflow: TextOverflow.ellipsis, style: OkxText.display.copyWith(fontSize: 18))),
+              ]),
+              const SizedBox(height: 6),
+              OkxXpBar(value: progress.clamp(0.0, 1.0).toDouble(), height: 10),
+              const SizedBox(height: 5),
+              Text(vip['system'] == 'elite'
+                  ? (_int(vip['level']) == 0 ? 'OKEYX ELITE • ilk alışverişinle ELITE VIP 1 açılır' : _int(vip['level']) >= _int(vip['max_level']) && _int(vip['max_level']) > 0 ? 'OKEYX ELITE • en üst seviye' : 'OKEYX ELITE • sonraki seviyeye ${_compact(_int(vip['points_to_next']))} puan')
+                  : 'Sonraki VIP: ${_moneyMinor(_int(vip['next_threshold_minor']))}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: Color(0xDDFFFFFF), fontWeight: FontWeight.w700)),
+            ]),
+          ),
+          const SizedBox(width: 10),
+          OkxBalance(icon: OkxIcon.coin, value: _compact(_int(wallet['coins']))),
+          const SizedBox(width: 6),
+          OkxBalance(icon: OkxIcon.gem, value: _compact(_int(wallet['diamonds']))),
         ],
       ),
     );
@@ -291,14 +305,14 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
                         _Badge('${offer['badge'] ?? 'FIRSAT'}'),
                       ]),
                       const SizedBox(height: 3),
-                      Text(product.isEmpty ? 'Süreli mağaza fırsatı' : _grantText(product), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 7.2, color: Colors.white70)),
+                      Text(product.isEmpty ? 'Süreli mağaza fırsatı' : _grantText(product), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 9.5, color: Colors.white70)),
                       const SizedBox(height: 3),
                       Row(children:[
-                        if(normalPrice.isNotEmpty) Text(normalPrice, style: const TextStyle(fontSize:6.5,color:Colors.white38,decoration:TextDecoration.lineThrough)),
+                        if(normalPrice.isNotEmpty) Text(normalPrice, style: const TextStyle(fontSize:9.0,color:Colors.white38,decoration:TextDecoration.lineThrough)),
                         if(normalPrice.isNotEmpty) const SizedBox(width:5),
-                        Text(price, style: const TextStyle(fontSize:8.5,color:OkeyXColors.gold,fontWeight:FontWeight.w900)),
+                        Text(price, style: const TextStyle(fontSize:10.5,color:OkeyXColors.gold,fontWeight:FontWeight.w900)),
                         const Spacer(),
-                        Text('⏱ ${_offerRemaining(_int(offer['ends_at']))}', style: const TextStyle(fontSize: 9.2, color: Colors.white60)),
+                        Text('⏱ ${_offerRemaining(_int(offer['ends_at']))}', style: const TextStyle(fontSize: 10.5, color: Colors.white60)),
                       ]),
                       const SizedBox(height: 6),
                       SizedBox(
@@ -306,7 +320,7 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
                         child: FilledButton(
                           // Google Play ürünü gelmediyse (ödeme henüz bağlı değil) satın alma kapalı.
                           onPressed: _busy || sku.isEmpty || play == null ? null : () => _purchase(sku, consumable),
-                          child: Text(play == null ? 'YAKINDA' : (isWelcome ? "VIP 1'İ AÇ • $price" : 'FIRSATI AL • $price'), style: const TextStyle(fontSize: 7.1, fontWeight: FontWeight.w900)),
+                          child: Text(play == null ? 'YAKINDA' : (isWelcome ? "VIP 1'İ AÇ • $price" : 'FIRSATI AL • $price'), style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w900)),
                         ),
                       ),
                     ]),
@@ -328,13 +342,13 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
         child:ListView(
           scrollDirection:Axis.horizontal,
           children:[
-            for(final entry in const <(String,String)>[('all','TÜMÜ'),('rack','ISTAKA'),('tiles','TAŞ'),('cloth','MASA'),('frame','ÇERÇEVE'),('music_kit','MÜZİK'),('victory_fx','BİTİŞ'),('spawn_fx','GİRİŞ'),('sound_pack','SES')])
+            for(final entry in const <(String,String)>[('all','TÜMÜ'),('tiles','TAŞ'),('rack','ISTAKA'),('cloth','MASA TEMASI'),('frame','ÇERÇEVE'),('badge','ROZET'),('title','UNVAN'),('name_color','İSİM RENGİ'),('chat_fx','SOHBET EFEKTİ'),('music_kit','MÜZİK KİTİ'),('victory_fx','BİTİŞ ANİMASYONU'),('spawn_fx','GİRİŞ ANİMASYONU'),('sound_pack','SES')])
               Padding(
-                padding:const EdgeInsets.only(right:5),
-                child:ChoiceChip(
+                padding:const EdgeInsets.only(right:6),
+                child:OkxChip(
                   selected:_cosmeticFilter==entry.$1,
-                  onSelected:(_)=>setState(()=>_cosmeticFilter=entry.$1),
-                  label:Text(entry.$2,style:const TextStyle(fontSize:10,fontWeight:FontWeight.w900)),
+                  onTap:()=>setState(()=>_cosmeticFilter=entry.$1),
+                  label:entry.$2,
                 ),
               ),
           ],
@@ -359,9 +373,9 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
         const SizedBox(height: 8),
         Text('${product['title']}', maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 10)),
         const SizedBox(height: 4),
-        Text(_grantText(product), style: const TextStyle(fontSize: 7.5, color: Colors.white54)),
+        Text(_grantText(product), style: const TextStyle(fontSize: 10.0, color: Colors.white54)),
         const SizedBox(height: 9),
-        SizedBox(width: double.infinity, child: FilledButton(onPressed: _busy || play == null ? null : () => _purchase(sku, consumable), child: Text(play == null ? 'YAKINDA' : price, style: const TextStyle(fontSize: 8, fontWeight: FontWeight.w900)))),
+        SizedBox(width: double.infinity, child: FilledButton(onPressed: _busy || play == null ? null : () => _purchase(sku, consumable), child: Text(play == null ? 'YAKINDA' : price, style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900)))),
       ]),
     );
   }
@@ -416,7 +430,7 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
     }else if(category=='spawn_fx'){
       content=Center(child:Icon(id.contains('fire')?Icons.local_fire_department_rounded:id.contains('lightning')?Icons.bolt_rounded:Icons.login_rounded,size:52,color:accent));
     }else if(category=='title'){
-      content=Center(child:Container(padding:const EdgeInsets.symmetric(horizontal:12,vertical:7),decoration:BoxDecoration(color:accent.withValues(alpha:.12),borderRadius:BorderRadius.circular(10),border:Border.all(color:accent.withValues(alpha:.42))),child:Row(mainAxisSize:MainAxisSize.min,children:[Icon(Icons.workspace_premium_rounded,color:accent,size:15),const SizedBox(width:5),Text('${item['name']}'.toUpperCase(),style:TextStyle(fontSize:7,color:accent,fontWeight:FontWeight.w900))])));
+      content=Center(child:Container(padding:const EdgeInsets.symmetric(horizontal:12,vertical:7),decoration:BoxDecoration(color:accent.withValues(alpha:.12),borderRadius:BorderRadius.circular(10),border:Border.all(color:accent.withValues(alpha:.42))),child:Row(mainAxisSize:MainAxisSize.min,children:[Icon(Icons.workspace_premium_rounded,color:accent,size:15),const SizedBox(width:5),Text('${item['name']}'.toUpperCase(),style:TextStyle(fontSize:9.5,color:accent,fontWeight:FontWeight.w900))])));
     }else{content=Center(child:_cosmeticIcon(category));}
     return Container(height:68,width:double.infinity,decoration:BoxDecoration(color:Colors.black.withValues(alpha:.16),borderRadius:BorderRadius.circular(13),border:Border.all(color:Colors.white10)),child:content);
   }
@@ -449,7 +463,7 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
       for (final entry in groups.entries) ...[
         Padding(
           padding: const EdgeInsets.only(top: 4, bottom: 6),
-          child: Text(_categoryName(entry.key).toUpperCase(), style: const TextStyle(fontSize: 7.5, color: OkeyXColors.gold, fontWeight: FontWeight.w900, letterSpacing: .7)),
+          child: Text(_categoryName(entry.key).toUpperCase(), style: const TextStyle(fontSize: 10.0, color: OkeyXColors.gold, fontWeight: FontWeight.w900, letterSpacing: .7)),
         ),
         Wrap(
           spacing: 8,
@@ -460,7 +474,7 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
               const SizedBox(width: 8),
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text('${item['name']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900)),
-                Text(item['equipped'] == true ? 'Masada aktif' : 'Kullanıma hazır', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 9, color: item['equipped'] == true ? OkeyXColors.mint : Colors.white54)),
+                Text(item['equipped'] == true ? 'Masada aktif' : 'Kullanıma hazır', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 10.5, color: item['equipped'] == true ? OkeyXColors.mint : Colors.white54)),
               ])),
               GestureDetector(
                 onTap: item['equipped'] == true || _busy ? null : () => _equip('${item['id']}'),
@@ -546,7 +560,7 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
           ? Row(crossAxisAlignment: CrossAxisAlignment.start, children: [Expanded(child: vipCard), const SizedBox(width: 10), Expanded(child: eliteCard)])
           : Column(children: [vipCard, const SizedBox(height: 10), eliteCard])),
       const SizedBox(height: 8),
-      const Text('VIP ve ELITE oyun kurallarında hiçbir avantaj sağlamaz; yalnız ödül, görünüm ve kolaylık verir.', style: TextStyle(fontSize: 9, color: Colors.white54)),
+      const Text('VIP ve ELITE oyun kurallarında hiçbir avantaj sağlamaz; yalnız ödül, görünüm ve kolaylık verir.', style: TextStyle(fontSize: 10.5, color: Colors.white54)),
     ]);
   }
 
@@ -642,21 +656,21 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
           decoration:BoxDecoration(gradient:const LinearGradient(colors:[Color(0xFF332165),Color(0xFF8A5B1D),Color(0xFF1C1236)]),borderRadius:BorderRadius.circular(16),border:Border.all(color:OkeyXColors.gold.withValues(alpha:.72))),
           child:Row(children:[
             const Icon(Icons.workspace_premium_rounded,color:OkeyXColors.gold,size:34),const SizedBox(width:10),
-            const Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('OKEY PASS PREMIUM',style:TextStyle(fontSize:12,fontWeight:FontWeight.w900)),SizedBox(height:3),Text('Premium ödül yolunu aç • kazandığın seviyelerde iki ödülü birden topla.',maxLines:2,style:TextStyle(fontSize:7.5,color:Colors.white70))])),
+            const Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('OKEY PASS PREMIUM',style:TextStyle(fontSize:12,fontWeight:FontWeight.w900)),SizedBox(height:3),Text('Premium ödül yolunu aç • kazandığın seviyelerde iki ödülü birden topla.',maxLines:2,style:TextStyle(fontSize:10.0,color:Colors.white70))])),
             const SizedBox(width:8),
-            FilledButton(onPressed:_busy?null:()=>_purchase('okeyx.pass.s1',false),child:const Text("PASS'I AÇ\n₺149,90",textAlign:TextAlign.center,style:TextStyle(fontSize:7.5,fontWeight:FontWeight.w900))),
+            FilledButton(onPressed:_busy?null:()=>_purchase('okeyx.pass.s1',false),child:const Text("PASS'I AÇ\n₺149,90",textAlign:TextAlign.center,style:TextStyle(fontSize:10.0,fontWeight:FontWeight.w900))),
           ]),
         ),
         const SizedBox(height:8),
       ] else ...[
-        Container(width:double.infinity,padding:const EdgeInsets.symmetric(horizontal:10,vertical:8),decoration:BoxDecoration(color:OkeyXColors.gold.withValues(alpha:.10),borderRadius:BorderRadius.circular(12),border:Border.all(color:OkeyXColors.gold.withValues(alpha:.32))),child:const Row(children:[Icon(Icons.verified_rounded,color:OkeyXColors.gold,size:17),SizedBox(width:7),Text('Premium ödül yolu açık',style:TextStyle(fontSize:8.5,fontWeight:FontWeight.w900))])),
+        Container(width:double.infinity,padding:const EdgeInsets.symmetric(horizontal:10,vertical:8),decoration:BoxDecoration(color:OkeyXColors.gold.withValues(alpha:.10),borderRadius:BorderRadius.circular(12),border:Border.all(color:OkeyXColors.gold.withValues(alpha:.32))),child:const Row(children:[Icon(Icons.verified_rounded,color:OkeyXColors.gold,size:17),SizedBox(width:7),Text('Premium ödül yolu açık',style:TextStyle(fontSize:10.5,fontWeight:FontWeight.w900))])),
         const SizedBox(height:8),
       ],
       _card(width: double.infinity, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
           Text('SEVİYE $level / $maxLevel', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w900)),
           const Spacer(),
-          Text('${_int(pass['points'])} PASS XP', style: const TextStyle(fontSize: 8, color: OkeyXColors.gold)),
+          Text('${_int(pass['points'])} PASS XP', style: const TextStyle(fontSize: 10.5, color: OkeyXColors.gold)),
         ]),
         const SizedBox(height: 6),
         ClipRRect(
@@ -679,12 +693,12 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
             Icon(task['complete'] == true ? Icons.task_alt_rounded : Icons.pending_actions_rounded, color: task['complete'] == true ? OkeyXColors.mint : Colors.white38, size: 19),
             const SizedBox(width: 8),
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('${task['title']}', style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w900)),
-              Text('${_int(task['progress'])}/${_int(task['target'])} • +${_int(task['points'])} Pass XP', style: const TextStyle(fontSize: 7, color: Colors.white54)),
+              Text('${task['title']}', style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900)),
+              Text('${_int(task['progress'])}/${_int(task['target'])} • +${_int(task['points'])} Pass XP', style: const TextStyle(fontSize: 9.5, color: Colors.white54)),
             ])),
             FilledButton.tonal(
               onPressed: task['complete'] == true && task['claimed'] != true && !_busy ? () => _claimPassTask('${task['id']}') : null,
-              child: Text(task['claimed'] == true ? 'ALINDI' : 'AL', style: const TextStyle(fontSize: 7)),
+              child: Text(task['claimed'] == true ? 'ALINDI' : 'AL', style: const TextStyle(fontSize: 9.5)),
             ),
           ]),
         ),
@@ -693,7 +707,7 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
       Row(children: [
         _titleWidget('SEZON ÖDÜLLERİ'),
         const Spacer(),
-        const Text('Ücretsiz + Premium ödül yolu', style: TextStyle(fontSize: 7, color: Colors.white54)),
+        const Text('Ücretsiz + Premium ödül yolu', style: TextStyle(fontSize: 9.5, color: Colors.white54)),
       ]),
       const SizedBox(height: 6),
       SizedBox(
@@ -717,7 +731,7 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
               ),
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 Row(children: [
-                  Text('LV $n', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w900, color: unlocked ? Colors.white : Colors.white38)),
+                  Text('LV $n', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, color: unlocked ? Colors.white : Colors.white38)),
                   const Spacer(),
                   Icon(unlocked ? Icons.lock_open_rounded : Icons.lock_rounded, size: 12, color: unlocked ? OkeyXColors.mint : Colors.white24),
                 ]),
@@ -756,13 +770,13 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
             const SizedBox(width: 9),
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(title, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w900)),
-              Text(detail, style: const TextStyle(fontSize: 7, color: OkeyXColors.gold, fontWeight: FontWeight.w800)),
+              Text(detail, style: const TextStyle(fontSize: 9.5, color: OkeyXColors.gold, fontWeight: FontWeight.w800)),
             ])),
           ]),
           const SizedBox(height: 7),
-          Text(description, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 7, color: Colors.white54)),
+          Text(description, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 9.5, color: Colors.white54)),
           const SizedBox(height: 8),
-          SizedBox(width: double.infinity, child: FilledButton.tonal(onPressed: _busy ? null : onPlay, child: const Text('OYNA', style: TextStyle(fontSize: 8, fontWeight: FontWeight.w900)))),
+          SizedBox(width: double.infinity, child: FilledButton.tonal(onPressed: _busy ? null : onPlay, child: const Text('OYNA', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900)))),
         ]),
       );
 
@@ -784,12 +798,12 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
         border: Border.all(color: label == 'PREMIUM' ? OkeyXColors.gold.withValues(alpha: .18) : Colors.white10),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(label, style: TextStyle(fontSize: 8.4, color: label == 'PREMIUM' ? OkeyXColors.gold : OkeyXColors.mint, fontWeight: FontWeight.w900)),
+        Text(label, style: TextStyle(fontSize: 10.5, color: label == 'PREMIUM' ? OkeyXColors.gold : OkeyXColors.mint, fontWeight: FontWeight.w900)),
         const SizedBox(height: 2),
         Row(children: [
           Icon(_rewardIcon(reward), size: 12, color: locked ? Colors.white24 : Colors.white70),
           const SizedBox(width: 3),
-          Expanded(child: Text(hasReward ? _rewardText(reward) : '—', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 7.2, fontWeight: FontWeight.w800, color: locked ? Colors.white24 : Colors.white70))),
+          Expanded(child: Text(hasReward ? _rewardText(reward) : '—', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800, color: locked ? Colors.white24 : Colors.white70))),
         ]),
         if (hasReward) ...[
           const SizedBox(height: 3),
@@ -798,7 +812,7 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
             width: double.infinity,
             child: TextButton(
               onPressed: onClaim,
-              child: Text(claimed ? 'ALINDI' : !enabled ? 'PREMIUM' : unlocked ? 'AL' : 'KİLİTLİ', style: const TextStyle(fontSize: 8.4, fontWeight: FontWeight.w900)),
+              child: Text(claimed ? 'ALINDI' : !enabled ? 'PREMIUM' : unlocked ? 'AL' : 'KİLİTLİ', style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900)),
             ),
           ),
         ],
@@ -821,9 +835,9 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
           Icon(icon, color: OkeyXColors.mint, size: 25),
           const SizedBox(width: 10),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(title, style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w900)),
+            Text(title, style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900)),
             const SizedBox(height: 2),
-            Text(subtitle, style: const TextStyle(fontSize: 7.2, color: Colors.white54)),
+            Text(subtitle, style: const TextStyle(fontSize: 9.5, color: Colors.white54)),
           ])),
         ]),
       );
@@ -926,7 +940,7 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             Icon(icon, size: 12, color: OkeyXColors.gold),
             const SizedBox(width: 3),
-            Text(label, style: const TextStyle(fontSize: 8.5, fontWeight: FontWeight.w900, color: OkeyXColors.gold)),
+            Text(label, style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, color: OkeyXColors.gold)),
           ]),
         ),
       );
@@ -1032,10 +1046,14 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text), duration: const Duration(seconds: 2)));
   }
 
-  Widget _card({required double width, required Widget child}) => Container(width: width, padding: const EdgeInsets.all(11), decoration: BoxDecoration(color: const Color(0xCC1D1339), borderRadius: BorderRadius.circular(16), border: Border.all(color: Colors.white12), boxShadow: const [BoxShadow(color: Color(0x22000000), blurRadius: 10)]), child: child);
-  Widget _wallet(IconData icon, String value, Color color) => Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7), decoration: BoxDecoration(color: color.withValues(alpha: .08), borderRadius: BorderRadius.circular(11), border: Border.all(color: color.withValues(alpha: .22))), child: Row(children: [Icon(icon, size: 14, color: color), const SizedBox(width: 4), Text(value, style: TextStyle(fontSize: 8, color: color, fontWeight: FontWeight.w900))]));
+  Widget _card({required double width, required Widget child}) => SizedBox(width: width, child: OkxPanel(radius: 16, padding: const EdgeInsets.all(11), child: child));
+  Widget _wallet(IconData icon, String value, Color color) => Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7), decoration: BoxDecoration(color: color.withValues(alpha: .08), borderRadius: BorderRadius.circular(11), border: Border.all(color: color.withValues(alpha: .22))), child: Row(children: [Icon(icon, size: 14, color: color), const SizedBox(width: 4), Text(value, style: TextStyle(fontSize: 10.5, color: color, fontWeight: FontWeight.w900))]));
   Widget _title(String text) => Padding(padding: const EdgeInsets.only(bottom: 6), child: _titleWidget(text));
-  Widget _titleWidget(String text) => Text(text, style: const TextStyle(fontSize: 9, color: Colors.white60, fontWeight: FontWeight.w900, letterSpacing: 1.1));
+  Widget _titleWidget(String text) => Row(mainAxisSize: MainAxisSize.min, children: [
+        Container(width: 4, height: 16, decoration: BoxDecoration(borderRadius: BorderRadius.circular(2), gradient: okxGoldRim)),
+        const SizedBox(width: 7),
+        Text(text, style: const TextStyle(fontSize: 12.5, color: Color(0xFFFFE08A), fontWeight: FontWeight.w900, letterSpacing: 1.2)),
+      ]);
   Widget _cosmeticIcon(String category) => Container(width: 36, height: 36, decoration: BoxDecoration(color: OkeyXColors.mint.withValues(alpha: .09), borderRadius: BorderRadius.circular(11)), child: Icon(switch (category) { 'rack' => Icons.horizontal_rule_rounded, 'tiles' => Icons.grid_view_rounded, 'cloth' => Icons.texture_rounded, 'frame' => Icons.crop_square_rounded, 'avatar' => Icons.face_rounded, 'emoji_pack' => Icons.emoji_emotions_rounded, 'sound_pack' => Icons.surround_sound_rounded, 'music_kit' => Icons.library_music_rounded, 'victory_fx' => Icons.celebration_rounded, 'spawn_fx' => Icons.login_rounded, 'title' => Icons.workspace_premium_rounded, _ => Icons.auto_awesome_rounded }, color: OkeyXColors.mint, size: 20));
 
   String _grantText(Map<String, dynamic> p) {
@@ -1086,5 +1104,5 @@ class _Badge extends StatelessWidget {
   final String text;
   const _Badge(this.text);
   @override
-  Widget build(BuildContext context) => Container(padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4), decoration: BoxDecoration(color: OkeyXColors.gold.withValues(alpha: .10), borderRadius: BorderRadius.circular(8), border: Border.all(color: OkeyXColors.gold.withValues(alpha: .22))), child: Text(text, style: const TextStyle(fontSize: 8.5, color: OkeyXColors.gold, fontWeight: FontWeight.w900)));
+  Widget build(BuildContext context) => Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3), decoration: BoxDecoration(gradient: purpleGradient, borderRadius: BorderRadius.circular(99), border: Border.all(color: const Color(0xFFFFD86B), width: 1.2)), child: Text(text, style: const TextStyle(fontSize: 10, color: Colors.white, fontWeight: FontWeight.w900)));
 }

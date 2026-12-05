@@ -228,7 +228,7 @@ class _SupportScreenState extends State<SupportScreen> {
   Widget _status(String s) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
         decoration: BoxDecoration(borderRadius: BorderRadius.circular(7), color: ticketStatusColor(s).withValues(alpha: .15)),
-        child: Text(ticketStatuses[s] ?? s, style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w900, color: ticketStatusColor(s))),
+        child: Text(ticketStatuses[s] ?? s, style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, color: ticketStatusColor(s))),
       );
 
   Widget _composer() => Container(
