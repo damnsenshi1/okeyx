@@ -1014,7 +1014,21 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       staff: _isStaff,
       chatPreview: message.isEmpty ? null : message,
       dmUnread: _dmUnread,
+      frameId: _equippedFrameId(),
+      wheelReady: _wheelReady(),
     );
+  }
+
+  String? _equippedFrameId() {
+    final f = _list(_phase4Hub['cosmetics']).map(_map).where((c) => '${c['category']}' == 'frame' && c['equipped'] == true).firstOrNull;
+    return f == null ? null : '${f['id'] ?? ''}';
+  }
+
+  bool _wheelReady() {
+    final wheel = _map(_account['wheel']);
+    final limit = math.max(1, _integer(_map(_rewardConfig['wheel'])['daily_limit'], fallback: 1));
+    final used = '${wheel['day'] ?? ''}' == _todayKey ? _integer(wheel['spins_today']) : ('${wheel['last_spin_day'] ?? ''}' == _todayKey ? 1 : 0);
+    return used < limit;
   }
 
   OkxLobbyActions _lobbyActions() => OkxLobbyActions(
@@ -1050,6 +1064,15 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         onFriends: () => _go(3),
         onMessages: _openDmInbox,
         onChat: _openChat,
+        onSearch: () => _go(3),
+        onInvite: () => unawaited(_showReferral()),
+        onWheel: () {
+          if (_wheelReady()) {
+            unawaited(_spinWheel());
+          } else {
+            _go(2);
+          }
+        },
       );
 
   Widget _bottomNav(bool compact) {

@@ -1066,9 +1066,19 @@ def list_rooms():
             'room_id':rid,'name':st.room_name,'variant':st.variant,'entry_fee':st.entry_fee,
             'assisted':st.assisted,'turbo':st.turbo,'rounds':st.max_rounds,'players':occupied,'human_players':human,'bot_players':bot_count,
             'capacity':4,'multiplier':st.multiplier,'phase':st.phase,'started':st.started,'pot':st.pot,'game_mode':('turbo' if st.turbo else 'standard'),'team_mode':st.team_mode,
-            'turn_seconds':st.turn_seconds,'locked':bool(m.get('password_hash')),'required_balance':_required_balance(st.entry_fee,st.turbo)
+            'turn_seconds':st.turn_seconds,'locked':bool(m.get('password_hash')),'required_balance':_required_balance(st.entry_fee,st.turbo),
+            'owner_name':_owner_name(r,m)
         })
     return {'rooms':out}
+
+def _owner_name(r,m)->str:
+    """Masa sahibinin görünen adı (oda listesinde gösterilir)."""
+    try:
+        seat=int(m.get('owner_seat',0) or 0)
+        p=r.state.players[seat]
+        return str(getattr(p,'name','') or '')[:24]
+    except Exception:
+        return ''
 
 @router.get('/lobby/live-tables')
 def list_live_tables():

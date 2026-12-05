@@ -30,6 +30,7 @@ import 'gift_fx.dart';
 import 'series_score.dart';
 import 'table_fx.dart';
 import '../../widgets/okx_ds.dart';
+import '../../design/okx_assets.dart';
 
 class TableScreen extends StatefulWidget {
   final PlayerProfile profile;
@@ -5622,24 +5623,21 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     final current = _integer(_state['viewer_chips'], fallback: widget.profile.coins);
     final shortViewport = MediaQuery.sizeOf(context).height < 760;
     Map<String, dynamic> at(int seat) => players.firstWhere((x) => _integer(x['seat']) == seat, orElse: () => const <String, dynamic>{});
+    // Royal Night bekleme odası: Boğaz gecesi arka planı, altın kenarlı mor
+    // panel, ahşap-altın masa, çerçeveli avatarlar ve büyük hazır düğmesi.
     return ColoredBox(
-      color: const Color(0xFF0A130E),
-      child: Container(
-        decoration: const BoxDecoration(
-          gradient: RadialGradient(center: Alignment(.02, -.15), radius: 1.18, colors: [Color(0xFF173E2E), Color(0xFF10271D), Color(0xFF080D0A)]),
-        ),
-        child: Center(
+      color: OkeyXColors.ink,
+      child: Stack(fit: StackFit.expand, children: [
+        OkxArt(OkxAssets.lobbyBackground, fit: BoxFit.cover, quality: FilterQuality.low, placeholder: const DecoratedBox(decoration: okeyXBackdrop)),
+        const DecoratedBox(decoration: BoxDecoration(gradient: RadialGradient(center: Alignment(0, -.1), radius: 1.2, colors: [Color(0x99130832), Color(0xE60B051D)]))),
+        Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 940, maxHeight: 470),
-            child: Container(
-              margin: const EdgeInsets.all(12),
-              padding: const EdgeInsets.all(13),
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xF21D1338), Color(0xF2100A1F)]),
-                borderRadius: BorderRadius.circular(28),
-                border: Border.all(color: OkeyXColors.gold.withValues(alpha: .42)),
-                boxShadow: const [BoxShadow(color: Color(0x99000000), blurRadius: 36, offset: Offset(0, 15))],
-              ),
+            constraints: const BoxConstraints(maxWidth: 960, maxHeight: 480),
+            child: Padding(
+              padding: const EdgeInsets.all(10),
+              child: OkxPanel(
+              radius: 28,
+              padding: const EdgeInsets.all(12),
               child: Row(children: [
                 Expanded(
                   flex: 7,
@@ -5654,6 +5652,9 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
                         Positioned(
                           left: 130, top: 78, width: 380, height: 204,
                           child: Container(
+                            padding: const EdgeInsets.all(3),
+                            decoration: BoxDecoration(borderRadius: BorderRadius.circular(113), gradient: okxGoldRim, boxShadow: const [BoxShadow(color: Color(0xAA000000), blurRadius: 28, offset: Offset(0, 14)), BoxShadow(color: Color(0x33FFC845), blurRadius: 30)]),
+                            child: Container(
                             padding: const EdgeInsets.all(10),
                             decoration: walnutDecoration(radius: BorderRadius.circular(110), rack: widget.preferences.rackStyle),
                             child: OkxFelt(theme: _feltTheme, borderRadius: BorderRadius.circular(100), child: Center(child: Padding(
@@ -5668,6 +5669,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
                                 )),
                               ]),
                             ))),
+                          ),
                           ),
                         ),
                         Positioned(left: 265, top: 0, child: _waitingSeat(at((_viewerSeat + 2) % 4), rel: 2)),
@@ -5690,8 +5692,8 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
                             mainAxisAlignment: MainAxisAlignment.center,
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              Text(quickMatch ? 'HIZLI EŞLEŞME' : 'ÖZEL MASA', style: const TextStyle(fontSize: 9, color: OkeyXColors.gold, fontWeight: FontWeight.w900, letterSpacing: 1.25)),
-                              const SizedBox(height: 4),
+                              Center(child: OkxRibbon(quickMatch ? 'Hızlı Eşleşme' : 'Oda Bekleme', height: 36)),
+                              const SizedBox(height: 6),
                               if (quickMatch)
                                 ValueListenableBuilder<int>(
                                   valueListenable: _nowMsNotifier,
@@ -5715,7 +5717,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
                                   },
                                 )
                               else
-                                Text('$occupiedCount/4 KOLTUK DOLU', style: const TextStyle(fontSize: 22, height: 1.02, fontWeight: FontWeight.w900)),
+                                Text('$occupiedCount/4 KOLTUK DOLU', style: OkxText.display.copyWith(fontSize: 22)),
                                 if (botCount > 0) Padding(padding: const EdgeInsets.only(top: 3), child: Text('${occupiedCount - botCount} oyuncu • $botCount bot', style: const TextStyle(fontSize: 10, color: OkeyXColors.gold, fontWeight: FontWeight.w800))),
                               if (!quickMatch) ...[
                                 const SizedBox(height:5),
@@ -5725,34 +5727,38 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
                                       : (myReady ? 'Hazırsın • masa sahibi başlatacak.' : 'Hazırsan HAZIRIM\'a bas.'),
                                   maxLines:1,
                                   overflow:TextOverflow.ellipsis,
-                                  style:const TextStyle(fontSize:9,color:Colors.white54,fontWeight:FontWeight.w800),
+                                  style:const TextStyle(fontSize:11,color:OkeyXColors.muted,fontWeight:FontWeight.w800),
                                 ),
                                 if(current < required) ...[const SizedBox(height:5),_waitingMetric('BAKİYE EKSİK','${_compactMoney(required-current)} altın',Icons.account_balance_wallet_rounded,warning:true)],
-                                const SizedBox(height:7),
+                                const SizedBox(height:8),
                                 Row(children:[
-                                  Expanded(child:OutlinedButton.icon(onPressed:_showChatPanel,icon:const Icon(Icons.chat_bubble_rounded,size:14),label:const FittedBox(child:Text('SOHBET')))),
-                                  const SizedBox(width:5),
-                                  Expanded(child:OutlinedButton.icon(onPressed:isHost?_showRoomSettingsDialog:null,icon:const Icon(Icons.tune_rounded,size:14),label:const FittedBox(child:Text('AYAR')))),
+                                  Expanded(child:OkxButton.ghost(label:'SOHBET',icon:Icons.chat_bubble_rounded,height:38,fontSize:11.5,padding:const EdgeInsets.symmetric(horizontal:8),onTap:_showChatPanel)),
+                                  const SizedBox(width:6),
+                                  Expanded(child:OkxButton.ghost(label:'AYAR',icon:Icons.tune_rounded,height:38,fontSize:11.5,padding:const EdgeInsets.symmetric(horizontal:8),onTap:isHost?_showRoomSettingsDialog:null)),
                                 ]),
                                 if(isHost) ...[
-                                  const SizedBox(height:5),
+                                  const SizedBox(height:6),
                                   Row(children:[
-                                    Expanded(child:OutlinedButton.icon(onPressed:widget.profile.isGuest?_showAccountLinkRequired:_showInviteFriendDialog,icon:const Icon(Icons.person_add_alt_1_rounded,size:14),label:const FittedBox(child:Text('ARKADAŞ')))),
-                                    const SizedBox(width:5),
-                                    Expanded(child:FilledButton.tonalIcon(onPressed:_busy||emptyCount==0?null:_showBotFillMenu,icon:const Icon(Icons.smart_toy_rounded,size:14),label:const FittedBox(child:Text('BOT EKLE')))),
+                                    Expanded(child:OkxButton.purple(label:'DAVET',icon:Icons.person_add_alt_1_rounded,height:38,fontSize:11.5,padding:const EdgeInsets.symmetric(horizontal:8),onTap:widget.profile.isGuest?_showAccountLinkRequired:_showInviteFriendDialog)),
+                                    const SizedBox(width:6),
+                                    Expanded(child:OkxButton.purple(label:'BOT EKLE',icon:Icons.smart_toy_rounded,height:38,fontSize:11.5,padding:const EdgeInsets.symmetric(horizontal:8),onTap:_busy||emptyCount==0?null:_showBotFillMenu)),
                                   ]),
                                 ],
-                                const SizedBox(height:7),
+                                const SizedBox(height:8),
                                 Row(children:[
-                                  Expanded(flex:4,child:OutlinedButton.icon(style:OutlinedButton.styleFrom(foregroundColor:const Color(0xFFFF8E91),side:const BorderSide(color:Color(0x55FF5B63))),onPressed:_busy?null:_leaveWaitingRoom,icon:const Icon(Icons.logout_rounded,size:13),label:const FittedBox(child:Text('AYRIL')))),
+                                  Expanded(flex:4,child:OkxButton.red(label:'AYRIL',icon:Icons.logout_rounded,height:52,fontSize:12,padding:const EdgeInsets.symmetric(horizontal:8),onTap:_busy?null:_leaveWaitingRoom)),
                                   const SizedBox(width:6),
-                                  Expanded(flex:7,child:FilledButton.icon(
-                                    style:FilledButton.styleFrom(backgroundColor:current<required?const Color(0xFF9A6A2F):tableReady?const Color(0xFF8A5A1C):const Color(0xFF2E1E5A),foregroundColor:Colors.white,shadowColor:tableReady?OkeyXColors.gold:Colors.transparent,elevation:tableReady?14:2,padding:EdgeInsets.symmetric(vertical:shortViewport?9:11),side:BorderSide(color:tableReady?OkeyXColors.gold.withValues(alpha:.75):Colors.white12,width:tableReady?1.4:1)),
-                                    onPressed:_busy?null:(current<required?_leaveForStore:(isHost?(tableReady?()=>_startMatchFromWaiting(required,current):(emptyCount==0&&notReadyCount>0&&offlineNotReady==notReadyCount?()=>unawaited(_forceStart(notReadyCount)):null)):(readySupported?()=>unawaited(_toggleReady(!myReady)):null))),
-                                    icon:Icon(current<required?Icons.shopping_bag_rounded:(isHost?(tableReady?Icons.play_arrow_rounded:Icons.hourglass_bottom_rounded):(myReady?Icons.check_circle_rounded:Icons.front_hand_rounded)),size:16),
-                                    label:FittedBox(child:Text(current<required?'ALTIN AL':isHost?(tableReady?'OYUNU BAŞLAT':emptyCount>0?'$emptyCount KOLTUK BOŞ':offlineNotReady==notReadyCount?'$notReadyCount BAĞLANTISIZ • BAŞLAT':'$notReadyCount HAZIR BEKLENİYOR'):(!readySupported?'MASA SAHİBİ BAŞLATACAK':myReady?'HAZIRIM ✓ (İPTAL)':'HAZIRIM'),style:const TextStyle(fontWeight:FontWeight.w900))),
+                                  Expanded(flex:7,child:_ReadyCta(
+                                    height: shortViewport ? 52 : 56,
+                                    glowing: tableReady || myReady,
+                                    style: current<required ? OkxButtonStyle.brass : isHost ? (tableReady ? OkxButtonStyle.brass : OkxButtonStyle.purple) : (myReady ? OkxButtonStyle.green : OkxButtonStyle.brass),
+                                    icon: current<required?Icons.shopping_bag_rounded:(isHost?(tableReady?Icons.play_arrow_rounded:Icons.hourglass_bottom_rounded):(myReady?Icons.check_circle_rounded:Icons.front_hand_rounded)),
+                                    label: current<required?'ALTIN AL':isHost?(tableReady?'OYUNU BAŞLAT':emptyCount>0?'$emptyCount KOLTUK BOŞ':offlineNotReady==notReadyCount?'$notReadyCount BAĞLANTISIZ • BAŞLAT':'$notReadyCount HAZIR BEKLENİYOR'):(!readySupported?'MASA SAHİBİ BAŞLATACAK':myReady?'HAZIRIM ✓':'HAZIRIM'),
+                                    onTap:_busy?null:(current<required?_leaveForStore:(isHost?(tableReady?()=>_startMatchFromWaiting(required,current):(emptyCount==0&&notReadyCount>0&&offlineNotReady==notReadyCount?()=>unawaited(_forceStart(notReadyCount)):null)):(readySupported?()=>unawaited(_toggleReady(!myReady)):null))),
                                   )),
                                 ]),
+                                if(!isHost && readySupported && myReady)
+                                  Padding(padding: const EdgeInsets.only(top: 4), child: Text('İptal etmek için tekrar dokun.', textAlign: TextAlign.center, style: OkxText.subtitle.copyWith(fontSize: 10.5))),
                               ] else ...[
                                 const SizedBox(height:9),
                                 Row(children:[
@@ -5760,26 +5766,17 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
                                   Expanded(child:_waitingCompactMetric('KOLTUK','$occupiedCount/4',Icons.event_seat_rounded,OkeyXColors.gold)),const SizedBox(width:5),
                                   Expanded(child:_waitingCompactMetric('BOT','$botCount',Icons.smart_toy_rounded,OkeyXColors.gold)),
                                 ]),
-                                const SizedBox(height:7),
+                                const SizedBox(height:8),
                                 Row(children: [
-                                  Expanded(child: OutlinedButton.icon(onPressed:_showChatPanel,icon:const Icon(Icons.chat_bubble_rounded,size:14),label:const FittedBox(child:Text('SOHBET')))),
+                                  Expanded(child: OkxButton.ghost(label:'SOHBET',icon:Icons.chat_bubble_rounded,height:38,fontSize:11.5,padding:const EdgeInsets.symmetric(horizontal:8),onTap:_showChatPanel)),
                                   if (isHost) ...[
                                     const SizedBox(width:6),
-                                    Expanded(child: OutlinedButton.icon(
-                                      onPressed:_busy || emptyCount == 0 ? null : _showBotFillMenu,
-                                      icon:const Icon(Icons.smart_toy_rounded,size:14),
-                                      label:const FittedBox(child:Text('BOT EKLE')),
-                                    )),
+                                    Expanded(child: OkxButton.purple(label:'BOT EKLE',icon:Icons.smart_toy_rounded,height:38,fontSize:11.5,padding:const EdgeInsets.symmetric(horizontal:8),onTap:_busy || emptyCount == 0 ? null : _showBotFillMenu)),
                                   ],
                                 ]),
-                                const SizedBox(height:6),
+                                const SizedBox(height:8),
                                 Row(children: [
-                                  Expanded(flex:4, child: OutlinedButton.icon(
-                                    style:OutlinedButton.styleFrom(foregroundColor:const Color(0xFFFF8E91),side:const BorderSide(color:Color(0x55FF5B63))),
-                                    onPressed:_busy?null:_leaveWaitingRoom,
-                                    icon:const Icon(Icons.logout_rounded,size:14),
-                                    label:const FittedBox(child:Text('EŞLEŞMEDEN ÇIK')),
-                                  )),
+                                  Expanded(flex:4, child: OkxButton.red(label:'ÇIK',icon:Icons.logout_rounded,height:52,fontSize:12,padding:const EdgeInsets.symmetric(horizontal:8),onTap:_busy?null:_leaveWaitingRoom)),
                                   const SizedBox(width:6),
                                   Expanded(flex:7, child: ValueListenableBuilder<int>(
                                     valueListenable: _nowMsNotifier,
@@ -5797,21 +5794,17 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
                                                   : seconds > 0
                                                       ? 'BOTLAR $seconds SN İÇİNDE YERLEŞECEK'
                                                       : 'BOTLAR YERLEŞİYOR';
-                                      return FilledButton.icon(
-                                        style: FilledButton.styleFrom(
-                                          backgroundColor: canHostStart ? const Color(0xFF8A5A1C) : null,
-                                          foregroundColor: canHostStart ? Colors.white : null,
-                                          elevation: canHostStart ? 12 : 2,
-                                          shadowColor: OkeyXColors.gold.withValues(alpha: .65),
-                                          side: canHostStart ? BorderSide(color: OkeyXColors.gold, width: 1.4) : null,
-                                        ),
-                                        onPressed: insufficient
+                                      return _ReadyCta(
+                                        height: 52,
+                                        glowing: canHostStart,
+                                        style: insufficient || canHostStart ? OkxButtonStyle.brass : OkxButtonStyle.purple,
+                                        icon: insufficient ? Icons.shopping_bag_rounded : canHostStart ? Icons.play_arrow_rounded : Icons.smart_toy_rounded,
+                                        label: label,
+                                        onTap: insufficient
                                             ? _leaveForStore
                                             : canHostStart && !_busy
                                                 ? () => _startMatchFromWaiting(required, current)
                                                 : null,
-                                        icon: Icon(insufficient ? Icons.shopping_bag_rounded : canHostStart ? Icons.play_arrow_rounded : Icons.smart_toy_rounded),
-                                        label: FittedBox(child: Text(label, style: const TextStyle(fontWeight: FontWeight.w900))),
                                       );
                                     },
                                   )),
@@ -5826,9 +5819,10 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
                 ),
               ]),
             ),
+            ),
           ),
         ),
-      ),
+      ]),
     );
   }
 
@@ -5841,7 +5835,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
   Widget _waitingCompactMetric(String label, String value, IconData icon, Color color) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 6),
         decoration: BoxDecoration(color: Colors.white.withValues(alpha: .025), borderRadius: BorderRadius.circular(11), border: Border.all(color: Colors.white10)),
-        child: Row(children: [Icon(icon, size: 12, color: color), const SizedBox(width: 4), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(label, style: const TextStyle(fontSize: 9, color: Colors.white38, fontWeight: FontWeight.w900)), Text(value, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w900))]))]),
+        child: Row(children: [Icon(icon, size: 13, color: color), const SizedBox(width: 4), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(label, style: const TextStyle(fontSize: 9.5, color: OkeyXColors.muted, fontWeight: FontWeight.w900)), Text(value, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w900))]))]),
       );
 
   Widget _waitingSeat(Map<String, dynamic> player, {bool mine = false, int rel = 0}) {
@@ -5884,7 +5878,9 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
                         : seat == ownerSeat
                             ? 'MASA SAHİBİ'
                             : 'OYUNCU';
-    final avatar = (!empty && !bot) ? SizedBox(width: 62, height: 62, child: Center(child: OkxAvatar(name: rawName, imageUrl: _avatarUrlOf(player), size: 46, online: connected, highlight: partner))) : Container(
+    final frameId = '${player['profile_frame'] ?? _map(player['loadout'])['frame'] ?? ''}';
+    final vip = _integer(player['vip_level']);
+    final avatar = (!empty && !bot) ? SizedBox(width: 66, height: 66, child: Center(child: OkxFramedAvatar(name: rawName, imageUrl: _avatarUrlOf(player), frameId: frameId.isEmpty ? (vip > 0 ? 'frame_vip' : null) : frameId, size: 46, online: connected))) : Container(
       width: 54,
       height: 54,
       decoration: BoxDecoration(
@@ -5905,7 +5901,17 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       child: Column(mainAxisSize: MainAxisSize.min, children: [
         Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
           avatar,
-          if (seat == ownerSeat && !empty) const Positioned(top: -10, child: Icon(Icons.workspace_premium_rounded, size: 18, color: OkeyXColors.gold)),
+          if (seat == ownerSeat && !empty) const Positioned(top: -16, child: OkxArt(OkxAssets.sqPrivate, width: 30, height: 24, placeholder: Icon(Icons.workspace_premium_rounded, size: 18, color: OkeyXColors.gold))),
+          if (vip > 0 && !empty && !bot)
+            Positioned(
+              left: -6,
+              bottom: -4,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                decoration: BoxDecoration(borderRadius: BorderRadius.circular(99), gradient: purpleGradient, border: Border.all(color: const Color(0xFFFFD86B), width: 1.2)),
+                child: Text('VIP $vip', style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w900, color: Colors.white)),
+              ),
+            ),
           if (!empty)
             Positioned(
               right: -4,
@@ -5927,12 +5933,25 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
         const SizedBox(height: 5),
         Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w900, color: empty ? const Color(0xCCE8C478) : OkeyXColors.cream)),
         if (roleText.isNotEmpty)
-          Text(roleText, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: .6, color: rival ? const Color(0xFF9CC3FF) : const Color(0xFFE8C478))),
+          Text(roleText, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: .6, color: rival ? const Color(0xFF9CC3FF) : const Color(0xFFE8C478))),
         const SizedBox(height: 3),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-          decoration: BoxDecoration(color: statusColor.withValues(alpha: .14), borderRadius: BorderRadius.circular(99), border: Border.all(color: statusColor.withValues(alpha: .5))),
-          child: Text(statusText, maxLines: 1, style: TextStyle(fontSize: 8.5, fontWeight: FontWeight.w900, letterSpacing: .5, color: statusColor)),
+        // Hazır olunca rozet zıplayarak yeşile döner.
+        TweenAnimationBuilder<double>(
+          key: ValueKey('ready-$seat-$ready-$connected-$empty'),
+          tween: Tween(begin: .7, end: 1),
+          duration: const Duration(milliseconds: 420),
+          curve: Curves.elasticOut,
+          builder: (context, v, child) => Transform.scale(scale: v, child: child),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+            decoration: BoxDecoration(
+              color: statusColor.withValues(alpha: .18),
+              borderRadius: BorderRadius.circular(99),
+              border: Border.all(color: statusColor.withValues(alpha: .7), width: 1.2),
+              boxShadow: ready && connected && !empty ? [BoxShadow(color: statusColor.withValues(alpha: .45), blurRadius: 10)] : null,
+            ),
+            child: Text(statusText, maxLines: 1, style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: .5, color: statusColor)),
+          ),
         ),
       ]),
     );
@@ -9654,4 +9673,66 @@ class _FrameRingPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _FrameRingPainter old) => old.color != color || old.id != id;
+}
+
+
+/// Bekleme odasının büyük eylem düğmesi (HAZIRIM / OYUNU BAŞLAT). Hazır ya da
+/// başlatılabilir durumdayken altın ışık nabız gibi atar.
+class _ReadyCta extends StatefulWidget {
+  final String label;
+  final IconData icon;
+  final VoidCallback? onTap;
+  final OkxButtonStyle style;
+  final bool glowing;
+  final double height;
+  const _ReadyCta({required this.label, required this.icon, required this.onTap, required this.style, required this.glowing, this.height = 54});
+
+  @override
+  State<_ReadyCta> createState() => _ReadyCtaState();
+}
+
+class _ReadyCtaState extends State<_ReadyCta> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1400));
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _sync();
+  }
+
+  @override
+  void didUpdateWidget(covariant _ReadyCta oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _sync();
+  }
+
+  void _sync() {
+    if (widget.glowing && !okxReduceMotion(context)) {
+      if (!_c.isAnimating) _c.repeat(reverse: true);
+    } else {
+      _c.stop();
+      _c.value = 0;
+    }
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _c,
+      builder: (context, child) => DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(widget.height),
+          boxShadow: widget.glowing ? [BoxShadow(color: const Color(0xFFFFC845).withValues(alpha: .25 + .35 * _c.value), blurRadius: 14 + 12 * _c.value, spreadRadius: 1)] : null,
+        ),
+        child: child,
+      ),
+      child: OkxButton(label: widget.label, icon: widget.icon, style: widget.style, height: widget.height, fontSize: 14, expand: true, padding: const EdgeInsets.symmetric(horizontal: 10), onTap: widget.onTap),
+    );
+  }
 }

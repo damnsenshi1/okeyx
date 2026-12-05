@@ -27,6 +27,9 @@ class OkxLobbyData {
   final bool staff;
   final String? chatPreview;
   final int dmUnread;
+  /// Takılı avatar çerçevesi (kozmetik kimliği) ve günlük çark hazır mı.
+  final String? frameId;
+  final bool wheelReady;
   const OkxLobbyData({
     required this.name,
     this.avatarUrl,
@@ -44,6 +47,8 @@ class OkxLobbyData {
     this.staff = false,
     this.chatPreview,
     this.dmUnread = 0,
+    this.frameId,
+    this.wheelReady = false,
   });
 }
 
@@ -73,6 +78,9 @@ class OkxLobbyActions {
   final VoidCallback onFriends;
   final VoidCallback onMessages;
   final VoidCallback onChat;
+  final VoidCallback? onSearch;
+  final VoidCallback? onInvite;
+  final VoidCallback? onWheel;
   const OkxLobbyActions({
     required this.onProfile,
     required this.onStore,
@@ -98,6 +106,9 @@ class OkxLobbyActions {
     required this.onFriends,
     required this.onMessages,
     required this.onChat,
+    this.onSearch,
+    this.onInvite,
+    this.onWheel,
   });
 }
 
@@ -119,7 +130,7 @@ class OkxTopBar extends StatelessWidget {
         final narrow = c.maxWidth < 820;
         return Row(
           children: [
-            OkxArt(OkxAssets.logo, height: h * .86, placeholder: const Text('OKEYX', style: OkxText.display)),
+            OkxArt(OkxAssetIndex.has(OkxAssets.logoRoyal) ? OkxAssets.logoRoyal : OkxAssets.logo, height: h * .86, placeholder: const Text('OKEYX', style: OkxText.display)),
             SizedBox(width: narrow ? 6 : 12),
             Flexible(
               flex: 5,
@@ -187,6 +198,15 @@ class _ProfileBlock extends StatelessWidget {
                 padding: const EdgeInsets.all(3),
                 child: ClipOval(child: OkxAvatar(name: data.name, imageUrl: data.avatarUrl, size: avatar)),
               ),
+              // Takılı kozmetik çerçeve (ortası şeffaf görsel)
+              if (okxFrameArt(data.frameId) != null)
+                Positioned(
+                  left: -avatar * .2,
+                  top: (height - avatar * 1.46) / 2,
+                  width: avatar * 1.46,
+                  height: avatar * 1.46,
+                  child: IgnorePointer(child: OkxArt(okxFrameArt(data.frameId)!, placeholder: const SizedBox.shrink())),
+                ),
               if (data.vipLevel > 0)
                 Positioned(
                   bottom: -4,
@@ -210,6 +230,8 @@ class _ProfileBlock extends StatelessWidget {
                 Flexible(child: Text(data.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: OkxText.title.copyWith(fontSize: narrow ? 14 : 16, fontStyle: FontStyle.italic))),
                 const SizedBox(width: 6),
                 OkxLevelBadge(level: data.level, size: height * .5),
+                const SizedBox(width: 2),
+                OkxRankBadge(tier: OkxRankBadge.tierForLevel(data.level), size: height * .46),
               ]),
               const SizedBox(height: 3),
               Row(mainAxisSize: MainAxisSize.min, children: [
@@ -422,7 +444,7 @@ class _OkxLobbyHomeState extends State<OkxLobbyHome> with SingleTickerProviderSt
                     for (final (i, card) in [
                       OkxFeatureCard(title: 'Slot', art: OkxAssets.cardSlot, artPlaceholder: OkxPlaceholders.slot(), tone: OkxCardTone.violet, onTap: a.onSlot),
                       OkxFeatureCard(title: 'Kazı\nKazan', art: OkxAssets.cardScratch, artPlaceholder: OkxPlaceholders.scratch(), tone: OkxCardTone.violet, onTap: a.onScratch),
-                      OkxFeatureCard(title: 'Eğlence\nKöyü', art: OkxAssets.cardVillage, artPlaceholder: OkxPlaceholders.village(), tone: OkxCardTone.navy, onTap: a.onVillage, badge: d.villageBadge),
+                      OkxFeatureCard(title: 'Eğlence\nKöyü', art: OkxAssets.cardVillage, artPlaceholder: OkxPlaceholders.village(), tone: OkxCardTone.teal, onTap: a.onVillage, badge: d.villageBadge),
                       OkxFeatureCard(title: 'Özel\nMasalar', art: OkxAssets.cardPrivate, artPlaceholder: OkxPlaceholders.privateTables(), tone: OkxCardTone.violet, onTap: a.onPrivateTables),
                     ].indexed) ...[
                       if (i > 0) const SizedBox(height: 8),
@@ -433,6 +455,20 @@ class _OkxLobbyHomeState extends State<OkxLobbyHome> with SingleTickerProviderSt
                   offset: const Offset(.2, 0),
                 ),
               ),
+              // Hızlı erişim: oyuncu ara, davet, günlük çark (alt gezinmenin üstünde)
+              if (a.onSearch != null || a.onInvite != null || a.onWheel != null)
+                Positioned(
+                  left: left + sideW + 10,
+                  bottom: bottom + navH + 14,
+                  child: _enter(
+                    Row(mainAxisSize: MainAxisSize.min, children: [
+                      if (a.onSearch != null) _QuickAction(icon: OkxIcon.search, label: 'Ara', onTap: a.onSearch!, size: compact ? 38 : 44),
+                      if (a.onInvite != null) _QuickAction(icon: OkxIcon.invite, label: 'Davet', onTap: a.onInvite!, size: compact ? 38 : 44),
+                      if (a.onWheel != null) _QuickAction(icon: OkxIcon.wheel, label: 'Çark', onTap: a.onWheel!, size: compact ? 38 : 44, dot: d.wheelReady),
+                    ]),
+                    .4,
+                  ),
+                ),
               // Sohbet balonu (sol alt)
               if (d.chatPreview != null && w >= 760)
                 Positioned(
@@ -592,5 +628,25 @@ class _ChatBubble extends StatelessWidget {
             Expanded(child: Text(text, maxLines: 2, overflow: TextOverflow.ellipsis, style: OkxText.body.copyWith(fontSize: 12, color: OkeyXColors.cream))),
           ]),
         ),
+      );
+}
+
+/// Lobideki küçük yuvarlak hızlı erişim düğmesi (ikon + alt yazı).
+class _QuickAction extends StatelessWidget {
+  final OkxIcon icon;
+  final String label;
+  final VoidCallback onTap;
+  final double size;
+  final bool dot;
+  const _QuickAction({required this.icon, required this.label, required this.onTap, this.size = 44, this.dot = false});
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(right: 6),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          OkxRoundIconButton(icon: icon, size: size, onTap: onTap, dot: dot, tooltip: label),
+          const SizedBox(height: 1),
+          Text(label, style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, color: OkeyXColors.cream, shadows: [Shadow(color: Color(0xCC000000), blurRadius: 3, offset: Offset(0, 1))])),
+        ]),
       );
 }
