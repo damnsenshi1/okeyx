@@ -1362,23 +1362,35 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
               },
         child: Opacity(
           opacity: onTap == null ? .4 : 1,
-          child: OkxLeather(
-            radius: 14,
-            padding: EdgeInsets.zero,
-            borderColor: OkeyXColors.gold.withValues(alpha: .55),
-            shadows: const [BoxShadow(color: Color(0x80000000), blurRadius: 10, offset: Offset(0, 5))],
-            child: Center(
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Padding(
-                  padding: const EdgeInsets.all(4),
-                  child: Column(mainAxisSize: MainAxisSize.min, children: [
-                    Icon(icon, size: 22, color: const Color(0xFFFFE9B0)),
-                    Text(l1, style: const TextStyle(fontSize: 17, height: 1.05, fontWeight: FontWeight.w900, color: Colors.white, letterSpacing: .5)),
-                    Text(l2, style: const TextStyle(fontSize: 17, height: 1.05, fontWeight: FontWeight.w900, color: Colors.white, letterSpacing: .5)),
-                  ]),
+          // Royal Night: SERİ mor, ÇİFT zümrüt; altın metal çerçeve.
+          child: Container(
+            padding: const EdgeInsets.all(1.8),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(15),
+              gradient: okxGoldRim,
+              boxShadow: const [BoxShadow(color: Color(0x80000000), blurRadius: 10, offset: Offset(0, 5))],
+            ),
+            child: Container(
+              decoration: BoxDecoration(borderRadius: BorderRadius.circular(13), gradient: l1 == 'SERİ' ? purpleGradient : greenGradient),
+              child: Stack(fit: StackFit.expand, children: [
+                const Align(
+                  alignment: Alignment.topCenter,
+                  child: FractionallySizedBox(heightFactor: .45, widthFactor: 1, child: DecoratedBox(decoration: BoxDecoration(borderRadius: BorderRadius.vertical(top: Radius.circular(13)), gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x55FFFFFF), Color(0x08FFFFFF)])))),
                 ),
-              ),
+                Center(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Padding(
+                      padding: const EdgeInsets.all(4),
+                      child: Column(mainAxisSize: MainAxisSize.min, children: [
+                        Icon(icon, size: 22, color: Colors.white),
+                        Text(l1, style: const TextStyle(fontSize: 17, height: 1.05, fontWeight: FontWeight.w900, color: Colors.white, letterSpacing: .5, shadows: [Shadow(color: Color(0x99000000), blurRadius: 2, offset: Offset(0, 1))])),
+                        Text(l2, style: const TextStyle(fontSize: 17, height: 1.05, fontWeight: FontWeight.w900, color: Color(0xFFFFE9B0), letterSpacing: .5, shadows: [Shadow(color: Color(0x99000000), blurRadius: 2, offset: Offset(0, 1))])),
+                      ]),
+                    ),
+                  ),
+                ),
+              ]),
             ),
           ),
         ),
@@ -1674,7 +1686,6 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
           height: 38,
           fontSize: 12.5,
           padding: const EdgeInsets.symmetric(horizontal: 14),
-          radius: 12,
           style: green && enabled ? OkxButtonStyle.green : primary || enabled ? OkxButtonStyle.brass : OkxButtonStyle.ghost,
           onTap: enabled && !_busy ? action : null,
         ),
@@ -1687,7 +1698,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
         child: Row(children: [
           Text(title, style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, color: ready ? const Color(0xFF3CCF8E) : const Color(0xFFFFD98A))),
           const SizedBox(width: 7),
-          Expanded(child: Text(detail, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w700, color: OkeyXColors.muted))),
+          Expanded(child: Text(detail, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: OkeyXColors.muted))),
         ]),
       );
 
@@ -7298,40 +7309,29 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (dialogContext, setLocal) => Dialog(
-          backgroundColor: const Color(0xFF160E2B),
+          backgroundColor: Colors.transparent,
+          surfaceTintColor: Colors.transparent,
+          elevation: 0,
           insetPadding: const EdgeInsets.symmetric(horizontal: 48, vertical: 18),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(24),
-            side: BorderSide(color: OkeyXColors.mint.withValues(alpha: .28)),
-          ),
           child: ConstrainedBox(
             constraints: BoxConstraints(
               maxWidth: 680,
               maxHeight: (MediaQuery.sizeOf(dialogContext).height - 20).clamp(300.0, 620.0),
             ),
-            child: SingleChildScrollView(
+            child: OkxPanel(
+              radius: 24,
+              padding: EdgeInsets.zero,
+              child: SingleChildScrollView(
               physics: const ClampingScrollPhysics(),
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
               child: Column(mainAxisSize: MainAxisSize.min, children: [
                 Row(children: [
-                  Container(
-                    width: 36,
-                    height: 36,
-                    decoration: BoxDecoration(
-                      color: OkeyXColors.mint.withValues(alpha: .10),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: OkeyXColors.ruby.withValues(alpha: .38)),
-                    ),
-                    child: const Icon(Icons.tune_rounded, color: OkeyXColors.mint, size: 19),
-                  ),
-                  const SizedBox(width: 9),
-                  const Expanded(
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text('MASA KONTROL MERKEZİ', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w900, letterSpacing: .55)),
-                      Text('Ses, radyo ve masa ayarları • oyundan çıkmadan değiştir', style: TextStyle(fontSize: 9, color: Colors.white38)),
-                    ]),
-                  ),
-                  IconButton(onPressed: () => Navigator.pop(dialogContext), icon: const Icon(Icons.close_rounded, size: 19)),
+                  const OkxIconView(OkxIcon.gear, size: 34),
+                  const SizedBox(width: 8),
+                  const OkxRibbon('Oyun Menüsü', height: 36),
+                  const SizedBox(width: 8),
+                  const Expanded(child: Text('Ses, radyo ve masa ayarları', maxLines: 2, style: TextStyle(fontSize: 11, color: OkeyXColors.muted, fontWeight: FontWeight.w700))),
+                  OkxCloseButton(onTap: () => Navigator.pop(dialogContext)),
                 ]),
                 const SizedBox(height: 7),
                 Container(
@@ -7342,11 +7342,11 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
                     border: Border.all(color: Colors.white10),
                   ),
                   child: Row(children: [
-                    Expanded(child: Text('${turbo ? 'Turbo ×${_integer(_state['multiplier']).clamp(1, 99)}' : 'Standart'} • ${_state['variant'] == 'fold' ? 'Katlamalı' : 'Katlamasız'} • ${_state['team_mode'] == 'paired' ? 'Eşli' : 'Tek'} • ${_assisted ? 'Yardımlı' : 'Yardımsız'}', style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w800))),
+                    Expanded(child: Text('${turbo ? 'Turbo ×${_integer(_state['multiplier']).clamp(1, 99)}' : 'Standart'} • ${_state['variant'] == 'fold' ? 'Katlamalı' : 'Katlamasız'} • ${_state['team_mode'] == 'paired' ? 'Eşli' : 'Tek'} • ${_assisted ? 'Yardımlı' : 'Yardımsız'}', style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800))),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
                       decoration: BoxDecoration(color: OkeyXColors.gold.withValues(alpha: .10), borderRadius: BorderRadius.circular(9)),
-                      child: Text('🟡 ${_formatNumber(stake)}', style: const TextStyle(fontSize: 9, color: OkeyXColors.gold, fontWeight: FontWeight.w900)),
+                      child: Text('🟡 ${_formatNumber(stake)}', style: const TextStyle(fontSize: 10.5, color: OkeyXColors.gold, fontWeight: FontWeight.w900)),
                     ),
                   ]),
                 ),
@@ -7443,7 +7443,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
                     child: const Row(children: [
                       Icon(Icons.lock_rounded, color: OkeyXColors.gold, size: 14),
                       SizedBox(width: 6),
-                      Expanded(child: Text('Turbo maç başladı. Maç bitene kadar gönüllü çıkış kapalı.', style: TextStyle(fontSize: 9, color: Colors.white70))),
+                      Expanded(child: Text('Turbo maç başladı. Maç bitene kadar gönüllü çıkış kapalı.', style: TextStyle(fontSize: 10.5, color: Colors.white70))),
                     ]),
                   ),
                 ],
@@ -7459,6 +7459,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
                   )),
                 ]),
               ]),
+            ),
             ),
           ),
         ),
@@ -7931,13 +7932,16 @@ class _RoundResultDialogState extends State<_RoundResultDialog> {
                         child: wide
                             ? _landscapeResult(won: won, lost: lost, compact: compact, heroName: heroName, titleText: titleText, viewerDelta: viewerDelta, mine: mine)
                             : Column(mainAxisSize: MainAxisSize.min, children: [
-                          Stack(clipBehavior: Clip.none, alignment: Alignment.topCenter, children: [
-                            Padding(
-                              padding: const EdgeInsets.only(top: 12),
-                              child: OkxAvatar(name: heroName, size: compact ? 54 : 70, highlight: won),
-                            ),
-                            if (won) const Positioned(top: -6, child: Icon(Icons.workspace_premium_rounded, size: 26, color: OkeyXColors.gold)),
-                          ]),
+                          SizedBox(
+                            width: compact ? 120 : 150,
+                            height: compact ? 96 : 120,
+                            child: Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
+                              if (won) Positioned.fill(child: OkxArt(OkxAssets.laurel, fit: BoxFit.contain, placeholder: const SizedBox.shrink())),
+                              OkxAvatar(name: heroName, size: compact ? 54 : 70, highlight: won),
+                              if (won) Positioned(top: -10, child: OkxArt(OkxAssets.sqPrivate, width: 46, height: 36, placeholder: const Icon(Icons.workspace_premium_rounded, size: 26, color: OkeyXColors.gold))),
+                            ]),
+                          ),
+                          if (won) const OkxRibbon('Kazanan', height: 34),
                           SizedBox(height: compact ? 8 : 12),
                           ShaderMask(
                             shaderCallback: (r) => LinearGradient(
@@ -7981,7 +7985,7 @@ class _RoundResultDialogState extends State<_RoundResultDialog> {
                           ],
                           SizedBox(height: compact ? 10 : 16),
                           Wrap(alignment: WrapAlignment.center, spacing: 8, runSpacing: 8, children: [
-                            OkxButton.ghost(label: 'MENÜ', icon: Icons.home_rounded, height: 42, onTap: () => Navigator.of(context).pop('menu')),
+                            OkxButton.red(label: 'MENÜ', icon: Icons.home_rounded, height: 42, onTap: () => Navigator.of(context).pop('menu')),
                             OkxButton.ghost(label: 'PAYLAŞ', icon: _sharing ? Icons.hourglass_top_rounded : Icons.ios_share_rounded, height: 42, onTap: _sharing ? null : () => unawaited(_shareResult())),
                             OkxButton(
                               label: widget.matchFinished ? (widget.backToWaiting ? 'BEKLEME ODASI $_left' : 'TEKRAR OYNA $_left') : 'SONRAKİ EL $_left',
@@ -8073,14 +8077,21 @@ class _RoundResultDialogState extends State<_RoundResultDialog> {
       Expanded(flex: 4, child: Padding(
         padding: const EdgeInsets.fromLTRB(12, 8, 18, 8),
         child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-          Stack(clipBehavior: Clip.none, alignment: Alignment.topCenter, children: [
-            OkxAvatar(name: heroName, size: compact ? 54 : 76, highlight: won),
-            if (won) const Positioned(top: -8, child: Icon(Icons.workspace_premium_rounded, size: 28, color: OkeyXColors.gold)),
-          ]),
-          const SizedBox(height: 10),
+          // Royal Night: kazanana defne çelengi, taç ve kurdele.
+          SizedBox(
+            width: compact ? 120 : 150,
+            height: compact ? 92 : 118,
+            child: Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
+              if (won) Positioned.fill(child: OkxArt(OkxAssets.laurel, fit: BoxFit.contain, placeholder: const SizedBox.shrink())),
+              OkxAvatar(name: heroName, size: compact ? 54 : 70, highlight: won),
+              if (won) Positioned(top: -12, child: OkxArt(OkxAssets.sqPrivate, width: compact ? 40 : 50, height: compact ? 32 : 40, placeholder: const Icon(Icons.workspace_premium_rounded, size: 28, color: OkeyXColors.gold))),
+            ]),
+          ),
+          if (won) ...[const SizedBox(height: 2), const OkxRibbon('Kazanan', height: 34)],
+          const SizedBox(height: 8),
           ShaderMask(shaderCallback: (r) => LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: lost ? const [Color(0xFFF4EAD2), Color(0xFF9AC7AC)] : const [Color(0xFFFFF0B8), Color(0xFFE3A740), Color(0xFFA8661C)]).createShader(r), child: Text(titleText, textAlign: TextAlign.center, style: TextStyle(fontFamily: OkeyXFonts.serif, fontWeight: FontWeight.w700, fontSize: compact ? 27 : 38, height: 1.05, color: Colors.white))),
           const SizedBox(height: 7),
-          Text(finishLine, textAlign: TextAlign.center, style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: 1.1, color: OkeyXColors.cream)),
+          Text(finishLine, textAlign: TextAlign.center, style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, letterSpacing: 1.1, color: OkeyXColors.cream)),
           if (widget.matchFinished && mine.isNotEmpty) ...[
             const SizedBox(height: 12),
             Row(mainAxisSize: MainAxisSize.min, children: [
@@ -8102,7 +8113,7 @@ class _RoundResultDialogState extends State<_RoundResultDialog> {
           ],
           const SizedBox(height: 14),
           Row(children: [
-            Expanded(flex: 3, child: OkxButton.ghost(label: 'MENÜ', icon: Icons.home_rounded, height: 44, onTap: () => Navigator.of(context).pop('menu'))),
+            Expanded(flex: 3, child: OkxButton.red(label: 'MENÜ', icon: Icons.home_rounded, height: 44, onTap: () => Navigator.of(context).pop('menu'))),
             const SizedBox(width: 7),
             Expanded(flex: 3, child: OkxButton.ghost(label: 'PAYLAŞ', icon: _sharing ? Icons.hourglass_top_rounded : Icons.ios_share_rounded, height: 44, onTap: _sharing ? null : () => unawaited(_shareResult()))),
             const SizedBox(width: 7),

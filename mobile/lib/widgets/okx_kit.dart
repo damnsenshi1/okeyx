@@ -299,20 +299,18 @@ class OkxLeather extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Lacivert cam panel: üstte ışık şeridi, ince altın kenar.
-    return Container(
-      width: width,
-      height: height,
+    // Royal Night cam panel: gece moru zemin, üstte ışık şeridi, ince altın
+    // metal kenar (özel kenar rengi verilirse o kullanılır).
+    final body = DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(radius),
         gradient: const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xF22B1667), Color(0xF21E0E4B), Color(0xF2150935)],
+          colors: [Color(0xF2271357), Color(0xF2170A3C), Color(0xF20D0628)],
           stops: [0, .55, 1],
         ),
-        border: Border.all(color: borderColor ?? const Color(0x8CC99A3E), width: 1.1),
-        boxShadow: shadows ?? const [BoxShadow(color: Color(0x99070215), blurRadius: 26, offset: Offset(0, 12)), BoxShadow(color: Color(0x1A7B3FE4), blurRadius: 30, spreadRadius: -4)],
+        border: borderColor == null ? null : Border.all(color: borderColor!, width: 1.1),
       ),
       child: DecoratedBox(
         decoration: BoxDecoration(
@@ -320,7 +318,7 @@ class OkxLeather extends StatelessWidget {
           gradient: const LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [Color(0x1FFFFFFF), Color(0x00FFFFFF), Color(0x26000000)],
+            colors: [Color(0x24FFFFFF), Color(0x00FFFFFF), Color(0x26000000)],
             stops: [0, .35, 1],
           ),
         ),
@@ -332,8 +330,27 @@ class OkxLeather extends StatelessWidget {
             : Padding(padding: padding, child: child),
       ),
     );
+    return Container(
+      width: width,
+      height: height,
+      padding: borderColor == null ? const EdgeInsets.all(1.4) : EdgeInsets.zero,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(radius + (borderColor == null ? 1.4 : 0)),
+        gradient: borderColor == null ? _leatherRim : null,
+        boxShadow: shadows ?? const [BoxShadow(color: Color(0x99030614), blurRadius: 26, offset: Offset(0, 12)), BoxShadow(color: Color(0x1A7B3FE4), blurRadius: 30, spreadRadius: -4)],
+      ),
+      child: body,
+    );
   }
 }
+
+/// Panel kenarı: soluk altın metal geçişi.
+const _leatherRim = LinearGradient(
+  begin: Alignment.topLeft,
+  end: Alignment.bottomRight,
+  colors: [Color(0xCCFFE7A0), Color(0x99C99A3E), Color(0x667A5418), Color(0xAAE9C46A)],
+  stops: [0, .35, .65, 1],
+);
 
 class _StitchPainter extends CustomPainter {
   final double radius;
