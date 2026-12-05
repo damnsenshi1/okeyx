@@ -9,6 +9,7 @@ import '../../core/game_audio.dart';
 import '../lobby/lobby_api.dart';
 import '../../design/okx_assets.dart';
 import '../../widgets/okx_ds.dart';
+import '../../widgets/okx_kit.dart';
 import '../../widgets/animated_frame.dart';
 
 class ChanceHall extends StatelessWidget {
@@ -41,44 +42,30 @@ class ChanceHall extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Container(
-          padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(22),
-            gradient: const LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [Color(0xFF27194D), Color(0xFF1A1133), Color(0xFF120C22)],
-            ),
-            border: Border.all(color: OkeyXColors.gold.withValues(alpha: .28)),
-            boxShadow: const [BoxShadow(color: Color(0x44000000), blurRadius: 22, offset: Offset(0, 10))],
-          ),
+        OkxPanel(
+          radius: 22,
+          padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
           child: Row(
             children: [
-              Container(
-                width: 52,
-                height: 52,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(16),
-                  gradient: const LinearGradient(colors: [Color(0xFFB98A34), Color(0xFF342166)]),
-                  boxShadow: const [BoxShadow(color: Color(0x55F4C542), blurRadius: 16)],
-                ),
-                child: const Icon(Icons.grid_view_rounded, color: Colors.white, size: 30),
-              ),
-              const SizedBox(width: 11),
+              const OkxArt(OkxAssets.sqSlot, width: 56, height: 56, placeholder: Icon(Icons.grid_view_rounded, color: Colors.white, size: 30)),
+              const SizedBox(width: 10),
               const Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('OKEYX ŞANS SALONU', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, letterSpacing: .4)),
+                    OkxRibbon('Şans Salonu', height: 34),
                     SizedBox(height: 3),
-                    Text('Şanslı Taşlar • Hipodrom • Sirk • Okey Drop • Kasa Kulesi • Kazı Kazan • Taş Tahmin', style: TextStyle(fontSize: 8, color: Colors.white60, fontWeight: FontWeight.w700)),
-                    Text('Yalnız oynayarak kazandığın SALON JETONU ile oynanır • satın alınamaz • nakit ödül yoktur.', style: TextStyle(fontSize: 7, color: Colors.white38)),
+                    Text('Yalnız oynayarak kazandığın SALON JETONU ile oynanır • satın alınamaz • nakit ödül yoktur.', maxLines: 2, style: TextStyle(fontSize: 10, color: OkeyXColors.muted, fontWeight: FontWeight.w700)),
                   ],
                 ),
               ),
-              TextButton(
-                onPressed: () async {
+              OkxButton.green(
+                label: 'GÜNLÜK HAK',
+                icon: Icons.card_giftcard_rounded,
+                height: 36,
+                fontSize: 11,
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                onTap: () async {
                   try {
                     final r = await api.claimSalonDaily();
                     onMessage(r['ok'] == true ? 'Günlük Salon hakkı: +${_compact(_int(r['granted']))} jeton' : 'Bugünkü Salon hakkını zaten aldın.');
@@ -87,8 +74,8 @@ class ChanceHall extends StatelessWidget {
                     onMessage('Salon hakkı şu an alınamadı.');
                   }
                 },
-                child: const Text('GÜNLÜK HAK', style: TextStyle(fontSize: 8, fontWeight: FontWeight.w900)),
               ),
+              const SizedBox(width: 6),
               _walletPill(Icons.casino_rounded, _compact(_int(wallet['coins'])), OkeyXColors.gold),
               const SizedBox(width: 6),
               _walletPill(Icons.diamond_rounded, _compact(_int(wallet['diamonds'])), const Color(0xFF78E4FF)),
@@ -274,6 +261,8 @@ class _SlotDialogState extends State<SlotDialog> with TickerProviderStateMixin {
   bool _auto = false;
   List<Map<String, dynamic>> _wins = [];
   int _lastWin = 0;
+  /// Bu oturumdaki son çevirmeler (sunucu yanıtından): bahis, kazanç, zaman.
+  final List<(int, int, DateTime)> _history = [];
   int _poolSuper = 0;
   int _poolMini = 0;
   List<Map<String, dynamic>> _log = [];
@@ -417,6 +406,8 @@ class _SlotDialogState extends State<SlotDialog> with TickerProviderStateMixin {
       _spinning = false;
       _wins = wins;
       _lastWin = payout;
+      _history.insert(0, (_totalBet, payout, DateTime.now()));
+      if (_history.length > 30) _history.removeLast();
       _wallet = _salonWallet(_map(out['wallet']));
       if (pools.isNotEmpty) {
         _poolSuper = _int(pools['super']);
@@ -494,11 +485,11 @@ class _SlotDialogState extends State<SlotDialog> with TickerProviderStateMixin {
     await showDialog<void>(
       context: context,
       builder: (c) => DefaultTabController(
-        length: 4,
+        length: 5,
         initialIndex: tab,
         child: Dialog(
-          backgroundColor: const Color(0xFF2A0C14),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22), side: const BorderSide(color: Color(0xFFE2B24A), width: 1.5)),
+          backgroundColor: const Color(0xFF1E0B45),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22), side: const BorderSide(color: Color(0xFFE2B24A), width: 2)),
           insetPadding: const EdgeInsets.symmetric(horizontal: 40, vertical: 18),
           child: SizedBox(
             width: 720,
@@ -507,7 +498,8 @@ class _SlotDialogState extends State<SlotDialog> with TickerProviderStateMixin {
                 labelColor: Color(0xFFFFD86A),
                 unselectedLabelColor: Colors.white60,
                 indicatorColor: Color(0xFFFFD86A),
-                tabs: [Tab(text: 'ÖDEMELER'), Tab(text: 'SÜPER HAVUZ'), Tab(text: 'MİNİ HAVUZ'), Tab(text: 'ÖDÜL KAYDI')],
+                isScrollable: true,
+                tabs: [Tab(text: 'ÖDEMELER'), Tab(text: 'SÜPER HAVUZ'), Tab(text: 'MİNİ HAVUZ'), Tab(text: 'ÖDÜL KAYDI'), Tab(text: 'GEÇMİŞİM')],
               ),
               SizedBox(
                 height: 250,
@@ -573,9 +565,21 @@ class _SlotDialogState extends State<SlotDialog> with TickerProviderStateMixin {
                               trailing: Text('+${_compact(_int(e['amount']))}', style: const TextStyle(fontFamily: OkeyXFonts.number, fontSize: 16, color: Color(0xFFFFD86A))),
                             ),
                         ]),
+                  _history.isEmpty
+                      ? const Center(child: Text('Bu oturumda henüz çevirme yok.', style: TextStyle(color: Colors.white60)))
+                      : ListView(padding: const EdgeInsets.all(10), children: [
+                          for (final h in _history)
+                            ListTile(
+                              dense: true,
+                              leading: Icon(h.$2 > 0 ? Icons.emoji_events_rounded : Icons.casino_rounded, color: h.$2 > 0 ? const Color(0xFFFFD86A) : Colors.white38),
+                              title: Text('Bahis ${_compact(h.$1)}', style: const TextStyle(fontWeight: FontWeight.w900)),
+                              subtitle: Text('${h.$3.hour.toString().padLeft(2, '0')}:${h.$3.minute.toString().padLeft(2, '0')}:${h.$3.second.toString().padLeft(2, '0')}'),
+                              trailing: Text(h.$2 > 0 ? '+${_compact(h.$2)}' : '—', style: TextStyle(fontFamily: OkeyXFonts.number, fontSize: 16, color: h.$2 > 0 ? const Color(0xFF9CF7C9) : Colors.white38)),
+                            ),
+                        ]),
                 ]),
               ),
-              Align(alignment: Alignment.centerRight, child: TextButton(onPressed: () => Navigator.pop(c), child: const Text('KAPAT'))),
+              Align(alignment: Alignment.centerRight, child: Padding(padding: const EdgeInsets.all(8), child: OkxButton.ghost(label: 'KAPAT', height: 38, onTap: () => Navigator.pop(c)))),
             ]),
           ),
         ),
@@ -596,9 +600,11 @@ class _SlotDialogState extends State<SlotDialog> with TickerProviderStateMixin {
       }
     }
     return Dialog.fullscreen(
-      backgroundColor: const Color(0xFF1A0610),
+      backgroundColor: const Color(0xFF12062A),
       child: Stack(fit: StackFit.expand, children: [
         Image.asset('assets/slot/hall_bg.webp', fit: BoxFit.cover, filterQuality: FilterQuality.medium),
+        // Royal Night: salonu gece moruna çeken ton ve kenar karartması.
+        const IgnorePointer(child: DecoratedBox(decoration: BoxDecoration(gradient: RadialGradient(center: Alignment(0, -.2), radius: 1.1, colors: [Color(0x2A6A2BC0), Color(0x99120630)])))),
         SafeArea(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(10, 4, 10, 6),
@@ -641,12 +647,12 @@ class _SlotDialogState extends State<SlotDialog> with TickerProviderStateMixin {
         const SizedBox(width: 8),
         Container(
           padding: const EdgeInsets.fromLTRB(6, 4, 12, 4),
-          decoration: BoxDecoration(color: const Color(0xCC14060C), borderRadius: BorderRadius.circular(99), border: Border.all(color: const Color(0x88E2B24A))),
+          decoration: BoxDecoration(color: const Color(0xCC1A0838), borderRadius: BorderRadius.circular(99), border: Border.all(color: const Color(0xCCE2B24A), width: 1.4)),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             const Icon(Icons.stars_rounded, color: Color(0xFFD6A8FF), size: 20),
             const SizedBox(width: 5),
             Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Text('SALON JETONU', style: TextStyle(fontSize: 8, fontWeight: FontWeight.w900, color: Colors.white54, letterSpacing: .8)),
+              const Text('SALON JETONU', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w900, color: Colors.white54, letterSpacing: .8)),
               _Counter(value: _int(_wallet['coins']), style: const TextStyle(fontFamily: OkeyXFonts.number, fontSize: 15, color: Colors.white)),
             ]),
           ]),
@@ -668,7 +674,7 @@ class _SlotDialogState extends State<SlotDialog> with TickerProviderStateMixin {
           height: 40,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF6A1A2A), Color(0xFF320A14)]),
+            gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF6A2BC0), Color(0xFF2E0E66)]),
             border: Border.all(color: const Color(0xFFE2B24A), width: 1.4),
           ),
           child: Icon(icon, color: const Color(0xFFFFE08A), size: 20),
@@ -797,7 +803,7 @@ class _SlotDialogState extends State<SlotDialog> with TickerProviderStateMixin {
             },
             child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
               Text(_auto ? 'DURDUR' : 'OTO', style: const TextStyle(fontFamily: OkeyXFonts.number, fontSize: 15, color: Colors.white)),
-              Text(_auto ? 'dokun' : 'basılı tut', style: const TextStyle(fontSize: 8, fontWeight: FontWeight.w900, color: Colors.white70)),
+              Text(_auto ? 'dokun' : 'basılı tut', style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w900, color: Colors.white70)),
             ]),
           ),
         ),
@@ -810,7 +816,7 @@ class _SlotDialogState extends State<SlotDialog> with TickerProviderStateMixin {
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(18),
-            gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xF2561428), Color(0xF22A0815), Color(0xF2180510)]),
+            gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xF24A1690), Color(0xF2260A55), Color(0xF2140530)]),
           ),
           child: Row(children: [
             _stepper('ÇİZGİ', '$_lines', _spinning || _lines <= 1 ? null : () => _changeLines(-1), _spinning || _lines >= 9 ? null : () => _changeLines(1)),
@@ -827,9 +833,9 @@ class _SlotDialogState extends State<SlotDialog> with TickerProviderStateMixin {
             Container(
               constraints: const BoxConstraints(minWidth: 96),
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
-              decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), color: const Color(0xCC0C0207), border: Border.all(color: const Color(0x99E2B24A))),
+              decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), color: const Color(0xCC0E0420), border: Border.all(color: const Color(0xCCE2B24A), width: 1.4)),
               child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                const Text('KAZANÇ', style: TextStyle(fontSize: 8.5, fontWeight: FontWeight.w900, color: Colors.white60, letterSpacing: 1)),
+                const Text('KAZANÇ', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900, color: Colors.white60, letterSpacing: 1)),
                 FittedBox(
                   fit: BoxFit.scaleDown,
                   child: _Counter(value: _lastWin, prefix: _lastWin > 0 ? '+' : '', style: const TextStyle(fontFamily: OkeyXFonts.number, fontSize: 20, color: Color(0xFFFFD86A), shadows: [Shadow(color: Color(0xFFFF9A2E), blurRadius: 8)])),
@@ -886,7 +892,7 @@ class _SlotDialogState extends State<SlotDialog> with TickerProviderStateMixin {
             decoration: BoxDecoration(shape: BoxShape.circle, gradient: f == null ? const LinearGradient(colors: [Color(0xFF5A5A5A), Color(0xFF2E2E2E)]) : _slotGoldRim, boxShadow: const [BoxShadow(color: Color(0x88000000), blurRadius: 4, offset: Offset(0, 2))]),
             padding: const EdgeInsets.all(2),
             child: Container(
-              decoration: const BoxDecoration(shape: BoxShape.circle, gradient: RadialGradient(center: Alignment(-.2, -.4), colors: [Color(0xFF7A1E34), Color(0xFF3A0A18)])),
+              decoration: const BoxDecoration(shape: BoxShape.circle, gradient: RadialGradient(center: Alignment(-.2, -.4), colors: [Color(0xFF7A3AD0), Color(0xFF2E0E66)])),
               child: Icon(i, size: 20, color: f == null ? Colors.white38 : const Color(0xFFFFE08A)),
             ),
           ),
@@ -896,7 +902,7 @@ class _SlotDialogState extends State<SlotDialog> with TickerProviderStateMixin {
       SizedBox(
         width: 66,
         child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-          Text(label, style: const TextStyle(fontSize: 8.5, fontWeight: FontWeight.w900, color: Colors.white60, letterSpacing: .6)),
+          Text(label, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w900, color: Colors.white70, letterSpacing: .6)),
           Text(value, style: const TextStyle(fontFamily: OkeyXFonts.number, fontSize: 17, color: Colors.white)),
         ]),
       ),
@@ -1882,34 +1888,40 @@ class _DropBoardPainter extends CustomPainter{
 
 
 Widget _gameTile(BuildContext context, {required String title, required String subtitle, required String description, required IconData icon, required Color accent, required String badge, required VoidCallback onTap}) {
-  final kind = title.contains('REELS') ? 'slot' : title.contains('HİPODROM') ? 'horse' : title.contains('SİRK') ? 'circus' : title.contains('DROP') ? 'drop' : title.contains('KAZI') ? 'scratch' : title.contains('TAHMİN') ? 'guess' : 'tower';
-  return Material(
-    color: Colors.transparent,
-    borderRadius: BorderRadius.circular(20),
-    child: InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(20),
-      child: Ink(
-        height: 142,
-        decoration: BoxDecoration(
-          color: const Color(0xFF130D26),
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: accent.withValues(alpha: .42), width: 1.1),
-          boxShadow: [BoxShadow(color: accent.withValues(alpha: .08), blurRadius: 18, offset: const Offset(0, 8)), const BoxShadow(color: Color(0x55000000), blurRadius: 13, offset: Offset(0, 6))],
+  final kind = title.contains('ŞANSLI') || title.contains('REELS') ? 'slot' : title.contains('HİPODROM') ? 'horse' : title.contains('SİRK') ? 'circus' : title.contains('DROP') ? 'drop' : title.contains('KAZI') ? 'scratch' : title.contains('TAHMİN') ? 'guess' : 'tower';
+  // Royal Night: görseli olan oyunlar kendi 3B görseliyle gösterilir.
+  final art = switch (kind) { 'slot' => OkxAssets.sqSlot, 'scratch' => OkxAssets.sqScratch, 'guess' => OkxAssets.tileGuess, 'tower' => OkxAssets.chest, _ => null };
+  return OkxPressable(
+    onTap: onTap,
+    pressedScale: .97,
+    semanticLabel: title,
+    child: Container(
+      height: 142,
+      padding: const EdgeInsets.all(2),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(20),
+        gradient: okxGoldRim,
+        boxShadow: [BoxShadow(color: accent.withValues(alpha: .18), blurRadius: 18, offset: const Offset(0, 8)), const BoxShadow(color: Color(0x66000000), blurRadius: 13, offset: Offset(0, 6))],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(18),
+        child: DecoratedBox(
+          decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF2E1468), Color(0xFF1A0A40), Color(0xFF0F0628)])),
+          child: Stack(children: [
+            if (art == null) Positioned.fill(child: CustomPaint(painter: _ChanceArtPainter(kind: kind, accent: accent))),
+            if (art != null) Positioned(right: 6, top: 18, bottom: 40, width: 104, child: OkxArt(art, fit: BoxFit.contain, placeholder: const SizedBox.shrink())),
+            Positioned(left: 12, top: 10, child: Container(width: 36, height: 36, decoration: BoxDecoration(color: const Color(0xD91C1236), borderRadius: BorderRadius.circular(11), border: Border.all(color: accent.withValues(alpha: .6))), child: Icon(icon, color: accent, size: 21))),
+            Positioned(right: 10, top: 8, child: Container(padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3), decoration: BoxDecoration(gradient: purpleGradient, borderRadius: BorderRadius.circular(99), border: Border.all(color: const Color(0xFFFFD86B), width: 1.2)), child: Text(badge, style: const TextStyle(fontSize: 9.5, color: Colors.white, fontWeight: FontWeight.w900)))),
+            Positioned(left: 12, right: 110, bottom: 11, child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+              Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: OkxText.display.copyWith(fontSize: 16)),
+              const SizedBox(height: 1),
+              Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 10, color: accent, fontWeight: FontWeight.w900)),
+              const SizedBox(height: 3),
+              Text(description, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10.5, height: 1.22, color: Color(0xCCFFFFFF))),
+            ])),
+            Positioned(right: 10, bottom: 10, child: OkxButton(label: 'OYNA', icon: Icons.play_arrow_rounded, height: 30, fontSize: 11.5, padding: const EdgeInsets.symmetric(horizontal: 12), onTap: onTap)),
+          ]),
         ),
-        child: Stack(children: [
-          Positioned.fill(child: ClipRRect(borderRadius: BorderRadius.circular(19), child: CustomPaint(painter: _ChanceArtPainter(kind: kind, accent: accent)))),
-          Positioned(left: 12, top: 10, child: Container(width: 36, height: 36, decoration: BoxDecoration(color: const Color(0xD91C1236), borderRadius: BorderRadius.circular(11), border: Border.all(color: accent.withValues(alpha: .42))), child: Icon(icon, color: accent, size: 21))),
-          Positioned(right: 10, top: 10, child: Container(padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4), decoration: BoxDecoration(color: const Color(0xD9130D26), borderRadius: BorderRadius.circular(9), border: Border.all(color: accent.withValues(alpha: .34))), child: Text(badge, style: TextStyle(fontSize: 9, color: accent, fontWeight: FontWeight.w900)))),
-          Positioned(left: 12, right: 96, bottom: 11, child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-            Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w900, letterSpacing: .2)),
-            const SizedBox(height: 1),
-            Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 7.1, color: accent, fontWeight: FontWeight.w900)),
-            const SizedBox(height: 3),
-            Text(description, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 9.8, height: 1.22, color: Colors.white60)),
-          ])),
-          Positioned(right: 12, bottom: 12, child: Container(width: 72, height: 29, alignment: Alignment.center, decoration: BoxDecoration(color: accent, borderRadius: BorderRadius.circular(10), boxShadow: [BoxShadow(color: accent.withValues(alpha: .25), blurRadius: 10)]), child: const Row(mainAxisAlignment: MainAxisAlignment.center, children: [Text('OYNA', style: TextStyle(fontSize: 7.2, fontWeight: FontWeight.w900, color: Color(0xFF100B1F))), SizedBox(width: 3), Icon(Icons.play_arrow_rounded, size: 13, color: Color(0xFF100B1F))]))),
-        ]),
       ),
     ),
   );
@@ -2196,6 +2208,7 @@ class _ScratchDialogState extends State<ScratchDialog> with SingleTickerProvider
   bool _busy = false;
   int _lastSfx = 0;
   String _result = 'Kartını al, parmağınla kazı. Üç aynı simge kazandırır.';
+  final List<(String, int)> _history = [];
   late final AnimationController _win = AnimationController(vsync: this, duration: const Duration(milliseconds: 1400));
 
   @override
@@ -2270,6 +2283,8 @@ class _ScratchDialogState extends State<ScratchDialog> with SingleTickerProvider
     setState(() {
       _revealed = true;
       _result = payout > 0 ? '${_symName('${c['win_symbol']}').toUpperCase()} ×${_decimal(c['multiplier'])}!  +${_compact(payout)} JETON' : 'Bu kart boş çıktı. Bir dahakine!';
+      _history.insert(0, ('Kart ${_compact(_bet)}${payout > 0 ? ' • ${_symName('${c['win_symbol']}')}' : ''}', payout));
+      if (_history.length > 30) _history.removeLast();
     });
     if (payout > 0) {
       unawaited(_win.forward(from: 0));
@@ -2289,12 +2304,16 @@ class _ScratchDialogState extends State<ScratchDialog> with SingleTickerProvider
       return GestureDetector(
         onPanDown: (d) => _onScratch(d.localPosition, size),
         onPanUpdate: (d) => _onScratch(d.localPosition, size),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(16),
+        child: Container(
+          // Royal Night: altın çerçeveli mor bilet.
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(18), gradient: okxGoldRim, boxShadow: const [BoxShadow(color: Color(0xAA000000), blurRadius: 18, offset: Offset(0, 8)), BoxShadow(color: Color(0x44FFC845), blurRadius: 24)]),
+          padding: const EdgeInsets.all(3),
+          child: ClipRRect(
+          borderRadius: BorderRadius.circular(15),
           child: Stack(children: [
             Positioned.fill(
               child: Container(
-                decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFFFF4D6), Color(0xFFF2D69A)])),
+                decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF7A2FE0), Color(0xFF4A1690), Color(0xFF2A0A5C)])),
                 padding: const EdgeInsets.all(8),
                 child: Column(children: [
                   for (var row = 0; row < 3; row++)
@@ -2314,7 +2333,7 @@ class _ScratchDialogState extends State<ScratchDialog> with SingleTickerProvider
                                     scale: k,
                                     child: Container(
                                       decoration: BoxDecoration(
-                                        color: hit ? const Color(0xFFFFE08A) : Colors.white.withValues(alpha: .55),
+                                        color: hit ? const Color(0xFFFFE08A) : const Color(0xFFFFF4D6),
                                         borderRadius: BorderRadius.circular(10),
                                         border: Border.all(color: hit ? const Color(0xFFE2B24A) : const Color(0x33000000), width: hit ? 2.4 : 1),
                                         boxShadow: [if (hit) BoxShadow(color: const Color(0xFFFFD86A).withValues(alpha: .7), blurRadius: 14)],
@@ -2332,7 +2351,10 @@ class _ScratchDialogState extends State<ScratchDialog> with SingleTickerProvider
               ),
             ),
             if (!_revealed) Positioned.fill(child: CustomPaint(painter: _ScratchCoverPainter(List.of(_scratch), hasCard: _card != null))),
+            if (_revealed && _int(_card?['payout_coins']) > 0)
+              Positioned.fill(child: AnimatedBuilder(animation: _win, builder: (_, __) => _WinBurst(t: _win.value, amount: _int(_card?['payout_coins'])))),
           ]),
+        ),
         ),
       );
     });
@@ -2342,20 +2364,34 @@ class _ScratchDialogState extends State<ScratchDialog> with SingleTickerProvider
         child: Text(_result, key: ValueKey(_result), textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13, color: _revealed && _int(_card?['payout_coins']) > 0 ? OkeyXColors.gold : Colors.white)),
       ),
       const SizedBox(height: 10),
-      const Text('BAHİS', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900, color: Colors.white54, letterSpacing: 1)),
+      const Text('BAHİS', textAlign: TextAlign.center, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: Color(0xFFFFE08A), letterSpacing: 1)),
       const SizedBox(height: 6),
       Wrap(spacing: 6, runSpacing: 6, alignment: WrapAlignment.center, children: [
         for (final b in _bets)
-          ChoiceChip(visualDensity: VisualDensity.compact, label: Text(_compact(b)), selected: b == _bet, onSelected: _card != null && !_revealed ? null : (_) => setState(() => _bet = b)),
+          OkxChip(label: _compact(b), selected: b == _bet, onTap: _card != null && !_revealed ? null : () => setState(() => _bet = b)),
       ]),
       const SizedBox(height: 12),
-      SizedBox(height: 46, child: FilledButton.icon(style: FilledButton.styleFrom(backgroundColor: OkeyXColors.gold, foregroundColor: const Color(0xFF1B140A)), onPressed: _busy || (_card != null && !_revealed) ? null : () => unawaited(_buy()), icon: const Icon(Icons.style_rounded), label: Text('KART AL • ${_compact(_bet)}', style: const TextStyle(fontWeight: FontWeight.w900)))),
+      OkxButton(label: 'KART AL • ${_compact(_bet)}', icon: Icons.style_rounded, height: 48, fontSize: 14, expand: true, onTap: _busy || (_card != null && !_revealed) ? null : () => unawaited(_buy())),
       const SizedBox(height: 8),
-      SizedBox(height: 40, child: OutlinedButton(onPressed: _card != null && !_revealed ? _reveal : null, child: const Text('HEPSİNİ AÇ', style: TextStyle(fontWeight: FontWeight.w900)))),
+      OkxButton.purple(label: 'HEPSİNİ AÇ', icon: Icons.auto_fix_high_rounded, height: 42, expand: true, onTap: _card != null && !_revealed ? _reveal : null),
       const SizedBox(height: 10),
-      Text('Üç aynı simge: ${_list(widget.config['prizes']).map(_map).map((p) => '${_symName('${p['symbol']}')} ×${_decimal(p['multiplier'])}').join(' • ')}', textAlign: TextAlign.center, style: const TextStyle(fontSize: 9.5, color: Colors.white54)),
+      Text('Üç aynı simge: ${_list(widget.config['prizes']).map(_map).map((p) => '${_symName('${p['symbol']}')} ×${_decimal(p['multiplier'])}').join(' • ')}', textAlign: TextAlign.center, style: const TextStyle(fontSize: 11, color: OkeyXColors.muted, fontWeight: FontWeight.w700)),
     ]);
-    return _SalonGameShell(title: 'KAZI KAZAN', icon: Icons.style_rounded, coins: _int(_wallet['coins']), game: card, controls: controls);
+    return _SalonGameShell(
+      title: 'Kazı Kazan',
+      icon: Icons.style_rounded,
+      art: OkxAssets.sqScratch,
+      coins: _int(_wallet['coins']),
+      game: card,
+      controls: controls,
+      history: _history,
+      rules: [
+        'Bahsini seç ve KART AL\'a dokun; kartın bedeli jeton bakiyenden düşer.',
+        'Parmağınla kartın üstünü kazı ya da HEPSİNİ AÇ ile tek seferde aç.',
+        'Dokuz kutudan üç aynı simge çıkarsa o simgenin çarpanı kadar kazanırsın.',
+        'Sonuç kart alındığı anda sunucuda belirlenir; kazımak sonucu değiştirmez.',
+      ],
+    );
   }
 }
 
@@ -2459,7 +2495,7 @@ class GuessDialog extends StatefulWidget {
   State<GuessDialog> createState() => _GuessDialogState();
 }
 
-class _GuessDialogState extends State<GuessDialog> with SingleTickerProviderStateMixin {
+class _GuessDialogState extends State<GuessDialog> with TickerProviderStateMixin {
   late List<int> _bets;
   late int _bet;
   late Map<String, dynamic> _wallet;
@@ -2467,6 +2503,8 @@ class _GuessDialogState extends State<GuessDialog> with SingleTickerProviderStat
   Map<String, dynamic>? _last;
   bool _busy = false;
   String _result = 'Bir tahmin seç: taş açılınca bilirsen kazanırsın.';
+  final List<(String, int)> _history = [];
+  late final AnimationController _win = AnimationController(vsync: this, duration: const Duration(milliseconds: 1400));
   late final AnimationController _flip = AnimationController(vsync: this, duration: const Duration(milliseconds: 900));
 
   @override
@@ -2481,6 +2519,7 @@ class _GuessDialogState extends State<GuessDialog> with SingleTickerProviderStat
   @override
   void dispose() {
     _flip.dispose();
+    _win.dispose();
     super.dispose();
   }
 
@@ -2513,7 +2552,10 @@ class _GuessDialogState extends State<GuessDialog> with SingleTickerProviderStat
       _busy = false;
       _wallet = _salonWallet(_map(out['wallet']));
       _result = win ? 'BİLDİN! ×${_decimal(out['multiplier'])}  +${_compact(_int(out['payout_coins']))} JETON' : 'Olmadı… taş ${_int(_map(out['tile'])['n'])} çıktı.';
+      _history.insert(0, ('${_pickName(pick)} • taş ${_int(_map(out['tile'])['n'])}', win ? _int(out['payout_coins']) : 0));
+      if (_history.length > 30) _history.removeLast();
     });
+    if (win) unawaited(_win.forward(from: 0));
     widget.onWalletChanged?.call(_realWallet(_wallet));
     unawaited(GameAudio.sfx(win ? 'reward' : 'lose', enabled: widget.soundEnabled, volume: win ? .85 : .5));
     unawaited(widget.onRefresh());
@@ -2527,19 +2569,31 @@ class _GuessDialogState extends State<GuessDialog> with SingleTickerProviderStat
     Widget pickBtn(String label, String pick, Color color) => Expanded(
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 3),
-            child: FilledButton(
-              style: FilledButton.styleFrom(backgroundColor: color, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(vertical: 12)),
-              onPressed: _busy ? null : () => unawaited(_play(pick)),
-              child: FittedBox(child: Text(label, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 12))),
+            child: OkxPressable(
+              onTap: _busy ? null : () => unawaited(_play(pick)),
+              child: Container(
+                height: 46,
+                padding: const EdgeInsets.all(1.8),
+                decoration: BoxDecoration(borderRadius: BorderRadius.circular(23), gradient: okxGoldRim, boxShadow: const [BoxShadow(color: Color(0x80000000), blurRadius: 8, offset: Offset(0, 4))]),
+                child: Container(
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(borderRadius: BorderRadius.circular(22), gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color.lerp(color, Colors.white, .3)!, color, Color.lerp(color, Colors.black, .35)!])),
+                  child: FittedBox(child: Padding(padding: const EdgeInsets.symmetric(horizontal: 6), child: Text(label, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 12.5, color: Colors.white, shadows: [Shadow(color: Color(0x99000000), blurRadius: 2, offset: Offset(0, 1))])))),
+                ),
+              ),
             ),
           ),
         );
     final game = Container(
+      decoration: BoxDecoration(borderRadius: BorderRadius.circular(18), gradient: okxGoldRim, boxShadow: const [BoxShadow(color: Color(0xAA000000), blurRadius: 18, offset: Offset(0, 8))]),
+      padding: const EdgeInsets.all(3),
+      child: Container(
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(16),
-        gradient: const RadialGradient(colors: [Color(0xFF301D62), Color(0xFF160D2E)], radius: .9),
+        borderRadius: BorderRadius.circular(15),
+        gradient: const RadialGradient(colors: [Color(0xFF1A6B48), Color(0xFF0E3D29)], radius: .9),
       ),
-      child: AnimatedBuilder(
+      child: Stack(fit: StackFit.expand, children: [
+      AnimatedBuilder(
         animation: _flip,
         builder: (_, __) {
           final a = _flip.value * math.pi;
@@ -2560,6 +2614,9 @@ class _GuessDialogState extends State<GuessDialog> with SingleTickerProviderStat
             ),
           ]);
         },
+      ),
+      AnimatedBuilder(animation: _win, builder: (_, __) => _WinBurst(t: _win.value, amount: _int(_last?['payout_coins']))),
+      ]),
       ),
     );
     final controls = Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -2592,15 +2649,29 @@ class _GuessDialogState extends State<GuessDialog> with SingleTickerProviderStat
       else
         Row(children: [pickBtn('ALÇAK 1-6', 'low', const Color(0xFF2E7DD1)), pickBtn('YÜKSEK 8-13', 'high', const Color(0xFFD15A2E))]),
       const SizedBox(height: 10),
-      const Text('BAHİS', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900, color: Colors.white54, letterSpacing: 1)),
+      const Text('BAHİS', textAlign: TextAlign.center, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: Color(0xFFFFE08A), letterSpacing: 1)),
       const SizedBox(height: 6),
       Wrap(spacing: 6, runSpacing: 6, alignment: WrapAlignment.center, children: [
-        for (final b in _bets) ChoiceChip(visualDensity: VisualDensity.compact, label: Text(_compact(b)), selected: b == _bet, onSelected: _busy ? null : (_) => setState(() => _bet = b)),
+        for (final b in _bets) OkxChip(label: _compact(b), selected: b == _bet, onTap: _busy ? null : () => setState(() => _bet = b)),
       ]),
       const SizedBox(height: 6),
-      const Text('7 çıkarsa alçak/yüksek tahminleri kaybeder.', textAlign: TextAlign.center, style: TextStyle(fontSize: 9, color: Colors.white54)),
+      const Text('7 çıkarsa alçak/yüksek tahminleri kaybeder.', textAlign: TextAlign.center, style: TextStyle(fontSize: 11, color: OkeyXColors.muted, fontWeight: FontWeight.w700)),
     ]);
-    return _SalonGameShell(title: 'TAŞ TAHMİN', icon: Icons.help_center_rounded, coins: _int(_wallet['coins']), game: game, controls: controls);
+    return _SalonGameShell(
+      title: 'Taş Tahmin',
+      icon: Icons.help_center_rounded,
+      art: OkxAssets.tileGuess,
+      coins: _int(_wallet['coins']),
+      game: game,
+      controls: controls,
+      history: _history,
+      rules: [
+        'Tahmin türünü seç: renk, tek/çift ya da alçak/yüksek.',
+        'Bahsini seçip tahmine dokun; ters taş açılır.',
+        'Bilirsen bahsin, seçtiğin türün çarpanı kadar artar (RENK ×${_decimal(mults['color'])}, TEK/ÇİFT ×${_decimal(mults['parity'])}, ALÇAK/YÜKSEK ×${_decimal(mults['highlow'])}).',
+        '7 çıkarsa alçak/yüksek tahminleri kaybeder.',
+      ],
+    );
   }
 }
 
@@ -2633,34 +2704,93 @@ class _GuessTilePainter extends CustomPainter {
 /// Yeni salon oyunlarının ortak penceresi: yatayda solda oyun alanı (yüksekliğe
 /// sığar), sağda kontroller; dikeyde alt alta. Kenarında ışık dolaşan altın çerçeve.
 class _SalonGameShell extends StatelessWidget {
-  const _SalonGameShell({required this.title, required this.icon, required this.coins, required this.game, required this.controls});
+  const _SalonGameShell({required this.title, required this.icon, required this.coins, required this.game, required this.controls, this.art, this.rules = const [], this.history = const []});
   final String title;
   final IconData icon;
   final int coins;
   final Widget game;
   final Widget controls;
+  /// Başlıktaki oyun görseli (kayıt defterinden).
+  final String? art;
+  /// Kurallar ve yardım satırları.
+  final List<String> rules;
+  /// Bu oturumdaki sonuçlar: (açıklama, kazanç).
+  final List<(String, int)> history;
+
+  Future<void> _showRules(BuildContext context) => showDialog<void>(
+        context: context,
+        builder: (c) => OkxAlert(
+          title: const Text('Kurallar'),
+          content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            for (final r in rules)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  const Padding(padding: EdgeInsets.only(top: 3), child: Icon(Icons.star_rounded, size: 14, color: Color(0xFFFFD45A))),
+                  const SizedBox(width: 6),
+                  Expanded(child: Text(r, style: const TextStyle(fontSize: 13, height: 1.35))),
+                ]),
+              ),
+          ]),
+          actions: [OkxButton(label: 'ANLADIM', height: 40, onTap: () => Navigator.pop(c))],
+        ),
+      );
+
+  Future<void> _showHistory(BuildContext context) => showDialog<void>(
+        context: context,
+        builder: (c) => OkxAlert(
+          title: const Text('Oyun Geçmişi'),
+          content: SizedBox(
+            width: 420,
+            child: history.isEmpty
+                ? const Padding(padding: EdgeInsets.all(12), child: Text('Bu oturumda henüz oyun yok.', textAlign: TextAlign.center))
+                : ConstrainedBox(
+                    constraints: const BoxConstraints(maxHeight: 260),
+                    child: ListView(shrinkWrap: true, children: [
+                      for (final h in history)
+                        ListTile(
+                          dense: true,
+                          leading: Icon(h.$2 > 0 ? Icons.emoji_events_rounded : Icons.close_rounded, color: h.$2 > 0 ? const Color(0xFFFFD45A) : Colors.white38),
+                          title: Text(h.$1, style: const TextStyle(fontWeight: FontWeight.w800)),
+                          trailing: Text(h.$2 > 0 ? '+${_compact(h.$2)}' : '—', style: TextStyle(fontFamily: OkeyXFonts.number, fontSize: 15, color: h.$2 > 0 ? const Color(0xFF9CF7C9) : Colors.white38)),
+                        ),
+                    ]),
+                  ),
+          ),
+          actions: [OkxButton.ghost(label: 'KAPAT', height: 40, onTap: () => Navigator.pop(c))],
+        ),
+      );
 
   @override
   Widget build(BuildContext context) {
     final mq = MediaQuery.of(context).size;
     final landscape = mq.width > mq.height;
     final maxW = landscape ? math.min(980.0, mq.width * .86) : mq.width * .94;
-    final maxH = landscape ? mq.height * .88 : mq.height * .9;
+    final maxH = landscape ? mq.height * .9 : mq.height * .9;
     return Dialog(
       backgroundColor: Colors.transparent,
       insetPadding: EdgeInsets.symmetric(horizontal: (mq.width - maxW) / 2, vertical: (mq.height - maxH) / 2),
       child: AnimatedFrame(
         radius: 24,
         width: 2.4,
-        background: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF311973), Color(0xFF1D0D4B), Color(0xFF1A0E3E)]),
-        padding: const EdgeInsets.fromLTRB(14, 8, 8, 12),
+        background: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF3A1880), Color(0xFF1F0B50), Color(0xFF12062E)]),
+        padding: const EdgeInsets.fromLTRB(12, 8, 8, 12),
         child: Column(children: [
           Row(children: [
-            Icon(icon, color: OkeyXColors.gold),
-            const SizedBox(width: 8),
-            Expanded(child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: OkxText.display.copyWith(fontSize: 20))),
-            OkxPill(child: Text('${_compact(coins)} jeton', style: const TextStyle(fontWeight: FontWeight.w900, color: OkeyXColors.gold, fontSize: 12))),
-            const SizedBox(width: 8),
+            if (art != null) OkxArt(art!, width: 42, height: 42, placeholder: Icon(icon, color: OkeyXColors.gold)) else Icon(icon, color: OkeyXColors.gold),
+            const SizedBox(width: 6),
+            OkxRibbon(title, height: 36),
+            const Spacer(),
+            OkxPill(child: Row(mainAxisSize: MainAxisSize.min, children: [const OkxIconView(OkxIcon.coin, size: 18), const SizedBox(width: 4), Text('${_compact(coins)} jeton', style: const TextStyle(fontWeight: FontWeight.w900, color: OkeyXColors.gold, fontSize: 12.5))])),
+            const SizedBox(width: 6),
+            if (history.isNotEmpty || rules.isNotEmpty) ...[
+              OkxRoundIconButton(icon: OkxIcon.history, size: 36, onTap: () => _showHistory(context), tooltip: 'Geçmiş', badge: 0),
+              const SizedBox(width: 6),
+            ],
+            if (rules.isNotEmpty) ...[
+              OkxRoundIconButton(icon: OkxIcon.help, size: 36, onTap: () => _showRules(context), tooltip: 'Kurallar'),
+              const SizedBox(width: 6),
+            ],
             OkxRoundIconButton(icon: OkxIcon.close, size: 36, onTap: () => Navigator.pop(context), tooltip: 'Kapat'),
           ]),
           const SizedBox(height: 6),
@@ -2682,3 +2812,48 @@ class _SalonGameShell extends StatelessWidget {
     );
   }
 }
+
+/// Kazanç anında oyun alanının üstünde beliren altın kurdele + jeton yağmuru.
+class _WinBurst extends StatelessWidget {
+  const _WinBurst({required this.t, required this.amount});
+  final double t;
+  final int amount;
+
+  @override
+  Widget build(BuildContext context) {
+    if (t <= 0 || t >= 1) return const SizedBox.shrink();
+    final pop = Curves.elasticOut.transform((t / .4).clamp(0.0, 1.0));
+    final fade = t > .8 ? (1 - (t - .8) / .2) : 1.0;
+    return IgnorePointer(
+      child: Opacity(
+        opacity: fade.clamp(0.0, 1.0),
+        child: Stack(fit: StackFit.expand, children: [
+          CustomPaint(painter: _CoinRainPainter(t)),
+          Center(
+            child: Transform.scale(
+              scale: .4 + .6 * pop,
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                const OkxArt(OkxAssets.coinsPile, width: 90, height: 70, placeholder: SizedBox.shrink()),
+                const OkxRibbon('Kazandın!', height: 40),
+                Text('+${_compact(amount)}', style: const TextStyle(fontFamily: OkeyXFonts.number, fontSize: 34, color: Colors.white, shadows: [Shadow(color: Color(0xFFFF9A2E), blurRadius: 16), Shadow(color: Colors.black, blurRadius: 6)])),
+              ]),
+            ),
+          ),
+        ]),
+      ),
+    );
+  }
+}
+
+
+String _pickName(String p) => switch (p) {
+      'red' => 'Kırmızı',
+      'blue' => 'Mavi',
+      'black' => 'Siyah',
+      'yellow' => 'Sarı',
+      'odd' => 'Tek',
+      'even' => 'Çift',
+      'low' => 'Alçak',
+      'high' => 'Yüksek',
+      _ => p,
+    };
