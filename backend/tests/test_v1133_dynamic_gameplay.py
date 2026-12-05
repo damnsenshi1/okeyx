@@ -96,11 +96,14 @@ def test_friend_coin_transfer_is_atomic_and_notifies_receiver(tmp_path: Path):
     assert out['ok'] is True
     assert out['sender_chips'] == 2_500_000
     assert out['receiver_chips'] == 600_000
-    assert out['remaining_today'] == 4_500_000
+    assert 'remaining_today' not in out
     bob = store.get('bob')
     assert bob is not None
     assert bob['notifications'][0]['kind'] == 'social_transfer'
     assert bob['notifications'][0]['data']['amount'] == 500_000
+    # 20.11.24: günlük sınır yok (kullanıcı kararı); büyük tutar da tek seferde gider.
+    big = store.transfer_coins('alice', 'bob', 2_400_000)
+    assert big['ok'] is True and big['sender_chips'] == 100_000
 
     # Non-friends cannot use the transfer endpoint as a generic economy faucet.
     store.ensure('charlie', 'Charlie', None, None, is_guest=False)

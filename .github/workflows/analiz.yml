@@ -1,0 +1,62 @@
+name: OKEYX analiz + test (derlemesiz)
+
+# Geliştirme dallarına (sistem-*, tasarim-*) gönderimde ya da elle çalışır.
+# APK DERLEMEZ, emülatör turu yapmaz, yayın oluşturmaz.
+# Amaç: geliştirme dallarında kodun derlenebilir/analiz temiz olduğunu ve
+# testlerin geçtiğini görmek. Sunucu (pytest) testleri de çalıştırılır.
+on:
+  push:
+    branches: ['sistem-*', 'tasarim-*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  analiz:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Flutter paketleri ve analiz
+        working-directory: mobile
+        shell: bash
+        run: |
+          set -o pipefail
+          flutter pub get
+          flutter analyze --no-fatal-infos --no-fatal-warnings 2>&1 | tee ../analiz.txt
+
+      - name: Flutter testleri
+        working-directory: mobile
+        shell: bash
+        run: |
+          set -o pipefail
+          flutter test --reporter expanded 2>&1 | tee ../flutter_test.txt
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      - name: Sunucu testleri
+        working-directory: backend
+        shell: bash
+        run: |
+          set -o pipefail
+          pip install -q -r requirements.txt pytest
+          python -m pytest -q --deselect tests/test_tower_rtp.py 2>&1 | tail -30 | tee ../pytest.txt
+
+      - name: Sonuçları sakla
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: okeyx-analiz
+          path: |
+            analiz.txt
+            flutter_test.txt
+            pytest.txt

@@ -29,6 +29,10 @@ import '../community/support_screen.dart';
 import '../community/chat_screen.dart';
 import '../community/owner_center.dart';
 import '../community/lobby_chat_dock.dart';
+import '../community/assistant_screen.dart';
+import '../community/dm_screen.dart';
+import '../community/social_sheets.dart';
+import '../community/wallet_history_screen.dart';
 import '../../widgets/tile_widget.dart';
 import '../../widgets/premium_radio_panel.dart';
 import '../auth/auth_service.dart';
@@ -191,6 +195,23 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       if (mounted && _activity.isNotEmpty) setState(() => _activityIndex = (_activityIndex + 1) % _activity.length);
     });
     _liveSub = LiveHub.instance.events.listen(_onLiveEvent);
+    // Asistanın "Oda Bul'u aç", "Market'i aç" gibi düğmeleri lobi ekranlarına götürür.
+    AssistantScreen.navigate = (target) {
+      if (!mounted) return;
+      switch (target) {
+        case 'find_room':
+          _go(1);
+        case 'store':
+          _go(6);
+        case 'friends':
+          _go(3);
+        case 'village':
+          _openFunVillage();
+        case 'chance':
+          _go(5);
+      }
+    };
+    WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(_refreshDmUnread()));
   }
 
   StreamSubscription<Map<String, dynamic>>? _liveSub;
@@ -216,6 +237,12 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       unawaited(_checkWalletEvents());
     } else if (type == 'sanction') {
       _flash('Yönetim hesabına bir işlem uyguladı. Bildirimlerine bak.');
+      _restrictionShown = false;
+      unawaited(_refreshEconomy().then((_) => _maybeShowRestriction()));
+    } else if (type == 'dm' && '${ev['to']}' == _api.playerId) {
+      setState(() => _dmUnread++);
+    } else if (type == 'appeal_decided') {
+      _flash(ev['accepted'] == true ? 'İtirazın kabul edildi, cezan kaldırıldı.' : 'İtirazın sonuçlandı. Bildirimlerine bak.');
     }
   }
 
@@ -231,6 +258,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     _nowPlayingTimer?.cancel();
     _pushTapSub?.cancel();
     _liveSub?.cancel();
+    AssistantScreen.navigate = null;
     LiveHub.instance.stop();
     _inviteEntry?.remove();
     _inviteEntry = null;
@@ -659,6 +687,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       });
       _autoResumeTable();
       _startLiveHub();
+      WidgetsBinding.instance.addPostFrameCallback((_) => _maybeShowRestriction());
       // İlk kullanımda izinleri bir kez, açıklamasıyla iste (masaya dönülmüyorsa).
       Future<void>.delayed(const Duration(milliseconds: 1500), () {
         if (mounted && !_tableOpen && !_autoResuming) unawaited(PermissionsGate.maybeShow(context));
@@ -841,7 +870,8 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       final results = await Future.wait<dynamic>([_api.account(), _api.phase4Hub(), _api.liveActivity()]);
       if (!mounted) return;
       setState(() {
-        _account = {..._account, ..._map(results[0])};
+        // Kısıtlama kalktıysa eski bilgi ekranda kalmasın.
+        _account = {..._account, ..._map(results[0]), 'restriction': _map(results[0])['restriction']};
         _phase4Hub = _mergeStaffFallback(_map(results[1]));
         _activity = List<Map<String, dynamic>>.from(results[2] as List);
       });
@@ -983,6 +1013,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       radioOn: _preferences.radioEnabled,
       staff: _isStaff,
       chatPreview: message.isEmpty ? null : message,
+      dmUnread: _dmUnread,
     );
   }
 
@@ -1017,7 +1048,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         },
         onHome: () => _go(0),
         onFriends: () => _go(3),
-        onMessages: _openChat,
+        onMessages: _openDmInbox,
         onChat: _openChat,
       );
 
@@ -1029,7 +1060,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       OkxNavItem(icon: OkxIcon.findRoom, label: 'Oda Bul', onTap: a.onFindRoom, selected: _selected == 1),
       OkxNavItem(icon: OkxIcon.home, label: 'Ana Sayfa', onTap: a.onHome, highlight: true),
       OkxNavItem(icon: OkxIcon.friends, label: 'Arkadaşlar', onTap: a.onFriends, selected: _selected == 3, badge: d.friendRequests),
-      OkxNavItem(icon: OkxIcon.messages, label: 'Mesaj', onTap: a.onMessages),
+      OkxNavItem(icon: OkxIcon.messages, label: 'Mesaj', onTap: a.onMessages, badge: d.dmUnread),
       OkxNavItem(icon: OkxIcon.market, label: 'Market', onTap: a.onStore, selected: _selected == 6),
     ]);
   }
@@ -1180,7 +1211,19 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
               title: 'Profilim',
               subtitle: '${_profile.displayName} • Seviye $_level',
               icon: OkxIcon.profile,
-              actions: [OkxButton.ghost(label: 'AYARLAR', icon: Icons.settings_rounded, height: 38, fontSize: 11, onTap: _openSettings)],
+              actions: [
+                OkxButton.ghost(
+                  label: 'HAREKETLER',
+                  icon: Icons.receipt_long_rounded,
+                  height: 38,
+                  fontSize: 11,
+                  onTap: () => Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => WalletHistoryScreen(api: _api))),
+                ),
+                const SizedBox(width: 6),
+                OkxButton.ghost(label: 'CEZALARIM', icon: Icons.gavel_rounded, height: 38, fontSize: 11, onTap: () => unawaited(showAppealSheet(context, _api))),
+                const SizedBox(width: 6),
+                OkxButton.ghost(label: 'AYARLAR', icon: Icons.settings_rounded, height: 38, fontSize: 11, onTap: _openSettings),
+              ],
             ),
             LayoutBuilder(builder: (context, c) {
               final wide = c.maxWidth >= 760;
@@ -2966,11 +3009,33 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
 
   Widget _searchFriendAction(Map<String, dynamic> p) {
     final id = '${p['id']}';
+    final name = '${p['name'] ?? 'Oyuncu'}';
     final rel = '${p['relationship'] ?? (_sentFriendRequests.contains(id) ? 'sent' : 'none')}';
-    if (rel == 'friend') return const Chip(label: Text('ARKADAŞ', style: TextStyle(fontSize: 7)));
-    if (rel == 'sent') return TextButton(onPressed: () => _cancelFriendRequest(id), child: const Text('İSTEK GİTTİ', style: TextStyle(fontSize: 7)));
-    if (rel == 'incoming') return Row(mainAxisSize: MainAxisSize.min, children: [IconButton.filledTonal(onPressed: () => _acceptFriend(id), icon: const Icon(Icons.check_rounded, size: 16)), IconButton(onPressed: () => _declineFriend(id), icon: const Icon(Icons.close_rounded, size: 16))]);
-    return FilledButton.tonalIcon(onPressed: () => _friendRequest(id), icon: const Icon(Icons.person_add_alt_1_rounded, size: 14), label: const Text('EKLE', style: TextStyle(fontSize: 7)));
+    final blocked = p['blocked_by_me'] == true;
+    // 20.11.24: arama sonucunda da özel mesaj, davet, şikâyet ve engelleme.
+    final menu = PopupMenuButton<String>(
+      icon: const Icon(Icons.more_vert_rounded, color: OkeyXColors.muted),
+      onSelected: (v) => v == 'invite' ? _inviteFriend(id) : _socialSafety(id, v, name: name),
+      itemBuilder: (_) => [
+        if (!blocked) const PopupMenuItem(value: 'dm', child: Row(children: [Icon(Icons.mail_rounded, size: 18, color: OkeyXColors.gold), SizedBox(width: 8), Text('Özel mesaj')])),
+        if (!blocked && _resumeSession != null) const PopupMenuItem(value: 'invite', child: Text('Masama davet et')),
+        const PopupMenuItem(value: 'report', child: Text('Şikâyet et')),
+        PopupMenuItem(value: blocked ? 'unblock' : 'block', child: Text(blocked ? 'Engeli kaldır' : 'Engelle')),
+      ],
+    );
+    Widget main;
+    if (blocked) {
+      main = const Chip(label: Text('ENGELLİ', style: TextStyle(fontSize: 10)));
+    } else if (rel == 'friend') {
+      main = const Chip(label: Text('ARKADAŞ', style: TextStyle(fontSize: 10)));
+    } else if (rel == 'sent') {
+      main = TextButton(onPressed: () => _cancelFriendRequest(id), child: const Text('İSTEK GİTTİ', style: TextStyle(fontSize: 10)));
+    } else if (rel == 'incoming') {
+      main = Row(mainAxisSize: MainAxisSize.min, children: [IconButton.filledTonal(onPressed: () => _acceptFriend(id), icon: const Icon(Icons.check_rounded, size: 16)), IconButton(onPressed: () => _declineFriend(id), icon: const Icon(Icons.close_rounded, size: 16))]);
+    } else {
+      main = FilledButton.tonalIcon(onPressed: () => _friendRequest(id), icon: const Icon(Icons.person_add_alt_1_rounded, size: 14), label: const Text('EKLE', style: TextStyle(fontSize: 10)));
+    }
+    return Row(mainAxisSize: MainAxisSize.min, children: [main, menu]);
   }
 
   /// Arkadaşlar (onaylı A+C tasarımı): üstte başlık + sekmeler + arama;
@@ -3149,8 +3214,13 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         const SizedBox(width: 2),
         PopupMenuButton<String>(
           icon: const Icon(Icons.more_vert_rounded, color: OkeyXColors.muted),
-          onSelected: (v) => v == 'coins' ? _showCoinTransfer(p) : (v == 'remove' ? _removeFriend('${p['id']}') : _socialSafety('${p['id']}', v)),
+          onSelected: (v) => v == 'coins'
+              ? _showCoinTransfer(p)
+              : v == 'dm'
+                  ? _openDm(p)
+                  : (v == 'remove' ? _removeFriend('${p['id']}') : _socialSafety('${p['id']}', v, name: '${p['name'] ?? 'Oyuncu'}')),
           itemBuilder: (_) => const [
+            PopupMenuItem(value: 'dm', child: Row(children: [Icon(Icons.mail_rounded, size: 18, color: OkeyXColors.gold), SizedBox(width: 8), Text('Özel mesaj')])),
             PopupMenuItem(value: 'coins', child: Row(children: [Icon(Icons.paid_rounded, size: 18, color: OkeyXColors.gold), SizedBox(width: 8), Text('Altın gönder')])),
             PopupMenuItem(value: 'remove', child: Text('Arkadaştan çıkar')),
             PopupMenuItem(value: 'mute', child: Text('Sessize al')),
@@ -4259,17 +4329,18 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     var selected=100000;
     final amount=await showDialog<int>(context:context,builder:(dialogContext)=>StatefulBuilder(builder:(dialogContext,setLocal){
       final parsed=_parseCoinTransferAmount(controller.text);
-      final enough=parsed>=1000 && parsed<=2000000 && parsed<=_chips;
+      // 20.11.24: tutar serbest, günlük sınır yok; sunucu bakiye ve kötüye kullanımı denetler.
+      final enough=parsed>=1000 && parsed<=_chips;
       return AlertDialog(
         title:Row(children:[const Icon(Icons.paid_rounded,color:OkeyXColors.gold),const SizedBox(width:7),Expanded(child:Text('$name • Altın Gönder',maxLines:1,overflow:TextOverflow.ellipsis))]),
         content:SizedBox(width:430,child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[
-          Text('Bakiyen ${_format(_chips)} altın • Günlük arkadaş transferi sunucuda korunur.',style:const TextStyle(fontSize:8,color:Colors.white54)),
+          Text('Bakiyen ${_format(_chips)} altın • Transferler kayıt altındadır; aynı cihazdaki hesaplar arasında yapılamaz.',style:const TextStyle(fontSize:11,color:Colors.white54)),
           const SizedBox(height:10),
-          Wrap(spacing:6,runSpacing:6,children:[for(final q in const [10000,50000,100000,500000,1000000,2000000]) ChoiceChip(label:Text(_format(q)),selected:selected==q,onSelected:(_){selected=q;controller.text=q>=1000000?'${q~/1000000}M':'${q~/1000}K';setLocal((){});})]),
+          Wrap(spacing:6,runSpacing:6,children:[for(final q in const [10000,100000,500000,1000000,5000000,10000000]) ChoiceChip(label:Text(_format(q)),selected:selected==q,onSelected:(_){selected=q;controller.text=q>=1000000?'${q~/1000000}M':'${q~/1000}K';setLocal((){});})]),
           const SizedBox(height:10),
           TextField(controller:controller,keyboardType:TextInputType.text,onChanged:(_)=>setLocal((){selected=0;}),decoration:const InputDecoration(labelText:'Miktar',hintText:'100K • 1M • 2000000',prefixIcon:Icon(Icons.monetization_on_rounded))),
           const SizedBox(height:7),
-          Text(parsed<1000?'Minimum 1.000 altın.':parsed>2000000?'Tek seferde en fazla 2M.':parsed>_chips?'Bakiyen yetersiz.':'Gönderilecek: ${_format(parsed)} altın',style:TextStyle(fontSize:8,fontWeight:FontWeight.w800,color:enough?OkeyXColors.mint:OkeyXColors.danger)),
+          Text(parsed<1000?'Minimum 1.000 altın.':parsed>_chips?'Bakiyen yetersiz.':'Gönderilecek: ${_format(parsed)} altın',style:TextStyle(fontSize:11.5,fontWeight:FontWeight.w800,color:enough?OkeyXColors.mint:OkeyXColors.danger)),
         ])),
         actions:[TextButton(onPressed:()=>Navigator.pop(dialogContext),child:const Text('VAZGEÇ')),FilledButton.icon(onPressed:enough?()=>Navigator.pop(dialogContext,parsed):null,icon:const Icon(Icons.send_rounded,size:16),label:const Text('GÖNDER'))],
       );
@@ -4291,6 +4362,8 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
           'transfer_minimum'=>'Minimum 1.000 altın gönderebilirsin.',
           'transfer_too_large'=>'Tek seferde en fazla 2M gönderebilirsin.',
           'transfer_daily_limit'=>'Bugünkü arkadaş transfer hakkın doldu.',
+          'transfer_same_device'=>'Aynı cihazdaki hesaplar arasında altın gönderilemez.',
+          'transfer_too_frequent'=>'Kısa sürede çok fazla transfer yaptın; birkaç dakika sonra tekrar dene.',
           _=>'Altın gönderilemedi • $code',
         };
         _flash(message);
@@ -4307,16 +4380,79 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   Future<void> _joinFriendRoom(Map<String,dynamic> p) => _runBusy(() async {final room='${p['room_id']??''}';if(room.isEmpty){_flash('Masa bilgisi bulunamadı.');return;}final session=await _api.joinRoom(room);_resumeSession=session;await _openTable(session);});
   Future<void> _inviteFriend(String id) => _runBusy(() async {final room = _resumeSession?.roomId; if (room == null) { _flash('Önce bir masa oluştur veya masaya dön.'); return; } final out = await _api.inviteFriend(id, room); _flash(out['ok'] == true ? 'Masa daveti gönderildi.' : 'Davet gönderilemedi.');});
 
-  Future<void> _socialSafety(String id, String action) async {
+  Future<void> _socialSafety(String id, String action, {String name = 'Oyuncu'}) async {
     if (action == 'mute') { await _api.setMute(id, true); _flash('Oyuncu susturuldu.'); }
-    if (action == 'block') { await _api.setBlock(id, true); _flash('Oyuncu engellendi.'); }
-    if (action == 'report') {
-      final reason = await _reportReasonDialog();
-      if (reason != null) { await _api.report(id, reason, roomId: _resumeSession?.roomId); _flash('Şikâyet gönderildi.'); }
+    if (action == 'block') { await _api.setBlock(id, true); _flash('Oyuncu engellendi.'); await _refreshAccountBits(); }
+    if (action == 'unblock') { await _api.setBlock(id, false); _flash('Engel kaldırıldı.'); await _refreshAccountBits(); }
+    if (action == 'dm') { _openDm({'id': id, 'name': name}); }
+    if (action == 'report' && mounted) {
+      // 20.11.24: kategori + kanıt açıklamalı şikâyet (şikâyet merkezine düşer).
+      await showReportSheet(context, _api, targetId: id, targetName: name, roomId: _resumeSession?.roomId, source: 'profile');
     }
   }
 
-  Future<String?> _reportReasonDialog() => showDialog<String>(context: context, builder: (dialogContext) => SimpleDialog(title: const Text('Şikâyet nedeni'), children: [for (final reason in const ['Hakaret / taciz', 'Spam', 'Hile şüphesi', 'Uygunsuz isim', 'Diğer']) SimpleDialogOption(onPressed: () => Navigator.pop(dialogContext, reason), child: Text(reason))]));
+  void _openDm(Map<String, dynamic> p) {
+    final id = '${p['id'] ?? ''}';
+    if (id.isEmpty) return;
+    unawaited(Navigator.of(context)
+        .push<void>(MaterialPageRoute(builder: (_) => DmThreadScreen(api: _api, otherId: id, otherName: '${p['name'] ?? 'Oyuncu'}', otherAvatar: p['avatar_url'] == null ? null : '${p['avatar_url']}')))
+        .then((_) => unawaited(_refreshDmUnread())));
+  }
+
+  /// Aktif ceza varsa (ban, susturma, masa yasağı) oturumda bir kez gerekçe,
+  /// bitiş ve itiraz yolu gösterilir. Kısıtlamayı sunucu uygular; bu yalnız bilgi.
+  bool _restrictionShown = false;
+  void _maybeShowRestriction() {
+    final r = _map(_account['restriction']);
+    if (r.isEmpty || _restrictionShown || !mounted) return;
+    _restrictionShown = true;
+    const labels = {'ban': 'Hesap banı', 'mute': 'Susturma', 'chat_lock': 'Sohbet yasağı', 'table_ban': 'Masa yasağı', 'gift_lock': 'Hediye yasağı', 'invite_lock': 'Davet yasağı'};
+    String when(dynamic end) {
+      final v = _integer(end);
+      if (v <= 0) return 'kalıcı';
+      final t = DateTime.fromMillisecondsSinceEpoch(v * 1000);
+      String two(int x) => x.toString().padLeft(2, '0');
+      return '${two(t.day)}.${two(t.month)} ${two(t.hour)}:${two(t.minute)}\'e kadar';
+    }
+    final rows = _list(r['sanctions']).map(_map).toList();
+    unawaited(showDialog<void>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('Hesabında kısıtlama var'),
+        content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          for (final x in rows)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Text('• ${labels['${x['type']}'] ?? x['type']} (${when(x['ends_at'])})\n   Gerekçe: ${x['reason'] ?? '-'}', style: const TextStyle(fontSize: 13)),
+            ),
+          const SizedBox(height: 4),
+          const Text('Haksız olduğunu düşünüyorsan itiraz edebilirsin; yetkililer inceler.', style: TextStyle(fontSize: 12, color: Colors.white60)),
+        ]),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c), child: const Text('TAMAM')),
+          FilledButton.icon(
+            onPressed: () {
+              Navigator.pop(c);
+              unawaited(showAppealSheet(context, _api));
+            },
+            icon: const Icon(Icons.gavel_rounded, size: 16),
+            label: const Text('İTİRAZ ET'),
+          ),
+        ],
+      ),
+    ));
+  }
+
+  void _openDmInbox() {
+    unawaited(Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => DmInboxScreen(api: _api))).then((_) => unawaited(_refreshDmUnread())));
+  }
+
+  int _dmUnread = 0;
+  Future<void> _refreshDmUnread() async {
+    final n = await dmUnreadCount(_api);
+    if (mounted && n != _dmUnread) setState(() => _dmUnread = n);
+  }
+
 
   Future<void> _redeemReferralDialog() async {
     final controller = TextEditingController();

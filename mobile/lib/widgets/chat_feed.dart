@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import '../core/app_theme.dart';
 import 'okx_kit.dart';
 
-/// Tek bir sohbet mesajının ekran modeli (masa, global, kulüp, izleyici).
+/// Tek bir sohbet mesajının ekran modeli (masa, global, kulüp, izleyici, özel mesaj).
 class ChatLine {
   const ChatLine({
     required this.id,
@@ -18,6 +18,17 @@ class ChatLine {
     this.deleted = false,
     this.online = false,
     this.mine = false,
+    this.replyName,
+    this.replyText,
+    this.stickerEmoji,
+    this.stickerLabel,
+    this.nameColor,
+    this.title,
+    this.badgeEmoji,
+    this.frameId,
+    this.chatFx,
+    this.elite = false,
+    this.seen = false,
   });
 
   final String id;
@@ -30,7 +41,105 @@ class ChatLine {
   final bool deleted;
   final bool online;
   final bool mine;
+  // 20.11.24: yanıt, çıkartma ve sohbette görünen kozmetikler.
+  final String? replyName;
+  final String? replyText;
+  final String? stickerEmoji;
+  final String? stickerLabel;
+  final String? nameColor; // "#RRGGBB" ya da "rainbow"
+  final String? title;
+  final String? badgeEmoji;
+  final String? frameId;
+  final String? chatFx;
+  final bool elite;
+  final bool seen; // özel mesajda karşı taraf gördü
+
+  /// Sunucu mesajından (global/kulüp/özel) ekran modeli.
+  factory ChatLine.fromMessage(Map<String, dynamic> m, {required String myId, String? badge, bool seen = false}) {
+    Map<String, dynamic> map(dynamic v) => v is Map ? Map<String, dynamic>.from(v) : const {};
+    final cos = map(m['cosmetics']);
+    String? str(dynamic v) => v == null || '$v'.isEmpty || '$v' == 'null' ? null : '$v';
+    final reply = map(m['reply']);
+    final sticker = map(m['sticker']);
+    final pid = '${m['player_id'] ?? m['from'] ?? ''}';
+    return ChatLine(
+      id: '${m['id']}',
+      playerId: pid,
+      name: '${m['name'] ?? 'Oyuncu'}',
+      text: '${m['text'] ?? ''}',
+      at: (m['at'] as num?)?.toInt() ?? (m['created_at'] as num?)?.toInt() ?? 0,
+      avatarUrl: str(m['avatar_url']),
+      badge: badge,
+      deleted: m['deleted'] == true,
+      online: m['online'] == true,
+      mine: m['mine'] == true || (pid.isNotEmpty && pid == myId),
+      replyName: reply.isEmpty ? null : '${reply['name'] ?? ''}',
+      replyText: reply.isEmpty ? null : '${reply['text'] ?? ''}',
+      stickerEmoji: str(sticker['emoji']),
+      stickerLabel: str(sticker['label']),
+      nameColor: str(map(cos['name_color'])['color']),
+      title: str(map(cos['title'])['name']),
+      badgeEmoji: str(map(cos['badge'])['emoji']),
+      frameId: str(map(cos['frame'])['id']),
+      chatFx: str(map(cos['chat_fx'])['id']),
+      elite: cos['elite'] == true,
+      seen: seen,
+    );
+  }
 }
+
+/// Çerçeve kimliğinden halka rengi (avatar çevresi).
+Color? chatFrameColor(String? id) => switch (id) {
+      'frame_mint' => const Color(0xFF34E7A0),
+      'frame_gold' || 'frame_veteran' || 'frame_founder' => const Color(0xFFFFD45A),
+      'frame_bosphorus' || 'frame_ice' => const Color(0xFF6EC6FF),
+      'frame_sakura' => const Color(0xFFFF8CC6),
+      'frame_neon' => const Color(0xFF7CFFCB),
+      'frame_royal' || 'frame_dragon' => const Color(0xFFB48CFF),
+      'frame_ember' => const Color(0xFFFF7A3D),
+      null => null,
+      _ => const Color(0xFFE7B54C),
+    };
+
+/// İsim rengi: "#RRGGBB" ya da "rainbow" (gökkuşağı geçişi).
+Widget chatName(String name, String? color, {double size = 12, Color fallback = OkeyXColors.gold}) {
+  final style = TextStyle(fontSize: size, fontWeight: FontWeight.w900, color: fallback);
+  if (color == 'rainbow') {
+    return ShaderMask(
+      blendMode: BlendMode.srcIn,
+      shaderCallback: (r) => const LinearGradient(colors: [Color(0xFFFF5A5A), Color(0xFFFFD45A), Color(0xFF34E7A0), Color(0xFF6EC6FF), Color(0xFFB48CFF)]).createShader(r),
+      child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: style),
+    );
+  }
+  Color? c;
+  if (color != null && color.startsWith('#') && color.length == 7) {
+    final v = int.tryParse(color.substring(1), radix: 16);
+    if (v != null) c = Color(0xFF000000 | v);
+  }
+  return Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: style.copyWith(color: c ?? fallback));
+}
+
+/// Sohbet efekti: balonun zemini/kenarı (sabit; sürekli animasyon yok).
+BoxDecoration chatFxDecoration(String? fx, bool mine) {
+  final base = mine ? OkeyXColors.mint.withValues(alpha: .09) : Colors.white.withValues(alpha: .035);
+  return switch (fx) {
+    'chat_fx_hearts' => BoxDecoration(borderRadius: BorderRadius.circular(10), color: const Color(0x1FFF7AB6), border: Border.all(color: const Color(0x66FF7AB6))),
+    'chat_fx_sparkle' => BoxDecoration(borderRadius: BorderRadius.circular(10), gradient: const LinearGradient(colors: [Color(0x1A6EC6FF), Color(0x14B48CFF), Color(0x1A6EC6FF)]), border: Border.all(color: const Color(0x666EC6FF))),
+    'chat_fx_glow' => BoxDecoration(borderRadius: BorderRadius.circular(10), color: const Color(0x1AFFD45A), border: Border.all(color: const Color(0x99FFD45A)), boxShadow: const [BoxShadow(color: Color(0x33FFD45A), blurRadius: 8)]),
+    'chat_fx_fire' => BoxDecoration(borderRadius: BorderRadius.circular(10), gradient: const LinearGradient(colors: [Color(0x26FF7A3D), Color(0x14FF5A5A)]), border: Border.all(color: const Color(0x99FF7A3D))),
+    'chat_fx_royal' => BoxDecoration(borderRadius: BorderRadius.circular(10), gradient: const LinearGradient(colors: [Color(0x267B3FE4), Color(0x1AFFD45A)]), border: Border.all(color: const Color(0xCCFFD45A), width: 1.2), boxShadow: const [BoxShadow(color: Color(0x337B3FE4), blurRadius: 10)]),
+    _ => BoxDecoration(color: base, borderRadius: BorderRadius.circular(10)),
+  };
+}
+
+String chatFxEmoji(String? fx) => switch (fx) {
+      'chat_fx_hearts' => '💕',
+      'chat_fx_sparkle' => '✨',
+      'chat_fx_glow' => '🌟',
+      'chat_fx_fire' => '🔥',
+      'chat_fx_royal' => '👑',
+      _ => '',
+    };
 
 typedef ChatPageLoader = Future<(List<ChatLine>, bool)> Function(String beforeId);
 
@@ -213,18 +322,22 @@ class _ChatFeedState extends State<ChatFeed> {
   Widget _bubble(ChatLine l, double fs) {
     final t = DateTime.fromMillisecondsSinceEpoch(l.at * 1000);
     final time = '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+    final ring = chatFrameColor(l.frameId);
+    final avatar = widget.compact ? 20.0 : 26.0;
+    final fxMark = chatFxEmoji(l.chatFx);
     return GestureDetector(
       onLongPress: widget.onLongPress == null || l.deleted ? null : () => widget.onLongPress!(l),
       child: Container(
         margin: const EdgeInsets.symmetric(vertical: 2),
         padding: EdgeInsets.symmetric(horizontal: 8, vertical: widget.compact ? 4 : 6),
-        decoration: BoxDecoration(
-          color: l.mine ? OkeyXColors.mint.withValues(alpha: .09) : Colors.white.withValues(alpha: .035),
-          borderRadius: BorderRadius.circular(10),
-        ),
+        decoration: l.deleted ? BoxDecoration(color: Colors.white.withValues(alpha: .02), borderRadius: BorderRadius.circular(10)) : chatFxDecoration(l.chatFx, l.mine),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Stack(clipBehavior: Clip.none, children: [
-            OkxAvatar(name: l.name, imageUrl: l.avatarUrl, size: widget.compact ? 20 : 26),
+            Container(
+              padding: EdgeInsets.all(ring == null ? 0 : 1.6),
+              decoration: ring == null ? null : BoxDecoration(shape: BoxShape.circle, border: Border.all(color: ring, width: 1.6)),
+              child: OkxAvatar(name: l.name, imageUrl: l.avatarUrl, size: avatar),
+            ),
             if (l.online)
               Positioned(right: -1, bottom: -1, child: Container(width: 7, height: 7, decoration: BoxDecoration(shape: BoxShape.circle, color: OkeyXColors.neon, border: Border.all(color: Colors.black, width: 1)))),
           ]),
@@ -232,25 +345,62 @@ class _ChatFeedState extends State<ChatFeed> {
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
-                Flexible(child: Text(l.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: fs - 1.5, fontWeight: FontWeight.w900, color: l.mine ? OkeyXColors.mint : OkeyXColors.gold))),
+                if (l.badgeEmoji != null) Padding(padding: const EdgeInsets.only(right: 3), child: Text(l.badgeEmoji!, style: TextStyle(fontSize: fs - 1))),
+                Flexible(child: chatName(l.name, l.nameColor, size: fs - 1.5, fallback: l.mine ? OkeyXColors.mint : OkeyXColors.gold)),
+                if (l.elite) ...[
+                  const SizedBox(width: 4),
+                  _tag('ELITE', const Color(0xFFB48CFF), fs),
+                ],
                 if (l.badge != null) ...[
                   const SizedBox(width: 4),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-                    decoration: BoxDecoration(borderRadius: BorderRadius.circular(5), color: OkeyXColors.gold.withValues(alpha: .15)),
-                    child: Text(l.badge!, style: TextStyle(fontSize: fs - 4, fontWeight: FontWeight.w900, color: OkeyXColors.gold)),
-                  ),
+                  _tag(l.badge!, OkeyXColors.gold, fs),
+                ],
+                if (l.title != null) ...[
+                  const SizedBox(width: 4),
+                  Flexible(child: Text('«${l.title}»', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: fs - 3, fontStyle: FontStyle.italic, fontWeight: FontWeight.w800, color: const Color(0xFFE9C46A)))),
                 ],
                 const Spacer(),
+                if (fxMark.isNotEmpty && !l.deleted) Text(fxMark, style: TextStyle(fontSize: fs - 3)),
                 Text(time, style: TextStyle(fontSize: fs - 3, color: Colors.white30)),
+                if (l.mine && l.seen) ...[
+                  const SizedBox(width: 3),
+                  Icon(Icons.done_all_rounded, size: fs, color: OkeyXColors.neon),
+                ],
               ]),
+              if (l.replyName != null && !l.deleted)
+                Container(
+                  margin: const EdgeInsets.only(top: 3, bottom: 2),
+                  padding: const EdgeInsets.fromLTRB(7, 3, 7, 3),
+                  decoration: BoxDecoration(color: Colors.black.withValues(alpha: .22), borderRadius: BorderRadius.circular(7), border: const Border(left: BorderSide(color: OkeyXColors.gold, width: 2.5))),
+                  child: Text('${l.replyName}: ${(l.replyText ?? '').isEmpty ? 'silinmiş mesaj' : l.replyText}', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: fs - 2, color: Colors.white60)),
+                ),
               const SizedBox(height: 1),
-              Text(l.deleted ? 'Bu mesaj yönetim tarafından kaldırıldı.' : l.text,
-                  style: TextStyle(fontSize: fs, color: l.deleted ? Colors.white30 : Colors.white.withValues(alpha: .85), fontStyle: l.deleted ? FontStyle.italic : FontStyle.normal)),
+              if (l.deleted)
+                Text('Bu mesaj silindi.', style: TextStyle(fontSize: fs, color: Colors.white30, fontStyle: FontStyle.italic))
+              else ...[
+                if (l.stickerEmoji != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2, bottom: 2),
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      Text(l.stickerEmoji!, style: TextStyle(fontSize: widget.compact ? 26 : 34)),
+                      if (l.stickerLabel != null) ...[
+                        const SizedBox(width: 6),
+                        Flexible(child: Text(l.stickerLabel!, style: TextStyle(fontSize: fs, fontWeight: FontWeight.w900, color: OkeyXColors.cream))),
+                      ],
+                    ]),
+                  ),
+                if (l.text.isNotEmpty) Text(l.text, style: TextStyle(fontSize: fs, color: Colors.white.withValues(alpha: .85))),
+              ],
             ]),
           ),
         ]),
       ),
     );
   }
+
+  Widget _tag(String text, Color color, double fs) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+        decoration: BoxDecoration(borderRadius: BorderRadius.circular(5), color: color.withValues(alpha: .15)),
+        child: Text(text, style: TextStyle(fontSize: fs - 4, fontWeight: FontWeight.w900, color: color)),
+      );
 }

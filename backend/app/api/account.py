@@ -239,9 +239,15 @@ def _with_restriction(player_id:str,account:dict)->dict:
     bitiş tarihini gösterir. Sunucu tarafında da oyun/sohbet/mağaza uçları
     ayrıca reddeder (istemciye güvenilmez)."""
     san=_sanctions(player_id)
-    if san.get('banned') or san.get('muted'):
+    if isinstance(account,dict) and 'ledger' in account:
+        account=dict(account);account.pop('ledger',None)  # hareket kaydı ayrı uçtan gelir (yük hafif kalsın)
+    if san.get('banned') or san.get('muted') or san.get('table_banned') or san.get('chat_locked'):
         account=dict(account)
-        account['restriction']={'banned':bool(san.get('banned')),'ban':san.get('ban'),'muted':bool(san.get('muted')),'mute':san.get('mute')}
+        account['restriction']={'banned':bool(san.get('banned')),'ban':san.get('ban'),'muted':bool(san.get('muted')),'mute':san.get('mute'),
+                                'table_banned':bool(san.get('table_banned')),'table_ban':san.get('table_ban'),
+                                'chat_locked':bool(san.get('chat_locked')),
+                                # İtiraz için aktif ceza kimlikleri (uyarılar hariç).
+                                'sanctions':[{'id':r.get('id'),'type':r.get('type'),'reason':r.get('reason'),'ends_at':r.get('ends_at')} for r in san.get('rows',[])]}
     return account
 
 @router.post('/account/bootstrap')
@@ -404,7 +410,8 @@ def account(player_id:str,x_account_token:str|None=Header(None)):
     out=STORE.get(player_id)
     if out is None:return out
     out=dict(out);out['reward_day_key']=_day_key()
-    return out
+    out.pop('ledger',None)  # hareket kaydı ayrı uçtan (/wallet-history) gelir
+    return _with_restriction(player_id,out)
 
 @router.post('/account/{player_id}/presence')
 def presence_ping(player_id:str,x_account_token:str|None=Header(None)):
@@ -627,10 +634,30 @@ async def _refresh_tables(*ids:str)->None:
     except Exception:
         pass
 
+@router.get('/account/{player_id}/wallet-history')
+def wallet_history(player_id:str,x_account_token:str|None=Header(None)):
+    """Oyuncunun kendi bakiye hareketleri, satın alma geçmişi ve transferleri."""
+    _require(player_id,x_account_token)
+    a=STORE.get(player_id) or {}
+    return {'ledger':STORE.ledger_view(player_id,150),
+            'purchases':list(reversed(a.get('purchase_history') or []))[:100],
+            'transfers':((a.get('coin_transfers') or {}).get('history') or [])[:40],
+            'balance':{'coins':int(a.get('chips',0) or 0),'diamonds':int(a.get('diamonds',0) or 0)}}
+
 @router.post('/social/transfer-coins')
 async def transfer_coins(body:CoinTransferIn,x_account_token:str|None=Header(None)):
     _require_social(body.from_id,x_account_token)
-    out=STORE.transfer_coins(body.from_id,body.to_id,body.amount)
+    from app.services.account_store import ledger_reason
+    with ledger_reason(f'transfer:{body.from_id}->{body.to_id}'):
+        out=STORE.transfer_coins(body.from_id,body.to_id,body.amount)
+    if out.get('ok') and out.get('review'):
+        # Büyük tutar: işlem yapılır ama yetkililere bildirilir ve kayda geçer.
+        try:
+            from app.services.community import Community
+            c=Community(STORE)
+            c.audit('system','transfer_review',player_id=body.from_id,to_id=body.to_id,amount=int(body.amount),transfer_id=out.get('transfer_id'))
+            c._notify_staff('players.view',{'type':'transfer_review','from_id':body.from_id,'to_id':body.to_id,'amount':int(body.amount)})
+        except Exception:pass
     if out.get('ok'):await _refresh_tables(body.from_id,body.to_id)
     return out
 

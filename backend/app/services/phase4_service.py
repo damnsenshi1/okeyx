@@ -34,7 +34,20 @@ def _tier_curve(max_level: int = 200) -> list[dict[str, int]]:
 RTP_MIN=85.0
 RTP_MAX=97.0
 
-COSMETIC_CATEGORIES={"rack","tiles","cloth","music_kit","frame","avatar","title","sound_pack","victory_fx","spawn_fx","emoji_pack"}
+COSMETIC_CATEGORIES={"rack","tiles","cloth","music_kit","frame","avatar","title","sound_pack","victory_fx","spawn_fx","emoji_pack","badge","name_color","chat_fx"}
+ELITE_MAX_LEVEL=80
+
+
+def elite_thresholds(elite: dict) -> list[int]:
+    """Elite eşikleri: yapılandırmadaki max_level kadar (en fazla 80). Liste kısaysa
+    son adımı %18 büyüterek tamamlanır; mevcut 30 seviyenin eşikleri değişmez."""
+    th=[int(x) for x in (elite.get("thresholds") or [])][:ELITE_MAX_LEVEL]
+    want=max(1,min(ELITE_MAX_LEVEL,int(elite.get("max_level",len(th) or 30) or 30)))
+    while len(th)<want:
+        prev=th[-1] if th else 0
+        step=(th[-1]-th[-2]) if len(th)>=2 else 1000
+        th.append(int(round(prev+max(1000,step*1.18),-3)))
+    return th[:want]
 
 def _store_visible(item:dict,now:int|None=None)->bool:
     """Mağazada satılabilir mi? Arşivlenen, pasif, gizli ya da satış
@@ -88,7 +101,14 @@ DEFAULT_PHASE4_CONFIG: dict[str, Any] = {
             {"name": "Platinum", "from": 16, "to": 20},
             {"name": "Diamond", "from": 21, "to": 25},
             {"name": "Legend", "from": 26, "to": 30},
+            # 20.11.24: 80 seviyeye kadar genişleyebilir yapı (max_level ile açılır).
+            {"name": "Mythic", "from": 31, "to": 40},
+            {"name": "Titan", "from": 41, "to": 50},
+            {"name": "Immortal", "from": 51, "to": 60},
+            {"name": "Celestial", "from": 61, "to": 70},
+            {"name": "Eternal", "from": 71, "to": 80},
         ],
+        "max_level": 30,
     },
     "billing_products": [
         {"sku":"okeyx.gold.50000","kind":"consumable","title":"750.000 Altın","coins":750000,"diamonds":0,"slot_vouchers":{},"price_hint":"₺39,90","value_label":"BAŞLANGIÇ","first_purchase":False},
@@ -208,6 +228,29 @@ DEFAULT_PHASE4_CONFIG: dict[str, Any] = {
         {"id": "title_veteran", "category": "title", "name": "101 Veteranı", "currency": "coins", "price": 101000, "rarity": "legendary"},
         {"id": "title_lucky", "category": "title", "name": "Şanslı Taş", "currency": "coins", "price": 33000, "rarity": "rare"},
         {"id": "title_bosphorus", "category": "title", "name": "Boğazın Kralı", "currency": "diamonds", "price": 60, "rarity": "legendary"},
+        # 20.11.24: sohbette ve profilde görünen kozmetikler. min_vip: VIP seviye ödülü.
+        {"id": "badge_none", "category": "badge", "name": "Rozetsiz", "currency": "coins", "price": 0, "rarity": "common", "default": True},
+        {"id": "badge_star", "category": "badge", "name": "Yıldız", "emoji": "⭐", "currency": "coins", "price": 25000, "rarity": "common"},
+        {"id": "badge_joker", "category": "badge", "name": "Okey Taşı", "emoji": "🃏", "currency": "coins", "price": 45000, "rarity": "rare"},
+        {"id": "badge_101", "category": "badge", "name": "101 Ustası", "emoji": "💯", "currency": "coins", "price": 101000, "rarity": "epic"},
+        {"id": "badge_crown", "category": "badge", "name": "Taç", "emoji": "👑", "currency": "diamonds", "price": 35, "rarity": "epic"},
+        {"id": "badge_diamond", "category": "badge", "name": "Elmas", "emoji": "💎", "currency": "diamonds", "price": 70, "rarity": "legendary"},
+        {"id": "badge_vip", "category": "badge", "name": "VIP Madalyası", "emoji": "🏅", "currency": "coins", "price": 0, "rarity": "legendary", "min_vip": 5},
+        {"id": "name_default", "category": "name_color", "name": "Standart", "currency": "coins", "price": 0, "rarity": "common", "default": True},
+        {"id": "name_emerald", "category": "name_color", "name": "Zümrüt", "color": "#34E7A0", "currency": "coins", "price": 45000, "rarity": "rare"},
+        {"id": "name_sky", "category": "name_color", "name": "Gökyüzü", "color": "#6EC6FF", "currency": "coins", "price": 45000, "rarity": "rare"},
+        {"id": "name_rose", "category": "name_color", "name": "Gül", "color": "#FF7AB6", "currency": "coins", "price": 45000, "rarity": "rare"},
+        {"id": "name_gold", "category": "name_color", "name": "Altın", "color": "#FFD45A", "currency": "coins", "price": 60000, "rarity": "epic"},
+        {"id": "name_violet", "category": "name_color", "name": "Mor", "color": "#B48CFF", "currency": "diamonds", "price": 30, "rarity": "epic"},
+        {"id": "name_ruby", "category": "name_color", "name": "Yakut", "color": "#FF5A5A", "currency": "diamonds", "price": 30, "rarity": "epic"},
+        {"id": "name_rainbow", "category": "name_color", "name": "Gökkuşağı", "color": "rainbow", "currency": "diamonds", "price": 90, "rarity": "legendary"},
+        {"id": "name_vip", "category": "name_color", "name": "VIP Altını", "color": "#FFE08A", "currency": "coins", "price": 0, "rarity": "legendary", "min_vip": 10},
+        {"id": "chat_fx_none", "category": "chat_fx", "name": "Efektsiz", "currency": "coins", "price": 0, "rarity": "common", "default": True},
+        {"id": "chat_fx_hearts", "category": "chat_fx", "name": "Kalpler", "currency": "coins", "price": 55000, "rarity": "rare"},
+        {"id": "chat_fx_sparkle", "category": "chat_fx", "name": "Pırıltı", "currency": "coins", "price": 68000, "rarity": "epic"},
+        {"id": "chat_fx_glow", "category": "chat_fx", "name": "Altın Işıltı", "currency": "diamonds", "price": 40, "rarity": "epic"},
+        {"id": "chat_fx_fire", "category": "chat_fx", "name": "Alev", "currency": "diamonds", "price": 70, "rarity": "legendary"},
+        {"id": "chat_fx_royal", "category": "chat_fx", "name": "Kraliyet", "currency": "coins", "price": 0, "rarity": "legendary", "min_vip": 20},
     ],
     "pass": {
         "season_id": "2026-S1",
@@ -308,6 +351,18 @@ class Phase4Service:
                     item["store_hidden"]=True
             cfg["store_cleanup_version"]=1
             cfg["version"]=int(cfg.get("version",1))+1
+        if int(cfg.get("social_cosmetics_version", 0)) < 1:
+            # Sohbet kozmetikleri eklenir; unvanlar artık sohbette/profilde göründüğü için
+            # yeniden satışa açılır (satın alanların envanterine dokunulmaz).
+            existing={str(x.get("id")) for x in cfg.get("cosmetics",[]) if isinstance(x,dict)}
+            for item in DEFAULT_PHASE4_CONFIG.get("cosmetics",[]):
+                if item.get("category") in ("badge","name_color","chat_fx") and str(item.get("id")) not in existing:
+                    cfg.setdefault("cosmetics",[]).append(deepcopy(item))
+            for item in cfg.get("cosmetics",[]):
+                if isinstance(item,dict) and item.get("category")=="title" and not item.get("default") and item.get("id")!="title_none":
+                    item.pop("store_hidden",None)
+            cfg["social_cosmetics_version"]=1
+            cfg["version"]=int(cfg.get("version",1))+1
         if int(cfg.get("elite_schema_version", 0)) < 1:
             cfg["elite"]=deepcopy(DEFAULT_PHASE4_CONFIG["elite"])
             cfg["elite_schema_version"]=1
@@ -391,7 +446,7 @@ class Phase4Service:
         if elite.get("enabled"):
             # Gerçekte ödenen tutar (kuruş) → Elite puanı. Hiç alışveriş yoksa 0.
             points = int(spend * float(elite.get("points_per_try", 10)) / 100)
-            th = [int(x) for x in elite.get("thresholds", [])][:30]
+            th = elite_thresholds(elite)
             level = 0
             if spend > 0:
                 for i, need in enumerate(th):
@@ -413,7 +468,7 @@ class Phase4Service:
         self._recompute_vip(a)
         level = int(vip.get("level", 0))
         points = int(vip.get("elite_points", 0))
-        th = [int(x) for x in elite.get("thresholds", [])][:30]
+        th = elite_thresholds(elite)
         cur = th[level - 1] if 1 <= level <= len(th) else 0
         nxt = th[level] if level < len(th) else None
         tier = next((t["name"] for t in elite.get("tiers", []) if int(t["from"]) <= max(1, level) <= int(t["to"])), "")
@@ -663,6 +718,9 @@ class Phase4Service:
                 return {"ok": True, "already_owned": True, "item": deepcopy(item)}
             if not _store_visible(item):
                 return {"ok": False, "code": "item_not_on_sale"}
+            need_vip = int(item.get("min_vip", 0) or 0)
+            if need_vip and int((a.get("vip") or {}).get("level", 0) or 0) < need_vip:
+                return {"ok": False, "code": "vip_required", "required": need_vip}
             price = _effective_price(item)
             currency = item.get("currency", "coins")
             key = "chips" if currency == "coins" else "diamonds"
@@ -1304,9 +1362,13 @@ class Phase4Service:
             before=deepcopy(elite)
             if "points_per_try" in patch:
                 elite["points_per_try"]=max(0.0,min(1000.0,float(patch["points_per_try"])))
+            if "max_level" in patch:
+                # 30'dan 80'e kadar açılabilir; seviyeyi düşürmek kazanılmış seviyeyi silmez,
+                # yalnız üstü kapanır (yeniden açılınca geri gelir).
+                elite["max_level"]=max(30,min(ELITE_MAX_LEVEL,int(patch["max_level"])))
             if "thresholds" in patch:
-                th=[int(x) for x in patch["thresholds"]][:30]
-                if len(th)!=30 or th[0]!=0 or any(b<=a for a,b in zip(th,th[1:])):raise ValueError("elite_thresholds_invalid")
+                th=[int(x) for x in patch["thresholds"]][:ELITE_MAX_LEVEL]
+                if len(th)<30 or th[0]!=0 or any(b<=a for a,b in zip(th,th[1:])):raise ValueError("elite_thresholds_invalid")
                 elite["thresholds"]=th
             if "enabled" in patch:elite["enabled"]=bool(patch["enabled"])
             self._audit(actor,"elite_update",before=before,after=deepcopy(elite))

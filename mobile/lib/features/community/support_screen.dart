@@ -6,6 +6,8 @@ import '../../core/app_theme.dart';
 import '../../core/live_hub.dart';
 import '../../widgets/okx_kit.dart';
 import '../lobby/lobby_api.dart';
+import 'assistant_screen.dart';
+import 'social_sheets.dart';
 
 const ticketCategories = <String, String>{
   'payment': 'Ödeme ve satın alma',
@@ -39,9 +41,12 @@ Color ticketStatusColor(String s) => switch (s) {
 /// Oyuncunun destek talepleri: yeni talep, durum takibi ve yazışma.
 /// Destek yanıtları canlı hattan anında düşer.
 class SupportScreen extends StatefulWidget {
-  const SupportScreen({super.key, required this.api, this.openTicketId});
+  const SupportScreen({super.key, required this.api, this.openTicketId, this.composeCategory, this.composeText});
   final LobbyApiClient api;
   final String? openTicketId;
+  /// Asistandan gelen "Destek talebi aç": form bu kategoriyle açılır.
+  final String? composeCategory;
+  final String? composeText;
 
   @override
   State<SupportScreen> createState() => _SupportScreenState();
@@ -63,6 +68,12 @@ class _SupportScreenState extends State<SupportScreen> {
   void initState() {
     super.initState();
     _selected = (widget.openTicketId ?? '').isEmpty ? null : widget.openTicketId;
+    final cat = widget.composeCategory;
+    if (cat != null && ticketCategories.containsKey(cat)) {
+      _composing = true;
+      _category = cat;
+      if ((widget.composeText ?? '').isNotEmpty) _text.text = widget.composeText!;
+    }
     unawaited(_load());
     _sub = LiveHub.instance.events.listen((ev) {
       if ('${ev['type']}' == 'ticket_update') unawaited(_load());
@@ -147,6 +158,16 @@ class _SupportScreenState extends State<SupportScreen> {
                 const SizedBox(width: 8),
                 const Text('Destek', style: TextStyle(fontFamily: OkeyXFonts.serif, fontSize: 21, fontWeight: FontWeight.w800, color: OkeyXColors.cream)),
                 const Spacer(),
+                OkxButton.ghost(
+                  label: 'ASİSTAN',
+                  icon: Icons.smart_toy_rounded,
+                  height: 34,
+                  fontSize: 11,
+                  onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => AssistantScreen(api: widget.api))),
+                ),
+                const SizedBox(width: 6),
+                OkxButton.ghost(label: 'CEZALARIM', icon: Icons.gavel_rounded, height: 34, fontSize: 11, onTap: () => unawaited(showAppealSheet(context, widget.api))),
+                const SizedBox(width: 6),
                 OkxButton.green(label: 'YENİ TALEP', icon: Icons.add_rounded, height: 34, fontSize: 11, padding: const EdgeInsets.symmetric(horizontal: 12), onTap: () => setState(() => _composing = true)),
               ]),
               const SizedBox(height: 8),

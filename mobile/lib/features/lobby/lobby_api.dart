@@ -783,9 +783,83 @@ class LobbyApiClient {
     return _get('/api/chat/$channel', query: {'player_id': profile.userId, 'before': before, 'limit': '$limit'}, headers: _authHeaders);
   }
 
-  Future<Map<String, dynamic>> chatPost(String channel, String text) async {
+  Future<Map<String, dynamic>> chatPost(String channel, String text, {String replyTo = '', String sticker = ''}) async {
     await ensureBootstrap();
-    return _post('/api/chat/$channel', {'player_id': profile.userId, 'text': text}, headers: _authHeaders);
+    return _post('/api/chat/$channel', {'player_id': profile.userId, 'text': text, 'reply_to': replyTo, 'sticker': sticker}, headers: _authHeaders);
+  }
+
+  /// Çıkartmalar ve hazır mesajlar (sabit katalog; bir kez yüklenip saklanır).
+  static Map<String, dynamic>? _chatMetaCache;
+  Future<Map<String, dynamic>> chatMeta() async {
+    final cached = _chatMetaCache;
+    if (cached != null) return cached;
+    final out = await _get('/api/chat/meta');
+    _chatMetaCache = out;
+    return out;
+  }
+
+  // ───────── Özel mesaj (20.11.24) ─────────
+  Future<Map<String, dynamic>> dmConversations() async {
+    await ensureBootstrap();
+    return _get('/api/dm/conversations', query: {'player_id': profile.userId}, headers: _authHeaders);
+  }
+
+  Future<Map<String, dynamic>> dmHistory(String otherId, {String before = '', int limit = 40}) async {
+    await ensureBootstrap();
+    return _get('/api/dm/history', query: {'player_id': profile.userId, 'other_id': otherId, 'before': before, 'limit': '$limit'}, headers: _authHeaders);
+  }
+
+  Future<Map<String, dynamic>> dmSend(String toId, String text, {String replyTo = '', String sticker = ''}) async {
+    await ensureBootstrap();
+    return _post('/api/dm/send', {'player_id': profile.userId, 'to_id': toId, 'text': text, 'reply_to': replyTo, 'sticker': sticker}, headers: _authHeaders);
+  }
+
+  Future<Map<String, dynamic>> dmDelete(String otherId, String messageId) async {
+    await ensureBootstrap();
+    return _post('/api/dm/delete', {'player_id': profile.userId, 'other_id': otherId, 'message_id': messageId}, headers: _authHeaders);
+  }
+
+  Future<Map<String, dynamic>> dmHide(String otherId) async {
+    await ensureBootstrap();
+    return _post('/api/dm/hide', {'player_id': profile.userId, 'other_id': otherId}, headers: _authHeaders);
+  }
+
+  Future<Map<String, dynamic>> dmSetPref(String pref) async {
+    await ensureBootstrap();
+    return _post('/api/dm/pref', {'player_id': profile.userId, 'pref': pref}, headers: _authHeaders);
+  }
+
+  // ───────── Ceza itirazı ─────────
+  Future<Map<String, dynamic>> myAppeals() async {
+    await ensureBootstrap();
+    return _get('/api/appeals/mine', query: {'player_id': profile.userId}, headers: _authHeaders);
+  }
+
+  Future<Map<String, dynamic>> fileAppeal(String sanctionId, String text) async {
+    await ensureBootstrap();
+    return _post('/api/appeals', {'player_id': profile.userId, 'sanction_id': sanctionId, 'text': text}, headers: _authHeaders);
+  }
+
+  // ───────── OkeyX Asistan ─────────
+  Future<Map<String, dynamic>> assistantSend(String text) async {
+    await ensureBootstrap();
+    return _post('/api/assistant/message', {'player_id': profile.userId, 'text': text}, headers: _authHeaders);
+  }
+
+  Future<Map<String, dynamic>> assistantHistory() async {
+    await ensureBootstrap();
+    return _get('/api/assistant/history', query: {'player_id': profile.userId}, headers: _authHeaders);
+  }
+
+  Future<Map<String, dynamic>> assistantReset() async {
+    await ensureBootstrap();
+    return _post('/api/assistant/reset', {'player_id': profile.userId, 'text': '-'}, headers: _authHeaders);
+  }
+
+  // ───────── Bakiye hareketleri ─────────
+  Future<Map<String, dynamic>> walletHistory() async {
+    await ensureBootstrap();
+    return _get('/api/account/${profile.userId}/wallet-history', headers: _authHeaders);
   }
 
   Future<Map<String, dynamic>> chatDelete(String channel, String messageId, {String reason = ''}) async {
@@ -798,9 +872,17 @@ class LobbyApiClient {
     return _post('/api/chat/report', {'player_id': profile.userId, 'channel': channel, 'message_id': messageId, 'category': category, 'text': text}, headers: _authHeaders);
   }
 
-  Future<Map<String, dynamic>> fileComplaint(String targetId, String category, {String text = '', String? roomId}) async {
+  Future<Map<String, dynamic>> fileComplaint(String targetId, String category, {String text = '', String? roomId, String evidenceNote = '', String source = 'player'}) async {
     await ensureBootstrap();
-    return _post('/api/complaints', {'player_id': profile.userId, 'target_id': targetId, 'category': category, 'text': text, 'room_id': roomId}, headers: _authHeaders);
+    return _post('/api/complaints', {
+      'player_id': profile.userId,
+      'target_id': targetId,
+      'category': category,
+      'text': text,
+      'room_id': roomId,
+      'evidence_note': evidenceNote,
+      'source': source,
+    }, headers: _authHeaders);
   }
 
   Future<Map<String, dynamic>> communityMeta() => _get('/api/complaints/meta');

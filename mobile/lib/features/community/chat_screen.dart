@@ -5,12 +5,17 @@ import 'package:flutter/material.dart';
 import '../../core/app_theme.dart';
 import '../../core/live_hub.dart';
 import '../../widgets/chat_feed.dart';
+import '../../widgets/okx_ds.dart';
 import '../../widgets/okx_kit.dart';
 import '../lobby/lobby_api.dart';
+import 'assistant_screen.dart';
+import 'dm_screen.dart';
+import 'social_sheets.dart';
 
-/// Global ve kulüp sohbeti (§12-13, §25). Yeni mesajlar canlı hattan gelir;
-/// ekranda son mesajlar tutulur, eskiler sayfalı yüklenir. Susturma, ban,
-/// küfür filtresi ve anti-spam sunucuda uygulanır.
+/// Global ve kulüp sohbeti. Yeni mesajlar canlı hattan gelir; ekranda son
+/// mesajlar tutulur, eskiler sayfalı yüklenir. Susturma, ban, küfür filtresi
+/// ve anti-spam sunucuda uygulanır. 20.11.24: yanıt, çıkartma, hazır mesaj,
+/// kendi mesajını silme, kategorili şikâyet, özel mesaja geçiş, kozmetikler.
 class CommunityChatScreen extends StatefulWidget {
   const CommunityChatScreen({super.key, required this.api, this.initialChannel = 'global', this.staff = false});
   final LobbyApiClient api;
@@ -30,6 +35,7 @@ class _CommunityChatScreenState extends State<CommunityChatScreen> {
   int _online = 0;
   final _input = TextEditingController();
   bool _sending = false;
+  ChatLine? _replyTo;
   StreamSubscription<Map<String, dynamic>>? _sub;
 
   @override
@@ -66,6 +72,18 @@ class _CommunityChatScreenState extends State<CommunityChatScreen> {
           if ('${rows[i]['id']}' == '${ev['message_id']}') rows[i] = {...rows[i], 'deleted': true, 'text': ''};
         }
       });
+    } else if (type == 'cosmetics_changed') {
+      // Kozmetik değişikliği eski mesajlara da anında yansır.
+      final pid = '${ev['player_id']}';
+      final cos = ev['cosmetics'];
+      if (cos is! Map) return;
+      setState(() {
+        for (final rows in _live.values) {
+          for (var i = 0; i < rows.length; i++) {
+            if ('${rows[i]['player_id']}' == pid) rows[i] = {...rows[i], 'cosmetics': Map<String, dynamic>.from(cos)};
+          }
+        }
+      });
     } else if (type == 'live_connected') {
       unawaited(_load(_channel));
     }
@@ -96,13 +114,7 @@ class _CommunityChatScreenState extends State<CommunityChatScreen> {
 
   String _friendly(String e) {
     if (e.contains('not_in_club')) return 'Kulüp sohbeti için önce bir kulübe katıl.';
-    if (e.contains('account_banned')) return 'Hesabın kısıtlı olduğu için sohbete katılamazsın.';
-    if (e.contains('account_muted')) return 'Susturulduğun için şu an mesaj gönderemezsin.';
-    if (e.contains('slow_down')) return 'Biraz yavaş: art arda çok mesaj gönderdin.';
-    if (e.contains('duplicate')) return 'Aynı mesajı tekrar gönderemezsin.';
-    if (e.contains('message_rejected')) return 'Mesaj reklam/spam gibi göründüğü için gönderilmedi.';
-    if (e.contains('message_too_long')) return 'Mesaj çok uzun (en fazla 200 karakter).';
-    return 'Bağlantı sorunu • tekrar dene';
+    return socialError(e);
   }
 
   ChatLine _line(Map<String, dynamic> m) {
@@ -115,33 +127,25 @@ class _CommunityChatScreenState extends State<CommunityChatScreen> {
             : clubRole == 'officer'
                 ? 'YÖNETİCİ'
                 : ((m['vip_level'] as num?)?.toInt() ?? 0) > 0
-                    ? 'VIP'
+                    ? 'VIP ${(m['vip_level'] as num).toInt()}'
                     : null;
-    return ChatLine(
-      id: '${m['id']}',
-      playerId: '${m['player_id'] ?? ''}',
-      name: '${m['name'] ?? 'Oyuncu'}',
-      text: '${m['text'] ?? ''}',
-      at: (m['at'] as num?)?.toInt() ?? (m['created_at'] as num?)?.toInt() ?? 0,
-      avatarUrl: m['avatar_url'] == null ? null : '${m['avatar_url']}',
-      badge: badge,
-      deleted: m['deleted'] == true,
-      online: m['online'] == true,
-      mine: '${m['player_id']}' == widget.api.playerId,
-    );
+    return ChatLine.fromMessage(m, myId: widget.api.playerId, badge: badge);
   }
 
-  Future<void> _send() async {
-    final text = _input.text.trim();
-    if (text.isEmpty || _sending) return;
+  Future<void> _send({String? sticker, String? quick}) async {
+    final text = quick ?? _input.text.trim();
+    if ((text.isEmpty && sticker == null) || _sending) return;
     setState(() => _sending = true);
     try {
-      final out = await widget.api.chatPost(_channel, text);
+      final out = await widget.api.chatPost(_channel, sticker != null ? '' : text, replyTo: _replyTo?.id ?? '', sticker: sticker ?? '');
       if (out['ok'] == true) {
-        _input.clear();
+        if (quick == null && sticker == null) _input.clear();
         final m = Map<String, dynamic>.from(out['message'] as Map);
         final rows = _live[_channel]!;
-        if (!rows.any((x) => '${x['id']}' == '${m['id']}')) setState(() => rows.add(m));
+        setState(() {
+          _replyTo = null;
+          if (!rows.any((x) => '${x['id']}' == '${m['id']}')) rows.add(m);
+        });
       } else {
         _toast(_friendly('${out['code']}'));
       }
@@ -152,37 +156,56 @@ class _CommunityChatScreenState extends State<CommunityChatScreen> {
     }
   }
 
-  void _toast(String m) => ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(m), behavior: SnackBarBehavior.floating));
+  Future<void> _pickSticker() async {
+    final pick = await showStickerSheet(context, widget.api);
+    if (pick == null || !mounted) return;
+    await _send(sticker: pick['sticker'], quick: pick['text']);
+  }
+
+  void _toast(String m) => socialToast(context, m);
 
   bool get _canModerate => widget.staff || (_channel == 'club' && (_clubRole == 'owner' || _clubRole == 'officer'));
 
   Future<void> _actions(ChatLine l) async {
     final choice = await showModalBottomSheet<String>(
       context: context,
-      backgroundColor: const Color(0xFF10162B),
       builder: (c) => SafeArea(
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          ListTile(title: Text(l.name, style: const TextStyle(fontWeight: FontWeight.w900)), subtitle: Text(l.text, maxLines: 2)),
-          if (!l.mine) ListTile(leading: const Icon(Icons.flag_rounded, color: OkeyXColors.amber), title: const Text('Mesajı şikâyet et'), onTap: () => Navigator.pop(c, 'report')),
-          if (!l.mine) ListTile(leading: const Icon(Icons.block_rounded, color: OkeyXColors.danger), title: const Text('Oyuncuyu engelle'), onTap: () => Navigator.pop(c, 'block')),
-          if (_canModerate) ListTile(leading: const Icon(Icons.delete_rounded, color: OkeyXColors.danger), title: const Text('Mesajı kaldır (kayıt saklanır)'), onTap: () => Navigator.pop(c, 'delete')),
-        ]),
+        child: SingleChildScrollView(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            ListTile(title: Text(l.name, style: const TextStyle(fontWeight: FontWeight.w900)), subtitle: Text(l.text.isEmpty ? (l.stickerLabel ?? '') : l.text, maxLines: 2)),
+            ListTile(leading: const Icon(Icons.reply_rounded, color: OkeyXColors.gold), title: const Text('Yanıtla'), onTap: () => Navigator.pop(c, 'reply')),
+            if (!l.mine) ListTile(leading: const Icon(Icons.mail_rounded, color: OkeyXColors.gold), title: const Text('Özel mesaj gönder'), onTap: () => Navigator.pop(c, 'dm')),
+            if (!l.mine) ListTile(leading: const Icon(Icons.flag_rounded, color: OkeyXColors.amber), title: const Text('Mesajı şikâyet et'), onTap: () => Navigator.pop(c, 'report')),
+            if (!l.mine) ListTile(leading: const Icon(Icons.block_rounded, color: OkeyXColors.danger), title: const Text('Oyuncuyu engelle'), onTap: () => Navigator.pop(c, 'block')),
+            if (l.mine) ListTile(leading: const Icon(Icons.delete_rounded, color: OkeyXColors.danger), title: const Text('Mesajımı sil'), onTap: () => Navigator.pop(c, 'delete')),
+            if (!l.mine && _canModerate) ListTile(leading: const Icon(Icons.delete_sweep_rounded, color: OkeyXColors.danger), title: const Text('Mesajı kaldır (kayıt saklanır)'), onTap: () => Navigator.pop(c, 'delete')),
+          ]),
+        ),
       ),
     );
     if (choice == null || !mounted) return;
     try {
-      if (choice == 'report') {
-        final out = await widget.api.chatReport(_channel, l.id);
-        _toast(out['ok'] == true ? 'Şikâyetin alındı. Yetkililer inceleyecek.' : 'Şikâyet gönderilemedi.');
+      if (choice == 'reply') {
+        setState(() => _replyTo = l);
+      } else if (choice == 'dm') {
+        await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => DmThreadScreen(api: widget.api, otherId: l.playerId, otherName: l.name)));
+      } else if (choice == 'report') {
+        await showReportSheet(context, widget.api, targetId: l.playerId, targetName: l.name, channel: _channel, messageId: l.id, source: 'chat');
       } else if (choice == 'block') {
         await widget.api.setBlock(l.playerId, true);
         setState(() => _live[_channel]!.removeWhere((m) => '${m['player_id']}' == l.playerId));
         _toast('${l.name} engellendi; mesajlarını görmeyeceksin.');
       } else if (choice == 'delete') {
         await widget.api.chatDelete(_channel, l.id);
+        setState(() {
+          final rows = _live[_channel]!;
+          for (var i = 0; i < rows.length; i++) {
+            if ('${rows[i]['id']}' == l.id) rows[i] = {...rows[i], 'deleted': true, 'text': ''};
+          }
+        });
       }
     } catch (e) {
-      _toast('$e'.contains('already_reported') ? 'Bu mesajı zaten şikâyet ettin.' : 'İşlem yapılamadı.');
+      _toast(_friendly('$e'));
     }
   }
 
@@ -198,8 +221,9 @@ class _CommunityChatScreenState extends State<CommunityChatScreen> {
             padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
             child: Column(children: [
               Row(children: [
-                IconButton(onPressed: () => Navigator.of(context).maybePop(), icon: const Icon(Icons.arrow_back_rounded, color: OkeyXColors.cream)),
-                const Text('Sohbet', style: TextStyle(fontFamily: OkeyXFonts.serif, fontSize: 21, fontWeight: FontWeight.w800, color: OkeyXColors.cream)),
+                OkxRoundIconButton(icon: OkxIcon.back, size: 38, onTap: () => Navigator.of(context).maybePop(), tooltip: 'Geri'),
+                const SizedBox(width: 10),
+                const OkxTitle('Sohbet', size: 21),
                 const SizedBox(width: 14),
                 _tab('global', 'GLOBAL', Icons.public_rounded),
                 _tab('club', 'KULÜP', Icons.shield_rounded),
@@ -207,12 +231,26 @@ class _CommunityChatScreenState extends State<CommunityChatScreen> {
                 Container(width: 8, height: 8, decoration: const BoxDecoration(shape: BoxShape.circle, color: OkeyXColors.neon)),
                 const SizedBox(width: 5),
                 Text('$_online çevrimiçi', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: OkeyXColors.muted)),
+                const SizedBox(width: 10),
+                OkxRoundIconButton(
+                  icon: OkxIcon.messages,
+                  size: 38,
+                  tooltip: 'Özel mesajlar',
+                  onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => DmInboxScreen(api: widget.api))),
+                ),
+                const SizedBox(width: 6),
+                OkxRoundIconButton(
+                  icon: OkxIcon.support,
+                  size: 38,
+                  tooltip: 'OkeyX Asistan',
+                  onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => AssistantScreen(api: widget.api))),
+                ),
               ]),
               const SizedBox(height: 8),
               Expanded(
                 child: Container(
                   padding: const EdgeInsets.fromLTRB(8, 4, 8, 4),
-                  decoration: BoxDecoration(color: const Color(0xCC0C1020), borderRadius: BorderRadius.circular(16), border: Border.all(color: OkeyXColors.gold.withValues(alpha: .22))),
+                  decoration: BoxDecoration(color: const Color(0xCC0A1130), borderRadius: BorderRadius.circular(16), border: Border.all(color: OkeyXColors.gold.withValues(alpha: .22))),
                   child: _loaded[_channel] != true
                       ? const Center(child: CircularProgressIndicator(color: OkeyXColors.gold))
                       : err != null && rows.isEmpty
@@ -230,8 +268,12 @@ class _CommunityChatScreenState extends State<CommunityChatScreen> {
                             ),
                 ),
               ),
+              if (_replyTo != null) _replyBar(),
               const SizedBox(height: 8),
               Row(children: [
+                OkxRoundIconButton(icon: OkxIcon.chat, size: 40, tooltip: 'Çıkartma ve hazır mesaj', onTap: _sending ? null : () => unawaited(_pickSticker()),
+                    child: const Text('😊', style: TextStyle(fontSize: 18))),
+                const SizedBox(width: 8),
                 Expanded(
                   child: TextField(
                     controller: _input,
@@ -243,7 +285,7 @@ class _CommunityChatScreenState extends State<CommunityChatScreen> {
                       counterText: '',
                       isDense: true,
                       filled: true,
-                      fillColor: const Color(0xCC0E1326),
+                      fillColor: const Color(0xCC0E1840),
                       hintText: _channel == 'global' ? 'Herkese yaz… (saygılı ol)' : 'Kulübüne yaz…',
                       border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
                     ),
@@ -259,13 +301,31 @@ class _CommunityChatScreenState extends State<CommunityChatScreen> {
     );
   }
 
+  Widget _replyBar() {
+    final r = _replyTo!;
+    return Container(
+      margin: const EdgeInsets.only(top: 6),
+      padding: const EdgeInsets.fromLTRB(10, 5, 4, 5),
+      decoration: BoxDecoration(color: const Color(0xCC14214E), borderRadius: BorderRadius.circular(10), border: const Border(left: BorderSide(color: OkeyXColors.gold, width: 3))),
+      child: Row(children: [
+        const Icon(Icons.reply_rounded, size: 16, color: OkeyXColors.gold),
+        const SizedBox(width: 6),
+        Expanded(child: Text('${r.name}: ${r.text.isEmpty ? (r.stickerLabel ?? '') : r.text}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, color: Colors.white70))),
+        IconButton(visualDensity: VisualDensity.compact, onPressed: () => setState(() => _replyTo = null), icon: const Icon(Icons.close_rounded, size: 16, color: Colors.white54)),
+      ]),
+    );
+  }
+
   Widget _tab(String id, String label, IconData icon) {
     final on = _channel == id;
     return Padding(
       padding: const EdgeInsets.only(right: 6),
       child: GestureDetector(
         onTap: () {
-          setState(() => _channel = id);
+          setState(() {
+            _channel = id;
+            _replyTo = null;
+          });
           if (_loaded[id] != true) unawaited(_load(id));
         },
         child: AnimatedContainer(
@@ -273,13 +333,13 @@ class _CommunityChatScreenState extends State<CommunityChatScreen> {
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(14),
-            color: on ? OkeyXColors.gold.withValues(alpha: .16) : Colors.transparent,
-            border: Border.all(color: on ? OkeyXColors.gold : Colors.white12),
+            gradient: on ? okxGoldRim : null,
+            border: on ? null : Border.all(color: const Color(0x66C99A3E)),
           ),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
-            Icon(icon, size: 14, color: on ? OkeyXColors.gold : OkeyXColors.muted),
+            Icon(icon, size: 14, color: on ? const Color(0xFF3A1E02) : OkeyXColors.muted),
             const SizedBox(width: 5),
-            Text(label, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: on ? OkeyXColors.gold : OkeyXColors.muted)),
+            Text(label, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: on ? const Color(0xFF3A1E02) : OkeyXColors.muted)),
           ]),
         ),
       ),

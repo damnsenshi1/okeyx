@@ -293,13 +293,16 @@ def _free_human_seat(room_id:str)->int|None:
     # gerçekten boş placeholder koltuğa oturabilir; botu ezmek için host önce kaldırır.
     return next((seat for seat,p in room.state.players.items() if p.bot and seat not in explicit and seat not in meta.get('player_ids',{})),None)
 
-def _account(player_id:str,account_token:str):
+def _account(player_id:str,account_token:str,table:bool=False):
     a=STORE.get(player_id)
     if not a:raise HTTPException(404,'account_not_found')
     if not STORE.verify(player_id,account_token):raise HTTPException(401,'invalid_account_token')
     try:
         from app.services.phase4_service import Phase4Service
-        if Phase4Service(STORE).active_sanctions(player_id).get('banned'):raise HTTPException(403,'account_banned')
+        san=Phase4Service(STORE).active_sanctions(player_id)
+        if san.get('banned'):raise HTTPException(403,'account_banned')
+        # Masa yasağı: yeni masaya oturma/kurma/hızlı eşleşme kapanır (antrenman açık).
+        if table and san.get('table_banned'):raise HTTPException(403,'table_banned')
     except HTTPException:raise
     except Exception:pass
     return a
@@ -1168,7 +1171,7 @@ def create_room(body:CreateRoomIn):
     if body.team_mode not in ('solo','paired'):raise HTTPException(400,'bad_team_mode')
     if body.rounds not in (1,2,3):raise HTTPException(400,'bad_round_count')
     if body.entry_fee not in ALLOWED_ENTRY_FEES:raise HTTPException(400,'bad_entry_fee')
-    account=_account(body.player_id,body.account_token)
+    account=_account(body.player_id,body.account_token,table=True)
     _preflight_balance(account,body.entry_fee,body.turbo)
     r=new_room(
         variant=body.variant,entry_fee=body.entry_fee,assisted=body.assisted,turbo=body.turbo,
@@ -1191,7 +1194,7 @@ async def quick_room(body:JoinRoomIn):
     Four real players start immediately. The deadline is authoritative and
     is also exposed to clients for an accurate countdown.
     """
-    account=_account(body.player_id,body.account_token)
+    account=_account(body.player_id,body.account_token,table=True)
     requested_fee=body.entry_fee if body.entry_fee in ALLOWED_ENTRY_FEES else 5000
     requested_turbo=bool(body.turbo) if body.turbo is not None else False
 
@@ -1290,7 +1293,7 @@ async def practice_room(body:JoinRoomIn):
 async def join_room(room_id:str,body:JoinRoomIn):
     r=ROOMS.get(room_id)
     if not r:raise HTTPException(404,'room_not_found')
-    account=_account(body.player_id,body.account_token)
+    account=_account(body.player_id,body.account_token,table=True)
     m=_ensure_meta(room_id)
     if body.player_id in m.get('player_ids',{}).values():
         # Authenticated retry/rejoin of the same room, including after start.

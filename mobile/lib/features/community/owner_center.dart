@@ -59,6 +59,11 @@ class _OwnerCenterScreenState extends State<OwnerCenterScreen> {
   String _error = '';
   StreamSubscription<Map<String, dynamic>>? _sub;
   final _note = TextEditingController();
+  // 20.11.24: oyuncu arama + dosya, itiraz kuyruğu.
+  final _playerQuery = TextEditingController();
+  List<Map<String, dynamic>> _players = const [];
+  Map<String, dynamic>? _dossier;
+  bool _dossierLoading = false;
 
   Set<String> get _perms => {...(_summary['me'] is Map ? ((_summary['me'] as Map)['permissions'] as List? ?? const []) : const []).map((e) => '$e')};
 
@@ -75,6 +80,7 @@ class _OwnerCenterScreenState extends State<OwnerCenterScreen> {
   void dispose() {
     _sub?.cancel();
     _note.dispose();
+    _playerQuery.dispose();
     super.dispose();
   }
 
@@ -88,6 +94,7 @@ class _OwnerCenterScreenState extends State<OwnerCenterScreen> {
       if (_tab == 'roles') list = await widget.api.staff2Get('roles');
       if (_tab == 'audit') list = await widget.api.staff2Get('audit', {'limit': '200'});
       if (_tab == 'store') list = await widget.api.staffStore();
+      if (_tab == 'appeals') list = await widget.api.staff2Get('appeals', {'status': _status.isEmpty ? 'pending' : _status});
       if (!mounted) return;
       setState(() {
         _summary = summary;
@@ -165,12 +172,22 @@ class _OwnerCenterScreenState extends State<OwnerCenterScreen> {
                 const Text('Yönetim Merkezi', style: TextStyle(fontFamily: OkeyXFonts.serif, fontSize: 20, fontWeight: FontWeight.w800, color: OkeyXColors.cream)),
                 const SizedBox(width: 8),
                 if (me.isNotEmpty) Text('${me['role_name'] ?? me['role']}', style: const TextStyle(fontSize: 11, color: OkeyXColors.gold, fontWeight: FontWeight.w800)),
-                const Spacer(),
-                _tabBtn('complaints', 'ŞİKÂYETLER', _int(_summary['complaints_new'])),
-                _tabBtn('tickets', 'DESTEK', _int(_summary['tickets_new'])),
-                _tabBtn('roles', 'YETKİLİLER', 0),
-                _tabBtn('store', 'MAĞAZA', 0),
-                _tabBtn('audit', 'DENETİM', 0),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    reverse: true,
+                    child: Row(children: [
+                      _tabBtn('players', 'OYUNCULAR', _int(_summary['transfers_review_24h'])),
+                      _tabBtn('complaints', 'ŞİKÂYETLER', _int(_summary['complaints_new'])),
+                      _tabBtn('appeals', 'İTİRAZLAR', _int(_summary['appeals_pending'])),
+                      _tabBtn('tickets', 'DESTEK', _int(_summary['tickets_new'])),
+                      _tabBtn('roles', 'YETKİLİLER', 0),
+                      _tabBtn('store', 'MAĞAZA', 0),
+                      _tabBtn('audit', 'DENETİM', 0),
+                    ]),
+                  ),
+                ),
               ]),
               const SizedBox(height: 6),
               Expanded(
@@ -181,6 +198,8 @@ class _OwnerCenterScreenState extends State<OwnerCenterScreen> {
                         : switch (_tab) {
                             'roles' => _rolesView(),
                             'store' => _storeView(),
+                            'appeals' => _appealsView(),
+                            'players' => _playersView(),
                             'audit' => _auditView(),
                             _ => Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                                 SizedBox(width: 330, child: _queue()),
@@ -556,18 +575,28 @@ class _OwnerCenterScreenState extends State<OwnerCenterScreen> {
         title: Text('$name • yaptırım'),
         content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
           Wrap(spacing: 6, children: [
-            for (final o in const [('warn', 'Uyarı'), ('mute', 'Susturma'), ('ban', 'Ban'), ('unmute', 'Susturmayı kaldır'), ('unban', 'Banı kaldır')])
+            for (final o in const [
+              ('warn', 'Uyarı'),
+              ('mute', 'Susturma'),
+              ('chat_lock', 'Sohbet yasağı'),
+              ('table_ban', 'Masa yasağı'),
+              ('ban', 'Ban'),
+              ('unmute', 'Susturmayı kaldır'),
+              ('unchat_lock', 'Sohbet yasağını kaldır'),
+              ('untable_ban', 'Masa yasağını kaldır'),
+              ('unban', 'Banı kaldır'),
+            ])
               ChoiceChip(label: Text(o.$2), selected: type == o.$1, onSelected: (_) => set(() => type = o.$1)),
           ]),
-          if (type == 'mute' || type == 'ban') ...[
+          if (const {'mute', 'ban', 'chat_lock', 'table_ban'}.contains(type)) ...[
             const SizedBox(height: 8),
             Wrap(spacing: 6, children: [
-              for (final o in const [(60, '1 saat'), (1440, '1 gün'), (10080, '7 gün'), (43200, '30 gün'), (0, 'Kalıcı')])
+              for (final o in const [(5, '5 dk'), (60, '1 saat'), (1440, '24 saat'), (10080, '7 gün'), (43200, '30 gün'), (0, 'Kalıcı')])
                 ChoiceChip(label: Text(o.$2), selected: minutes == o.$1, onSelected: (_) => set(() => minutes = o.$1)),
             ]),
           ],
           TextField(controller: reason, maxLength: 200, decoration: const InputDecoration(labelText: 'Gerekçe (zorunlu)')),
-          const Text('Susturma global, kulüp ve masa sohbetini kapatır; ban girişi ve oyunu kapatır. Süre bitince kendiliğinden kalkar.', style: TextStyle(fontSize: 10.5, color: OkeyXColors.muted)),
+          const Text('Susturma/sohbet yasağı global, kulüp, masa ve özel mesajı kapatır; masa yasağı yeni masaya oturmayı kapatır; ban girişi ve oyunu kapatır. Süre bitince kendiliğinden kalkar; oyuncu itiraz edebilir.', style: TextStyle(fontSize: 10.5, color: OkeyXColors.muted)),
         ]),
         actions: [
           TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('VAZGEÇ')),
@@ -577,6 +606,195 @@ class _OwnerCenterScreenState extends State<OwnerCenterScreen> {
     );
     if (ok != true) return;
     await _op('sanction', target: pid, status: type, minutes: minutes, reason: reason.text.trim(), value: complaintId, ok: 'Uygulandı');
+  }
+
+  // ───────── itirazlar ─────────
+  Widget _appealsView() {
+    final rows = (_list['appeals'] is List ? _list['appeals'] as List : const []).map((e) => Map<String, dynamic>.from(e as Map)).toList();
+    const labels = {'ban': 'Ban', 'mute': 'Susturma', 'chat_lock': 'Sohbet yasağı', 'table_ban': 'Masa yasağı', 'gift_lock': 'Hediye yasağı', 'invite_lock': 'Davet yasağı'};
+    return _box(Column(children: [
+      Row(children: [
+        _filter('pending', 'BEKLEYEN', OkeyXColors.amber),
+        _filter('accepted', 'KABUL', OkeyXColors.neon),
+        _filter('rejected', 'RED', OkeyXColors.danger),
+      ]),
+      const SizedBox(height: 6),
+      Expanded(
+        child: rows.isEmpty
+            ? const Center(child: Text('Bu durumda itiraz yok.', style: TextStyle(color: OkeyXColors.muted)))
+            : ListView.separated(
+                itemCount: rows.length,
+                separatorBuilder: (_, __) => const Divider(height: 10, color: Colors.white10),
+                itemBuilder: (_, i) {
+                  final a = rows[i];
+                  final san = a['sanction'] is Map ? Map<String, dynamic>.from(a['sanction'] as Map) : const <String, dynamic>{};
+                  final p = a['player'] is Map ? Map<String, dynamic>.from(a['player'] as Map) : const <String, dynamic>{};
+                  final pending = '${a['status']}' == 'pending';
+                  return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Row(children: [
+                      Text('${p['name'] ?? a['player_id']}', style: const TextStyle(fontWeight: FontWeight.w900)),
+                      const SizedBox(width: 6),
+                      _pill(labels['${san['type']}'] ?? '${san['type']}', OkeyXColors.danger),
+                      const SizedBox(width: 6),
+                      Text('${a['id']}', style: const TextStyle(fontSize: 10.5, color: OkeyXColors.muted)),
+                      const Spacer(),
+                      TextButton(onPressed: () => unawaited(_openDossier('${a['player_id']}')), child: const Text('DOSYA')),
+                    ]),
+                    Text('Ceza gerekçesi: ${san['reason'] ?? '-'}', style: const TextStyle(fontSize: 12, color: OkeyXColors.muted)),
+                    const SizedBox(height: 2),
+                    Text('İtiraz: ${a['text']}', style: const TextStyle(fontSize: 12.5)),
+                    if (!pending) Text('Karar notu: ${a['decision_note'] ?? ''}', style: const TextStyle(fontSize: 12, color: OkeyXColors.gold)),
+                    if (pending)
+                      Row(children: [
+                        _act('KABUL ET (CEZAYI KALDIR)', Icons.check_rounded, () async {
+                          final note = await _ask('İtirazı kabul et', hint: 'Karar notu (oyuncuya gider)');
+                          if (note != null) await _op('appeal_accept', target: '${a['id']}', reason: note, ok: 'İtiraz kabul edildi');
+                        }, color: OkeyXColors.neon),
+                        const SizedBox(width: 6),
+                        _act('REDDET', Icons.close_rounded, () async {
+                          final note = await _ask('İtirazı reddet', hint: 'Ret gerekçesi (oyuncuya gider)');
+                          if (note != null) await _op('appeal_reject', target: '${a['id']}', reason: note, ok: 'İtiraz reddedildi');
+                        }, color: OkeyXColors.danger),
+                      ]),
+                  ]);
+                },
+              ),
+      ),
+    ]));
+  }
+
+  // ───────── oyuncular: arama + dosya ─────────
+  Future<void> _searchPlayersStaff() async {
+    final q = _playerQuery.text.trim();
+    if (q.length < 2) return;
+    try {
+      final out = await widget.api.staff2Get('search', {'q': q});
+      if (mounted) setState(() => _players = (out['players'] is List ? out['players'] as List : const []).map((e) => Map<String, dynamic>.from(e as Map)).toList());
+    } catch (e) {
+      _toast('$e'.contains('permission') ? 'Oyuncu inceleme yetkin yok.' : 'Arama yapılamadı.');
+    }
+  }
+
+  Future<void> _openDossier(String id) async {
+    if (_tab != 'players') setState(() => _tab = 'players');
+    setState(() => _dossierLoading = true);
+    try {
+      final d = await widget.api.staff2Get('player/$id');
+      if (mounted) setState(() => _dossier = d);
+    } catch (e) {
+      _toast('$e'.contains('permission') ? 'Oyuncu inceleme yetkin yok.' : 'Dosya açılamadı.');
+    } finally {
+      if (mounted) setState(() => _dossierLoading = false);
+    }
+  }
+
+  Widget _playersView() {
+    return Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      SizedBox(
+        width: 330,
+        child: _box(Column(children: [
+          TextField(
+            controller: _playerQuery,
+            textInputAction: TextInputAction.search,
+            onSubmitted: (_) => unawaited(_searchPlayersStaff()),
+            decoration: InputDecoration(
+              isDense: true,
+              hintText: 'İsim, OX-123456 ya da iç kimlik',
+              suffixIcon: IconButton(icon: const Icon(Icons.search_rounded), onPressed: () => unawaited(_searchPlayersStaff())),
+            ),
+          ),
+          const SizedBox(height: 6),
+          Expanded(
+            child: _players.isEmpty
+                ? const Center(child: Text('Oyuncu ara.', style: TextStyle(color: OkeyXColors.muted)))
+                : ListView(children: [
+                    for (final p in _players)
+                      ListTile(
+                        dense: true,
+                        selected: '${_dossier?['account']?['id']}' == '${p['id']}',
+                        onTap: () => unawaited(_openDossier('${p['id']}')),
+                        title: Text('${p['name']}  •  ${p['public_id'] ?? ''}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800)),
+                        subtitle: Text(
+                          'Lv ${p['level']} • ${_int(p['coins'])} altın${p['is_guest'] == true ? ' • misafir' : ''}${p['searchable'] == false ? ' • aramada gizli' : ''}${(p['sanctions'] as Map?)?['banned'] == true ? ' • BANLI' : ''}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 11),
+                        ),
+                        trailing: p['online'] == true ? const Icon(Icons.circle, size: 9, color: OkeyXColors.neon) : null,
+                      ),
+                  ]),
+          ),
+        ])),
+      ),
+      const SizedBox(width: 8),
+      Expanded(
+        child: _dossierLoading
+            ? _box(const Center(child: CircularProgressIndicator(color: OkeyXColors.gold)))
+            : _dossier == null
+                ? _box(const Center(child: Text('Soldan bir oyuncu seç.', style: TextStyle(color: OkeyXColors.muted))))
+                : _dossierView(_dossier!),
+      ),
+    ]);
+  }
+
+  String _date(dynamic at) {
+    final v = (at as num?)?.toInt() ?? 0;
+    if (v <= 0) return '-';
+    final t = DateTime.fromMillisecondsSinceEpoch(v * 1000);
+    String two(int x) => x.toString().padLeft(2, '0');
+    return '${two(t.day)}.${two(t.month)}.${t.year} ${two(t.hour)}:${two(t.minute)}';
+  }
+
+  Widget _dossierView(Map<String, dynamic> d) {
+    Map<String, dynamic> m(dynamic v) => v is Map ? Map<String, dynamic>.from(v) : const {};
+    List<Map<String, dynamic>> l(dynamic v) => (v is List ? v : const []).map((e) => Map<String, dynamic>.from(e as Map)).toList();
+    final a = m(d['account']);
+    final active = m(d['active_sanctions']);
+    final id = '${a['id']}';
+    final name = '${a['name']}';
+    Widget rows(List<Map<String, dynamic>> items, String Function(Map<String, dynamic>) line, {int max = 12}) => items.isEmpty
+        ? const Text('Kayıt yok.', style: TextStyle(fontSize: 11.5, color: OkeyXColors.muted))
+        : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            for (final x in items.take(max)) Padding(padding: const EdgeInsets.only(bottom: 3), child: Text(line(x), style: const TextStyle(fontSize: 11.5))),
+            if (items.length > max) Text('+${items.length - max} kayıt daha', style: const TextStyle(fontSize: 11, color: OkeyXColors.muted)),
+          ]);
+    return _box(ListView(children: [
+      Row(children: [
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('$name  •  ${a['public_id'] ?? ''}', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
+            Text(
+              'Lv ${a['level']} • ${_int(a['coins'])} altın • ${_int(a['diamonds'])} elmas • VIP ${m(a['vip'])['level'] ?? 0}${a['is_guest'] == true ? ' • misafir' : ''} • ${a['online'] == true ? 'çevrimiçi' : 'son görülme ${_date(a['last_seen'])}'}',
+              style: const TextStyle(fontSize: 12, color: OkeyXColors.muted),
+            ),
+            Text('Aynı cihazda ${a['device_accounts']} hesap${(a['risk_flags'] as List? ?? const []).isEmpty ? '' : ' • risk: ${(a['risk_flags'] as List).join(', ')}'} • ${a['friends']} arkadaş',
+                style: const TextStyle(fontSize: 11.5, color: OkeyXColors.muted)),
+          ]),
+        ),
+        _act('YAPTIRIM', Icons.gavel_rounded, () => unawaited(_sanctionDialog(id, name).then((_) => _openDossier(id))), color: OkeyXColors.danger),
+      ]),
+      if (active['banned'] == true || active['muted'] == true || active['table_banned'] == true || active['chat_locked'] == true)
+        Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Wrap(spacing: 6, children: [
+            if (active['banned'] == true) _pill('BANLI', OkeyXColors.danger),
+            if (active['muted'] == true) _pill('SUSTURULMUŞ', OkeyXColors.amber),
+            if (active['chat_locked'] == true) _pill('SOHBET YASAĞI', OkeyXColors.amber),
+            if (active['table_banned'] == true) _pill('MASA YASAĞI', OkeyXColors.amber),
+          ]),
+        ),
+      const SizedBox(height: 8),
+      _section('CEZA GEÇMİŞİ', rows(l(d['sanctions']), (x) => '${_date(x['starts_at'])} • ${x['type']} • ${x['state']} • ${x['reason'] ?? ''}')),
+      _section('İTİRAZLAR', rows(l(d['appeals']), (x) => '${_date(x['created_at'])} • ${x['status']} • ${x['text']}')),
+      _section('HAKKINDA ŞİKÂYETLER', rows(l(d['complaints_against']), (x) => '${_date(x['created_at'])} • ${x['category_label']} • ${x['status']} • ${(x['reporter'] as Map?)?['name'] ?? ''}: ${x['text']}')),
+      _section('YAPTIĞI ŞİKÂYETLER', rows(l(d['complaints_made']), (x) => '${_date(x['created_at'])} • ${x['category_label']} • ${(x['target'] as Map?)?['name'] ?? ''}')),
+      _section('ALTIN / ELMAS HAREKETLERİ', rows(l(d['ledger']), (x) => '${_date(x['at'])} • ${(x['coins'] as num? ?? 0) >= 0 ? '+' : ''}${x['coins']} altın${(x['diamonds'] as num? ?? 0) != 0 ? ' • ${x['diamonds']} elmas' : ''} • ${x['source']}', max: 25)),
+      _section('TRANSFERLER', rows(l(d['transfers']), (x) => '${_date(x['created_at'])} • ${x['direction'] == 'sent' ? '→' : '←'} ${x['other_name']} • ${x['amount']} altın')),
+      _section('SATIN ALMALAR', rows(l(d['purchases']), (x) => '${_date(x['at'])} • ${x['name']} • ${x['price']} ${x['currency'] == 'diamonds' ? 'elmas' : 'altın'}')),
+      _section('OYUN GEÇMİŞİ', rows(l(d['matches']), (x) => '${_date(x['created_at'] ?? x['at'])} • ${x['variant'] ?? ''} • ${x['result'] ?? (x['won'] == true ? 'kazandı' : 'kaybetti')} • ${x['score'] ?? ''}')),
+      _section('DESTEK TALEPLERİ', rows(l(d['tickets']), (x) => '${_date(x['created_at'])} • ${x['id']} • ${x['category']} • ${x['status']}')),
+      _section('DENETİM KAYDI', rows(l(d['audit']), (x) => '${_date(x['created_at'])} • ${x['action']} • ${x['actor']} • ${x['reason'] ?? x['amount'] ?? ''}')),
+    ]));
   }
 
   // ───────── yetkililer ─────────
@@ -891,6 +1109,8 @@ class _OwnerCenterScreenState extends State<OwnerCenterScreen> {
           Text('${p['name'] ?? '—'}${p['public_id'] != null ? ' • #${p['public_id']}' : ''}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w900, color: OkeyXColors.cream)),
           if (sub != null) Text(sub, maxLines: 2, style: const TextStyle(fontSize: 10.5, color: OkeyXColors.muted)),
         ])),
+        if ('${p['id'] ?? ''}'.isNotEmpty && _perms.contains('players.view'))
+          TextButton(onPressed: () => unawaited(_openDossier('${p['id']}')), child: const Text('DOSYA', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900))),
       ]),
     );
   }

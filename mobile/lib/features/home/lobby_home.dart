@@ -26,6 +26,7 @@ class OkxLobbyData {
   final bool radioOn;
   final bool staff;
   final String? chatPreview;
+  final int dmUnread;
   const OkxLobbyData({
     required this.name,
     this.avatarUrl,
@@ -42,6 +43,7 @@ class OkxLobbyData {
     this.radioOn = false,
     this.staff = false,
     this.chatPreview,
+    this.dmUnread = 0,
   });
 }
 
@@ -450,7 +452,7 @@ class _OkxLobbyHomeState extends State<OkxLobbyHome> with SingleTickerProviderSt
                     OkxNavItem(icon: OkxIcon.findRoom, label: 'Oda Bul', onTap: a.onFindRoom),
                     OkxNavItem(icon: OkxIcon.home, label: 'Ana Sayfa', onTap: a.onHome, selected: true, highlight: true),
                     OkxNavItem(icon: OkxIcon.friends, label: 'Arkadaşlar', onTap: a.onFriends, badge: d.friendRequests),
-                    OkxNavItem(icon: OkxIcon.messages, label: 'Mesaj', onTap: a.onMessages),
+                    OkxNavItem(icon: OkxIcon.messages, label: 'Mesaj', onTap: a.onMessages, badge: d.dmUnread),
                     OkxNavItem(icon: OkxIcon.market, label: 'Market', onTap: a.onStore),
                   ]),
                   .35,

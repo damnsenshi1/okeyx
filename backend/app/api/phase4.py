@@ -148,10 +148,29 @@ def phase4_buy(body: ItemIn, x_account_token: str | None = Header(None)):
     return _svc().buy_cosmetic(body.player_id, body.item_id)
 
 
+async def _cosmetics_changed(player_id: str) -> None:
+    """Kozmetik değişikliği anında yansır: oyuncunun kendisi, arkadaşları ve
+    bulunduğu masalar canlı bildirim alır (sohbet, profil, masa koltuğu)."""
+    try:
+        from app.services import live_hub
+        from app.services.community import Community
+        a = STORE.get(player_id) or {}
+        ev = {"type": "cosmetics_changed", "player_id": player_id, "cosmetics": Community(STORE).cosmetics_of(player_id),
+              "equipped": a.get("equipped") or {}}
+        live_hub.publish([player_id, *(a.get("friends") or [])], ev)
+        from app.api.game import refresh_player_rooms
+        await refresh_player_rooms([player_id])
+    except Exception:
+        pass
+
+
 @router.post("/phase4/store/equip")
-def phase4_equip(body: ItemIn, x_account_token: str | None = Header(None)):
+async def phase4_equip(body: ItemIn, x_account_token: str | None = Header(None)):
     _require(body.player_id, x_account_token)
-    return _svc().equip(body.player_id, body.item_id)
+    out = _svc().equip(body.player_id, body.item_id)
+    if out.get("ok"):
+        await _cosmetics_changed(body.player_id)
+    return out
 
 
 @router.post("/phase4/vip/{player_id}/daily")
@@ -582,9 +601,12 @@ def phase4_inventory(player_id: str, x_account_token: str | None = Header(None))
 
 
 @router.post("/phase4/{player_id}/unequip")
-def phase4_unequip(player_id: str, body: UnequipIn, x_account_token: str | None = Header(None)):
+async def phase4_unequip(player_id: str, body: UnequipIn, x_account_token: str | None = Header(None)):
     _require(player_id, x_account_token)
-    return _svc().unequip(player_id, body.category)
+    out = _svc().unequip(player_id, body.category)
+    if out.get("ok"):
+        await _cosmetics_changed(player_id)
+    return out
 
 
 @router.get("/phase4/staff/events")

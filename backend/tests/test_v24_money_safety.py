@@ -233,7 +233,9 @@ def test_store_cleanup_hides_useless_items_but_keeps_inventory(store):
     store._data['accounts']['a'].setdefault('inventory', []).append('avatar_fox')
     svc = Phase4Service(store)
     for_sale = {c['id'] for c in svc.hub('b')['cosmetics'] if not c['owned']}
-    assert not any(i.startswith(('avatar_', 'title_', 'emoji_')) for i in for_sale)
+    assert not any(i.startswith(('avatar_', 'emoji_')) for i in for_sale)
+    # 20.11.24: unvanlar artık sohbette/profilde göründüğü için yeniden satışta.
+    assert any(i.startswith('title_') for i in for_sale)
     assert svc.buy_cosmetic('b', 'avatar_fox')['code'] == 'item_not_on_sale'
     owned = {i['id'] for i in svc.inventory_view('a')['items']}
     assert 'avatar_fox' in owned

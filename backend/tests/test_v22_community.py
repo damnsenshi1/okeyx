@@ -245,12 +245,16 @@ def test_club_chat_members_only_and_officer_delete(env):
     with pytest.raises(CommunityError):
         c.club_history('p3')
     mid = c.club_post('p2', 'selam kulüp')['message']['id']
+    owner_mid = c.club_post('p1', 'hoş geldin')['message']['id']
+    # 20.11.24: üye başkasının mesajını silemez, kendi mesajını silebilir.
     with pytest.raises(CommunityError):
-        c.delete_message('p2', 'club', mid)
+        c.delete_message('p2', 'club', owner_mid)
+    assert c.delete_message('p2', 'club', mid)['own'] is True
     c.club_set_officer('p1', 'p2', True)
     h = c.club_history('p1')
-    assert h['messages'][-1]['club_role'] == 'officer' and h['my_role'] == 'owner'
-    assert c.delete_message('p2', 'club', mid)['ok']
+    assert h['my_role'] == 'owner'
+    assert any(m.get('club_role') == 'officer' for m in h['messages'] if m.get('player_id') == 'p2')
+    assert c.delete_message('p2', 'club', owner_mid)['ok']
 
 
 def test_live_hub_delivers_invite_notification(env):
