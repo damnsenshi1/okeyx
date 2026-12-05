@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:okeyx_mobile/widgets/okx_ds.dart';
 import 'package:okeyx_mobile/features/lobby/lobby_api.dart';
 import 'package:okeyx_mobile/features/phase4/chance_hall.dart';
 
@@ -65,7 +66,7 @@ void main() {
         );
         await tester.pump();
 
-        expect(find.text('OKEYX ŞANS SALONU'), findsOneWidget);
+        expect(find.text('Şans Salonu'), findsOneWidget);
         expect(
           tester.takeException(),
           isNull,
@@ -89,7 +90,8 @@ void main() {
             reason: '${game.$1} penceresi ekrana sığmalı.',
           );
 
-          await tester.tap(find.byIcon(Icons.close_rounded).last);
+          final royalClose = find.byWidgetPredicate((w) => w is OkxRoundIconButton && w.tooltip == 'Kapat');
+          await tester.tap(royalClose.evaluate().isNotEmpty ? royalClose.last : find.byIcon(Icons.close_rounded).last);
           await tester.pump();
           await tester.pump(const Duration(milliseconds: 350));
           expect(

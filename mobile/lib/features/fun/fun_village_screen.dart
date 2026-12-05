@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import '../../widgets/okx_kit.dart';
+import '../../widgets/okx_ds.dart';
 import '../../design/okx_assets.dart';
 import 'package:flutter/services.dart';
 
@@ -11,7 +12,6 @@ import '../../core/game_audio.dart';
 import '../lobby/lobby_api.dart';
 import 'fun_art.dart';
 import 'fun_fx.dart';
-import '../../widgets/okx_ds.dart';
 
 /// Eğlence Köyü: evcil dost (kedi/köpek) + çiftlik + mama/yem ekonomisi.
 ///
@@ -93,7 +93,7 @@ class _Fx {
   final Key key = UniqueKey();
 }
 
-const _cardBg = Color(0xE6140D27);
+const _cardBg = Color(0xE6122019);
 const _gold = Color(0xFFFFD86A);
 const _mint = Color(0xFF6CF2B4);
 const _violet = Color(0xFFC6A8FF);
@@ -302,7 +302,7 @@ class _FunVillageScreenState extends State<FunVillageScreen> with TickerProvider
     return Container(
       padding: const EdgeInsets.fromLTRB(8, 10, 8, 8),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF241747), Color(0xFF160E2B)]),
+        gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF1F3A2C), Color(0xFF12241B)]),
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: item == 'pet_food' ? const Color(0x66FF7A9A) : const Color(0x66F2C14E), width: 1.4),
       ),
@@ -314,7 +314,7 @@ class _FunVillageScreenState extends State<FunVillageScreen> with TickerProvider
             bottom: -2,
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-              decoration: BoxDecoration(color: const Color(0xFF0E091A), borderRadius: BorderRadius.circular(99), border: Border.all(color: _gold)),
+              decoration: BoxDecoration(color: const Color(0xFF0B1610), borderRadius: BorderRadius.circular(99), border: Border.all(color: _gold)),
               child: Text('x${_i(p['qty'])}', style: const TextStyle(fontFamily: OkeyXFonts.number, fontSize: 13, color: _gold)),
             ),
           ),
@@ -343,7 +343,7 @@ class _FunVillageScreenState extends State<FunVillageScreen> with TickerProvider
         child: Container(
           height: 34,
           padding: const EdgeInsets.fromLTRB(4, 2, 10, 2),
-          decoration: BoxDecoration(color: const Color(0xCC0E091A), borderRadius: BorderRadius.circular(99), border: Border.all(color: const Color(0x55FFD86A))),
+          decoration: BoxDecoration(color: const Color(0xCC0B1610), borderRadius: BorderRadius.circular(99), border: Border.all(color: const Color(0x55FFD86A))),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             FunArt(item, size: 28),
             const SizedBox(width: 3),
@@ -377,7 +377,6 @@ class _FunVillageScreenState extends State<FunVillageScreen> with TickerProvider
           decoration: BoxDecoration(
             gradient: on ? okxGoldRim : null,
             borderRadius: BorderRadius.circular(99),
-            boxShadow: on ? const [BoxShadow(color: Color(0x66FFC845), blurRadius: 10)] : null,
           ),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             Icon(icon, size: 16, color: on ? const Color(0xFF2A1A04) : OkeyXColors.muted),
@@ -396,12 +395,11 @@ class _FunVillageScreenState extends State<FunVillageScreen> with TickerProvider
         child: Stack(clipBehavior: Clip.none, children: [
           Positioned.fill(
             child: Row(children: [
-              const SizedBox(width: 6),
-              OkxRoundIconButton(icon: OkxIcon.back, size: 40, tooltip: 'Geri', onTap: () => Navigator.maybePop(context)),
+              const SizedBox(width: 4),
+              OkxRoundIconButton(icon: OkxIcon.back, size: 38, tooltip: 'Geri', onTap: () => Navigator.maybePop(context)),
               const SizedBox(width: 6),
               if (!narrow) ...[
-                const OkxArt(OkxAssets.sqVillage, width: 44, height: 40, placeholder: SizedBox.shrink()),
-                const OkxRibbon('Eğlence Köyü', height: 36),
+                const OkxRibbon('Eğlence Köyü', height: 34),
                 const SizedBox(width: 10),
               ],
               Container(
@@ -416,8 +414,9 @@ class _FunVillageScreenState extends State<FunVillageScreen> with TickerProvider
               const SizedBox(width: 6),
               _countPill('feed', _feed, onTap: () => unawaited(_openShop())),
               const SizedBox(width: 6),
-              OkxRoundIconButton(icon: OkxIcon.help, size: 38, tooltip: 'Nasıl oynanır?', onTap: _help),
-              const SizedBox(width: 6),
+              const SizedBox(width: 2),
+              OkxRoundIconButton(icon: OkxIcon.help, size: 36, tooltip: 'Nasıl oynanır?', onTap: _help),
+              const SizedBox(width: 4),
             ]),
           ),
           ..._fxLayer('top', box),
@@ -452,7 +451,7 @@ class _FunVillageScreenState extends State<FunVillageScreen> with TickerProvider
 
   void _help() => showDialog<void>(
         context: context,
-        builder: (c) => OkxAlert(
+        builder: (c) => AlertDialog(
           backgroundColor: const Color(0xFF1E0B45),
           title: const Text('Eğlence Köyü nasıl işler?'),
           content: const SingleChildScrollView(
@@ -481,7 +480,7 @@ class _FunVillageScreenState extends State<FunVillageScreen> with TickerProvider
     final ctrl = TextEditingController(text: kind == 'cat' ? 'Pamuk' : 'Karamel');
     final name = await showDialog<String>(
       context: context,
-      builder: (c) => OkxAlert(
+      builder: (c) => AlertDialog(
         backgroundColor: const Color(0xFF1E0B45),
         title: Text(kind == 'cat' ? 'Kedini sahiplen' : 'Köpeğini sahiplen'),
         content: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -688,30 +687,33 @@ class _FunVillageScreenState extends State<FunVillageScreen> with TickerProvider
               const Text('BİR DOST SAHİPLEN', style: TextStyle(fontFamily: OkeyXFonts.number, fontSize: 22, color: Color(0xFF5A2E0E), letterSpacing: 1)),
               const Text('Besle, sev, oynat • her gün altın getirsin • masada yanında otursun', style: TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF7A4A22), fontSize: 12)),
               Expanded(
-                child: Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
-                  for (final k in kinds)
-                    GestureDetector(
-                      onTap: _busy ? null : () => unawaited(_adopt(k)),
-                      child: AnimatedBuilder(
-                        animation: _clock,
-                        builder: (context, child) {
-                          final ph = _clock.value * math.pi * 2 * 4 + (k == 'dog' ? 1.6 : 0);
-                          return Transform.translate(offset: Offset(0, -6 * math.sin(ph).abs()), child: child);
-                        },
-                        child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
-                          Image.asset(k == 'cat' ? 'assets/fun/cat_happy.webp' : 'assets/fun/dog_happy.webp', height: 170, cacheHeight: 420),
-                          const SizedBox(height: 6),
-                          FilledButton.icon(
-                            onPressed: _busy ? null : () => unawaited(_adopt(k)),
-                            style: FilledButton.styleFrom(backgroundColor: const Color(0xFFE2457A)),
-                            icon: const Icon(Icons.favorite_rounded, size: 16),
-                            label: Text(k == 'cat' ? 'KEDİ SAHİPLEN' : 'KÖPEK SAHİPLEN', style: const TextStyle(fontWeight: FontWeight.w900)),
-                          ),
-                          const SizedBox(height: 14),
-                        ]),
+                child: LayoutBuilder(builder: (context, constraints) {
+                  final imageHeight = (constraints.maxHeight - 68).clamp(96.0, 170.0).toDouble();
+                  return Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
+                    for (final k in kinds)
+                      GestureDetector(
+                        onTap: _busy ? null : () => unawaited(_adopt(k)),
+                        child: AnimatedBuilder(
+                          animation: _clock,
+                          builder: (context, child) {
+                            final ph = _clock.value * math.pi * 2 * 4 + (k == 'dog' ? 1.6 : 0);
+                            return Transform.translate(offset: Offset(0, -6 * math.sin(ph).abs()), child: child);
+                          },
+                          child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
+                            Image.asset(k == 'cat' ? 'assets/fun/cat_happy.webp' : 'assets/fun/dog_happy.webp', height: imageHeight, cacheHeight: 420),
+                            const SizedBox(height: 6),
+                            FilledButton.icon(
+                              onPressed: _busy ? null : () => unawaited(_adopt(k)),
+                              style: FilledButton.styleFrom(backgroundColor: const Color(0xFFE2457A)),
+                              icon: const Icon(Icons.favorite_rounded, size: 16),
+                              label: Text(k == 'cat' ? 'KEDİ SAHİPLEN' : 'KÖPEK SAHİPLEN', style: const TextStyle(fontWeight: FontWeight.w900)),
+                            ),
+                            const SizedBox(height: 14),
+                          ]),
+                        ),
                       ),
-                    ),
-                ]),
+                  ]);
+                }),
               ),
             ]),
           ]),
@@ -818,7 +820,7 @@ class _FunVillageScreenState extends State<FunVillageScreen> with TickerProvider
         child: Container(
           height: 54,
           decoration: BoxDecoration(
-            gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: ready ? (hot ? const [Color(0xFF7A45D8), Color(0xFF3A1880)] : const [Color(0xFF3E2090), Color(0xFF240F5E)]) : const [Color(0xFF261B44), Color(0xFF1B1235)]),
+            gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: ready ? (hot ? const [Color(0xFF3B6E4E), Color(0xFF1C4430)] : const [Color(0xFF2A4A38), Color(0xFF172E22)]) : const [Color(0xFF222A26), Color(0xFF181E1B)]),
             borderRadius: BorderRadius.circular(16),
             border: Border.all(color: hot && ready ? _gold : (ready ? const Color(0x55FFFFFF) : Colors.white10), width: hot && ready ? 1.6 : 1),
           ),
@@ -840,7 +842,7 @@ class _FunVillageScreenState extends State<FunVillageScreen> with TickerProvider
                 top: 6,
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-                  decoration: BoxDecoration(color: const Color(0xFF0E091A), borderRadius: BorderRadius.circular(99), border: Border.all(color: _gold)),
+                  decoration: BoxDecoration(color: const Color(0xFF0B1610), borderRadius: BorderRadius.circular(99), border: Border.all(color: _gold)),
                   child: Text(badge, style: const TextStyle(fontFamily: OkeyXFonts.number, fontSize: 11, color: _gold)),
                 ),
               ),
@@ -865,7 +867,7 @@ class _FunVillageScreenState extends State<FunVillageScreen> with TickerProvider
             height: 46,
             decoration: BoxDecoration(
               gradient: onTap != null ? const LinearGradient(colors: [Color(0xFFFFE08A), Color(0xFFE2B24A), Color(0xFFB9862A)]) : null,
-              color: onTap == null ? const Color(0xFF1A1133) : null,
+              color: onTap == null ? const Color(0xFF1B2620) : null,
               borderRadius: BorderRadius.circular(16),
             ),
             child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
@@ -950,7 +952,7 @@ class _FunVillageScreenState extends State<FunVillageScreen> with TickerProvider
                       margin: const EdgeInsets.symmetric(horizontal: 4),
                       padding: const EdgeInsets.fromLTRB(6, 8, 6, 8),
                       decoration: BoxDecoration(
-                        gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF2B1C54), Color(0xFF170F2E)]),
+                        gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF26452F), Color(0xFF14261C)]),
                         borderRadius: BorderRadius.circular(16),
                         border: Border.all(color: _i(cr['feed']) > 0 ? const Color(0x99F2C14E) : Colors.white12),
                       ),
@@ -1031,7 +1033,7 @@ class _FunVillageScreenState extends State<FunVillageScreen> with TickerProvider
   Future<void> _buyAnimal(String kind, int price) async {
     final ok = await showDialog<bool>(
       context: context,
-      builder: (c) => OkxAlert(
+      builder: (c) => AlertDialog(
         backgroundColor: const Color(0xFF1E0B45),
         title: Text(kind == 'chicken' ? 'Tavuk al' : 'İnek al'),
         content: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -1057,7 +1059,7 @@ class _FunVillageScreenState extends State<FunVillageScreen> with TickerProvider
   Future<void> _buyPlot(int price) async {
     final ok = await showDialog<bool>(
       context: context,
-      builder: (c) => OkxAlert(
+      builder: (c) => AlertDialog(
         backgroundColor: const Color(0xFF1E0B45),
         title: const Text('Yeni tarla aç'),
         content: Text('${_money(price)} altına yeni bir tarla açılsın mı?'),
@@ -1241,7 +1243,7 @@ class _FunVillageScreenState extends State<FunVillageScreen> with TickerProvider
                   ),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-                    decoration: BoxDecoration(color: const Color(0xF20E091A), borderRadius: BorderRadius.circular(99), border: Border.all(color: _gold)),
+                    decoration: BoxDecoration(color: const Color(0xF20B1610), borderRadius: BorderRadius.circular(99), border: Border.all(color: _gold)),
                     child: Row(mainAxisSize: MainAxisSize.min, children: [
                       const Icon(Icons.add_rounded, size: 13, color: _gold),
                       Text(kind == 'cow' ? 'İNEK ' : 'TAVUK ', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 10, color: Colors.white)),
@@ -1272,7 +1274,13 @@ class _FunVillageScreenState extends State<FunVillageScreen> with TickerProvider
           Row(children: [
             const Icon(Icons.agriculture_rounded, color: _gold, size: 18),
             const SizedBox(width: 5),
-            Text('Çiftlik Sv ${_i(_farm['level'], fallback: 1)}', style: const TextStyle(fontFamily: OkeyXFonts.number, fontSize: 15, color: Colors.white)),
+            Expanded(
+              child: FittedBox(
+                alignment: Alignment.centerLeft,
+                fit: BoxFit.scaleDown,
+                child: Text('Çiftlik Sv ${_i(_farm['level'], fallback: 1)}', style: const TextStyle(fontFamily: OkeyXFonts.number, fontSize: 15, color: Colors.white)),
+              ),
+            ),
           ]),
           const SizedBox(height: 6),
           _bar('Bugün', earned / cap, const [Color(0xFFD6C2FF), Color(0xFF8E5CF7)], Icons.stars_rounded),
@@ -1298,23 +1306,26 @@ class _FunVillageScreenState extends State<FunVillageScreen> with TickerProvider
   Widget _chainRow() {
     Widget step(String art, String label) => Column(mainAxisSize: MainAxisSize.min, children: [
           art.startsWith('img:') ? Image.asset(art.substring(4), height: 26, cacheHeight: 80) : FunArt(art, size: 26),
-          Text(label, style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: OkeyXColors.muted)),
+          Text(label, style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w800, color: OkeyXColors.muted)),
         ]);
     const arrow = Icon(Icons.chevron_right_rounded, size: 14, color: OkeyXColors.muted);
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
       decoration: BoxDecoration(color: const Color(0x33000000), borderRadius: BorderRadius.circular(14)),
-      child: Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
-        step('crop:wheat', 'Ek'),
-        arrow,
-        step('feed', 'Yem'),
-        arrow,
-        step('img:assets/fun/chicken.webp', 'Besle'),
-        arrow,
-        step('egg', 'Ürün'),
-        arrow,
-        step('chip', 'Jeton'),
-      ]),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          step('crop:wheat', 'Ek'),
+          arrow,
+          step('feed', 'Yem'),
+          arrow,
+          step('img:assets/fun/chicken.webp', 'Besle'),
+          arrow,
+          step('egg', 'Ürün'),
+          arrow,
+          step('chip', 'Jeton'),
+        ]),
+      ),
     );
   }
 
@@ -1670,7 +1681,7 @@ class _PlotView extends StatelessWidget {
               },
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(color: const Color(0xCC0E091A), borderRadius: BorderRadius.circular(99), border: Border.all(color: const Color(0xFF9CF7C9))),
+                decoration: BoxDecoration(color: const Color(0xCC0B1610), borderRadius: BorderRadius.circular(99), border: Border.all(color: const Color(0xFF9CF7C9))),
                 child: const Row(mainAxisSize: MainAxisSize.min, children: [
                   Icon(Icons.add_rounded, size: 15, color: Color(0xFF9CF7C9)),
                   Text('EK', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 12, color: Color(0xFF9CF7C9))),
@@ -1688,7 +1699,7 @@ class _PlotView extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                 decoration: BoxDecoration(
                   gradient: ready ? const LinearGradient(colors: [Color(0xFFFFE08A), Color(0xFFE2B24A)]) : null,
-                  color: ready ? null : const Color(0xD90E091A),
+                  color: ready ? null : const Color(0xD90B1610),
                   borderRadius: BorderRadius.circular(99),
                   border: Border.all(color: ready ? Colors.white : Colors.white24),
                 ),
@@ -1787,7 +1798,7 @@ class _LockedPlot extends StatelessWidget {
             child: buyable
                 ? Container(
                     padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                    decoration: BoxDecoration(color: const Color(0xE60E091A), borderRadius: BorderRadius.circular(99), border: Border.all(color: _gold)),
+                    decoration: BoxDecoration(color: const Color(0xE60B1610), borderRadius: BorderRadius.circular(99), border: Border.all(color: _gold)),
                     child: Row(mainAxisSize: MainAxisSize.min, children: [
                       const Icon(Icons.lock_open_rounded, size: 14, color: _gold),
                       const SizedBox(width: 3),
@@ -1892,7 +1903,7 @@ class _AnimalView extends StatelessWidget {
     final frac = every <= 0 ? 0.0 : (1 - nextIn / every).clamp(0.0, 1.0);
     return Container(
       padding: const EdgeInsets.all(2),
-      decoration: const BoxDecoration(color: Color(0xCC0E091A), shape: BoxShape.circle),
+      decoration: const BoxDecoration(color: Color(0xCC0B1610), shape: BoxShape.circle),
       child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(value: frac, strokeWidth: 2.6, color: const Color(0xFF9CF7C9), backgroundColor: Colors.white12)),
     );
   }
