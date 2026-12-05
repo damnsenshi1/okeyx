@@ -38,6 +38,10 @@ class TableScreen extends StatefulWidget {
   final Future<void> Function()? onClose;
   final GameSession? initialSession;
   final ValueChanged<UserPreferences>? onPreferencesChanged;
+  /// Masa kurarken seçilen otomatik ayarlar (yalnız masa sahibi için):
+  /// boş koltukları bu zorlukta botla doldur / herkes hazır olunca başlat.
+  final String? autoBotLevel;
+  final bool autoStart;
 
   const TableScreen({
     super.key,
@@ -46,6 +50,8 @@ class TableScreen extends StatefulWidget {
     this.onClose,
     this.initialSession,
     this.onPreferencesChanged,
+    this.autoBotLevel,
+    this.autoStart = false,
   });
 
   @override
@@ -55,6 +61,8 @@ class TableScreen extends StatefulWidget {
 class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
   late final GameApiClient _api;
   Map<String, dynamic> _state = const {};
+  bool _autoFilled = false;
+  bool _autoStarted = false;
   final TableFxController _fx = TableFxController();
   Timer? _clock;
   bool _loading = true;
@@ -5623,6 +5631,18 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     final current = _integer(_state['viewer_chips'], fallback: widget.profile.coins);
     final shortViewport = MediaQuery.sizeOf(context).height < 760;
     Map<String, dynamic> at(int seat) => players.firstWhere((x) => _integer(x['seat']) == seat, orElse: () => const <String, dynamic>{});
+    // Masa kurulurken seçilen otomatik ayarlar (sunucudaki gerçek işlemler).
+    if (isHost && !quickMatch && !_busy) {
+      if (widget.autoBotLevel != null && !_autoFilled && emptyCount > 0) {
+        _autoFilled = true;
+        WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(_autoFillBots(widget.autoBotLevel!)));
+      } else if (widget.autoStart && !_autoStarted && tableReady && current >= required) {
+        _autoStarted = true;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) unawaited(_startMatchFromWaiting(required, current));
+        });
+      }
+    }
     // Royal Night bekleme odası: Boğaz gecesi arka planı, altın kenarlı mor
     // panel, ahşap-altın masa, çerçeveli avatarlar ve büyük hazır düğmesi.
     return ColoredBox(
@@ -6270,6 +6290,25 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
           child: Row(children: [Icon(icon, size: 14, color: warning ? OkeyXColors.gold : Color(0x73FFFFFF)), const SizedBox(width: 7), Expanded(child: Text(label, style: const TextStyle(fontSize: 9, color: Color(0x73FFFFFF), fontWeight: FontWeight.w900))), Text(value, style: TextStyle(fontSize: 9, fontWeight: FontWeight.w900, color: warning ? OkeyXColors.gold : Colors.white))]),
         ),
       );
+
+  Future<void> _autoFillBots(String level) async {
+    if (!mounted) return;
+    final empty = _list(_state['players']).map(_map).where((p) => p['empty'] == true && _integer(p['seat'], fallback: -1) >= 0 && _integer(p['seat']) != _viewerSeat).map((p) => _integer(p['seat'])).toList();
+    if (empty.isEmpty) return;
+    setState(() => _busy = true);
+    try {
+      for (final seat in empty) {
+        final out = await _api.manageRoom(action: 'add_bot', targetSeat: seat, botLevel: level);
+        final st = _map(out['state']);
+        if (st.isNotEmpty && mounted) setState(() => _state = st);
+      }
+      _tableNotice('Boş koltuklar botla doldu.');
+    } catch (e) {
+      if (mounted) setState(() => _error = _friendlyCode('$e'));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
 
   Future<void> _startMatchFromWaiting(int required, int current) async {
     if (current < required) {
