@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/app_theme.dart';
 import '../../core/live_hub.dart';
+import '../../design/okx_assets.dart';
 import '../../widgets/chat_feed.dart';
 import '../../widgets/okx_ds.dart';
 import '../../widgets/okx_kit.dart';
