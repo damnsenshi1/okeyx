@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import '../../widgets/okx_kit.dart';
 import '../../widgets/okx_ds.dart';
 import '../../design/okx_assets.dart';
 import 'package:flutter/services.dart';
