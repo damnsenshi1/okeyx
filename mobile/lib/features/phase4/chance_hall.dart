@@ -2786,9 +2786,11 @@ class _SalonGameShell extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(12, 8, 8, 12),
         child: Column(children: [
           Row(children: [
-            if (art != null) OkxArt(art!, width: 42, height: 42, placeholder: Icon(icon, color: OkeyXColors.gold)) else Icon(icon, color: OkeyXColors.gold),
-            const SizedBox(width: 6),
-            OkxRibbon(title, height: 36),
+            if (maxW >= 600) ...[
+              if (art != null) OkxArt(art!, width: 42, height: 42, placeholder: Icon(icon, color: OkeyXColors.gold)) else Icon(icon, color: OkeyXColors.gold),
+              const SizedBox(width: 6),
+            ],
+            Flexible(child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: OkxRibbon(title, height: maxW >= 600 ? 36 : 30))),
             const Spacer(),
             OkxPill(child: Row(mainAxisSize: MainAxisSize.min, children: [const OkxIconView(OkxIcon.coin, size: 18), const SizedBox(width: 4), Text('${_compact(coins)} jeton', style: const TextStyle(fontWeight: FontWeight.w900, color: OkeyXColors.gold, fontSize: 12.5))])),
             const SizedBox(width: 6),
