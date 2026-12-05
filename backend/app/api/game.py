@@ -1071,6 +1071,35 @@ def list_rooms():
         })
     return {'rooms':out}
 
+# Masadaki sesli hazır replikler (oyuncu kayıtları). Mobil: GameAudio.voiceLines.
+VOICE_LINES=frozenset({
+    'Hadi kardeşim, ağaç olduk!',
+    'Okey bende!',
+    'Taşını at da oynayalım!',
+    'Bol şans!',
+    'Son taş!',
+    'Vay be!',
+    'Çift gidiyorum!',
+    'Eline sağlık!',
+    'Ağaç olduk be!',
+    'Tek taş kaldı!',
+    'Selamün aleyküm masa!',
+    'Çaylar benden, taşlar sizden!',
+    'Hoş geldin, otur bakalım.',
+    'Gösterge bende, alkışlarınızı alayım!',
+    'Dur bir dakika, hesap yapıyorum…',
+    'Okeyi kim sakladı?',
+    'Tamam tamam, bu elde ben yokum…',
+    'Bu ne şans be! Taşlara para mı verdin?',
+    'Bu taşı atana kahve benden!',
+    'Sakin ol şampiyon!',
+    'Şu taşlarla fal bakılır!',
+    'Bugün taşlar beni sevmedi…',
+    'Afiyet olsun, masa benim!',
+    'Rövanş istiyorum, hemen!',
+    'İyi oyundu, eline sağlık kral!',
+})
+
 def _owner_name(r,m)->str:
     """Masa sahibinin görünen adı (oda listesinde gösterilir)."""
     try:
@@ -1782,11 +1811,7 @@ async def table_chat(room_id:str,body:ChatIn):
         value=_moderate_chat_text(value)
         _chat_rate_limit(m,body.reconnect_token,body.kind)
     elif body.kind=='voice':
-        allowed={
-            'Hadi kardeşim, ağaç olduk!','Okey bende!','Taşını at da oynayalım!',
-            'Bol şans!','Son taş!','Vay be!','Çift gidiyorum!','Eline sağlık!'
-        }
-        if value not in allowed:raise HTTPException(400,'voice_line_not_allowed')
+        if value not in VOICE_LINES:raise HTTPException(400,'voice_line_not_allowed')
         _chat_rate_limit(m,body.reconnect_token,body.kind)
     else:
         table_gift=body.to_seat == -1

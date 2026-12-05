@@ -5437,7 +5437,8 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       'Son taş!',
       'Devam devam 🔥',
     ];
-    const voiceLines=['Hadi kardeşim, ağaç olduk!','Okey bende!','Taşını at da oynayalım!','Bol şans!','Son taş!','Vay be!','Çift gidiyorum!','Eline sağlık!'];
+    // 24 oyuncu kaydı; 'Son taş!' yalnız eski sürümlerden gelince çalınır.
+    final voiceLines=GameAudio.voiceLines.keys.where((l)=>l!='Son taş!').toList();
     final emojis = _chatEmojiSet();
     try {
       // Sohbet artık yandan açılan ince panel: masa solda görünmeye devam eder.
@@ -5521,7 +5522,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
                             const SizedBox(height: 8),
                             const Row(children:[Icon(Icons.record_voice_over_rounded,size:14,color:OkeyXColors.gold),SizedBox(width:5),Text('SESLİ HAZIR REPLİKLER',style:TextStyle(fontSize:9,color:OkeyXColors.gold,fontWeight:FontWeight.w900))]),
                             const SizedBox(height:5),
-                            Wrap(spacing:6,runSpacing:6,children:[for(final line in voiceLines)ActionChip(avatar:const Icon(Icons.volume_up_rounded,size:13),label:Text(line,style:const TextStyle(fontSize:9)),onPressed:()async{await _sendChat('voice',line);if(sheetContext.mounted)setSheetState((){});})]),
+                            Wrap(spacing:6,runSpacing:6,children:[for(final line in voiceLines)ActionChip(avatar:const Icon(Icons.volume_up_rounded,size:13),label:Text(line,style:const TextStyle(fontSize:10.5)),onPressed:()async{await _sendChat('voice',line);if(sheetContext.mounted)setSheetState((){});})]),
                             const SizedBox(height: 8),
                             Wrap(
                               spacing: 6,

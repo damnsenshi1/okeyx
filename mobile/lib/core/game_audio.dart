@@ -34,17 +34,36 @@ class GameAudio {
     _tileMaterial=tiles.isEmpty?'tiles_ivory':tiles;
     _rackMaterial=rack.isEmpty?'rack_classic':rack;
   }
-  static Future<void> voiceLine(String value,{bool enabled=true})=>voice(switch(value){
-    'Hadi kardeşim, ağaç olduk!'=>'voice_hadi',
-    'Okey bende!'=>'voice_okey',
-    'Taşını at da oynayalım!'=>'voice_fast',
-    'Bol şans!'=>'voice_luck',
-    'Son taş!'=>'voice_son',
-    'Vay be!'=>'voice_wow',
-    'Çift gidiyorum!'=>'voice_cift',
-    'Eline sağlık!'=>'voice_eline',
-    _=>'chat',
-  },enabled:enabled,volume:.98);
+  /// Masadaki sesli hazır replikler: metin → ses dosyası. Sunucudaki izinli
+  /// listeyle (backend/app/api/game.py VOICE_LINES) aynı olmalı.
+  static const voiceLines = <String, String>{
+    'Hadi kardeşim, ağaç olduk!': 'voice_hadi',
+    'Okey bende!': 'voice_okey',
+    'Taşını at da oynayalım!': 'voice_fast',
+    'Bol şans!': 'voice_luck',
+    'Son taş!': 'voice_son',
+    'Vay be!': 'voice_wow',
+    'Çift gidiyorum!': 'voice_cift',
+    'Eline sağlık!': 'voice_eline',
+    'Ağaç olduk be!': 'voice_tree',
+    'Tek taş kaldı!': 'voice_single',
+    'Selamün aleyküm masa!': 'voice_selam',
+    'Çaylar benden, taşlar sizden!': 'voice_cay',
+    'Hoş geldin, otur bakalım.': 'voice_hosgeldin',
+    'Gösterge bende, alkışlarınızı alayım!': 'voice_gosterge',
+    'Dur bir dakika, hesap yapıyorum…': 'voice_dusun',
+    'Okeyi kim sakladı?': 'voice_saklama',
+    'Tamam tamam, bu elde ben yokum…': 'voice_tamam',
+    'Bu ne şans be! Taşlara para mı verdin?': 'voice_hile',
+    'Bu taşı atana kahve benden!': 'voice_kahve',
+    'Sakin ol şampiyon!': 'voice_sakin',
+    'Şu taşlarla fal bakılır!': 'voice_fal',
+    'Bugün taşlar beni sevmedi…': 'voice_kaybettim',
+    'Afiyet olsun, masa benim!': 'voice_kazandim',
+    'Rövanş istiyorum, hemen!': 'voice_rovans',
+    'İyi oyundu, eline sağlık kral!': 'voice_gg',
+  };
+  static Future<void> voiceLine(String value,{bool enabled=true})=>voice(voiceLines[value]??'chat',enabled:enabled,volume:.98);
 
   static Future<AudioPool?> _pool(String name) async {
     final asset=_assetFor(name);final key='$_soundPack:$name:$asset';
