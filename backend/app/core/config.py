@@ -35,6 +35,11 @@ class Settings(BaseSettings):
     # Yalnızca local_dev_mode açıkken kullanılır; boşsa bootstrap-local kapalıdır.
     local_test_secret:str=''
     # Hız sınırı (istek/dakika). 0 = kapalı.
+    # Yapay zekâ asistanı (isteğe bağlı). Anahtar yoksa asistan yerleşik bilgi
+    # tabanıyla çalışır; varsa cevaplar aynı bilgi tabanına dayanarak üretilir.
+    assistant_api_key:str=''
+    assistant_model:str='claude-haiku-5-5'
+    assistant_timeout_s:float=8.0
     rate_limit_general_per_min:int=300
     rate_limit_auth_per_min:int=60
     rate_limit_sensitive_per_min:int=30

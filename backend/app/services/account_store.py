@@ -1,8 +1,46 @@
 from __future__ import annotations
 import json, os, threading, time, uuid, secrets, hashlib, random, re
+import contextvars
 from copy import deepcopy
 from pathlib import Path
 from app.services.remote_store import SupabaseKV, RemoteSync, split_state, merge_state
+
+# Bakiye hareket kaydı (20.11.24): her kaydetmede hesapların altın/elmas bakiyesi
+# son bilinen değerle karşılaştırılır; fark varsa hesaba bir satır eklenir.
+# Kaynak, isteği işleyen ara katmanın yazdığı LEDGER_REASON'dan gelir
+# (ör. "POST /phase4/store/buy"). Böylece bakiyeyi değiştiren hiçbir yol atlanmaz.
+LEDGER_REASON:contextvars.ContextVar[str]=contextvars.ContextVar('okeyx_ledger_reason',default='sistem')
+LEDGER_KEEP=300
+# Transfer kötüye kullanım önlemleri (tutar ve günlük sınır YOK; kullanıcı kararı).
+TRANSFER_MIN=1
+TRANSFER_BURST=(8,600)          # 10 dakikada en fazla 8 gönderim
+TRANSFER_REVIEW_AT=10_000_000   # bu tutar ve üstü yetkili incelemesine düşer
+
+# Hareket kaynağı → okunur etiket (ilk eşleşen önek kazanır).
+LEDGER_LABELS=[
+    ('transfer:','Altın transferi'),('POST /api/social/transfer-coins','Altın transferi'),('POST /api/social/gift','Hediye'),
+    ('POST /api/phase4/store/buy','Mağaza satın alma'),('POST /api/phase4/store/google-verify','Google Play satın alma'),
+    ('POST /api/phase4/dev/verify-purchase','Test satın alma'),('POST /api/phase4/side-games/play','Şans Salonu'),
+    ('POST /api/phase4/salon/claim','Şans Salonu ödülü'),('POST /api/phase4/vip','VIP günlük ödül'),('POST /api/phase4/event','Etkinlik ödülü'),
+    ('POST /api/phase4/pass','Okey Pass'),('POST /api/phase4/ads','Reklam ödülü'),('POST /api/account/:id/daily','Günlük ödül'),
+    ('POST /api/account/:id/wheel','Şans çarkı'),('POST /api/account/:id/chest','Sandık'),('POST /api/account/:id/missions','Görev ödülü'),
+    ('POST /api/account/:id/achievements','Başarım ödülü'),('POST /api/account/:id/season','Sezon ödülü'),('POST /api/clubs','Kulüp'),
+    ('POST /api/tournament','Turnuva ödülü'),('POST /api/lobby','Masa giriş ücreti'),('POST /api/game','Oyun / masa'),
+    ('POST /api/fun','Eğlence Köyü'),('POST /api/staff2/op','Yetkili düzeltmesi'),('POST /api/phase4/staff/wallet','Yetkili düzeltmesi'),
+    ('POST /api/phase4/admin/refund','İade'),('POST /api/account/referral','Davet ödülü'),('sistem','Oyun sonucu / sistem'),
+]
+
+def ledger_label(source:str)->str:
+    src=str(source or '')
+    for prefix,label in LEDGER_LABELS:
+        if src.startswith(prefix):return label
+    return 'Diğer'
+
+class ledger_reason:
+    """with ledger_reason('transfer:...'): içindeki bakiye değişiklikleri bu kaynakla kaydedilir."""
+    def __init__(self,reason:str):self.reason=reason;self._tok=None
+    def __enter__(self):self._tok=LEDGER_REASON.set(self.reason);return self
+    def __exit__(self,*a):LEDGER_REASON.reset(self._tok)
 
 DATA_PATH=Path(os.getenv('OKEYX_DATA_PATH') or (Path(__file__).resolve().parents[2]/'data'/'accounts.json'))
 
@@ -269,6 +307,8 @@ class AccountStore:
         self._data=self._empty_data()
         self._sync:RemoteSync|None=None
         self._remote_error:str|None=None
+        # Bakiye hareket kaydı için son bilinen bakiyeler (pid → (altın, elmas)).
+        self._bal:dict[str,tuple[int,int]]={}
         # remote verilmezse ve ortamda Supabase service anahtarı varsa otomatik bağlanır.
         if local_only:
             remote=None
@@ -282,6 +322,7 @@ class AccountStore:
             self._remote_error='not_loaded'
             self._load_remote()
             self._sync.start()
+        self.prime_ledger()
 
     @staticmethod
     def _empty_data()->dict:
@@ -389,8 +430,37 @@ class AccountStore:
             except Exception:
                 self._data={'accounts':{},'clubs':{},'reports':[],'referral_devices':{},'device_accounts':{},'canak':{'balance':0,'history':[]},'activity':[]}
 
+    def _track_balances(self)->None:
+        """Bakiyesi değişen hesaplara hareket satırı ekler (kilit içinde çağrılır)."""
+        reason=LEDGER_REASON.get()
+        now=_now()
+        for pid,a in self._data.get('accounts',{}).items():
+            if not isinstance(a,dict):continue
+            try:cur=(int(a.get('chips',0) or 0),int(a.get('diamonds',0) or 0))
+            except (TypeError,ValueError):continue
+            prev=self._bal.get(pid)
+            self._bal[pid]=cur
+            if prev is None or prev==cur:continue
+            row={'at':now,'coins':cur[0]-prev[0],'diamonds':cur[1]-prev[1],'coins_after':cur[0],'diamonds_after':cur[1],'source':reason[:80]}
+            led=a.setdefault('ledger',[])
+            led.insert(0,row)
+            if len(led)>LEDGER_KEEP:del led[LEDGER_KEEP:]
+
+    def prime_ledger(self)->None:
+        """Yüklemeden sonra mevcut bakiyeleri başlangıç kabul eder (geçmişe satır yazılmaz)."""
+        with self._lock:
+            self._bal={pid:(int(a.get('chips',0) or 0),int(a.get('diamonds',0) or 0)) for pid,a in self._data.get('accounts',{}).items() if isinstance(a,dict)}
+
+    def ledger_view(self,player_id:str,limit:int=100)->list[dict]:
+        with self._lock:
+            a=self._data['accounts'].get(player_id) or {}
+            rows=deepcopy((a.get('ledger') or [])[:max(1,min(LEDGER_KEEP,int(limit or 100)))])
+        for r in rows:r['label']=ledger_label(r.get('source',''))
+        return rows
+
     def _save(self):
         with self._lock:
+            self._track_balances()
             if self._sync is not None:
                 # Kalıcılık Supabase'de; yerel disk geçici olduğu için yazılmaz.
                 self._sync.mark_dirty()
@@ -678,7 +748,11 @@ class AccountStore:
         """
         amount=int(amount or 0)
         if from_id==to_id:return {'ok':False,'code':'cannot_transfer_self'}
-        if amount<1:return {'ok':False,'code':'transfer_minimum','minimum':1}
+        if amount<TRANSFER_MIN:return {'ok':False,'code':'transfer_minimum','minimum':TRANSFER_MIN}
+        # 20.11.24: tutar serbest, günlük sınır yok (kullanıcı kararı). Bunun yerine
+        # kötüye kullanım önlemleri: arkadaşlık şartı, bakiye kontrolü tek kilit
+        # altında, aynı cihazdaki hesaplar arası transfer engeli, kısa sürede çok
+        # sayıda gönderim engeli, büyük tutarlarda yetkili incelemesi ve kayıt.
         with self._lock:
             sender=self._data.get('accounts',{}).get(from_id)
             receiver=self._data.get('accounts',{}).get(to_id)
@@ -691,7 +765,14 @@ class AccountStore:
             rt=receiver.setdefault('coin_transfers',{'day':today,'sent_today':0,'received_today':0,'history':[]})
             if st.get('day')!=today:st.update({'day':today,'sent_today':0,'received_today':0})
             if rt.get('day')!=today:rt.update({'day':today,'sent_today':0,'received_today':0})
+            already=int(st.get('sent_today',0) or 0)
+            shared=set(sender.get('device_ids') or [])&set(receiver.get('device_ids') or [])
+            if shared:return {'ok':False,'code':'transfer_same_device'}
+            now_t=time.time()
+            burst=[t for t in (st.get('recent_sends') or []) if now_t-float(t)<TRANSFER_BURST[1]]
+            if len(burst)>=TRANSFER_BURST[0]:return {'ok':False,'code':'transfer_too_frequent','retry_after':int(TRANSFER_BURST[1]-(now_t-float(burst[0])))+1}
             if int(sender.get('chips',0) or 0)<amount:return {'ok':False,'code':'insufficient_balance'}
+            burst.append(now_t);st['recent_sends']=burst[-TRANSFER_BURST[0]:]
             sender['chips']=int(sender.get('chips',0))-amount
             receiver['chips']=int(receiver.get('chips',0))+amount
             sender.setdefault('stats',{})['chips_spent']=int(sender.get('stats',{}).get('chips_spent',0))+amount
@@ -700,6 +781,11 @@ class AccountStore:
             rt['received_today']=int(rt.get('received_today',0) or 0)+amount
             transfer_id=uuid.uuid4().hex[:12]
             created=_now()
+            review=amount>=TRANSFER_REVIEW_AT
+            log=self._data.setdefault('transfer_log',[])
+            log.append({'id':transfer_id,'from':from_id,'to':to_id,'amount':amount,'at':created,'review':review,
+                        'from_name':sender.get('name'),'to_name':receiver.get('name')})
+            if len(log)>5000:del log[:len(log)-5000]
             sent_row={'id':transfer_id,'direction':'sent','other_id':to_id,'other_name':receiver.get('name','Oyuncu'),'amount':amount,'created_at':created}
             recv_row={'id':transfer_id,'direction':'received','other_id':from_id,'other_name':sender.get('name','Oyuncu'),'amount':amount,'created_at':created}
             st.setdefault('history',[]).insert(0,sent_row);st['history']=st['history'][:40]
@@ -717,7 +803,7 @@ class AccountStore:
             return {
                 'ok':True,'transfer_id':transfer_id,'amount':amount,
                 'sender_chips':sender['chips'],'receiver_chips':receiver['chips'],
-                'sent_today':st['sent_today'],
+                'sent_today':st['sent_today'],'review':review,
             }
 
     def add_xp(self,player_id:str,amount:int,reason:str='')->dict:
@@ -1110,18 +1196,62 @@ class AccountStore:
             a['chips']+=reward;a['stats']['chips_won']+=reward
             self._save();return {'ok':True,'reward':reward,'free':free,'chests':deepcopy(c),'chips':a['chips'],'daily_limit':limit}
 
+    @staticmethod
+    def searchable(a:dict)->bool:
+        """Aramada gösterilecek gerçek oyuncu hesabı mı?
+        Silinmiş, test/sistem ve hiç kullanılmamış isimsiz misafir hesaplar çıkarılır."""
+        if not isinstance(a,dict) or a.get('deleted') or a.get('test_account') or a.get('hidden_from_search'):return False
+        pid=str(a.get('id') or '')
+        name=str(a.get('name') or '').strip()
+        low=name.casefold()
+        if not pid or not name:return False
+        if pid.startswith(('test','selftest','e2e','bot-','bot_','tour')):return False
+        if low.startswith(('test','e2e ','selftest','qa-','qa_')):return False
+        stats=a.get('stats') or {}
+        played=int(stats.get('games',0) or stats.get('games_played',0) or 0)
+        if a.get('is_guest') and low in ('oyuncu','misafir','guest','player') and played<=0:return False
+        return True
+
     def search_players(self,query:str,viewer_id:str|None=None,limit:int=20)->list[dict]:
-        q=(query or '').strip().lower()
-        if not q:return []
+        """Gerçek oyuncu araması (20.11.24).
+
+        • Oyuncu ID'si (OX-123456 ya da 6 hane) tam eşleşir.
+        • İç kimlik (UUID) yalnız TAMAMI yazılırsa eşleşir; parça eşleşmesi yoktur
+          (eskiden "a" araması UUID'sinde "a" geçen herkesi getiriyordu).
+        • İsim: tam > baş > içinde (içinde araması en az 3 harf).
+        • Silinmiş / test / isimsiz misafir hesaplar gösterilmez; görüntüleyeni
+          engelleyen oyuncular gösterilmez; görüntüleyenin engelledikleri işaretli gelir.
+        """
+        raw=(query or '').strip()
+        q=raw.casefold()
+        if len(q)<2 and not q.isdigit():return []
+        pub_q=q.upper().replace(' ','')
+        if pub_q.isdigit():pub_q=f'OX-{pub_q.zfill(6)}' if len(pub_q)<=6 else pub_q
         with self._lock:
-            rows=[]
+            viewer=self._data['accounts'].get(viewer_id or '') or {}
+            my_blocks=set(viewer.get('blocked',[]) or [])
+            scored=[]
             for pid,a in self._data['accounts'].items():
                 if viewer_id and pid==viewer_id:continue
-                public_id=str(a.get('public_id') or _public_id(pid)).lower()
-                if q not in pid.lower() and q not in public_id and q not in str(a.get('name','')).lower():continue
-                rows.append(self.public(pid))
-                if len(rows)>=limit:break
-            return [x for x in rows if x]
+                if not self.searchable(a):continue
+                if viewer_id and viewer_id in (a.get('blocked') or []):continue
+                public_id=str(a.get('public_id') or _public_id(pid)).upper()
+                name=str(a.get('name','')).casefold()
+                if pid.casefold()==q or public_id==pub_q:score=0
+                elif name==q:score=1
+                elif name.startswith(q):score=2
+                elif len(q)>=3 and q in name:score=3
+                else:continue
+                last=float(a.get('last_seen',0) or 0)
+                scored.append((score,-last,pid))
+            scored.sort()
+            rows=[]
+            for _,__,pid in scored[:max(1,min(50,int(limit or 20)))]:
+                row=self.public(pid)
+                if row:
+                    row['blocked_by_me']=pid in my_blocks
+                    rows.append(row)
+            return rows
 
     def set_social_safety(self,player_id:str,target_id:str,kind:str,enabled:bool=True)->dict:
         if player_id==target_id:return {'ok':False,'code':'cannot_target_self'}

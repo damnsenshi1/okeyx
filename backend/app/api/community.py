@@ -11,8 +11,9 @@ from pydantic import BaseModel, Field
 
 from app.services import live_hub
 from app.services.account_store import STORE
-from app.services.community import (COMPLAINT_CATEGORIES, COMPLAINT_STATUSES, PERMISSIONS, TICKET_CATEGORIES,
-                                     TICKET_STATUSES, Community, CommunityError)
+from app.services.community import (APPEAL_STATUSES, COMPLAINT_CATEGORIES, COMPLAINT_STATUSES, PERMISSIONS,
+                                     SANCTION_LABELS, SANCTION_PRESETS, TICKET_CATEGORIES, TICKET_STATUSES, Community,
+                                     CommunityError)
 
 router = APIRouter(tags=['community'])
 
@@ -93,7 +94,9 @@ async def live_ws(ws: WebSocket, player_id: str = '', token: str = ''):
 # ───────────────────────────── sohbet ─────────────────────────────
 class ChatPostIn(BaseModel):
     player_id: str = Field(..., max_length=80)
-    text: str = Field(..., max_length=400)
+    text: str = Field('', max_length=600)
+    reply_to: str = Field('', max_length=40)
+    sticker: str = Field('', max_length=24)
 
 
 class ChatDeleteIn(BaseModel):
@@ -105,7 +108,7 @@ class ChatDeleteIn(BaseModel):
 
 class ChatReportIn(BaseModel):
     player_id: str = Field(..., max_length=80)
-    channel: str = Field(..., pattern='^(global|club)$')
+    channel: str = Field(..., pattern='^(global|club|dm)$')
     message_id: str = Field(..., max_length=40)
     category: str = Field('chat', max_length=24)
     text: str = Field('', max_length=400)
@@ -120,7 +123,7 @@ def global_history(player_id: str, before: str = '', limit: int = 30, x_account_
 @router.post('/chat/global')
 def global_post(body: ChatPostIn, x_account_token: str | None = Header(None)):
     svc = _active(body.player_id, x_account_token)
-    return _run(svc.global_post, body.player_id, body.text)
+    return _run(svc.global_post, body.player_id, body.text, body.reply_to, body.sticker)
 
 
 @router.get('/chat/club')
@@ -132,7 +135,7 @@ def club_history(player_id: str, before: str = '', limit: int = 30, x_account_to
 @router.post('/chat/club')
 def club_post(body: ChatPostIn, x_account_token: str | None = Header(None)):
     svc = _active(body.player_id, x_account_token)
-    return _run(svc.club_post, body.player_id, body.text)
+    return _run(svc.club_post, body.player_id, body.text, body.reply_to, body.sticker)
 
 
 class ClubOfficerIn(BaseModel):
@@ -159,6 +162,126 @@ def chat_report(body: ChatReportIn, x_account_token: str | None = Header(None)):
     return _run(svc.report_message, body.player_id, body.channel, body.message_id, body.category, body.text)
 
 
+# ───────────────────────────── OkeyX Asistan ─────────────────────────────
+class AssistantIn(BaseModel):
+    player_id: str = Field(..., max_length=80)
+    text: str = Field(..., min_length=1, max_length=500)
+
+
+def _assistant_run(fn, *a):
+    from app.services.assistant import AssistantError
+    try:
+        return fn(*a)
+    except AssistantError as e:
+        raise HTTPException(e.status, e.code)
+
+
+@router.post('/assistant/message')
+def assistant_message(body: AssistantIn, x_account_token: str | None = Header(None)):
+    # Banlı oyuncu da cezasını sorabilmeli: yalnız oturum doğrulanır.
+    _auth(body.player_id, x_account_token)
+    from app.services.assistant import Assistant
+    return _assistant_run(Assistant(_store()).reply, body.player_id, body.text)
+
+
+@router.get('/assistant/history')
+def assistant_history(player_id: str, x_account_token: str | None = Header(None)):
+    _auth(player_id, x_account_token)
+    from app.services.assistant import Assistant
+    return Assistant(_store()).history(player_id)
+
+
+@router.post('/assistant/reset')
+def assistant_reset(body: AssistantIn, x_account_token: str | None = Header(None)):
+    _auth(body.player_id, x_account_token)
+    from app.services.assistant import Assistant
+    return Assistant(_store()).reset(body.player_id)
+
+
+@router.get('/chat/meta')
+def chat_meta():
+    """Çıkartmalar ve hazır mesajlar (herkese açık, sabit katalog)."""
+    return _svc().chat_meta()
+
+
+# ───────────────────────────── özel mesaj ─────────────────────────────
+class DmSendIn(BaseModel):
+    player_id: str = Field(..., max_length=80)
+    to_id: str = Field(..., max_length=80)
+    text: str = Field('', max_length=800)
+    reply_to: str = Field('', max_length=40)
+    sticker: str = Field('', max_length=24)
+
+
+class DmTargetIn(BaseModel):
+    player_id: str = Field(..., max_length=80)
+    other_id: str = Field(..., max_length=80)
+    message_id: str = Field('', max_length=40)
+
+
+class DmPrefIn(BaseModel):
+    player_id: str = Field(..., max_length=80)
+    pref: str = Field(..., pattern='^(everyone|friends|nobody)$')
+
+
+@router.get('/dm/conversations')
+def dm_conversations(player_id: str, x_account_token: str | None = Header(None)):
+    svc = _active(player_id, x_account_token)
+    return _run(svc.dm_conversations, player_id)
+
+
+@router.get('/dm/history')
+def dm_history(player_id: str, other_id: str, before: str = '', limit: int = 40, x_account_token: str | None = Header(None)):
+    svc = _active(player_id, x_account_token)
+    return _run(svc.dm_history, player_id, other_id, before, limit)
+
+
+@router.post('/dm/send')
+def dm_send(body: DmSendIn, x_account_token: str | None = Header(None)):
+    svc = _active(body.player_id, x_account_token)
+    return _run(svc.dm_send, body.player_id, body.to_id, body.text, body.reply_to, body.sticker)
+
+
+@router.post('/dm/delete')
+def dm_delete(body: DmTargetIn, x_account_token: str | None = Header(None)):
+    svc = _active(body.player_id, x_account_token)
+    return _run(svc.dm_delete, body.player_id, body.other_id, body.message_id)
+
+
+@router.post('/dm/hide')
+def dm_hide(body: DmTargetIn, x_account_token: str | None = Header(None)):
+    svc = _active(body.player_id, x_account_token)
+    return _run(svc.dm_hide, body.player_id, body.other_id)
+
+
+@router.post('/dm/pref')
+def dm_pref(body: DmPrefIn, x_account_token: str | None = Header(None)):
+    svc = _active(body.player_id, x_account_token)
+    return _run(svc.dm_set_pref, body.player_id, body.pref)
+
+
+# ───────────────────────────── ceza itirazı (oyuncu) ─────────────────────────────
+class AppealIn(BaseModel):
+    player_id: str = Field(..., max_length=80)
+    sanction_id: str = Field(..., max_length=40)
+    text: str = Field(..., min_length=10, max_length=800)
+
+
+@router.post('/appeals')
+def appeal_file(body: AppealIn, x_account_token: str | None = Header(None)):
+    # Banlı oyuncu da itiraz edebilmeli: yalnız oturum doğrulanır.
+    _auth(body.player_id, x_account_token)
+    return _run(_svc().appeal_file, body.player_id, body.sanction_id, body.text)
+
+
+@router.get('/appeals/mine')
+def appeals_mine(player_id: str, x_account_token: str | None = Header(None)):
+    _auth(player_id, x_account_token)
+    svc = _svc()
+    return {'appeals': svc.appeals_mine(player_id), 'active': svc.active_sanctions(player_id), 'statuses': APPEAL_STATUSES,
+            'labels': SANCTION_LABELS}
+
+
 # ───────────────────────────── şikâyet (oyuncu) ─────────────────────────────
 class ComplaintIn(BaseModel):
     player_id: str = Field(..., max_length=80)
@@ -166,12 +289,22 @@ class ComplaintIn(BaseModel):
     category: str = Field('other', max_length=24)
     text: str = Field('', max_length=600)
     room_id: str | None = Field(None, max_length=64)
+    # Kanıt: oyuncunun yazdığı açıklama + isteğe bağlı mesaj kimlikleri.
+    evidence_note: str = Field('', max_length=600)
+    message_ids: list[str] = Field(default_factory=list, max_length=10)
+    source: str = Field('player', max_length=24)
 
 
 @router.post('/complaints')
 def file_complaint(body: ComplaintIn, x_account_token: str | None = Header(None)):
     _auth(body.player_id, x_account_token)
-    return _run(_svc().file_complaint, body.player_id, body.target_id, body.category, body.text, body.room_id, 'player')
+    ev = {}
+    if body.evidence_note.strip():
+        ev['note'] = body.evidence_note
+    if body.message_ids:
+        ev['message_ids'] = [m[:40] for m in body.message_ids]
+    src = body.source if body.source in ('player', 'profile', 'table', 'search', 'chat', 'dm') else 'player'
+    return _run(_svc().file_complaint, body.player_id, body.target_id, body.category, body.text, body.room_id, src, '', ev or None)
 
 
 @router.get('/complaints/meta')
@@ -306,6 +439,8 @@ def staff_op(body: StaffOpIn, x_account_token: str | None = Header(None)):
         'ticket_transactions': lambda: svc.ticket_transactions(a, t),
         'ticket_wallet': lambda: svc.ticket_wallet_adjust(a, t, body.currency, body.amount, body.reason),
         'sanction': lambda: svc.sanction(a, t, body.status, body.minutes, body.reason, body.value),
+        'appeal_accept': lambda: svc.appeal_decide(a, t, True, body.reason),
+        'appeal_reject': lambda: svc.appeal_decide(a, t, False, body.reason),
         'set_role': lambda: svc.set_role(a, t, body.value or None),
         'save_role': lambda: svc.save_custom_role(a, t or None, body.value, body.rank, body.perms),
         'delete_role': lambda: svc.delete_custom_role(a, t),
@@ -318,7 +453,47 @@ def staff_op(body: StaffOpIn, x_account_token: str | None = Header(None)):
 
 @router.get('/staff2/permissions')
 def permission_catalog():
-    return {'permissions': PERMISSIONS}
+    return {'permissions': PERMISSIONS, 'sanction_types': SANCTION_LABELS, 'sanction_presets': SANCTION_PRESETS,
+            'appeal_statuses': APPEAL_STATUSES}
+
+
+@router.get('/staff2/appeals')
+def staff_appeals(actor_id: str, status: str = '', x_account_token: str | None = Header(None)):
+    svc = _staff(actor_id, x_account_token)
+    return {'appeals': _run(svc.appeals_list, actor_id, status), 'statuses': APPEAL_STATUSES}
+
+
+@router.get('/staff2/player/{player_id}')
+def staff_player(player_id: str, actor_id: str, x_account_token: str | None = Header(None)):
+    """Oyuncu dosyası: hesap, bakiye hareketleri, satın almalar, transferler, oyunlar,
+    şikâyetler, cezalar, itirazlar, destek talepleri ve denetim kaydı."""
+    svc = _staff(actor_id, x_account_token)
+    return _run(svc.player_dossier, actor_id, player_id)
+
+
+@router.get('/staff2/search')
+def staff_search(actor_id: str, q: str, x_account_token: str | None = Header(None)):
+    """Yönetici araması: oyuncu ID'si, iç kimlik ya da isim; test hesapları da görünür."""
+    svc = _staff(actor_id, x_account_token)
+    _run(svc.require, actor_id, 'players.view')
+    q = (q or '').strip()
+    if len(q) < 2:
+        return {'players': []}
+    st = _store()
+    ql = q.casefold()
+    pub = q.upper()
+    rows = []
+    with st._lock:
+        for pid, a in st._data.get('accounts', {}).items():
+            name = str(a.get('name') or '').casefold()
+            if pid == q or str(a.get('public_id') or '').upper() == pub or ql in name:
+                rows.append({'id': pid, 'public_id': a.get('public_id'), 'name': a.get('name'), 'level': int(a.get('level', 1) or 1),
+                             'coins': int(a.get('chips', 0) or 0), 'diamonds': int(a.get('diamonds', 0) or 0),
+                             'is_guest': bool(a.get('is_guest')), 'searchable': st.searchable(a), 'online': live_hub.is_online(pid),
+                             'sanctions': svc.active_sanctions(pid)})
+            if len(rows) >= 50:
+                break
+    return {'players': rows}
 
 
 # ───────────────────────────── sesli sohbet sinyali ─────────────────────────────

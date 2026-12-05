@@ -24,6 +24,23 @@ app.add_middleware(
     allow_headers=['*'],
 )
 app.middleware('http')(rate_limit_middleware)
+
+
+_LEDGER_ID=re.compile(r'/(?:[0-9a-fA-F-]{16,}|OX-\d+|[A-Za-z0-9_-]{20,})(?=/|$)')
+
+
+async def ledger_reason_middleware(request, call_next):
+    """Bakiye hareket kaydına işlemin kaynağını yazar (ör. "POST /phase4/store/buy").
+    Kimlik gibi uzun parçalar ":id" olur; kayıt kişisel veri içermez."""
+    from app.services.account_store import LEDGER_REASON
+    tok=LEDGER_REASON.set(f"{request.method} {_LEDGER_ID.sub('/:id',request.url.path)}"[:80])
+    try:
+        return await call_next(request)
+    finally:
+        LEDGER_REASON.reset(tok)
+
+
+app.middleware('http')(ledger_reason_middleware)
 app.middleware('http')(observability_middleware)
 app.include_router(health_router)
 app.include_router(legal_router)

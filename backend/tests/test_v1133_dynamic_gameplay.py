@@ -96,12 +96,12 @@ def test_friend_coin_transfer_is_atomic_and_notifies_receiver(tmp_path: Path):
     assert out['ok'] is True
     assert out['sender_chips'] == 7_500_000
     assert out['receiver_chips'] == 600_000
+    assert 'remaining_today' not in out
     assert out['sent_today'] == 500_000
     bob = store.get('bob')
     assert bob is not None
     assert bob['notifications'][0]['kind'] == 'social_transfer'
     assert bob['notifications'][0]['data']['amount'] == 500_000
-
     # Free-form transfers have no per-transfer or daily cap; balance remains authoritative.
     large = store.transfer_coins('alice', 'bob', 5_100_000)
     assert large['ok'] is True

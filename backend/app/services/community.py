@@ -18,6 +18,7 @@
 """
 from __future__ import annotations
 
+import hashlib
 import time
 import uuid
 from copy import deepcopy
@@ -48,6 +49,7 @@ PERMISSIONS: dict[str, str] = {
     'economy.manage': 'Ekonomi ayarları',
     'roles.manage': 'Rol atama',
     'audit.view': 'Denetim kaydı',
+    'appeals.manage': 'Ceza itirazlarını inceleme',
 }
 
 _ALL = set(PERMISSIONS)
@@ -55,10 +57,10 @@ BUILTIN_ROLES: dict[str, dict[str, Any]] = {
     'owner': {'name': 'Kurucu', 'rank': 100, 'perms': set(_ALL)},
     'admin': {'name': 'Yönetici', 'rank': 80, 'perms': _ALL - {'accounts.delete'}},
     'head_moderator': {'name': 'Baş Moderatör', 'rank': 60, 'perms': {
-        'complaints.view', 'complaints.manage', 'complaints.assign', 'tickets.view', 'tickets.manage', 'tickets.assign',
+        'appeals.manage', 'complaints.view', 'complaints.manage', 'complaints.assign', 'tickets.view', 'tickets.manage', 'tickets.assign',
         'tickets.internal', 'chat.moderate', 'sanction.warn', 'sanction.mute', 'sanction.ban', 'players.view', 'audit.view'}},
     'moderator': {'name': 'Moderatör', 'rank': 40, 'perms': {
-        'complaints.view', 'complaints.manage', 'tickets.view', 'chat.moderate', 'sanction.warn', 'sanction.mute', 'players.view'}},
+        'appeals.manage', 'complaints.view', 'complaints.manage', 'tickets.view', 'chat.moderate', 'sanction.warn', 'sanction.mute', 'players.view'}},
     'support': {'name': 'Destek', 'rank': 30, 'perms': {
         'tickets.view', 'tickets.manage', 'tickets.internal', 'complaints.view', 'players.view'}},
     'event_manager': {'name': 'Etkinlik Yöneticisi', 'rank': 30, 'perms': {'events.manage', 'rtp.manage', 'store.manage'}},
@@ -77,7 +79,8 @@ LEGACY_FROM: dict[str, set[str]] = {
 COMPLAINT_CATEGORIES = {
     'behavior': 'Oyuncu davranışı', 'insult': 'Hakaret ve küfür', 'cheat': 'Hile şüphesi',
     'rule_abuse': 'Oyun kurallarını kötüye kullanma', 'harassment': 'Taciz ve rahatsız etme',
-    'spam': 'Spam ve reklam', 'profile': 'Uygunsuz profil veya kullanıcı adı', 'chat': 'Sohbet ihlalleri', 'other': 'Diğer',
+    'spam': 'Spam ve reklam', 'scam': 'Dolandırıcılık', 'profile': 'Uygunsuz profil veya kullanıcı adı', 'chat': 'Sohbet ihlalleri',
+    'other': 'Diğer',
 }
 COMPLAINT_STATUSES = {
     'new': 'Yeni', 'reviewing': 'İnceleniyor', 'assigned': 'Yetkiliye atandı',
@@ -92,9 +95,33 @@ TICKET_STATUSES = {
     'new': 'Yeni', 'waiting': 'Beklemede', 'reviewing': 'İnceleniyor',
     'awaiting_reply': 'Yanıt bekleniyor', 'solved': 'Çözüldü', 'closed': 'Kapatıldı',
 }
-SANCTION_TYPES = {'warn', 'mute', 'ban', 'chat_lock', 'gift_lock', 'invite_lock'}
+SANCTION_TYPES = {'warn', 'mute', 'ban', 'chat_lock', 'gift_lock', 'invite_lock', 'table_ban'}
 _SANCTION_PERM = {'warn': 'sanction.warn', 'mute': 'sanction.mute', 'chat_lock': 'sanction.mute',
-                  'gift_lock': 'sanction.mute', 'invite_lock': 'sanction.mute', 'ban': 'sanction.ban'}
+                  'gift_lock': 'sanction.mute', 'invite_lock': 'sanction.mute', 'ban': 'sanction.ban',
+                  'table_ban': 'sanction.ban'}
+SANCTION_LABELS = {'warn': 'Uyarı', 'mute': 'Susturma', 'ban': 'Hesap banı', 'chat_lock': 'Sohbet yasağı',
+                   'gift_lock': 'Hediye yasağı', 'invite_lock': 'Davet yasağı', 'table_ban': 'Masa yasağı'}
+# Yönetim ekranındaki hazır süreler (dakika; 0 = kalıcı).
+SANCTION_PRESETS = [{'id': '5m', 'label': '5 dakika', 'minutes': 5}, {'id': '1h', 'label': '1 saat', 'minutes': 60},
+                    {'id': '24h', 'label': '24 saat', 'minutes': 1440}, {'id': '7d', 'label': '7 gün', 'minutes': 10080},
+                    {'id': '30d', 'label': '30 gün', 'minutes': 43200}, {'id': 'perm', 'label': 'Kalıcı', 'minutes': 0}]
+APPEAL_STATUSES = {'pending': 'İnceleniyor', 'accepted': 'Kabul edildi', 'rejected': 'Reddedildi'}
+
+# Sohbet çıkartmaları ve hazır mesajlar (istemci büyük emoji + yazı olarak çizer).
+STICKERS = [
+    {'id': 'okey_win', 'emoji': '🏆', 'label': 'Kazandım!'}, {'id': 'tea', 'emoji': '🍵', 'label': 'Çaylar benden'},
+    {'id': 'bravo', 'emoji': '👏', 'label': 'Bravo!'}, {'id': 'lucky', 'emoji': '🍀', 'label': 'Şans seninle'},
+    {'id': 'fire', 'emoji': '🔥', 'label': 'Masa yanıyor'}, {'id': 'think', 'emoji': '🤔', 'label': 'Hmm…'},
+    {'id': 'laugh', 'emoji': '😂', 'label': 'Çok iyi'}, {'id': 'cool', 'emoji': '😎', 'label': 'Rahat'},
+    {'id': 'wave', 'emoji': '👋', 'label': 'Selam!'}, {'id': 'gg', 'emoji': '🤝', 'label': 'İyi oyundu'},
+    {'id': 'crown', 'emoji': '👑', 'label': 'Kral benim'}, {'id': 'heart', 'emoji': '❤️', 'label': 'Sevgiler'},
+]
+STICKER_IDS = {x['id'] for x in STICKERS}
+QUICK_MESSAGES = ['Selam herkese! 👋', 'Masa açan var mı?', 'Bir kişi eksik, gel!', 'İyi oyunlar 🍀', 'Tebrikler! 👏',
+                  'Hemen geliyorum', 'Teşekkürler 🙏', 'Rövanş? 😎', 'Kolay gelsin', 'Görüşürüz 👋']
+DM_KEEP = 400
+DM_PREFS = {'everyone', 'friends', 'nobody'}
+DM_FIRST_CONTACT = 3   # karşı taraf yanıtlamadan arkadaş olmayana en fazla 3 mesaj
 
 GLOBAL_CHAT_KEEP = 3000
 CLUB_CHAT_KEEP = 600
@@ -128,6 +155,8 @@ class Community:
         root.setdefault('global_chat', [])
         root.setdefault('custom_roles', {})
         root.setdefault('audit', [])
+        root.setdefault('dms', {})
+        root.setdefault('appeals', [])
         if not root.get('migrated_v1'):
             self._migrate(root)
         return root
@@ -363,7 +392,9 @@ class Community:
             return {'permanent': False, 'ends_at': int(r['ends_at']), 'reason': r.get('reason')}
         return {'banned': any(x.get('type') == 'ban' for x in active), 'muted': any(x.get('type') == 'mute' for x in active),
                 'chat_locked': any(x.get('type') == 'chat_lock' for x in active), 'gift_locked': any(x.get('type') == 'gift_lock' for x in active),
-                'invite_locked': any(x.get('type') == 'invite_lock' for x in active), 'ban': first('ban'), 'mute': first('mute'), 'rows': active}
+                'invite_locked': any(x.get('type') == 'invite_lock' for x in active),
+                'table_banned': any(x.get('type') == 'table_ban' for x in active), 'table_ban': first('table_ban'),
+                'ban': first('ban'), 'mute': first('mute'), 'rows': active}
 
     def can_chat(self, pid: str) -> None:
         s = self.active_sanctions(pid)
@@ -407,9 +438,12 @@ class Community:
                'actor': actor, 'complaint_id': complaint_id or None}
         self._sanctions().append(row)
         self.audit(actor, base, player_id=pid, reason=reason, minutes=minutes, complaint_id=complaint_id or None, sanction_id=row['id'])
-        label = {'warn': 'Uyarı aldın', 'mute': 'Sohbetin kapatıldı', 'ban': 'Hesabın kısıtlandı'}.get(base, 'Kısıtlama uygulandı')
+        label = {'warn': 'Uyarı aldın', 'mute': 'Sohbetin kapatıldı', 'ban': 'Hesabın kısıtlandı',
+                 'table_ban': 'Masalara katılman kısıtlandı', 'chat_lock': 'Sohbet yasağı aldın'}.get(base, 'Kısıtlama uygulandı')
         dur = 'kalıcı' if row['ends_at'] is None and base != 'warn' else (f'{minutes} dk' if base != 'warn' else '')
-        self.store.add_notification(pid, 'Yönetim bildirimi', f'{label}{" • " + dur if dur else ""}. Gerekçe: {reason[:90]}', 'moderation')
+        self.store.add_notification(pid, 'Yönetim bildirimi', f'{label}{" • " + dur if dur else ""}. Gerekçe: {reason[:90]}'
+                                    + ('' if base == 'warn' else ' • Haksız olduğunu düşünüyorsan itiraz edebilirsin.'), 'moderation',
+                                    {'sanction_id': row['id'], 'type': base})
         live_hub.publish(pid, {'type': 'sanction', 'sanction': deepcopy(row)})
         self.store._save()
         return {'ok': True, 'sanction': deepcopy(row)}
@@ -468,12 +502,23 @@ class Community:
         recent = [c for c in root['complaints'] if c['reporter_id'] == reporter and now - int(c['created_at']) < 86400]
         if len(recent) >= 15:
             raise CommunityError('complaint_limit', 429)
-        if any(c['target_id'] == target and c['status'] in ('new', 'reviewing', 'assigned', 'pending_action')
+        open_states = ('new', 'reviewing', 'assigned', 'pending_action')
+        if any(c['target_id'] == target and c['status'] in open_states
                and (message_id and c.get('message_id') == message_id) for c in recent):
+            raise CommunityError('already_reported')
+        # Aynı oyuncuyu aynı kategoriden tekrar tekrar şikâyet etmek (spam) engellenir:
+        # açık şikâyet varken 24 saatte aynı kategoride ikinci, toplamda üçüncü kayıt açılmaz.
+        same_target = [c for c in recent if c['target_id'] == target and c['status'] in open_states]
+        if not message_id and any(c['category'] == category for c in same_target):
+            raise CommunityError('already_reported')
+        if len(same_target) >= 3:
             raise CommunityError('already_reported')
         ev = self._room_evidence(room_id, target)
         if evidence:
-            ev.update(evidence)
+            ev.update({k: v for k, v in evidence.items() if k != 'note'})
+            note = ' '.join(str(evidence.get('note') or '').split())[:600]
+            if note:
+                ev['note'] = note
         row = self._new_complaint_row(reporter, target, category, ' '.join((text or '').split()), room_id, source, evidence=ev, message_id=message_id)
         root['complaints'].append(row)
         root['complaints'] = root['complaints'][-5000:]
@@ -853,11 +898,56 @@ class Community:
         text, _ = mask(text)
         return text
 
+    def _cosmetic_names(self) -> dict:
+        cfg = (self._phase4().get('config') or {}).get('cosmetics') or []
+        return {str(x.get('id')): x for x in cfg if isinstance(x, dict)}
+
+    def cosmetics_of(self, pid: str) -> dict:
+        """Sohbette ve profilde görünen kozmetikler (takılı olanlar; varsayılanlar boş döner)."""
+        a = self.store._data['accounts'].get(pid) or {}
+        eq = a.get('equipped') or {}
+        names = self._cosmetic_names()
+
+        def pick(cat):
+            iid = eq.get(cat)
+            item = names.get(str(iid)) if iid else None
+            if not item or item.get('default'):
+                return None
+            return {'id': iid, 'name': item.get('name'), 'rarity': item.get('rarity'), **({'color': item['color']} if item.get('color') else {}),
+                    **({'emoji': item['emoji']} if item.get('emoji') else {})}
+        elite_active = int((a.get('elite_member') or {}).get('until', 0) or 0) > _now()
+        vip = a.get('vip') or {}
+        return {'frame': pick('frame'), 'title': pick('title'), 'badge': pick('badge'), 'name_color': pick('name_color'),
+                'chat_fx': pick('chat_fx'), 'elite': elite_active, 'vip_level': int(vip.get('level', 0) or 0)}
+
     def _author(self, pid: str) -> dict:
         a = self.store._data['accounts'].get(pid) or {}
         return {'player_id': pid, 'name': a.get('name', 'Oyuncu'), 'avatar_url': a.get('avatar_url'),
                 'level': int(a.get('level', 1) or 1), 'vip_level': int((a.get('vip') or {}).get('level', 0) or 0),
-                'role': self.role_of(pid)}
+                'role': self.role_of(pid), 'cosmetics': self.cosmetics_of(pid)}
+
+    def _compose(self, pid: str, text: str, rows: list, reply_to: str = '', sticker: str = '', limit: int = 200) -> dict:
+        """Yeni mesaj: metin ya da çıkartma (ikisi birden olabilir), isteğe bağlı yanıt."""
+        sticker = (sticker or '').strip()
+        if sticker and sticker not in STICKER_IDS:
+            raise CommunityError('invalid_sticker')
+        text = self._clean(text, limit) if (text or '').strip() else ''
+        if not text and not sticker:
+            raise CommunityError('empty_message')
+        msg = {'id': uuid.uuid4().hex[:12], **self._author(pid), 'text': text, 'at': _now(), 'deleted': False}
+        if sticker:
+            st = next(x for x in STICKERS if x['id'] == sticker)
+            msg['sticker'] = deepcopy(st)
+        if reply_to:
+            ref = next((x for x in reversed(rows) if x.get('id') == reply_to), None)
+            if ref is None:
+                raise CommunityError('reply_not_found', 404)
+            msg['reply'] = {'id': ref['id'], 'player_id': ref.get('player_id') or ref.get('from'), 'name': ref.get('name'),
+                            'text': '' if ref.get('deleted') else (ref.get('text') or (ref.get('sticker') or {}).get('label') or '')[:90]}
+        return msg
+
+    def chat_meta(self) -> dict:
+        return {'stickers': deepcopy(STICKERS), 'quick_messages': list(QUICK_MESSAGES)}
 
     def _view_msg(self, m: dict, viewer: str, can_mod: bool) -> dict | None:
         blocked = set((self.store._data['accounts'].get(viewer) or {}).get('blocked', []))
@@ -889,12 +979,11 @@ class Community:
     def global_history(self, viewer: str, before: str = '', limit: int = 30) -> dict:
         return self._page(self._root()['global_chat'], viewer, before, limit, 'chat.moderate' in self.perms_of(viewer))
 
-    def global_post(self, pid: str, text: str) -> dict:
+    def global_post(self, pid: str, text: str, reply_to: str = '', sticker: str = '') -> dict:
         self.can_chat(pid)
-        text = self._clean(text, 200)
-        self._anti_spam(pid, text, 'global')
         root = self._root()
-        msg = {'id': uuid.uuid4().hex[:12], **self._author(pid), 'text': text, 'at': _now(), 'deleted': False}
+        msg = self._compose(pid, text, root['global_chat'], reply_to, sticker)
+        self._anti_spam(pid, msg['text'] or f"sticker:{sticker}", 'global')
         root['global_chat'].append(msg)
         root['global_chat'] = root['global_chat'][-GLOBAL_CHAT_KEEP:]
         self.store._save()
@@ -926,13 +1015,13 @@ class Community:
         out['online_members'] = sum(1 for x in club.get('members', []) if live_hub.is_online(x))
         return out
 
-    def club_post(self, pid: str, text: str) -> dict:
+    def club_post(self, pid: str, text: str, reply_to: str = '', sticker: str = '') -> dict:
         self.can_chat(pid)
         club = self._club_of(pid)
-        text = self._clean(text, 200)
-        self._anti_spam(pid, text, 'club')
-        msg = {'id': uuid.uuid4().hex[:12], **self._author(pid), 'text': text, 'at': _now(), 'created_at': _now(), 'deleted': False,
-               'club_role': self.club_role(club, pid)}
+        msg = self._compose(pid, text, club.setdefault('chat', []), reply_to, sticker)
+        self._anti_spam(pid, msg['text'] or f"sticker:{sticker}", 'club')
+        msg['created_at'] = msg['at']
+        msg['club_role'] = self.club_role(club, pid)
         club.setdefault('chat', []).append(msg)
         club['chat'] = club['chat'][-CLUB_CHAT_KEEP:]
         self.store._save()
@@ -952,6 +1041,26 @@ class Community:
         return {'ok': True, 'officers': club['officers']}
 
     def delete_message(self, actor: str, channel: str, message_id: str, reason: str = '') -> dict:
+        # Oyuncu kendi mesajını her zaman silebilir (kayıt yine gizlenir, silinmez).
+        own_rows = self._root()['global_chat'] if channel == 'global' else None
+        if channel == 'club':
+            try:
+                own_rows = self._club_of(actor).get('chat', [])
+            except CommunityError:
+                own_rows = None
+        own = next((x for x in (own_rows or []) if x['id'] == message_id and x.get('player_id') == actor), None)
+        if own is not None:
+            own['deleted'] = True
+            own['deleted_by'] = actor
+            own['deleted_at'] = _now()
+            own['delete_reason'] = 'author'
+            self.store._save()
+            ev = {'type': 'chat_delete', 'channel': channel, 'message_id': message_id}
+            if channel == 'global':
+                live_hub.broadcast(ev)
+            else:
+                live_hub.publish(self._club_of(actor).get('members', []), ev)
+            return {'ok': True, 'own': True}
         if channel == 'global':
             self.require(actor, 'chat.moderate')
             rows = self._root()['global_chat']
@@ -987,6 +1096,12 @@ class Community:
             rows = self._root()['global_chat']
         elif channel == 'club':
             rows = self._club_of(reporter).get('chat', [])
+        elif channel == 'dm':
+            conv = next((c for c in self._root()['dms'].values() if reporter in c.get('members', [])
+                         and any(m['id'] == message_id for m in c.get('messages', []))), None)
+            if conv is None:
+                raise CommunityError('message_not_found', 404)
+            rows = [{**m, 'player_id': m.get('from')} for m in conv['messages']]
         else:
             raise CommunityError('invalid_channel')
         idx = next((i for i, x in enumerate(rows) if x['id'] == message_id), None)
@@ -996,6 +1111,252 @@ class Community:
         context = [deepcopy(x) for x in rows[max(0, idx - 10): idx + 5]]
         return self.file_complaint(reporter, m['player_id'], category or 'chat', text or f'{channel} sohbet mesajı', None,
                                    source=f'{channel}_chat', message_id=message_id, evidence={'channel': channel, 'message': deepcopy(m), 'chat': context})
+
+    # ───────────── özel mesajlar ─────────────
+    @staticmethod
+    def _conv_id(a: str, b: str) -> str:
+        x, y = sorted([a, b])
+        return 'd' + hashlib.sha1(f'{x}|{y}'.encode()).hexdigest()[:18]
+
+    def dm_pref(self, pid: str) -> str:
+        a = self.store._data['accounts'].get(pid) or {}
+        p = a.get('dm_pref') or 'everyone'
+        return p if p in DM_PREFS else 'everyone'
+
+    def dm_set_pref(self, pid: str, pref: str) -> dict:
+        if pref not in DM_PREFS:
+            raise CommunityError('invalid_pref')
+        self.store._data['accounts'][pid]['dm_pref'] = pref
+        self.store._save()
+        return {'ok': True, 'dm_pref': pref}
+
+    def _dm_view(self, m: dict, viewer: str) -> dict:
+        out = deepcopy(m)
+        if out.get('deleted'):
+            out['text'] = ''
+            out.pop('sticker', None)
+        out['mine'] = out.get('from') == viewer
+        return out
+
+    def dm_send(self, pid: str, to: str, text: str = '', reply_to: str = '', sticker: str = '') -> dict:
+        if pid == to:
+            raise CommunityError('cannot_message_self')
+        accounts = self.store._data['accounts']
+        me, other = accounts.get(pid), accounts.get(to)
+        if not me or not other or other.get('deleted'):
+            raise CommunityError('user_not_found', 404)
+        self.can_chat(pid)
+        if to in (me.get('blocked') or []):
+            raise CommunityError('you_blocked_user', 403)
+        if pid in (other.get('blocked') or []):
+            raise CommunityError('relationship_blocked', 403)
+        friends = to in (me.get('friends') or []) and pid in (other.get('friends') or [])
+        pref = self.dm_pref(to)
+        if pref == 'nobody' or (pref == 'friends' and not friends):
+            raise CommunityError('dm_closed', 403)
+        root = self._root()
+        cid = self._conv_id(pid, to)
+        conv = root['dms'].setdefault(cid, {'id': cid, 'members': sorted([pid, to]), 'messages': [], 'read': {}, 'created_at': _now()})
+        if not friends:
+            # Taciz koruması: karşı taraf yanıtlamadan en fazla 3 mesaj.
+            theirs = any(m.get('from') == to for m in conv['messages'])
+            mine = sum(1 for m in conv['messages'] if m.get('from') == pid)
+            if not theirs and mine >= DM_FIRST_CONTACT:
+                raise CommunityError('dm_wait_reply', 429)
+        msg = self._compose(pid, text, conv['messages'], reply_to, sticker, limit=500)
+        self._anti_spam(pid, msg['text'] or f"sticker:{sticker}", f'dm:{to}')
+        m = {'id': msg['id'], 'from': pid, 'name': msg['name'], 'text': msg['text'], 'at': msg['at'], 'deleted': False,
+             **({'sticker': msg['sticker']} if msg.get('sticker') else {}), **({'reply': msg['reply']} if msg.get('reply') else {})}
+        conv['messages'].append(m)
+        conv['messages'] = conv['messages'][-DM_KEEP:]
+        conv['updated_at'] = m['at']
+        conv['read'][pid] = m['at']
+        conv.setdefault('hidden', {}).pop(to, None)
+        if not live_hub.is_online(to):
+            # Çevrimdışıysa bildirim (aynı sohbetten 10 dakikada bir).
+            last = int((conv.get('notified') or {}).get(to, 0) or 0)
+            if m['at'] - last >= 600:
+                conv.setdefault('notified', {})[to] = m['at']
+                preview = m['text'][:60] or (m.get('sticker') or {}).get('label', 'Çıkartma')
+                self.store.add_notification(to, f"{me.get('name', 'Bir oyuncu')} mesaj gönderdi", preview, 'dm', {'from_id': pid})
+        self.store._save()
+        live_hub.publish([to, pid], {'type': 'dm', 'conversation_id': cid, 'from': pid, 'to': to, 'message': m,
+                                    'author': self._author(pid)})
+        return {'ok': True, 'conversation_id': cid, 'message': self._dm_view(m, pid)}
+
+    def dm_conversations(self, pid: str) -> dict:
+        me = self.store._data['accounts'].get(pid) or {}
+        blocked = set(me.get('blocked') or [])
+        rows = []
+        unread_total = 0
+        for conv in self._root()['dms'].values():
+            if pid not in conv.get('members', []):
+                continue
+            other = next((x for x in conv['members'] if x != pid), pid)
+            if other in blocked:
+                continue
+            if int((conv.get('hidden') or {}).get(pid, 0) or 0) >= int(conv.get('updated_at', 0) or 0):
+                continue
+            seen = int((conv.get('read') or {}).get(pid, 0) or 0)
+            unread = sum(1 for m in conv['messages'] if m.get('from') != pid and int(m.get('at', 0)) > seen and not m.get('deleted'))
+            unread_total += unread
+            last = conv['messages'][-1] if conv['messages'] else None
+            rows.append({'conversation_id': conv['id'], 'player': {**(self._brief(other) or {'id': other}), 'cosmetics': self.cosmetics_of(other)},
+                         'last': self._dm_view(last, pid) if last else None, 'unread': unread, 'updated_at': int(conv.get('updated_at', 0) or 0)})
+        rows.sort(key=lambda r: -r['updated_at'])
+        return {'conversations': rows[:100], 'unread_total': unread_total, 'dm_pref': self.dm_pref(pid)}
+
+    def dm_history(self, pid: str, other: str, before: str = '', limit: int = 40) -> dict:
+        cid = self._conv_id(pid, other)
+        conv = self._root()['dms'].get(cid)
+        if not conv:
+            return {'conversation_id': cid, 'messages': [], 'has_more': False, 'player': self._brief(other),
+                    'can_send': other in self.store._data['accounts']}
+        limit = max(1, min(PAGE_MAX, int(limit or 40)))
+        msgs = conv['messages']
+        end = len(msgs)
+        if before:
+            idx = next((i for i, m in enumerate(msgs) if m['id'] == before), None)
+            if idx is not None:
+                end = idx
+        page = msgs[max(0, end - limit):end]
+        if not before and msgs:
+            conv.setdefault('read', {})[pid] = int(msgs[-1]['at'])
+            self.store._save()
+            live_hub.publish(other, {'type': 'dm_read', 'conversation_id': cid, 'by': pid, 'at': int(msgs[-1]['at'])})
+        return {'conversation_id': cid, 'messages': [self._dm_view(m, pid) for m in page], 'has_more': end - limit > 0,
+                'player': {**(self._brief(other) or {'id': other}), 'cosmetics': self.cosmetics_of(other)},
+                'their_read_at': int((conv.get('read') or {}).get(other, 0) or 0)}
+
+    def dm_delete(self, pid: str, other: str, message_id: str) -> dict:
+        conv = self._root()['dms'].get(self._conv_id(pid, other))
+        m = next((x for x in (conv or {}).get('messages', []) if x['id'] == message_id), None)
+        if not m:
+            raise CommunityError('message_not_found', 404)
+        if m.get('from') != pid:
+            raise CommunityError('not_your_message', 403)
+        m['deleted'] = True
+        m['deleted_at'] = _now()
+        self.store._save()
+        live_hub.publish(conv['members'], {'type': 'dm_delete', 'conversation_id': conv['id'], 'message_id': message_id})
+        return {'ok': True}
+
+    def dm_hide(self, pid: str, other: str) -> dict:
+        """Sohbeti listeden kaldırır (yalnız kendisi için; yeni mesaj gelince geri döner)."""
+        conv = self._root()['dms'].get(self._conv_id(pid, other))
+        if conv:
+            conv.setdefault('hidden', {})[pid] = _now()
+            self.store._save()
+        return {'ok': True}
+
+    # ───────────── ceza itirazları ─────────────
+    def appeal_file(self, pid: str, sanction_id: str, text: str) -> dict:
+        text = ' '.join((text or '').split())
+        if len(text) < 10:
+            raise CommunityError('appeal_too_short')
+        sanction = next((x for x in self._sanctions() if x.get('id') == sanction_id and x.get('player_id') == pid), None)
+        if not sanction:
+            raise CommunityError('sanction_not_found', 404)
+        if sanction.get('type') == 'warn':
+            raise CommunityError('appeal_not_allowed')
+        root = self._root()
+        if any(x['sanction_id'] == sanction_id for x in root['appeals']):
+            raise CommunityError('appeal_exists')
+        state = self.active_sanctions(pid)
+        if not any(r.get('id') == sanction_id for r in state['rows']):
+            raise CommunityError('sanction_not_active')
+        row = {'id': 'I' + uuid.uuid4().hex[:9].upper(), 'player_id': pid, 'sanction_id': sanction_id, 'sanction': deepcopy(sanction),
+               'text': text[:800], 'status': 'pending', 'created_at': _now(), 'decided_by': None, 'decision_note': '', 'decided_at': None}
+        root['appeals'].append(row)
+        root['appeals'] = root['appeals'][-3000:]
+        self._notify_staff('appeals.manage', {'type': 'appeal_new', 'id': row['id']})
+        self.store._save()
+        return {'ok': True, 'appeal': deepcopy(row)}
+
+    def appeals_mine(self, pid: str) -> list[dict]:
+        return [deepcopy(x) for x in reversed(self._root()['appeals']) if x['player_id'] == pid][:30]
+
+    def appeals_list(self, actor: str, status: str = '') -> list[dict]:
+        self.require(actor, 'appeals.manage')
+        rows = [x for x in self._root()['appeals'] if not status or x['status'] == status]
+        out = []
+        for x in reversed(rows[-500:]):
+            r = deepcopy(x)
+            r['player'] = self._brief(x['player_id'])
+            out.append(r)
+        return out
+
+    def appeal_decide(self, actor: str, appeal_id: str, accept: bool, note: str = '') -> dict:
+        self.require(actor, 'appeals.manage')
+        note = ' '.join((note or '').split())[:300]
+        if not note:
+            raise CommunityError('reason_required')
+        row = next((x for x in self._root()['appeals'] if x['id'] == appeal_id), None)
+        if not row:
+            raise CommunityError('appeal_not_found', 404)
+        if row['status'] != 'pending':
+            raise CommunityError('appeal_already_decided')
+        typ = (row.get('sanction') or {}).get('type', '')
+        if accept:
+            # Cezayı kaldırma yetkisi de gerekir (ör. ban itirazını yalnız ban yetkilisi kabul eder).
+            self.require(actor, _SANCTION_PERM.get(typ, 'sanction.ban'))
+            for x in self._sanctions():
+                if x.get('id') == row['sanction_id'] and x.get('active', True):
+                    x['active'] = False
+                    x['revoked_at'] = _now()
+                    x['revoked_by'] = actor
+                    x['revoke_reason'] = f'itiraz kabul: {note}'
+        row.update({'status': 'accepted' if accept else 'rejected', 'decided_by': actor, 'decision_note': note, 'decided_at': _now()})
+        self.audit(actor, 'appeal_accept' if accept else 'appeal_reject', player_id=row['player_id'], appeal_id=appeal_id,
+                   sanction_id=row['sanction_id'], reason=note)
+        self.store.add_notification(row['player_id'], 'İtirazın sonuçlandı',
+                                    ('İtirazın kabul edildi, cezan kaldırıldı. ' if accept else 'İtirazın reddedildi. ') + f'Not: {note[:120]}',
+                                    'moderation', {'appeal_id': appeal_id})
+        live_hub.publish(row['player_id'], {'type': 'appeal_decided', 'appeal_id': appeal_id, 'accepted': accept})
+        self.store._save()
+        return {'ok': True, 'appeal': deepcopy(row)}
+
+    # ───────────── yönetici: oyuncu dosyası ─────────────
+    def player_dossier(self, actor: str, pid: str) -> dict:
+        """Tek ekranda oyuncu: hesap, bakiye hareketleri, satın almalar, transferler,
+        oyun geçmişi, şikâyetler (hakkında / yaptığı), cezalar, itirazlar, destek, denetim."""
+        self.require(actor, 'players.view')
+        a = self.store._data['accounts'].get(pid)
+        if not a:
+            raise CommunityError('user_not_found', 404)
+        root = self._root()
+        perms = self.perms_of(actor)
+        sec = a.get('security') or {}
+        email = str(a.get('email') or '')
+        masked = (email[:2] + '***' + email[email.find('@'):]) if '@' in email else ''
+        account = {'id': pid, 'public_id': a.get('public_id'), 'name': a.get('name'), 'avatar_url': a.get('avatar_url'),
+                   'is_guest': bool(a.get('is_guest')), 'email': masked, 'created_at': a.get('created_at'), 'last_seen': a.get('last_seen'),
+                   'online': live_hub.is_online(pid), 'level': int(a.get('level', 1) or 1), 'xp': int(a.get('xp', 0) or 0),
+                   'coins': int(a.get('chips', 0) or 0), 'diamonds': int(a.get('diamonds', 0) or 0), 'tickets': int(a.get('tickets', 0) or 0),
+                   'vip': deepcopy(a.get('vip') or {}), 'elite': deepcopy(a.get('elite') or {}), 'club_id': a.get('club_id'),
+                   'stats': deepcopy(a.get('stats') or {}), 'device_accounts': int(sec.get('device_account_count', 1) or 1),
+                   'risk_flags': list(sec.get('risk_flags') or []), 'role': self.role_of(pid), 'cosmetics': self.cosmetics_of(pid),
+                   'friends': len(a.get('friends') or []), 'blocked_count': len(a.get('blocked') or [])}
+        against = [self._complaint_row_brief(c) for c in reversed(root['complaints']) if c['target_id'] == pid][:50]
+        made = [self._complaint_row_brief(c) for c in reversed(root['complaints']) if c['reporter_id'] == pid][:50]
+        tickets = [{'id': t['id'], 'category': t.get('category'), 'subject': t.get('subject'), 'status': t.get('status'),
+                    'created_at': t.get('created_at')} for t in reversed(root['tickets']) if t.get('player_id') == pid][:30]
+        audit = [deepcopy(x) for x in reversed(root['audit']) if x.get('player_id') == pid or x.get('to_id') == pid][:60]
+        transfers = deepcopy(((a.get('coin_transfers') or {}).get('history') or [])[:40])
+        out = {'account': account, 'sanctions': self.sanction_history(actor, pid), 'active_sanctions': self.active_sanctions(pid),
+               'appeals': [deepcopy(x) for x in reversed(root['appeals']) if x['player_id'] == pid][:20],
+               'complaints_against': against, 'complaints_made': made, 'tickets': tickets, 'audit': audit,
+               'matches': deepcopy((a.get('match_history') or [])[:30]), 'transfers': transfers,
+               'purchases': deepcopy(list(reversed(a.get('purchase_history') or []))[:50]),
+               'sanction_types': [{'id': k, 'label': v} for k, v in SANCTION_LABELS.items()], 'sanction_presets': deepcopy(SANCTION_PRESETS)}
+        # Bakiye hareketleri yalnız bakiye/oyuncu yetkisi olanlara.
+        out['ledger'] = deepcopy((a.get('ledger') or [])[:150]) if ('wallet.adjust' in perms or 'players.view' in perms) else []
+        return out
+
+    def _complaint_row_brief(self, c: dict) -> dict:
+        return {'id': c['id'], 'category': c.get('category'), 'category_label': COMPLAINT_CATEGORIES.get(c.get('category'), ''),
+                'status': c.get('status'), 'reporter': self._brief(c.get('reporter_id')), 'target': self._brief(c.get('target_id')),
+                'text': (c.get('text') or '')[:160], 'created_at': c.get('created_at')}
 
     # ───────────── yardımcılar ─────────────
     def _notify_staff(self, perm: str, event: dict) -> None:
@@ -1022,5 +1383,11 @@ class Community:
             out['tickets_open'] = sum(1 for x in t if x['status'] not in ('solved', 'closed'))
             out['tickets_new'] = sum(1 for x in t if x['status'] == 'new')
             out['tickets_mine'] = sum(1 for x in t if x.get('assignee') == actor and x['status'] not in ('solved', 'closed'))
+        if 'appeals.manage' in perms:
+            out['appeals_pending'] = sum(1 for x in self._root()['appeals'] if x['status'] == 'pending')
+        if 'players.view' in perms:
+            log = self.store._data.get('transfer_log') or []
+            day = _now() - 86400
+            out['transfers_review_24h'] = sum(1 for x in log if x.get('review') and int(x.get('at', 0)) >= day)
         out['online'] = live_hub.online_count()
         return out
