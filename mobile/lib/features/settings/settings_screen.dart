@@ -19,6 +19,8 @@ import '../auth/auth_service.dart';
 import '../auth/avatar_service.dart';
 import '../auth/profile_repository.dart';
 import '../../widgets/okx_ds.dart';
+import '../../design/okx_assets.dart';
+import '../../design/okx_system_screen.dart';
 
 class SettingsScreen extends StatefulWidget {
   final PlayerProfile profile;
@@ -263,10 +265,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Row(children: [
-                              _roundButton(Icons.arrow_back_rounded, () => Navigator.pop(context)),
+                              OkxRoundIconButton(icon: OkxIcon.back, size: 44, tooltip: 'Geri', onTap: () => Navigator.pop(context)),
                               if (!compact) ...[
-                                const SizedBox(width: 12),
-                                const Expanded(child: OkxTitle('Ayarlar', size: 24)),
+                                const SizedBox(width: 8),
+                                const Expanded(child: OkxRibbon('Ayarlar', height: 38)),
                               ],
                             ]),
                             SizedBox(height: compact ? 10 : 16),
@@ -312,17 +314,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ),
       );
 
-  Widget _roundButton(IconData icon, VoidCallback onTap) => GestureDetector(
-        onTap: onTap,
-        child: OkxLeather(
-          radius: 999,
-          width: 44,
-          height: 44,
-          padding: EdgeInsets.zero,
-          child: Center(child: Icon(icon, size: 21, color: const Color(0xFFFFE9B0))),
-        ),
-      );
-
   Widget _meCard() => OkxLeather(
         radius: 16,
         padding: const EdgeInsets.fromLTRB(10, 10, 12, 10),
@@ -355,26 +346,25 @@ class _SettingsScreenState extends State<SettingsScreen> {
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 160),
           height: compact ? 50 : 48,
-          padding: EdgeInsets.symmetric(horizontal: compact ? 0 : 14),
+          padding: EdgeInsets.symmetric(horizontal: compact ? 0 : 10),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(14),
-            gradient: selected
-                ? const LinearGradient(colors: [Color(0x33FFD278), Color(0x0AFFD278)])
-                : null,
-            border: Border.all(color: selected ? OkeyXColors.line2 : Colors.transparent, width: 1.5),
+            borderRadius: BorderRadius.circular(16),
+            gradient: selected ? okxGoldRim : const LinearGradient(colors: [Color(0xCC241052), Color(0xCC140734)]),
+            border: selected ? null : Border.all(color: const Color(0x66C99A3E)),
+            boxShadow: selected ? OkxShadows.goldGlow : null,
           ),
           child: Row(
             mainAxisAlignment: compact ? MainAxisAlignment.center : MainAxisAlignment.start,
             children: [
-              Icon(icon, size: 20, color: selected ? OkeyXColors.gold : OkeyXColors.muted),
+              OkxIconView(_tabArt[index], size: 28),
               if (!compact) ...[
-                const SizedBox(width: 11),
+                const SizedBox(width: 9),
                 Expanded(
                   child: Text(
                     label,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: selected ? const Color(0xFFFFE3A0) : OkeyXColors.muted),
+                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: selected ? const Color(0xFF3A1E02) : OkeyXColors.cream),
                   ),
                 ),
               ],
@@ -384,6 +374,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
       ),
     );
   }
+
+  /// Sekmelerin 3B ikonları (Royal Night).
+  static const _tabArt = [OkxIcon.profile, OkxIcon.play, OkxIcon.sound, OkxIcon.bell, OkxIcon.privacy, OkxIcon.help];
 
   // ───────────────────────── PROFİL ─────────────────────────
 
@@ -595,6 +588,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
       children: [
         // Kaplamalar (çuha, ıstaka, taş tasarımı) artık Mağaza › Envanter'den
         // seçilir. Burada yalnız boyut ve okunabilirlik ayarları var.
+        _row(icon: Icons.language_rounded, title: 'Dil', detail: 'Türkçe • OkeyX şu an yalnız Türkçe sunuluyor', trailing: const OkxIconView(OkxIcon.language, size: 30)),
+        const SizedBox(height: 14),
         _panel(
           title: 'Istaka ve taş boyutu',
           subtitle: 'Istaka büyüdükçe taşlar da büyür. Hemen uygulanır.',
@@ -923,6 +918,24 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ],
             ),
           ),
+          // Yalnız önizleme derlemesinde: kendiliğinden çıkmayan sistem
+          // ekranlarını görüp test etmek için. Yayın derlemesinde görünmez.
+          if (AppConfig.preview) ...[
+            const SizedBox(height: 18),
+            _panel(
+              title: 'Önizleme: sistem ekranları',
+              subtitle: 'Bu bölüm yalnız test derlemesinde görünür.',
+              child: Wrap(spacing: 8, runSpacing: 8, children: [
+                for (final k in OkxSystemKind.values)
+                  OkxButton.ghost(
+                    label: OkxSystemScreen.defaultTitle(k).toUpperCase(),
+                    height: 40,
+                    fontSize: 11,
+                    onTap: () => Navigator.of(context).push<void>(MaterialPageRoute(builder: (c) => OkxSystemScreen(kind: k, actionLabel: 'KAPAT', onAction: () => Navigator.of(c).pop()))),
+                  ),
+              ]),
+            ),
+          ],
         ],
       );
 

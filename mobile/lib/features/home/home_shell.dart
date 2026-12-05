@@ -2765,6 +2765,14 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         child: ListView(
           padding: EdgeInsets.all(compact ? 11 : 18),
           children: [
+            Row(children: [
+              const OkxIconView(OkxIcon.tasks, size: 34),
+              const SizedBox(width: 6),
+              const OkxRibbon('Görevler ve Etkinlikler', height: 38),
+              const Spacer(),
+              OkxButton.ghost(label: 'ÖDÜL GEÇMİŞİ', icon: Icons.receipt_long_rounded, height: 38, fontSize: 11.5, padding: const EdgeInsets.symmetric(horizontal: 12), onTap: () => Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => WalletHistoryScreen(api: _api)))),
+            ]),
+            const SizedBox(height: 10),
             DailyChestCard(api: _api, soundEnabled: _preferences.soundEnabled, strip: true, onClaimed: () => unawaited(_refreshEconomy())),
             const SizedBox(height: 12),
             _liveEventsPanel(compact),
@@ -2819,7 +2827,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       claimed ? '$_dailyResetText sonra yenilenir' : '${_integer(daily['streak'])}/7 seri • bugün hazır',
       claimed
           ? const _CooldownPill(label: 'ALINDI', icon: Icons.check_rounded)
-          : FilledButton(onPressed: _busy ? null : _claimDaily, child: const FittedBox(fit: BoxFit.scaleDown, child: Text('ÖDÜLÜ AL', maxLines: 1, softWrap: false))),
+          : OkxButton.green(label: 'ÖDÜLÜ AL', height: 36, fontSize: 11.5, padding: const EdgeInsets.symmetric(horizontal: 10), onTap: _busy ? null : _claimDaily),
     );
   }
 
@@ -2835,8 +2843,8 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       Icons.casino_rounded,
       canSpin ? '$usedToday/$limit bugün • ${limit-usedToday} dönüş hazır' : '$usedToday/$limit bugün • $_dailyResetText sonra yenilenir',
       canSpin
-          ? FilledButton(onPressed: _busy ? null : _spinWheel, child: const Text('ÇEVİR'))
-          : const FilledButton(onPressed: null, child: FittedBox(fit: BoxFit.scaleDown, child: Text('KULLANILDI', maxLines: 1, softWrap: false))),
+          ? OkxButton(label: 'ÇEVİR', height: 36, fontSize: 12, padding: const EdgeInsets.symmetric(horizontal: 10), onTap: _busy ? null : _spinWheel)
+          : const OkxButton.ghost(label: 'KULLANILDI', height: 36, fontSize: 11, padding: EdgeInsets.symmetric(horizontal: 8)),
     );
   }
 
@@ -2858,8 +2866,8 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       Icons.inventory_2_rounded,
       detail,
       canOpen
-          ? FilledButton(onPressed: _busy ? null : _openChest, child: const Text('AÇ'))
-          : FilledButton(onPressed: null, child: FittedBox(fit: BoxFit.scaleDown, child: Text(completed ? 'BİTTİ' : 'ANAHTAR YOK', maxLines: 1, softWrap: false))),
+          ? OkxButton.purple(label: 'AÇ', height: 36, fontSize: 12, padding: const EdgeInsets.symmetric(horizontal: 10), onTap: _busy ? null : _openChest)
+          : OkxButton.ghost(label: completed ? 'BİTTİ' : 'ANAHTAR YOK', height: 36, fontSize: 11, padding: const EdgeInsets.symmetric(horizontal: 8)),
     );
   }
 
@@ -2870,33 +2878,38 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         const Text('%2 KOMİSYON', style: TextStyle(fontSize: 10.0, color: Colors.white54, fontWeight: FontWeight.w900)),
       );
 
-  Widget _smallPanel(String title, IconData icon, String value, Widget action) => SizedBox(
-        width: 286,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
-          decoration: BoxDecoration(
-            color: const Color(0xFF191031),
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: OkeyXColors.mint.withValues(alpha: .16)),
-            boxShadow: const [BoxShadow(color: Color(0x22000000), blurRadius: 10, offset: Offset(0, 4))],
+  Widget _smallPanel(String title, IconData icon, String value, Widget action) {
+    // Royal Night: her ödül kartı kendi 3B görseliyle (çark, sandık, hediye, para).
+    final art = switch (icon) {
+      Icons.casino_rounded => OkxAssets.wheelArt,
+      Icons.inventory_2_rounded => OkxAssets.chest,
+      Icons.calendar_month_rounded => OkxAssets.giftArt,
+      Icons.savings_rounded => OkxAssets.coinsPile,
+      _ => null,
+    };
+    return SizedBox(
+      width: 286,
+      child: OkxPanel(
+        radius: 18,
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+        child: Row(children: [
+          SizedBox(
+            width: 50,
+            height: 50,
+            child: art == null ? Icon(icon, color: OkeyXColors.gold, size: 26) : OkxArt(art, placeholder: Icon(icon, color: OkeyXColors.gold, size: 26)),
           ),
-          child: Row(children: [
-            Container(
-              width: 42, height: 42,
-              decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), color: OkeyXColors.gold.withValues(alpha: .10), border: Border.all(color: Colors.white10)),
-              child: Icon(icon, color: OkeyXColors.gold, size: 21),
-            ),
-            const SizedBox(width: 10),
-            Expanded(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 10.5)),
-              const SizedBox(height: 2),
-              Text(value, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10.5, color: Colors.white60, fontWeight: FontWeight.w600)),
-            ])),
-            const SizedBox(width: 8),
-            ConstrainedBox(constraints: const BoxConstraints(minWidth: 78, maxWidth: 92, minHeight: 34), child: action),
-          ]),
-        ),
-      );
+          const SizedBox(width: 8),
+          Expanded(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: OkxText.title.copyWith(fontSize: 14)),
+            const SizedBox(height: 2),
+            Text(value, maxLines: 2, overflow: TextOverflow.ellipsis, style: OkxText.subtitle.copyWith(fontSize: 11)),
+          ])),
+          const SizedBox(width: 8),
+          ConstrainedBox(constraints: const BoxConstraints(minWidth: 78, maxWidth: 96, minHeight: 34), child: action),
+        ]),
+      ),
+    );
+  }
 
   Widget _missionsPanel() => _panel(
         child: Column(
