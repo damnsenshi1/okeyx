@@ -83,7 +83,7 @@ class _CharacterPainter extends CustomPainter {
   void paint(Canvas canvas, Size s) {
     final w = s.width, h = s.height;
     final body = Paint()
-      ..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xCC3A2C6E), Color(0xE61A1440)]).createShader(Offset.zero & s);
+      ..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xCC3A2C6E), Color(0xE61F1143)]).createShader(Offset.zero & s);
     final hair = Paint()..color = const Color(0xF0281A16);
     final skin = Paint()..color = const Color(0xFFE7B58F);
     final glow = Paint()

@@ -105,7 +105,7 @@ class _NotificationsPanelState extends State<_NotificationsPanel> {
           margin: const EdgeInsets.fromLTRB(0, 8, 8, 8),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(22),
-            gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF141A34), Color(0xFF0B0E1C)]),
+            gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF1C1236), Color(0xFF0F0A1D)]),
             border: Border.all(color: OkeyXColors.gold.withValues(alpha: .35)),
             boxShadow: const [BoxShadow(color: Color(0xCC000000), blurRadius: 30, offset: Offset(-6, 0))],
           ),
@@ -220,7 +220,7 @@ class _NotificationsPanelState extends State<_NotificationsPanel> {
       margin: const EdgeInsets.only(bottom: 7),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(14),
-        color: unread ? const Color(0xFF171F3C) : const Color(0x0DFFFFFF),
+        color: unread ? const Color(0xFF20153E) : const Color(0x0DFFFFFF),
         border: Border.all(color: unread ? k.color.withValues(alpha: .35) : Colors.white.withValues(alpha: .05)),
       ),
       child: IntrinsicHeight(

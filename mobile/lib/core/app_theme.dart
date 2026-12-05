@@ -1,15 +1,16 @@
 import 'package:flutter/material.dart';
 
-/// OKEYX 20.11.23 tasarım kimliği: koyu lacivert zemin, zümrüt yeşili,
-/// altın detaylar ve kontrollü mor vurgu. Eski adlar korunur (tüm ekranlar
-/// bunları kullanıyor); değerler yeni kimliğe göre güncellendi. Yeni kod
-/// ortak bileşenleri `widgets/okx_ds.dart` içinden kullanır.
+/// OKEYX "Royal Night" tasarım kimliği (20.12): İstanbul gecesi — gece
+/// moru/lacivert zemin, parlak altın kenarlar, pembe çiçek vurgusu.
+/// Mod renkleri: 101 yakut, Klasik zümrüt, VIP/Elite mor. Eski adlar
+/// korunur (tüm ekranlar bunları kullanıyor); değerler yeni kimliğe göre
+/// güncellendi. Yeni kod ortak bileşenleri `widgets/okx_ds.dart` içinden kullanır.
 abstract final class OkeyXColors {
-  static const ink = Color(0xFF060A1C);
-  static const night = Color(0xFF0A1130);
-  static const deep = Color(0xFF0F1A40);
-  static const panel = Color(0xF20F1A40);
-  static const panelSoft = Color(0xE6172452);
+  static const ink = Color(0xFF0B051D);
+  static const night = Color(0xFF130832);
+  static const deep = Color(0xFF1B0C43);
+  static const panel = Color(0xF21B0C43);
+  static const panelSoft = Color(0xE6251356);
   static const teal = Color(0xFF17B07E);
   /// Olumlu/aktif vurgu: neon yeşil.
   static const cyan = Color(0xFF34E7A0);
@@ -25,18 +26,24 @@ abstract final class OkeyXColors {
   /// Kontrollü mor vurgu (şans oyunları, VIP, özel içerik).
   static const violet = Color(0xFF7B3FE4);
   static const violetDeep = Color(0xFF3A1677);
-  static const navy = Color(0xFF0B1638);
-  static const navyLight = Color(0xFF1C2E6B);
+  static const navy = Color(0xFF16083B);
+  static const navyLight = Color(0xFF2F1770);
   static const danger = Color(0xFFFF5470);
   static const ruby = Color(0xFFFF4D8D);
   static const rubyDeep = Color(0xFF8F2637);
 
+  /// Pembe çiçek (begonvil) vurgusu: küçük süsler, bildirim parıltısı.
+  static const blossom = Color(0xFFFF5FB8);
+  /// Kraliyet moru: VIP/Elite ve şerit başlıklar.
+  static const royal = Color(0xFF7A2FE0);
+  static const royalDeep = Color(0xFF3B0F80);
+
   static const cream = Color(0xFFF6EBD3);
   static const text = Color(0xFFF6F2E8);
-  static const muted = Color(0xFFAEB8D8);
-  static const dim = Color(0xFF6D7AA6);
-  static const line = Color(0xFF1E2C5C);
-  static const line2 = Color(0xFF2D4180);
+  static const muted = Color(0xFFC2B6E2);
+  static const dim = Color(0xFF8476B0);
+  static const line = Color(0xFF2D1A60);
+  static const line2 = Color(0xFF412885);
   static const brassLight = Color(0xFFF3D27F);
   static const brass = Color(0xFFE2B24A);
   static const brassDark = Color(0xFFB9862A);
@@ -73,7 +80,7 @@ ThemeData buildOkeyXTheme() {
     onError: Colors.white,
   );
 
-  final rounded = RoundedRectangleBorder(borderRadius: BorderRadius.circular(12));
+  const rounded = StadiumBorder();
   final base = ThemeData(useMaterial3: true, brightness: Brightness.dark, fontFamily: OkeyXFonts.sans);
   return base.copyWith(
     colorScheme: scheme,
@@ -84,19 +91,19 @@ ThemeData buildOkeyXTheme() {
     textTheme: base.textTheme.apply(bodyColor: OkeyXColors.text, displayColor: OkeyXColors.text, fontFamily: OkeyXFonts.sans),
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
-      backgroundColor: const Color(0xF20A1130),
+      backgroundColor: const Color(0xF2130832),
       contentTextStyle: const TextStyle(color: OkeyXColors.cream, fontFamily: OkeyXFonts.sans, fontWeight: FontWeight.w600),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: OkeyXColors.line2)),
     ),
     dialogTheme: DialogThemeData(
-      backgroundColor: const Color(0xFA0B1436),
+      backgroundColor: const Color(0xFA150839),
       titleTextStyle: const TextStyle(fontFamily: OkeyXFonts.serif, fontWeight: FontWeight.w700, fontSize: 20, color: OkeyXColors.cream),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(22),
         side: const BorderSide(color: Color(0xCCE7B54C), width: 2),
       ),
     ),
-    bottomSheetTheme: BottomSheetThemeData(backgroundColor: const Color(0xFA0B1436), modalBackgroundColor: const Color(0xFA0B1436), shape: RoundedRectangleBorder(borderRadius: const BorderRadius.vertical(top: Radius.circular(22)), side: const BorderSide(color: Color(0xCCE7B54C), width: 2))),
+    bottomSheetTheme: BottomSheetThemeData(backgroundColor: const Color(0xFA150839), modalBackgroundColor: const Color(0xFA150839), shape: RoundedRectangleBorder(borderRadius: const BorderRadius.vertical(top: Radius.circular(22)), side: const BorderSide(color: Color(0xCCE7B54C), width: 2))),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: const Color(0x66000000),
@@ -124,7 +131,7 @@ ThemeData buildOkeyXTheme() {
       style: FilledButton.styleFrom(
         backgroundColor: OkeyXColors.gold,
         foregroundColor: const Color(0xFF241603),
-        disabledBackgroundColor: const Color(0xFF1A2550),
+        disabledBackgroundColor: const Color(0xFF271753),
         shape: rounded,
         textStyle: const TextStyle(fontFamily: OkeyXFonts.sans, fontWeight: FontWeight.w800, letterSpacing: .4),
       ),
@@ -140,7 +147,7 @@ ThemeData buildOkeyXTheme() {
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
         foregroundColor: OkeyXColors.cream,
-        backgroundColor: const Color(0x660A1130),
+        backgroundColor: const Color(0x66130832),
         side: const BorderSide(color: OkeyXColors.line2, width: 1.3),
         shape: rounded,
         textStyle: const TextStyle(fontFamily: OkeyXFonts.sans, fontWeight: FontWeight.w800),
@@ -173,7 +180,7 @@ ThemeData buildOkeyXTheme() {
     ),
     progressIndicatorTheme: const ProgressIndicatorThemeData(color: OkeyXColors.cyan, linearTrackColor: Color(0x66000000)),
     iconButtonTheme: IconButtonThemeData(style: IconButton.styleFrom(foregroundColor: const Color(0xFFFFE9B0), highlightColor: OkeyXColors.gold.withValues(alpha: .10))),
-    popupMenuTheme: PopupMenuThemeData(color: const Color(0xFA0B1436), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: OkeyXColors.line2))),
+    popupMenuTheme: PopupMenuThemeData(color: const Color(0xFA150839), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: OkeyXColors.line2))),
   );
 }
 
@@ -182,7 +189,7 @@ const okeyXBackdrop = BoxDecoration(
   gradient: LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [Color(0xFF0E1A46), Color(0xFF070C24), Color(0xFF0B1A3A)],
+    colors: [Color(0xFF1B0B49), Color(0xFF0E0526), Color(0xFF16083D)],
   ),
 );
 
@@ -207,10 +214,10 @@ abstract final class OkxSpace {
 
 abstract final class OkxShadows {
   static const card = [
-    BoxShadow(color: Color(0x99030614), blurRadius: 22, offset: Offset(0, 10)),
+    BoxShadow(color: Color(0x99070215), blurRadius: 22, offset: Offset(0, 10)),
   ];
   static const soft = [
-    BoxShadow(color: Color(0x66030614), blurRadius: 12, offset: Offset(0, 5)),
+    BoxShadow(color: Color(0x66070215), blurRadius: 12, offset: Offset(0, 5)),
   ];
   static const goldGlow = [
     BoxShadow(color: Color(0x66FFC845), blurRadius: 22, spreadRadius: -2),

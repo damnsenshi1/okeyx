@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app_theme.dart';
+import '../widgets/okx_ds.dart';
 
 /// İlk açılışta izinleri BİR KEZ, sebebiyle birlikte ister:
 /// bildirim (davet, destek yanıtı), mikrofon (sesli sohbet) ve güncelleme
@@ -103,8 +104,8 @@ class _PermissionsDialogState extends State<_PermissionsDialog> with WidgetsBind
       ('install', Icons.system_update_rounded, 'Güncelleme yükleme', 'Yeni sürüm çıkınca uygulama içinden tek dokunuşla kurulsun.'),
     ];
     final allOk = rows.every((r) => _st[r.$1] == true);
-    return AlertDialog(
-      backgroundColor: const Color(0xFF0F1428),
+    return OkxAlert(
+      backgroundColor: const Color(0xFF150D2A),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22), side: BorderSide(color: OkeyXColors.gold.withValues(alpha: .4))),
       title: const Row(children: [
         Icon(Icons.verified_user_rounded, color: OkeyXColors.gold),

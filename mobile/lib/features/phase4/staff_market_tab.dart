@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/app_theme.dart';
 import '../lobby/lobby_api.dart';
+import '../../widgets/okx_ds.dart';
 
 /// Yönetici paneli • Market ve ekonomi:
 /// mağaza ürün fiyatları/indirim/gizle, altın-elmas paketleri, masa
@@ -158,7 +159,7 @@ class _StaffMarketTabState extends State<StaffMarketTab> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => StatefulBuilder(
-        builder: (c, set) => AlertDialog(
+        builder: (c, set) => OkxAlert(
           title: Text('${i['name']}'),
           content: SizedBox(
             width: 420,
@@ -214,7 +215,7 @@ class _StaffMarketTabState extends State<StaffMarketTab> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => StatefulBuilder(
-        builder: (c, set) => AlertDialog(
+        builder: (c, set) => OkxAlert(
           title: Text('${p['sku']}'),
           content: SizedBox(
             width: 440,
@@ -390,7 +391,7 @@ class _StaffMarketTabState extends State<StaffMarketTab> {
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(14),
-          gradient: const LinearGradient(colors: [Color(0xCC2D5442), Color(0xCC15204F)]),
+          gradient: const LinearGradient(colors: [Color(0xCC2D5442), Color(0xCC231252)]),
           border: Border.all(color: const Color(0x40BBE0CA)),
         ),
         child: child,

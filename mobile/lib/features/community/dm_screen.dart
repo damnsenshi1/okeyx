@@ -170,7 +170,7 @@ class _DmInboxScreenState extends State<DmInboxScreen> {
       onLongPress: () async {
         final hide = await showDialog<bool>(
           context: context,
-          builder: (c) => AlertDialog(
+          builder: (c) => OkxAlert(
             title: const Text('Sohbeti listeden kaldır'),
             content: Text('$name ile sohbet listenden kaldırılsın mı? Yeni mesaj gelirse tekrar görünür.'),
             actions: [TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Vazgeç')), TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Kaldır'))],
@@ -421,7 +421,7 @@ class _DmThreadScreenState extends State<DmThreadScreen> {
               Expanded(
                 child: Container(
                   padding: const EdgeInsets.fromLTRB(8, 4, 8, 4),
-                  decoration: BoxDecoration(color: const Color(0xCC0A1130), borderRadius: BorderRadius.circular(16), border: Border.all(color: OkeyXColors.gold.withValues(alpha: .22))),
+                  decoration: BoxDecoration(color: const Color(0xCC130832), borderRadius: BorderRadius.circular(16), border: Border.all(color: OkeyXColors.gold.withValues(alpha: .22))),
                   child: _loading
                       ? const Center(child: CircularProgressIndicator(color: OkeyXColors.gold))
                       : _error != null
@@ -445,7 +445,7 @@ class _DmThreadScreenState extends State<DmThreadScreen> {
                 Container(
                   margin: const EdgeInsets.only(top: 6),
                   padding: const EdgeInsets.fromLTRB(10, 5, 4, 5),
-                  decoration: BoxDecoration(color: const Color(0xCC14214E), borderRadius: BorderRadius.circular(10), border: const Border(left: BorderSide(color: OkeyXColors.gold, width: 3))),
+                  decoration: BoxDecoration(color: const Color(0xCC221151), borderRadius: BorderRadius.circular(10), border: const Border(left: BorderSide(color: OkeyXColors.gold, width: 3))),
                   child: Row(children: [
                     Expanded(child: Text('${_replyTo!.name}: ${_replyTo!.text.isEmpty ? (_replyTo!.stickerLabel ?? '') : _replyTo!.text}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, color: Colors.white70))),
                     IconButton(visualDensity: VisualDensity.compact, onPressed: () => setState(() => _replyTo = null), icon: const Icon(Icons.close_rounded, size: 16, color: Colors.white54)),
@@ -476,7 +476,7 @@ class _DmThreadScreenState extends State<DmThreadScreen> {
                       counterText: '',
                       isDense: true,
                       filled: true,
-                      fillColor: const Color(0xCC0E1840),
+                      fillColor: const Color(0xCC1A0B43),
                       hintText: '${widget.otherName} adlı oyuncuya yaz…',
                       border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
                     ),

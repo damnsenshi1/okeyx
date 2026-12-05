@@ -235,7 +235,7 @@ class _ClubWeekPanelState extends State<ClubWeekPanel> {
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Container(
         padding: const EdgeInsets.all(10),
-        decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), gradient: const LinearGradient(colors: [Color(0xFF253B6B), Color(0xFF16233F)]), border: Border.all(color: const Color(0x667EA4FF))),
+        decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), gradient: const LinearGradient(colors: [Color(0xFF36216F), Color(0xFF201441)]), border: Border.all(color: const Color(0x667EA4FF))),
         child: Row(children: [
           const Icon(Icons.shield_moon_rounded, color: Color(0xFF9DB8FF)),
           const SizedBox(width: 8),

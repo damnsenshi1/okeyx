@@ -48,7 +48,7 @@ class ChanceHall extends StatelessWidget {
             gradient: const LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
-              colors: [Color(0xFF1C264A), Color(0xFF131931), Color(0xFF0D1121)],
+              colors: [Color(0xFF27194D), Color(0xFF1A1133), Color(0xFF120C22)],
             ),
             border: Border.all(color: OkeyXColors.gold.withValues(alpha: .28)),
             boxShadow: const [BoxShadow(color: Color(0x44000000), blurRadius: 22, offset: Offset(0, 10))],
@@ -60,7 +60,7 @@ class ChanceHall extends StatelessWidget {
                 height: 52,
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(16),
-                  gradient: const LinearGradient(colors: [Color(0xFFB98A34), Color(0xFF253262)]),
+                  gradient: const LinearGradient(colors: [Color(0xFFB98A34), Color(0xFF342166)]),
                   boxShadow: const [BoxShadow(color: Color(0x55F4C542), blurRadius: 16)],
                 ),
                 child: const Icon(Icons.grid_view_rounded, color: Colors.white, size: 30),
@@ -534,7 +534,7 @@ class _SlotDialogState extends State<SlotDialog> with TickerProviderStateMixin {
                       Table(
                         border: TableBorder.all(color: const Color(0x55E2B24A)),
                         children: [
-                          const TableRow(decoration: BoxDecoration(color: Color(0xFF1C2B63)), children: [
+                          const TableRow(decoration: BoxDecoration(color: Color(0xFF2D1867)), children: [
                             Padding(padding: EdgeInsets.all(6), child: Text('Çizgi başı', style: TextStyle(fontWeight: FontWeight.w900))),
                             Padding(padding: EdgeInsets.all(6), child: Text('3 × 7', textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w900))),
                             Padding(padding: EdgeInsets.all(6), child: Text('4 × 7', textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w900))),
@@ -788,7 +788,7 @@ class _SlotDialogState extends State<SlotDialog> with TickerProviderStateMixin {
                 height: 46,
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(16),
-                  gradient: LinearGradient(colors: _auto ? const [Color(0xFF3CCF8E), Color(0xFF192E7C)] : const [Color(0xFFFFB347), Color(0xFFE2457A)]),
+                  gradient: LinearGradient(colors: _auto ? const [Color(0xFF3CCF8E), Color(0xFF311382)] : const [Color(0xFFFFB347), Color(0xFFE2457A)]),
                   border: Border.all(color: Colors.white70, width: 1.4),
                   boxShadow: [BoxShadow(color: (_auto ? const Color(0xFF3CCF8E) : const Color(0xFFFF9A2E)).withValues(alpha: .35 + .4 * k), blurRadius: 8 + 10 * k)],
                 ),
@@ -1388,7 +1388,7 @@ class _HorseDialogState extends State<HorseDialog> {
         Expanded(
           child: Container(
             padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(borderRadius: BorderRadius.circular(20), gradient: const LinearGradient(colors: [Color(0xFF1A2244), Color(0xFF141A34), Color(0xFF0C0F1E)]), border: Border.all(color: const Color(0x3373D6A8))),
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(20), gradient: const LinearGradient(colors: [Color(0xFF241747), Color(0xFF1C1236), Color(0xFF100B1F)]), border: Border.all(color: const Color(0x3373D6A8))),
             child: Column(children: [
               for (final horse in _horses)
                 Expanded(child: _horseLane(horse)),
@@ -1539,7 +1539,7 @@ class _CircusDialogState extends State<CircusDialog> {
           child: Container(
             width: double.infinity,
             padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(borderRadius: BorderRadius.circular(22), gradient: const RadialGradient(colors: [Color(0xFF1F2951), Color(0xFF12182F), Color(0xFF0B0E1C)]), border: Border.all(color: const Color(0x44D795DC))),
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(22), gradient: const RadialGradient(colors: [Color(0xFF2B1C54), Color(0xFF191031), Color(0xFF0F0A1D)]), border: Border.all(color: const Color(0x44D795DC))),
             child: Column(children: [
               const Text('ALTIN IŞIĞI YAKALA', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900, letterSpacing: 1)),
               const Spacer(),
@@ -1547,7 +1547,7 @@ class _CircusDialogState extends State<CircusDialog> {
                 alignment: WrapAlignment.center,
                 spacing: 8,
                 runSpacing: 8,
-                children: [for (var i = 0; i < _count; i++) AnimatedContainer(duration: const Duration(milliseconds: 65), width: 39, height: 39, decoration: BoxDecoration(shape: BoxShape.circle, color: i == _active ? OkeyXColors.gold : const Color(0xCC12182F), border: Border.all(color: i == _target ? const Color(0xFFD795DC) : Colors.white12, width: i == _target ? 2.2 : 1), boxShadow: i == _active ? const [BoxShadow(color: Color(0x99F4C542), blurRadius: 15)] : const []), child: Center(child: Text('${i + 1}', style: TextStyle(fontSize: 8, fontWeight: FontWeight.w900, color: i == _active ? const Color(0xFF11172E) : Colors.white70))))],
+                children: [for (var i = 0; i < _count; i++) AnimatedContainer(duration: const Duration(milliseconds: 65), width: 39, height: 39, decoration: BoxDecoration(shape: BoxShape.circle, color: i == _active ? OkeyXColors.gold : const Color(0xCC191031), border: Border.all(color: i == _target ? const Color(0xFFD795DC) : Colors.white12, width: i == _target ? 2.2 : 1), boxShadow: i == _active ? const [BoxShadow(color: Color(0x99F4C542), blurRadius: 15)] : const []), child: Center(child: Text('${i + 1}', style: TextStyle(fontSize: 8, fontWeight: FontWeight.w900, color: i == _active ? const Color(0xFF180F30) : Colors.white70))))],
               ),
               const Spacer(),
               Text(_result, style: const TextStyle(fontSize: 8.5, fontWeight: FontWeight.w900)),
@@ -1637,7 +1637,7 @@ class _DropDialogState extends State<DropDialog> {
                 width: double.infinity,
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(22),
-                  gradient: const LinearGradient(colors: [Color(0xFF18203E), Color(0xFF10162B), Color(0xFF0B0E1C)]),
+                  gradient: const LinearGradient(colors: [Color(0xFF211640), Color(0xFF160E2D), Color(0xFF0F0A1D)]),
                   border: Border.all(color: const Color(0x335DD7FF)),
                 ),
                 child: _animatingDrop
@@ -1735,7 +1735,7 @@ class _TowerDialogState extends State<TowerDialog>{
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(22),
-                      gradient: const LinearGradient(begin: Alignment.bottomCenter, end: Alignment.topCenter, colors: [Color(0xFF12182F), Color(0xFF202B54), Color(0xFF101529)]),
+                      gradient: const LinearGradient(begin: Alignment.bottomCenter, end: Alignment.topCenter, colors: [Color(0xFF191031), Color(0xFF2C1D57), Color(0xFF160E2B)]),
                       border: Border.all(color: const Color(0x44EAC45B)),
                     ),
                     child: Column(
@@ -1776,7 +1776,7 @@ class _TowerDialogState extends State<TowerDialog>{
                       Expanded(
                         child: Container(
                           padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(color: const Color(0xB80D1122), borderRadius: BorderRadius.circular(20), border: Border.all(color: Colors.white10)),
+                          decoration: BoxDecoration(color: const Color(0xB8120C23), borderRadius: BorderRadius.circular(20), border: Border.all(color: Colors.white10)),
                           child: Column(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
@@ -1861,7 +1861,7 @@ class _DropBoardPainter extends CustomPainter{
     for(var i=0;i<cols;i++){
       final hit=progress>.93&&i==active;
       final rect=RRect.fromRectAndRadius(Rect.fromLTWH(i*w+2,size.height-38,w-4,31),const Radius.circular(6));
-      canvas.drawRRect(rect,Paint()..color=hit?const Color(0xFFB87920):const Color(0xFF161D39));
+      canvas.drawRRect(rect,Paint()..color=hit?const Color(0xFFB87920):const Color(0xFF1E143B));
       final tp=TextPainter(text:TextSpan(text:labels[i],style:TextStyle(color:hit?Colors.white:const Color(0xFFB5D7D5),fontSize:7,fontWeight:FontWeight.w900)),textDirection:TextDirection.ltr)..layout();
       tp.paint(canvas,Offset(i*w+(w-tp.width)/2,size.height-28));
     }
@@ -1874,7 +1874,7 @@ class _DropBoardPainter extends CustomPainter{
       final y=10+(size.height-58)*t;
       canvas.drawCircle(Offset(x,y),9,Paint()..color=const Color(0x335DD7FF));
       canvas.drawCircle(Offset(x,y),6,Paint()..color=const Color(0xFFF4E7C7));
-      canvas.drawCircle(Offset(x-1.5,y-1.5),2,Paint()..color=const Color(0xFF1B3184));
+      canvas.drawCircle(Offset(x-1.5,y-1.5),2,Paint()..color=const Color(0xFF34158A));
     }
   }
   @override bool shouldRepaint(covariant _DropBoardPainter old)=>old.active!=active||old.progress!=progress;
@@ -1892,15 +1892,15 @@ Widget _gameTile(BuildContext context, {required String title, required String s
       child: Ink(
         height: 142,
         decoration: BoxDecoration(
-          color: const Color(0xFF0E1325),
+          color: const Color(0xFF130D26),
           borderRadius: BorderRadius.circular(20),
           border: Border.all(color: accent.withValues(alpha: .42), width: 1.1),
           boxShadow: [BoxShadow(color: accent.withValues(alpha: .08), blurRadius: 18, offset: const Offset(0, 8)), const BoxShadow(color: Color(0x55000000), blurRadius: 13, offset: Offset(0, 6))],
         ),
         child: Stack(children: [
           Positioned.fill(child: ClipRRect(borderRadius: BorderRadius.circular(19), child: CustomPaint(painter: _ChanceArtPainter(kind: kind, accent: accent)))),
-          Positioned(left: 12, top: 10, child: Container(width: 36, height: 36, decoration: BoxDecoration(color: const Color(0xD9141A34), borderRadius: BorderRadius.circular(11), border: Border.all(color: accent.withValues(alpha: .42))), child: Icon(icon, color: accent, size: 21))),
-          Positioned(right: 10, top: 10, child: Container(padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4), decoration: BoxDecoration(color: const Color(0xD90E1325), borderRadius: BorderRadius.circular(9), border: Border.all(color: accent.withValues(alpha: .34))), child: Text(badge, style: TextStyle(fontSize: 9, color: accent, fontWeight: FontWeight.w900)))),
+          Positioned(left: 12, top: 10, child: Container(width: 36, height: 36, decoration: BoxDecoration(color: const Color(0xD91C1236), borderRadius: BorderRadius.circular(11), border: Border.all(color: accent.withValues(alpha: .42))), child: Icon(icon, color: accent, size: 21))),
+          Positioned(right: 10, top: 10, child: Container(padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4), decoration: BoxDecoration(color: const Color(0xD9130D26), borderRadius: BorderRadius.circular(9), border: Border.all(color: accent.withValues(alpha: .34))), child: Text(badge, style: TextStyle(fontSize: 9, color: accent, fontWeight: FontWeight.w900)))),
           Positioned(left: 12, right: 96, bottom: 11, child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
             Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w900, letterSpacing: .2)),
             const SizedBox(height: 1),
@@ -1908,7 +1908,7 @@ Widget _gameTile(BuildContext context, {required String title, required String s
             const SizedBox(height: 3),
             Text(description, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 9.8, height: 1.22, color: Colors.white60)),
           ])),
-          Positioned(right: 12, bottom: 12, child: Container(width: 72, height: 29, alignment: Alignment.center, decoration: BoxDecoration(color: accent, borderRadius: BorderRadius.circular(10), boxShadow: [BoxShadow(color: accent.withValues(alpha: .25), blurRadius: 10)]), child: const Row(mainAxisAlignment: MainAxisAlignment.center, children: [Text('OYNA', style: TextStyle(fontSize: 7.2, fontWeight: FontWeight.w900, color: Color(0xFF0C0F1E))), SizedBox(width: 3), Icon(Icons.play_arrow_rounded, size: 13, color: Color(0xFF0C0F1E))]))),
+          Positioned(right: 12, bottom: 12, child: Container(width: 72, height: 29, alignment: Alignment.center, decoration: BoxDecoration(color: accent, borderRadius: BorderRadius.circular(10), boxShadow: [BoxShadow(color: accent.withValues(alpha: .25), blurRadius: 10)]), child: const Row(mainAxisAlignment: MainAxisAlignment.center, children: [Text('OYNA', style: TextStyle(fontSize: 7.2, fontWeight: FontWeight.w900, color: Color(0xFF100B1F))), SizedBox(width: 3), Icon(Icons.play_arrow_rounded, size: 13, color: Color(0xFF100B1F))]))),
         ]),
       ),
     ),
@@ -1999,7 +1999,7 @@ Widget _premiumDialog(BuildContext context, {required String title, required Str
           padding: const EdgeInsets.fromLTRB(12, 9, 10, 12),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(OkxRadius.xl - 2.5),
-            gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF1E2F6E), Color(0xFF101A48), Color(0xFF1A0E3E)]),
+            gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF311973), Color(0xFF1D0D4B), Color(0xFF1A0E3E)]),
           ),
           child: Column(children: [
             Row(children: [
@@ -2041,7 +2041,7 @@ Widget _voucherBar(Map<String, dynamic> vouchers) {
   final rows = vouchers.entries.where((e) => _int(e.value) > 0).toList()..sort((a, b) => _int(a.key).compareTo(_int(b.key)));
   return Container(
     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-    decoration: BoxDecoration(color: const Color(0xFF141B35), borderRadius: BorderRadius.circular(13), border: Border.all(color: OkeyXColors.gold.withValues(alpha: .20))),
+    decoration: BoxDecoration(color: const Color(0xFF1C1237), borderRadius: BorderRadius.circular(13), border: Border.all(color: OkeyXColors.gold.withValues(alpha: .20))),
     child: Row(children: [
       const Icon(Icons.local_activity_rounded, color: OkeyXColors.gold, size: 15),
       const SizedBox(width: 6),
@@ -2104,8 +2104,8 @@ Future<void> _offerCoins(BuildContext context, {required int needed, required in
   final missing = math.max(0, needed - current);
   final go = await showDialog<bool>(
     context: context,
-    builder: (dialogContext) => AlertDialog(
-      backgroundColor: const Color(0xFF0E1325),
+    builder: (dialogContext) => OkxAlert(
+      backgroundColor: const Color(0xFF130D26),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: BorderSide(color: OkeyXColors.gold.withValues(alpha: .30))),
       title: const Row(children: [Icon(Icons.monetization_on_rounded, color: OkeyXColors.gold), SizedBox(width: 7), Text('ALTININ YETMİYOR')]),
       content: Text('Bu oyun için ${_compact(needed)} altın gerekiyor. Bakiyen ${_compact(current)} • ${_compact(missing)} eksik. Günlük fırsatlardan uygun paketi seçebilirsin.', style: const TextStyle(fontSize: 9, color: Colors.white70)),
@@ -2373,7 +2373,7 @@ class _ScratchCoverPainter extends CustomPainter {
     for (var i = 0; i < 60; i++) {
       canvas.drawCircle(Offset(rnd.nextDouble() * s.width, rnd.nextDouble() * s.height), 1.5, Paint()..color = Colors.white.withValues(alpha: .35));
     }
-    final tp = TextPainter(text: TextSpan(text: hasCard ? 'KAZI!' : 'KART AL', style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w900, color: Color(0x885A6068), letterSpacing: 4)), textDirection: TextDirection.ltr)..layout();
+    final tp = TextPainter(text: TextSpan(text: hasCard ? 'KAZI!' : 'KART AL', style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w900, color: Color(0x885D5969), letterSpacing: 4)), textDirection: TextDirection.ltr)..layout();
     tp.paint(canvas, Offset((s.width - tp.width) / 2, (s.height - tp.height) / 2));
     final eraser = Paint()
       ..blendMode = BlendMode.clear
@@ -2537,7 +2537,7 @@ class _GuessDialogState extends State<GuessDialog> with SingleTickerProviderStat
     final game = Container(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(16),
-        gradient: const RadialGradient(colors: [Color(0xFF212D5E), Color(0xFF0F152C)], radius: .9),
+        gradient: const RadialGradient(colors: [Color(0xFF301D62), Color(0xFF160D2E)], radius: .9),
       ),
       child: AnimatedBuilder(
         animation: _flip,
@@ -2613,7 +2613,7 @@ class _GuessTilePainter extends CustomPainter {
     final r = RRect.fromRectAndRadius(Offset.zero & s, const Radius.circular(12));
     canvas.drawRRect(r.shift(const Offset(0, 5)), Paint()..color = Colors.black38);
     if (n <= 0) {
-      canvas.drawRRect(r, Paint()..shader = const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF2E8B67), Color(0xFF152561)]).createShader(Offset.zero & s));
+      canvas.drawRRect(r, Paint()..shader = const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF2E8B67), Color(0xFF271066)]).createShader(Offset.zero & s));
       final tp = TextPainter(text: const TextSpan(text: '?', style: TextStyle(fontSize: 58, fontWeight: FontWeight.w900, color: Color(0xCCFFFFFF))), textDirection: TextDirection.ltr)..layout();
       tp.paint(canvas, Offset((s.width - tp.width) / 2, (s.height - tp.height) / 2));
       return;
@@ -2652,7 +2652,7 @@ class _SalonGameShell extends StatelessWidget {
       child: AnimatedFrame(
         radius: 24,
         width: 2.4,
-        background: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF1E2F6E), Color(0xFF101A48), Color(0xFF1A0E3E)]),
+        background: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF311973), Color(0xFF1D0D4B), Color(0xFF1A0E3E)]),
         padding: const EdgeInsets.fromLTRB(14, 8, 8, 12),
         child: Column(children: [
           Row(children: [

@@ -18,6 +18,7 @@ import '../../widgets/tile_widget.dart';
 import '../auth/auth_service.dart';
 import '../auth/avatar_service.dart';
 import '../auth/profile_repository.dart';
+import '../../widgets/okx_ds.dart';
 
 class SettingsScreen extends StatefulWidget {
   final PlayerProfile profile;
@@ -402,7 +403,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               child: Column(mainAxisSize: MainAxisSize.min, children: [
                 Container(
                   padding: const EdgeInsets.all(3),
-                  decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: OkeyXColors.gold, width: 3), boxShadow: const [BoxShadow(color: Color(0xFF14235B), spreadRadius: 3)]),
+                  decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: OkeyXColors.gold, width: 3), boxShadow: const [BoxShadow(color: Color(0xFF25105F), spreadRadius: 3)]),
                   child: OkxAvatar(name: _profile.displayName, imageUrl: _profile.avatarUrl, size: 80),
                 ),
                 const SizedBox(height: 8),
@@ -456,7 +457,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 const Row(children: [OkxLabel('OYUNCU SEVİYESİ', color: OkeyXColors.neon), Spacer(), Text('oynayarak XP', style: TextStyle(fontSize: 10, color: OkeyXColors.muted, fontWeight: FontWeight.w800))]),
                 const SizedBox(height: 6),
                 Row(children: [
-                  _acBadge('$_level', const Color(0xFF14235B), OkeyXColors.neon, OkeyXColors.cream),
+                  _acBadge('$_level', const Color(0xFF25105F), OkeyXColors.neon, OkeyXColors.cream),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -792,7 +793,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         child: DropdownButtonHideUnderline(
                           child: DropdownButton<String>(
                             isExpanded: true,
-                            dropdownColor: const Color(0xFA10162B),
+                            dropdownColor: const Color(0xFA160E2D),
                             borderRadius: BorderRadius.circular(14),
                             value: _liveFeatures.radioStations.any((x) => x.id == _preferences.radioStation) ? _preferences.radioStation : _liveFeatures.radioStations.first.id,
                             style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: OkeyXColors.cream, fontFamily: OkeyXFonts.sans),
@@ -1093,7 +1094,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final controller = TextEditingController();
     final email = await showDialog<String>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => OkxAlert(
         title: const Text('E-posta bağla'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -1155,7 +1156,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final accepted =
         await showDialog<bool>(
           context: context,
-          builder: (context) => AlertDialog(
+          builder: (context) => OkxAlert(
             title: const Text('Hesabı kalıcı sil'),
             content: Column(
               mainAxisSize: MainAxisSize.min,
@@ -1205,7 +1206,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Future<bool> _confirm(String title, String body) async =>
       await showDialog<bool>(
         context: context,
-        builder: (context) => AlertDialog(
+        builder: (context) => OkxAlert(
           title: Text(title),
           content: Text(body),
           actions: [
@@ -1247,7 +1248,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final sent = await showDialog<bool>(
       context: context,
       builder: (context) => StatefulBuilder(
-        builder: (context, setLocal) => AlertDialog(
+        builder: (context, setLocal) => OkxAlert(
           title: const Text('Destek / İade talebi'),
           content: SingleChildScrollView(
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [

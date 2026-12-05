@@ -7,6 +7,7 @@ import '../../core/live_hub.dart';
 import '../../widgets/okx_kit.dart';
 import '../lobby/lobby_api.dart';
 import 'support_screen.dart' show ticketCategories, ticketStatuses, ticketStatusColor;
+import '../../widgets/okx_ds.dart';
 
 const complaintCategories = <String, String>{
   'behavior': 'Oyuncu davranışı',
@@ -141,7 +142,7 @@ class _OwnerCenterScreenState extends State<OwnerCenterScreen> {
     final c = TextEditingController();
     final out = await showDialog<String>(
       context: context,
-      builder: (d) => AlertDialog(
+      builder: (d) => OkxAlert(
         backgroundColor: const Color(0xFF14241C),
         title: Text(title),
         content: TextField(controller: c, autofocus: true, maxLines: 3, maxLength: 400, decoration: InputDecoration(hintText: hint)),
@@ -490,7 +491,7 @@ class _OwnerCenterScreenState extends State<OwnerCenterScreen> {
       final w = out['wallet'] is Map ? out['wallet'] as Map : const {};
       await showDialog<void>(
         context: context,
-        builder: (d) => AlertDialog(
+        builder: (d) => OkxAlert(
           backgroundColor: const Color(0xFF14241C),
           title: const Text('İşlem geçmişi'),
           content: SizedBox(
@@ -526,7 +527,7 @@ class _OwnerCenterScreenState extends State<OwnerCenterScreen> {
     var currency = 'coins';
     final ok = await showDialog<bool>(
       context: context,
-      builder: (d) => StatefulBuilder(builder: (d, set) => AlertDialog(
+      builder: (d) => StatefulBuilder(builder: (d, set) => OkxAlert(
         backgroundColor: const Color(0xFF14241C),
         title: const Text('Bakiye düzelt'),
         content: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -570,7 +571,7 @@ class _OwnerCenterScreenState extends State<OwnerCenterScreen> {
     final reason = TextEditingController();
     final ok = await showDialog<bool>(
       context: context,
-      builder: (d) => StatefulBuilder(builder: (d, set) => AlertDialog(
+      builder: (d) => StatefulBuilder(builder: (d, set) => OkxAlert(
         backgroundColor: const Color(0xFF14241C),
         title: Text('$name • yaptırım'),
         content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -883,7 +884,7 @@ class _OwnerCenterScreenState extends State<OwnerCenterScreen> {
     final chosen = <String>{};
     final ok = await showDialog<bool>(
       context: context,
-      builder: (d) => StatefulBuilder(builder: (d, set) => AlertDialog(
+      builder: (d) => StatefulBuilder(builder: (d, set) => OkxAlert(
         backgroundColor: const Color(0xFF14241C),
         title: const Text('Özel rol'),
         content: SizedBox(
@@ -918,7 +919,7 @@ class _OwnerCenterScreenState extends State<OwnerCenterScreen> {
       final rows = (out['rows'] as List? ?? const []).map((e) => Map<String, dynamic>.from(e as Map)).toList();
       await showDialog<void>(
         context: context,
-        builder: (d) => AlertDialog(
+        builder: (d) => OkxAlert(
           backgroundColor: const Color(0xFF14241C),
           title: Text('$name • işlem geçmişi'),
           content: SizedBox(width: 520, height: 360, child: ListView(children: [for (final r in rows) _auditRow(r)])),
@@ -1029,7 +1030,7 @@ class _OwnerCenterScreenState extends State<OwnerCenterScreen> {
     DateTime? end = item['sale_ends_at'] == null ? null : DateTime.fromMillisecondsSinceEpoch(_int(item['sale_ends_at']) * 1000);
     final ok = await showDialog<bool>(
       context: context,
-      builder: (d) => StatefulBuilder(builder: (d, set) => AlertDialog(
+      builder: (d) => StatefulBuilder(builder: (d, set) => OkxAlert(
         backgroundColor: const Color(0xFF14241C),
         title: Text(creating ? 'Yeni ürün • ${_catNames[item['category']] ?? ''}' : 'Ürünü düzenle'),
         content: SizedBox(

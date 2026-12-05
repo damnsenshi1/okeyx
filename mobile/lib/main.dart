@@ -38,7 +38,7 @@ void main() {
         'OKEYX_ERROR_WIDGET: ${details.exceptionAsString()}\n${details.stack ?? StackTrace.current}',
       );
       return const Material(
-        color: Color(0xFF101529),
+        color: Color(0xFF160E2B),
         child: Center(
           child: Text(
             'OkeyX ekran hatasi kaydedildi.',

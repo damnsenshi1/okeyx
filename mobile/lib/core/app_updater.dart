@@ -202,7 +202,7 @@ class _UpdateDialogState extends State<_UpdateDialog> {
           padding: const EdgeInsets.fromLTRB(24, 20, 24, 18),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(26),
-            gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF243160), Color(0xFF0E3A6B), Color(0xFF13225C)]),
+            gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF322064), Color(0xFF240871), Color(0xFF240F60)]),
             border: Border.all(color: const Color(0x66FFFFFF)),
             boxShadow: const [BoxShadow(color: Color(0x9984C89F), blurRadius: 40, spreadRadius: -6), BoxShadow(color: Color(0xAA000000), blurRadius: 30, offset: Offset(0, 14))],
           ),
@@ -271,7 +271,7 @@ class _UpdateDialogState extends State<_UpdateDialog> {
                           gradient: const LinearGradient(colors: [Color(0xFF3DF5B0), Color(0xFF14B8A6)]),
                           boxShadow: const [BoxShadow(color: Color(0x8014B8A6), blurRadius: 16, offset: Offset(0, 6))],
                         ),
-                        child: Text(_apkPath == null ? 'GÜNCELLE' : 'KURULUMU AÇ', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900, letterSpacing: 1.2, color: Color(0xFF0A112F))),
+                        child: Text(_apkPath == null ? 'GÜNCELLE' : 'KURULUMU AÇ', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900, letterSpacing: 1.2, color: Color(0xFF130831))),
                       ),
                     ),
                   ),

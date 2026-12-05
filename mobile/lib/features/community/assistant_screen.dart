@@ -155,7 +155,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
               Expanded(
                 child: Container(
                   padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(color: const Color(0xCC0A1130), borderRadius: BorderRadius.circular(16), border: Border.all(color: OkeyXColors.gold.withValues(alpha: .22))),
+                  decoration: BoxDecoration(color: const Color(0xCC130832), borderRadius: BorderRadius.circular(16), border: Border.all(color: OkeyXColors.gold.withValues(alpha: .22))),
                   child: _loading
                       ? const Center(child: CircularProgressIndicator(color: OkeyXColors.gold))
                       : ListView(
@@ -196,7 +196,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
                       counterText: '',
                       isDense: true,
                       filled: true,
-                      fillColor: const Color(0xCC0E1840),
+                      fillColor: const Color(0xCC1A0B43),
                       hintText: 'Sorunu ya da merak ettiğini yaz…',
                       border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
                     ),
@@ -224,7 +224,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
           padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(14),
-            color: mine ? const Color(0x3334E7A0) : const Color(0xE6172452),
+            color: mine ? const Color(0x3334E7A0) : const Color(0xE6251356),
             border: Border.all(color: mine ? const Color(0x5534E7A0) : const Color(0x66C99A3E)),
           ),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

@@ -306,7 +306,7 @@ class _ChatFeedState extends State<ChatFeed> {
               onTap: _backToLive,
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                decoration: BoxDecoration(color: const Color(0xF2171F3D), borderRadius: BorderRadius.circular(14), border: Border.all(color: OkeyXColors.neon.withValues(alpha: .5))),
+                decoration: BoxDecoration(color: const Color(0xF220153F), borderRadius: BorderRadius.circular(14), border: Border.all(color: OkeyXColors.neon.withValues(alpha: .5))),
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
                   const Icon(Icons.arrow_downward_rounded, size: 13, color: OkeyXColors.neon),
                   const SizedBox(width: 4),

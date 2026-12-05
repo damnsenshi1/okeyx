@@ -331,7 +331,7 @@ class _OkxLobbyHomeState extends State<OkxLobbyHome> with SingleTickerProviderSt
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
-                colors: [Color(0xA6060A1C), Color(0x10060A1C), Color(0x00060A1C), Color(0xCC060A1C)],
+                colors: [Color(0xA60B051D), Color(0x100B051D), Color(0x000B051D), Color(0xCC0B051D)],
                 stops: [0, .22, .6, 1],
               ),
             ),

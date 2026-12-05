@@ -4,6 +4,7 @@ import '../../core/app_theme.dart';
 import '../lobby/lobby_api.dart';
 import 'staff_market_tab.dart';
 import 'staff_selftest_tab.dart';
+import '../../widgets/okx_ds.dart';
 
 class StaffConsoleDialog extends StatefulWidget{final LobbyApiClient api;const StaffConsoleDialog({super.key,required this.api});@override State<StaffConsoleDialog>createState()=>_StaffConsoleDialogState();}
 class _StaffConsoleDialogState extends State<StaffConsoleDialog>{
@@ -22,7 +23,7 @@ class _StaffConsoleDialogState extends State<StaffConsoleDialog>{
     final name = '${p['name'] ?? 'Oyuncu'}';
     final ok = await showDialog<bool>(
       context: context,
-      builder: (dc) => AlertDialog(
+      builder: (dc) => OkxAlert(
         title: const Text('Hesabı kalıcı sil'),
         content: Text('$name (${p['public_id'] ?? ''}) hesabı; altını, elmasları, arkadaşları ve ilerlemesiyle birlikte kalıcı olarak silinecek. Bu işlem geri alınamaz. Satın alma ve denetim kayıtları saklanır.'),
         actions: [
@@ -198,7 +199,7 @@ class _StaffConsoleDialogState extends State<StaffConsoleDialog>{
     final rows=_list(current[kind=='wheel'?'segments':'rewards']).map(_map).toList();
     final rewards=TextEditingController(text:rows.map((x)=>'${_int(x['reward'])}').join(', '));
     final weights=TextEditingController(text:rows.map((x)=>'${_int(x['weight'])}').join(', '));
-    final ok=await showDialog<bool>(context:context,builder:(c)=>AlertDialog(title:Text(kind=='wheel'?'Çark içeriği':'Sandık içeriği'),content:SizedBox(width:460,child:Column(mainAxisSize:MainAxisSize.min,children:[TextField(controller:limit,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'Günlük maksimum kullanım')),const SizedBox(height:6),TextField(controller:rewards,decoration:const InputDecoration(labelText:'Ödüller (virgülle)',hintText:'500, 1000, 2500, 5000')),const SizedBox(height:6),TextField(controller:weights,decoration:const InputDecoration(labelText:'Ağırlıklar (aynı sırada)',hintText:'30, 25, 20, 15')),const SizedBox(height:6),const Text('Ağırlık büyüdükçe ödül daha sık gelir. Böylece RTP hissini içerik ve oran üzerinden yönetebilirsin.',style:TextStyle(fontSize:7,color:Colors.white54))])),actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:const Text('VAZGEÇ')),FilledButton(onPressed:()=>Navigator.pop(c,true),child:const Text('YAYINLA'))]));
+    final ok=await showDialog<bool>(context:context,builder:(c)=>OkxAlert(title:Text(kind=='wheel'?'Çark içeriği':'Sandık içeriği'),content:SizedBox(width:460,child:Column(mainAxisSize:MainAxisSize.min,children:[TextField(controller:limit,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'Günlük maksimum kullanım')),const SizedBox(height:6),TextField(controller:rewards,decoration:const InputDecoration(labelText:'Ödüller (virgülle)',hintText:'500, 1000, 2500, 5000')),const SizedBox(height:6),TextField(controller:weights,decoration:const InputDecoration(labelText:'Ağırlıklar (aynı sırada)',hintText:'30, 25, 20, 15')),const SizedBox(height:6),const Text('Ağırlık büyüdükçe ödül daha sık gelir. Böylece RTP hissini içerik ve oran üzerinden yönetebilirsin.',style:TextStyle(fontSize:7,color:Colors.white54))])),actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:const Text('VAZGEÇ')),FilledButton(onPressed:()=>Navigator.pop(c,true),child:const Text('YAYINLA'))]));
     if(ok==true)await run(()async{final rv=rewards.text.split(',').map((x)=>_parseAdminAmount(x)).where((x)=>x>=0).toList();final wt=weights.text.split(',').map((x)=>int.tryParse(x.trim())??1).toList();final list=<Map<String,dynamic>>[];for(var i=0;i<rv.length;i++)list.add({'reward':rv[i],'weight':i<wt.length?wt[i].clamp(1,10000):1});final out=await widget.api.staffRewardConfig({kind:{'daily_limit':int.tryParse(limit.text)??(kind=='wheel'?1:5),kind=='wheel'?'segments':'rewards':list}});toast(out['ok']==true?'Ödül sistemi güncellendi.':'Güncellenemedi.');await load();});
     limit.dispose();rewards.dispose();weights.dispose();
   }

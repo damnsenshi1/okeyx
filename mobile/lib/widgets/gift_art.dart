@@ -595,14 +595,14 @@ abstract final class GiftArt {
   static void _fish(Canvas c) {
     final tail = Path()..addPolygon(const [Offset(26, 0), Offset(48, -20), Offset(44, 0), Offset(48, 20)], true);
     c.drawPath(tail, _f(const Color(0xFF4E8FA8)));
-    c.drawOval(Rect.fromCenter(center: const Offset(-6, 0), width: 72, height: 38), _g(const Rect.fromLTWH(-42, -19, 72, 38), const [Color(0xFF9ED7E8), Color(0xFF4E8FA8), Color(0xFF2E5D73)], begin: Alignment.topCenter, end: Alignment.bottomCenter));
+    c.drawOval(Rect.fromCenter(center: const Offset(-6, 0), width: 72, height: 38), _g(const Rect.fromLTWH(-42, -19, 72, 38), const [Color(0xFF9ED7E8), Color(0xFF4E8FA8), Color(0xFF3E2A77)], begin: Alignment.topCenter, end: Alignment.bottomCenter));
     for (var i = 0; i < 4; i++) {
       c.drawArc(Rect.fromCenter(center: Offset(-2 + i * 7.0, 0), width: 10, height: 16), -math.pi / 2, math.pi, false, _s(const Color(0x66FFFFFF), 1.4));
     }
-    c.drawPath(Path()..addPolygon(const [Offset(-4, -16), Offset(8, -28), Offset(14, -14)], true), _f(const Color(0xFF3B7890)));
+    c.drawPath(Path()..addPolygon(const [Offset(-4, -16), Offset(8, -28), Offset(14, -14)], true), _f(const Color(0xFF4F3695)));
     c.drawCircle(const Offset(-28, -4), 5, _f(const Color(0xFFFFFFFF)));
     c.drawCircle(const Offset(-29, -4), 2.6, _f(const Color(0xFF111111)));
-    c.drawArc(Rect.fromCenter(center: const Offset(-38, 6), width: 10, height: 8), 0, math.pi, false, _s(const Color(0xFF2E5D73), 2));
+    c.drawArc(Rect.fromCenter(center: const Offset(-38, 6), width: 10, height: 8), 0, math.pi, false, _s(const Color(0xFF3E2A77), 2));
   }
 
   static void _chicken(Canvas c) {

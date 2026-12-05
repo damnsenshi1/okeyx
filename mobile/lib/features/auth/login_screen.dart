@@ -8,6 +8,7 @@ import '../../design/okx_assets.dart';
 import '../../widgets/okx_kit.dart';
 import '../../widgets/tile_widget.dart';
 import 'auth_service.dart';
+import '../../widgets/okx_ds.dart';
 
 class LoginScreen extends StatefulWidget {
   final AuthService auth;
@@ -93,7 +94,7 @@ class _LoginScreenState extends State<LoginScreen> {
     final controller = TextEditingController(text: _email.text);
     final email = await showDialog<String>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => OkxAlert(
         title: const Text('Parolayı yenile'),
         content: TextField(
           controller: controller,
@@ -329,7 +330,7 @@ class _LoginScreenState extends State<LoginScreen> {
   }) {
     final dark = style == OkxButtonStyle.brass;
     final google = style == OkxButtonStyle.green;
-    final fg = google ? const Color(0xFF18203E) : (dark ? okxTextDark : OkeyXColors.cream);
+    final fg = google ? const Color(0xFF211640) : (dark ? okxTextDark : OkeyXColors.cream);
     return Opacity(
       opacity: onTap == null ? .55 : 1,
       child: GestureDetector(

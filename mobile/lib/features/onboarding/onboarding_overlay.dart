@@ -37,7 +37,7 @@ class OkxOnboarding {
       context: context,
       barrierDismissible: false,
       barrierLabel: 'Hoş geldin',
-      barrierColor: const Color(0xF00A0D1A),
+      barrierColor: const Color(0xF00E091B),
       transitionDuration: const Duration(milliseconds: 380),
       transitionBuilder: (context, a, _, child) => Opacity(opacity: a.value, child: Transform.scale(scale: .92 + .08 * Curves.easeOutBack.transform(a.value), child: child)),
       pageBuilder: (context, _, __) => PopScope(canPop: false, child: _OnboardingFlow(name: name, sound: sound)),
@@ -183,7 +183,7 @@ class _OnboardingFlowState extends State<_OnboardingFlow> with TickerProviderSta
         margin: const EdgeInsets.symmetric(horizontal: 6),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(28),
-          gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF243160), Color(0xFF387D5C), Color(0xFFB8336A)]),
+          gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF322064), Color(0xFF387D5C), Color(0xFFB8336A)]),
           border: Border.all(color: const Color(0x88FFD45A), width: 1.5),
           boxShadow: const [BoxShadow(color: Color(0x88FFB834), blurRadius: 40, spreadRadius: -6)],
         ),

@@ -81,7 +81,7 @@ class _ReconnectSplashState extends State<ReconnectSplash> with SingleTickerProv
         margin: const EdgeInsets.all(18),
         padding: const EdgeInsets.fromLTRB(22, 22, 22, 18),
         decoration: BoxDecoration(
-          gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xF51B2D6C), Color(0xF50C1641), Color(0xF5080F2E)]),
+          gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xF52E1671), Color(0xF5190944), Color(0xF5110630)]),
           borderRadius: BorderRadius.circular(22),
           border: Border.all(color: const Color(0xCCE7B54C), width: 2),
           boxShadow: [

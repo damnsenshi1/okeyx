@@ -211,13 +211,13 @@ class FunArtPainter extends CustomPainter {
       ..quadraticBezierTo(w * .34, h * .36, w * .36, h * .24)
       ..close();
     final r = Rect.fromLTWH(w * .2, h * .2, w * .6, h * .75);
-    c.drawPath(body, _fill(r, const [Color(0xFF8C97A3), Color(0xFFF2F6FA), Color(0xFFB4BEC8), Color(0xFF6E7883)], begin: Alignment.centerLeft, end: Alignment.centerRight, stops: const [0, .35, .7, 1]));
+    c.drawPath(body, _fill(r, const [Color(0xFF8C97A3), Color(0xFFF2F6FA), Color(0xFFB4BEC8), Color(0xFF736D84)], begin: Alignment.centerLeft, end: Alignment.centerRight, stops: const [0, .35, .7, 1]));
     for (final y in [.52, .78]) {
-      c.drawLine(Offset(w * .215, h * y), Offset(w * .785, h * y), Paint()..color = const Color(0xFF66717C)..strokeWidth = w * .03);
+      c.drawLine(Offset(w * .215, h * y), Offset(w * .785, h * y), Paint()..color = const Color(0xFF6B657D)..strokeWidth = w * .03);
     }
     // kapak + taşan süt
     final lid = Rect.fromCenter(center: Offset(w * .5, h * .22), width: w * .34, height: h * .08);
-    c.drawOval(lid, _fill(lid, const [Color(0xFFE8EEF4), Color(0xFF7D8894)]));
+    c.drawOval(lid, _fill(lid, const [Color(0xFFE8EEF4), Color(0xFF827C95)]));
     c.drawOval(Rect.fromCenter(center: Offset(w * .5, h * .2), width: w * .24, height: h * .05), Paint()..color = Colors.white);
     final drip = Path()
       ..moveTo(w * .4, h * .22)
@@ -226,7 +226,7 @@ class FunArtPainter extends CustomPainter {
       ..close();
     c.drawPath(drip, Paint()..color = Colors.white);
     // kulplar
-    final hp = Paint()..style = PaintingStyle.stroke..strokeWidth = w * .045..color = const Color(0xFF7D8894)..strokeCap = StrokeCap.round;
+    final hp = Paint()..style = PaintingStyle.stroke..strokeWidth = w * .045..color = const Color(0xFF827C95)..strokeCap = StrokeCap.round;
     c.drawArc(Rect.fromCenter(center: Offset(w * .2, h * .58), width: w * .18, height: h * .2), math.pi * .5, math.pi, false, hp);
     c.drawArc(Rect.fromCenter(center: Offset(w * .8, h * .58), width: w * .18, height: h * .2), -math.pi * .5, math.pi, false, hp);
   }
@@ -461,10 +461,10 @@ class PetRoomPainter extends CustomPainter {
     // pencere
     final win = RRect.fromRectAndRadius(Rect.fromLTWH(w * .62, h * .08, w * .28, h * .34), Radius.circular(h * .03));
     c.drawRRect(win.inflate(h * .018), Paint()..color = night ? const Color(0xFF5A4636) : const Color(0xFFFFFFFF));
-    c.drawRRect(win, _fill(win.outerRect, night ? const [Color(0xFF0E1838), Color(0xFF26386A)] : const [Color(0xFF7FC8FF), Color(0xFFCDEBFF)]));
+    c.drawRRect(win, _fill(win.outerRect, night ? const [Color(0xFF180B3B), Color(0xFF36226E)] : const [Color(0xFF7FC8FF), Color(0xFFCDEBFF)]));
     if (night) {
       c.drawCircle(Offset(win.left + win.width * .72, win.top + win.height * .3), h * .05, Paint()..color = const Color(0xFFFFF4C2));
-      c.drawCircle(Offset(win.left + win.width * .78, win.top + win.height * .26), h * .045, Paint()..color = const Color(0xFF16224A));
+      c.drawCircle(Offset(win.left + win.width * .78, win.top + win.height * .26), h * .045, Paint()..color = const Color(0xFF22134D));
       final st = Paint()..color = Colors.white70;
       for (final o in [const Offset(.2, .25), const Offset(.4, .6), const Offset(.15, .75), const Offset(.55, .3)]) {
         c.drawCircle(Offset(win.left + win.width * o.dx, win.top + win.height * o.dy), 1.4, st);
@@ -495,7 +495,7 @@ class PetRoomPainter extends CustomPainter {
     final rug = Rect.fromCenter(center: Offset(w * .4, h * .86), width: w * .62, height: h * .2);
     c.drawOval(rug, _radial(rug, night ? const [Color(0xFF6A4A8A), Color(0xFF3E2A5A)] : const [Color(0xFF6FD3A0), Color(0xFF2E8A62)], radius: .7));
     c.drawOval(rug.deflate(h * .02), Paint()..style = PaintingStyle.stroke..strokeWidth = h * .008..color = Colors.white.withValues(alpha: .35));
-    if (night) c.drawRect(Offset.zero & s, Paint()..color = const Color(0x22000814));
+    if (night) c.drawRect(Offset.zero & s, Paint()..color = const Color(0x22050014));
   }
 
   @override

@@ -251,7 +251,7 @@ class _CommunityChatScreenState extends State<CommunityChatScreen> {
               Expanded(
                 child: Container(
                   padding: const EdgeInsets.fromLTRB(8, 4, 8, 4),
-                  decoration: BoxDecoration(color: const Color(0xCC0A1130), borderRadius: BorderRadius.circular(16), border: Border.all(color: OkeyXColors.gold.withValues(alpha: .22))),
+                  decoration: BoxDecoration(color: const Color(0xCC130832), borderRadius: BorderRadius.circular(16), border: Border.all(color: OkeyXColors.gold.withValues(alpha: .22))),
                   child: _loaded[_channel] != true
                       ? const Center(child: CircularProgressIndicator(color: OkeyXColors.gold))
                       : err != null && rows.isEmpty
@@ -286,7 +286,7 @@ class _CommunityChatScreenState extends State<CommunityChatScreen> {
                       counterText: '',
                       isDense: true,
                       filled: true,
-                      fillColor: const Color(0xCC0E1840),
+                      fillColor: const Color(0xCC1A0B43),
                       hintText: _channel == 'global' ? 'Herkese yaz… (saygılı ol)' : 'Kulübüne yaz…',
                       border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
                     ),
@@ -307,7 +307,7 @@ class _CommunityChatScreenState extends State<CommunityChatScreen> {
     return Container(
       margin: const EdgeInsets.only(top: 6),
       padding: const EdgeInsets.fromLTRB(10, 5, 4, 5),
-      decoration: BoxDecoration(color: const Color(0xCC14214E), borderRadius: BorderRadius.circular(10), border: const Border(left: BorderSide(color: OkeyXColors.gold, width: 3))),
+      decoration: BoxDecoration(color: const Color(0xCC221151), borderRadius: BorderRadius.circular(10), border: const Border(left: BorderSide(color: OkeyXColors.gold, width: 3))),
       child: Row(children: [
         const Icon(Icons.reply_rounded, size: 16, color: OkeyXColors.gold),
         const SizedBox(width: 6),

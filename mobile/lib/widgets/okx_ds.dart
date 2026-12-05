@@ -7,7 +7,7 @@ import '../core/app_theme.dart';
 import '../design/okx_assets.dart';
 import 'okx_kit.dart';
 
-/// OKEYX 20.11.23 ortak tasarım sistemi bileşenleri.
+/// OKEYX ortak tasarım sistemi bileşenleri (20.11.23, Royal Night 20.12).
 ///
 /// Kurallar:
 ///  • Renk/köşe/gölge [OkeyXColors], [OkxRadius], [OkxShadows] üzerinden.
@@ -30,8 +30,8 @@ abstract final class OkxCardTone {
   static const ruby = [Color(0xFFD8333A), Color(0xFF8E1220), Color(0xFF4E0912)];
   static const emerald = [Color(0xFF1FA463), Color(0xFF0D6A3E), Color(0xFF063A22)];
   static const violet = [Color(0xFF9C5CF2), Color(0xFF5B23B8), Color(0xFF2E0F6B)];
-  static const navy = [Color(0xFF2B4BA8), Color(0xFF16296A), Color(0xFF0A1438)];
-  static const teal = [Color(0xFF27B3B0), Color(0xFF136E7A), Color(0xFF083A44)];
+  static const navy = [Color(0xFF2B4BA8), Color(0xFF2A116F), Color(0xFF15073B)];
+  static const teal = [Color(0xFF27B3B0), Color(0xFF2C0D80), Color(0xFF160448)];
   static const amber = [Color(0xFFF2A43A), Color(0xFFB4621A), Color(0xFF5E2C08)];
 }
 
@@ -383,7 +383,7 @@ class OkxRoundIconButton extends StatelessWidget {
               child: Container(
                 decoration: const BoxDecoration(
                   shape: BoxShape.circle,
-                  gradient: RadialGradient(center: Alignment(-.2, -.5), radius: 1, colors: [Color(0xFF2A3F8E), Color(0xFF0E1A48), Color(0xFF070D2A)], stops: [0, .6, 1]),
+                  gradient: RadialGradient(center: Alignment(-.2, -.5), radius: 1, colors: [Color(0xFF422494), Color(0xFF1C0B4B), Color(0xFF0F052C)], stops: [0, .6, 1]),
                 ),
                 alignment: Alignment.center,
                 child: child ?? OkxIconView(icon, size: size * .56),
@@ -411,7 +411,7 @@ class OkxXpBar extends StatelessWidget {
       height: height,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(height),
-        color: const Color(0xCC050A22),
+        color: const Color(0xCC0C0324),
         border: Border.all(color: const Color(0x66C99A3E), width: 1),
       ),
       padding: const EdgeInsets.all(1),
@@ -441,7 +441,7 @@ class OkxPill extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(OkxRadius.pill),
-          gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xF0182B6A), Color(0xF00A1436)]),
+          gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xF02C136F), Color(0xF0150739)]),
           border: Border.all(color: const Color(0xB3C99A3E), width: 1.2),
           boxShadow: OkxShadows.soft,
         ),
@@ -532,7 +532,7 @@ class OkxBottomNav extends StatelessWidget {
               child: Container(
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(OkxRadius.lg - 2),
-                  gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF1C2E6E), Color(0xFF0C1640), Color(0xFF070D2A)]),
+                  gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF301773), Color(0xFF180943), Color(0xFF0F052C)]),
                 ),
               ),
             ),
@@ -600,7 +600,7 @@ class _OkxNavCell extends StatelessWidget {
                 borderRadius: const BorderRadius.vertical(top: Radius.circular(40), bottom: Radius.circular(OkxRadius.lg)),
                 gradient: item.selected
                     ? const RadialGradient(center: Alignment(0, -.4), radius: 1, colors: [Color(0xFFFFB648), Color(0xFFC0620F), Color(0xFF6A2C05)])
-                    : const RadialGradient(center: Alignment(0, -.4), radius: 1, colors: [Color(0xFF3A57B8), Color(0xFF172A70), Color(0xFF0A1440)]),
+                    : const RadialGradient(center: Alignment(0, -.4), radius: 1, colors: [Color(0xFF3A57B8), Color(0xFF2C1275), Color(0xFF170743)]),
                 border: Border.all(color: const Color(0xFFFFD86B), width: 2),
                 boxShadow: OkxShadows.goldGlow,
               ),
@@ -637,7 +637,7 @@ class OkxSideMenu extends StatelessWidget {
       child: Container(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(OkxRadius.lg - 2),
-          gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xEE182A66), Color(0xEE0B1540), Color(0xEE070D2A)]),
+          gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xEE2B136B), Color(0xEE180843), Color(0xEE0F052C)]),
         ),
         padding: const EdgeInsets.symmetric(vertical: 6),
         child: LayoutBuilder(builder: (context, c) {
@@ -785,14 +785,18 @@ class OkxSectionTitle extends StatelessWidget {
       );
 }
 
-/// Altın şeritli pencere çerçevesi (diyalog gövdesi).
+/// Royal Night pencere çerçevesi: altın kenarlı gece moru panel, üstte mor
+/// kurdele başlık, sağ üstte kapat düğmesi. Bütün popup/onay/hata
+/// pencereleri bu gövdeyi kullanır ([OkxAlert], [okxConfirm]).
 class OkxDialogFrame extends StatelessWidget {
   final String title;
+  final Widget? titleWidget;
   final Widget child;
   final VoidCallback? onClose;
   final double maxWidth;
   final List<Widget> actions;
-  const OkxDialogFrame({super.key, required this.title, required this.child, this.onClose, this.maxWidth = 560, this.actions = const []});
+  final EdgeInsetsGeometry bodyPadding;
+  const OkxDialogFrame({super.key, required this.title, required this.child, this.titleWidget, this.onClose, this.maxWidth = 560, this.actions = const [], this.bodyPadding = const EdgeInsets.fromLTRB(OkxSpace.lg, OkxSpace.sm, OkxSpace.lg, OkxSpace.lg)});
 
   @override
   Widget build(BuildContext context) {
@@ -801,32 +805,26 @@ class OkxDialogFrame extends StatelessWidget {
         constraints: BoxConstraints(maxWidth: maxWidth),
         child: Material(
           type: MaterialType.transparency,
-          child: Container(
-            margin: const EdgeInsets.all(OkxSpace.lg),
-            decoration: BoxDecoration(borderRadius: BorderRadius.circular(OkxRadius.xl), gradient: okxGoldRim, boxShadow: OkxShadows.card),
-            padding: const EdgeInsets.all(2.5),
-            child: Container(
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(OkxRadius.xl - 2.5),
-                gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF1B2D6C), Color(0xFF0C1641), Color(0xFF080F2E)]),
-              ),
+          child: Padding(
+            padding: const EdgeInsets.all(OkxSpace.lg),
+            child: OkxPanel(
+              padding: EdgeInsets.zero,
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(OkxSpace.lg, OkxSpace.md, OkxSpace.sm, 0),
+                    padding: const EdgeInsets.fromLTRB(OkxSpace.sm, OkxSpace.sm, OkxSpace.sm, 0),
                     child: Row(children: [
-                      Expanded(child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: OkxText.display.copyWith(fontSize: 21))),
-                      if (onClose != null) OkxRoundIconButton(icon: OkxIcon.close, size: 36, onTap: onClose, tooltip: 'Kapat'),
+                      const SizedBox(width: 36),
+                      Expanded(child: Center(child: title.isEmpty && titleWidget == null ? const SizedBox(height: 8) : OkxRibbon(title, child: titleWidget))),
+                      SizedBox(width: 36, child: onClose == null ? null : OkxCloseButton(onTap: onClose!)),
                     ]),
                   ),
-                  Flexible(child: Padding(padding: const EdgeInsets.all(OkxSpace.lg), child: child)),
+                  Flexible(child: Padding(padding: bodyPadding, child: child)),
                   if (actions.isNotEmpty)
                     Padding(
                       padding: const EdgeInsets.fromLTRB(OkxSpace.lg, 0, OkxSpace.lg, OkxSpace.lg),
-                      child: Row(mainAxisAlignment: MainAxisAlignment.end, children: [
-                        for (var i = 0; i < actions.length; i++) ...[if (i > 0) const SizedBox(width: OkxSpace.sm), actions[i]],
-                      ]),
+                      child: Wrap(alignment: WrapAlignment.center, spacing: OkxSpace.sm, runSpacing: OkxSpace.sm, children: actions),
                     ),
                 ],
               ),
@@ -834,6 +832,194 @@ class OkxDialogFrame extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Altın kenarlı gece moru panel (referanstaki boş çerçeveler).
+class OkxPanel extends StatelessWidget {
+  final Widget child;
+  final EdgeInsetsGeometry padding;
+  final double radius;
+  final List<Color>? colors;
+  final bool glow;
+  const OkxPanel({super.key, required this.child, this.padding = const EdgeInsets.all(OkxSpace.md), this.radius = OkxRadius.lg, this.colors, this.glow = false});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(borderRadius: BorderRadius.circular(radius), gradient: okxGoldRim, boxShadow: [...OkxShadows.card, if (glow) ...OkxShadows.goldGlow]),
+      padding: const EdgeInsets.all(2.2),
+      child: Container(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(radius - 2.2),
+          gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: colors ?? const [Color(0xFF2A1462), Color(0xFF170A3C), Color(0xFF0D0628)]),
+        ),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(radius - 2.2),
+            border: Border.all(color: const Color(0x40FFD86B), width: 1),
+            gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x1FFFFFFF), Color(0x00FFFFFF)], stops: [0, .3]),
+          ),
+          child: Padding(padding: padding, child: child),
+        ),
+      ),
+    );
+  }
+}
+
+/// Mor kurdele başlık (görsel varsa onun üstüne yazı, yoksa çizim).
+class OkxRibbon extends StatelessWidget {
+  final String text;
+  final Widget? child;
+  final double height;
+  const OkxRibbon(this.text, {super.key, this.child, this.height = 40});
+
+  @override
+  Widget build(BuildContext context) {
+    final label = DefaultTextStyle.merge(
+      style: OkxText.display.copyWith(fontSize: height * .44),
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      child: child ?? Text(text),
+    );
+    return ConstrainedBox(
+      constraints: BoxConstraints(minWidth: height * 4.5, minHeight: height),
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          Positioned.fill(
+            child: OkxArt(
+              OkxAssets.ribbon,
+              fit: BoxFit.fill,
+              placeholder: DecoratedBox(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(8),
+                  gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFC07BFF), Color(0xFF7A2FE0), Color(0xFF45108F)]),
+                  border: Border.all(color: const Color(0xFFFFD86B), width: 1.4),
+                ),
+              ),
+            ),
+          ),
+          Padding(padding: EdgeInsets.fromLTRB(height * .9, 2, height * .9, height * .14), child: label),
+        ],
+      ),
+    );
+  }
+}
+
+/// Altın çarpılı kapat düğmesi.
+class OkxCloseButton extends StatelessWidget {
+  final VoidCallback onTap;
+  final double size;
+  const OkxCloseButton({super.key, required this.onTap, this.size = 34});
+
+  @override
+  Widget build(BuildContext context) => OkxRoundIconButton(icon: OkxIcon.close, size: size, onTap: onTap, tooltip: 'Kapat');
+}
+
+/// AlertDialog yerine kullanılan Royal Night penceresi (aynı parametreler).
+class OkxAlert extends StatelessWidget {
+  final Widget? title;
+  final Widget? content;
+  final List<Widget>? actions;
+  final Color? backgroundColor;
+  final ShapeBorder? shape;
+  final bool scrollable;
+  final EdgeInsetsGeometry? contentPadding;
+  final EdgeInsets? insetPadding;
+  final Widget? icon;
+  const OkxAlert({super.key, this.title, this.content, this.actions, this.backgroundColor, this.shape, this.scrollable = false, this.contentPadding, this.insetPadding, this.icon});
+
+  @override
+  Widget build(BuildContext context) {
+    Widget body = DefaultTextStyle.merge(style: OkxText.body.copyWith(fontSize: 14, color: OkeyXColors.cream), child: content ?? const SizedBox.shrink());
+    if (scrollable) body = SingleChildScrollView(child: body);
+    return Dialog(
+      backgroundColor: Colors.transparent,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
+      insetPadding: insetPadding ?? const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+      child: OkxDialogFrame(
+        title: '',
+        titleWidget: title,
+        maxWidth: 620,
+        bodyPadding: contentPadding ?? const EdgeInsets.fromLTRB(OkxSpace.lg, OkxSpace.sm, OkxSpace.lg, OkxSpace.md),
+        actions: actions ?? const [],
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          if (icon != null) ...[icon!, const SizedBox(height: OkxSpace.sm)],
+          Flexible(child: body),
+        ]),
+      ),
+    );
+  }
+}
+
+/// Ortak onay penceresi. Onaylanırsa true döner.
+Future<bool> okxConfirm(BuildContext context, {required String title, required String message, String confirm = 'TAMAM', String cancel = 'VAZGEÇ', bool danger = false, OkxIcon? icon}) async {
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (c) => OkxAlert(
+      title: Text(title),
+      icon: icon == null ? null : OkxIconView(icon, size: 54),
+      content: Text(message, textAlign: TextAlign.center),
+      actions: [
+        OkxButton.ghost(label: cancel, height: 40, onTap: () => Navigator.of(c).pop(false)),
+        OkxButton(label: confirm, height: 40, style: danger ? OkxButtonStyle.red : OkxButtonStyle.green, onTap: () => Navigator.of(c).pop(true)),
+      ],
+    ),
+  );
+  return ok ?? false;
+}
+
+/// Rütbe rozeti (0 bronz … 4 elmas). Görsel yoksa renkli kalkan çizer.
+class OkxRankBadge extends StatelessWidget {
+  final int tier;
+  final double size;
+  const OkxRankBadge({super.key, required this.tier, this.size = 36});
+
+  /// Seviyeden rütbe: 1-9 bronz, 10-24 gümüş, 25-44 altın, 45-69 mor, 70+ elmas.
+  static int tierForLevel(int level) => level >= 70 ? 4 : level >= 45 ? 3 : level >= 25 ? 2 : level >= 10 ? 1 : 0;
+
+  static const _fallback = [Color(0xFFC07A45), Color(0xFFC9D2DE), Color(0xFFFFCE4E), Color(0xFFB067FF), Color(0xFF52B6FF)];
+
+  @override
+  Widget build(BuildContext context) {
+    final t = tier.clamp(0, 4);
+    return OkxArt(OkxAssets.ranks[t], width: size, height: size, placeholder: Icon(Icons.shield_rounded, size: size, color: _fallback[t]));
+  }
+}
+
+/// Kozmetik çerçeve kimliğinden çerçeve görseli (ortası şeffaf).
+String? okxFrameArt(String? id) {
+  if (id == null || id.isEmpty) return null;
+  if (id.contains('fire') || id.contains('flame') || id.contains('ruby')) return OkxAssets.frameFire;
+  if (id.contains('silver') || id.contains('steel')) return OkxAssets.frameSilver;
+  if (id.contains('vip') || id.contains('elite') || id.contains('purple') || id.contains('royal') || id.contains('diamond')) return OkxAssets.framePurple;
+  return OkxAssets.frameGold;
+}
+
+/// Avatar + kozmetik çerçeve. Çerçeve yoksa standart avatar.
+class OkxFramedAvatar extends StatelessWidget {
+  final String name;
+  final String? imageUrl;
+  final String? frameId;
+  final double size;
+  final bool online;
+  const OkxFramedAvatar({super.key, required this.name, this.imageUrl, this.frameId, this.size = 52, this.online = false});
+
+  @override
+  Widget build(BuildContext context) {
+    final art = okxFrameArt(frameId);
+    final avatar = OkxAvatar(name: name, imageUrl: imageUrl, size: size, online: online);
+    if (art == null) return avatar;
+    return SizedBox(
+      width: size,
+      height: size,
+      child: Stack(clipBehavior: Clip.none, children: [
+        avatar,
+        Positioned(left: -size * .22, top: -size * .22, width: size * 1.44, height: size * 1.44, child: IgnorePointer(child: OkxArt(art, placeholder: const SizedBox.shrink()))),
+      ]),
     );
   }
 }
@@ -898,6 +1084,10 @@ class OkxStatusView extends StatelessWidget {
           children: [
             if (icon == null)
               const SizedBox(width: 42, height: 42, child: CircularProgressIndicator(strokeWidth: 3.5, color: Color(0xFFFFCE4E)))
+            else if (kind == OkxStatusKind.empty)
+              const OkxArt(OkxAssets.chest, width: 64, height: 64, placeholder: _OkxFallbackIcon(Icons.inbox_rounded, size: 46))
+            else if (kind == OkxStatusKind.error)
+              const OkxIconView(OkxIcon.info, size: 54)
             else
               _OkxFallbackIcon(icon, size: 46),
             const SizedBox(height: OkxSpace.md),

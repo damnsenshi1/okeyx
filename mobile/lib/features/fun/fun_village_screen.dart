@@ -9,6 +9,7 @@ import '../../core/game_audio.dart';
 import '../lobby/lobby_api.dart';
 import 'fun_art.dart';
 import 'fun_fx.dart';
+import '../../widgets/okx_ds.dart';
 
 /// Eğlence Köyü: evcil dost (kedi/köpek) + çiftlik + mama/yem ekonomisi.
 ///
@@ -90,7 +91,7 @@ class _Fx {
   final Key key = UniqueKey();
 }
 
-const _cardBg = Color(0xE60E1326);
+const _cardBg = Color(0xE6140D27);
 const _gold = Color(0xFFFFD86A);
 const _mint = Color(0xFF6CF2B4);
 const _violet = Color(0xFFC6A8FF);
@@ -248,7 +249,7 @@ class _FunVillageScreenState extends State<FunVillageScreen> with TickerProvider
     final packs = _l(_food['shop']).map(_m).toList();
     await showModalBottomSheet<void>(
       context: context,
-      backgroundColor: const Color(0xFF0E1325),
+      backgroundColor: const Color(0xFF130D26),
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
       builder: (sheet) => StatefulBuilder(
@@ -299,7 +300,7 @@ class _FunVillageScreenState extends State<FunVillageScreen> with TickerProvider
     return Container(
       padding: const EdgeInsets.fromLTRB(8, 10, 8, 8),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF1A2244), Color(0xFF101529)]),
+        gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF241747), Color(0xFF160E2B)]),
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: item == 'pet_food' ? const Color(0x66FF7A9A) : const Color(0x66F2C14E), width: 1.4),
       ),
@@ -311,7 +312,7 @@ class _FunVillageScreenState extends State<FunVillageScreen> with TickerProvider
             bottom: -2,
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-              decoration: BoxDecoration(color: const Color(0xFF0A0D19), borderRadius: BorderRadius.circular(99), border: Border.all(color: _gold)),
+              decoration: BoxDecoration(color: const Color(0xFF0E091A), borderRadius: BorderRadius.circular(99), border: Border.all(color: _gold)),
               child: Text('x${_i(p['qty'])}', style: const TextStyle(fontFamily: OkeyXFonts.number, fontSize: 13, color: _gold)),
             ),
           ),
@@ -340,7 +341,7 @@ class _FunVillageScreenState extends State<FunVillageScreen> with TickerProvider
         child: Container(
           height: 34,
           padding: const EdgeInsets.fromLTRB(4, 2, 10, 2),
-          decoration: BoxDecoration(color: const Color(0xCC0A0D19), borderRadius: BorderRadius.circular(99), border: Border.all(color: const Color(0x55FFD86A))),
+          decoration: BoxDecoration(color: const Color(0xCC0E091A), borderRadius: BorderRadius.circular(99), border: Border.all(color: const Color(0x55FFD86A))),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             FunArt(item, size: 28),
             const SizedBox(width: 3),
@@ -402,7 +403,7 @@ class _FunVillageScreenState extends State<FunVillageScreen> with TickerProvider
               ],
               Container(
                 padding: const EdgeInsets.all(3),
-                decoration: BoxDecoration(color: const Color(0xCC0A0D19), borderRadius: BorderRadius.circular(99), border: Border.all(color: const Color(0x33FFFFFF))),
+                decoration: BoxDecoration(color: const Color(0xCC0E091A), borderRadius: BorderRadius.circular(99), border: Border.all(color: const Color(0x33FFFFFF))),
                 child: Row(mainAxisSize: MainAxisSize.min, children: [tab(0, 'DOSTUM', Icons.pets_rounded), tab(1, 'ÇİFTLİK', Icons.agriculture_rounded)]),
               ),
               const Spacer(),
@@ -447,8 +448,8 @@ class _FunVillageScreenState extends State<FunVillageScreen> with TickerProvider
 
   void _help() => showDialog<void>(
         context: context,
-        builder: (c) => AlertDialog(
-          backgroundColor: const Color(0xFF10152A),
+        builder: (c) => OkxAlert(
+          backgroundColor: const Color(0xFF160E2C),
           title: const Text('Eğlence Köyü nasıl işler?'),
           content: const SingleChildScrollView(
             child: Text(
@@ -476,8 +477,8 @@ class _FunVillageScreenState extends State<FunVillageScreen> with TickerProvider
     final ctrl = TextEditingController(text: kind == 'cat' ? 'Pamuk' : 'Karamel');
     final name = await showDialog<String>(
       context: context,
-      builder: (c) => AlertDialog(
-        backgroundColor: const Color(0xFF11172E),
+      builder: (c) => OkxAlert(
+        backgroundColor: const Color(0xFF180F30),
         title: Text(kind == 'cat' ? 'Kedini sahiplen' : 'Köpeğini sahiplen'),
         content: Column(mainAxisSize: MainAxisSize.min, children: [
           Image.asset(kind == 'cat' ? 'assets/fun/cat_happy.webp' : 'assets/fun/dog_happy.webp', height: 110),
@@ -813,7 +814,7 @@ class _FunVillageScreenState extends State<FunVillageScreen> with TickerProvider
         child: Container(
           height: 54,
           decoration: BoxDecoration(
-            gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: ready ? (hot ? const [Color(0xFF7A45D8), Color(0xFF3A1880)] : const [Color(0xFF26408A), Color(0xFF13225A)]) : const [Color(0xFF1D2442), Color(0xFF141A33)]),
+            gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: ready ? (hot ? const [Color(0xFF7A45D8), Color(0xFF3A1880)] : const [Color(0xFF3E2090), Color(0xFF240F5E)]) : const [Color(0xFF261B44), Color(0xFF1B1235)]),
             borderRadius: BorderRadius.circular(16),
             border: Border.all(color: hot && ready ? _gold : (ready ? const Color(0x55FFFFFF) : Colors.white10), width: hot && ready ? 1.6 : 1),
           ),
@@ -835,7 +836,7 @@ class _FunVillageScreenState extends State<FunVillageScreen> with TickerProvider
                 top: 6,
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-                  decoration: BoxDecoration(color: const Color(0xFF0A0D19), borderRadius: BorderRadius.circular(99), border: Border.all(color: _gold)),
+                  decoration: BoxDecoration(color: const Color(0xFF0E091A), borderRadius: BorderRadius.circular(99), border: Border.all(color: _gold)),
                   child: Text(badge, style: const TextStyle(fontFamily: OkeyXFonts.number, fontSize: 11, color: _gold)),
                 ),
               ),
@@ -860,7 +861,7 @@ class _FunVillageScreenState extends State<FunVillageScreen> with TickerProvider
             height: 46,
             decoration: BoxDecoration(
               gradient: onTap != null ? const LinearGradient(colors: [Color(0xFFFFE08A), Color(0xFFE2B24A), Color(0xFFB9862A)]) : null,
-              color: onTap == null ? const Color(0xFF131931) : null,
+              color: onTap == null ? const Color(0xFF1A1133) : null,
               borderRadius: BorderRadius.circular(16),
             ),
             child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
@@ -928,7 +929,7 @@ class _FunVillageScreenState extends State<FunVillageScreen> with TickerProvider
     final crops = _l(_farm['crops']).map(_m).toList();
     return showModalBottomSheet<String>(
       context: context,
-      backgroundColor: const Color(0xFF0E1325),
+      backgroundColor: const Color(0xFF130D26),
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
       builder: (c) => SafeArea(
         child: Padding(
@@ -945,7 +946,7 @@ class _FunVillageScreenState extends State<FunVillageScreen> with TickerProvider
                       margin: const EdgeInsets.symmetric(horizontal: 4),
                       padding: const EdgeInsets.fromLTRB(6, 8, 6, 8),
                       decoration: BoxDecoration(
-                        gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF1F2951), Color(0xFF11162C)]),
+                        gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF2B1C54), Color(0xFF170F2E)]),
                         borderRadius: BorderRadius.circular(16),
                         border: Border.all(color: _i(cr['feed']) > 0 ? const Color(0x99F2C14E) : Colors.white12),
                       ),
@@ -1026,8 +1027,8 @@ class _FunVillageScreenState extends State<FunVillageScreen> with TickerProvider
   Future<void> _buyAnimal(String kind, int price) async {
     final ok = await showDialog<bool>(
       context: context,
-      builder: (c) => AlertDialog(
-        backgroundColor: const Color(0xFF11172E),
+      builder: (c) => OkxAlert(
+        backgroundColor: const Color(0xFF180F30),
         title: Text(kind == 'chicken' ? 'Tavuk al' : 'İnek al'),
         content: Column(mainAxisSize: MainAxisSize.min, children: [
           Image.asset(kind == 'chicken' ? 'assets/fun/chicken.webp' : 'assets/fun/cow.webp', height: 110),
@@ -1052,8 +1053,8 @@ class _FunVillageScreenState extends State<FunVillageScreen> with TickerProvider
   Future<void> _buyPlot(int price) async {
     final ok = await showDialog<bool>(
       context: context,
-      builder: (c) => AlertDialog(
-        backgroundColor: const Color(0xFF11172E),
+      builder: (c) => OkxAlert(
+        backgroundColor: const Color(0xFF180F30),
         title: const Text('Yeni tarla aç'),
         content: Text('${_money(price)} altına yeni bir tarla açılsın mı?'),
         actions: [
@@ -1077,7 +1078,7 @@ class _FunVillageScreenState extends State<FunVillageScreen> with TickerProvider
     }
     final id = await showModalBottomSheet<String>(
       context: context,
-      backgroundColor: const Color(0xFF0E1325),
+      backgroundColor: const Color(0xFF130D26),
       builder: (c) => SafeArea(
         child: ListView(shrinkWrap: true, padding: const EdgeInsets.all(12), children: [
           const Text('KİMİN TARLASINI SULAYALIM?', style: TextStyle(fontWeight: FontWeight.w900, color: _gold)),
@@ -1236,7 +1237,7 @@ class _FunVillageScreenState extends State<FunVillageScreen> with TickerProvider
                   ),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-                    decoration: BoxDecoration(color: const Color(0xF20A0D19), borderRadius: BorderRadius.circular(99), border: Border.all(color: _gold)),
+                    decoration: BoxDecoration(color: const Color(0xF20E091A), borderRadius: BorderRadius.circular(99), border: Border.all(color: _gold)),
                     child: Row(mainAxisSize: MainAxisSize.min, children: [
                       const Icon(Icons.add_rounded, size: 13, color: _gold),
                       Text(kind == 'cow' ? 'İNEK ' : 'TAVUK ', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 10, color: Colors.white)),
@@ -1325,10 +1326,10 @@ class _FunVillageScreenState extends State<FunVillageScreen> with TickerProvider
       _clock.repeat();
     }
     return Scaffold(
-      backgroundColor: const Color(0xFF090C18),
+      backgroundColor: const Color(0xFF0D0819),
       body: Container(
         decoration: const BoxDecoration(
-          gradient: RadialGradient(center: Alignment(0, -.6), radius: 1.3, colors: [Color(0xFF192141), Color(0xFF090C18)]),
+          gradient: RadialGradient(center: Alignment(0, -.6), radius: 1.3, colors: [Color(0xFF231743), Color(0xFF0D0819)]),
         ),
         child: SafeArea(
           child: Column(children: [
@@ -1664,7 +1665,7 @@ class _PlotView extends StatelessWidget {
               },
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(color: const Color(0xCC0A0D19), borderRadius: BorderRadius.circular(99), border: Border.all(color: const Color(0xFF9CF7C9))),
+                decoration: BoxDecoration(color: const Color(0xCC0E091A), borderRadius: BorderRadius.circular(99), border: Border.all(color: const Color(0xFF9CF7C9))),
                 child: const Row(mainAxisSize: MainAxisSize.min, children: [
                   Icon(Icons.add_rounded, size: 15, color: Color(0xFF9CF7C9)),
                   Text('EK', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 12, color: Color(0xFF9CF7C9))),
@@ -1682,7 +1683,7 @@ class _PlotView extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                 decoration: BoxDecoration(
                   gradient: ready ? const LinearGradient(colors: [Color(0xFFFFE08A), Color(0xFFE2B24A)]) : null,
-                  color: ready ? null : const Color(0xD90A0D19),
+                  color: ready ? null : const Color(0xD90E091A),
                   borderRadius: BorderRadius.circular(99),
                   border: Border.all(color: ready ? Colors.white : Colors.white24),
                 ),
@@ -1781,7 +1782,7 @@ class _LockedPlot extends StatelessWidget {
             child: buyable
                 ? Container(
                     padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                    decoration: BoxDecoration(color: const Color(0xE60A0D19), borderRadius: BorderRadius.circular(99), border: Border.all(color: _gold)),
+                    decoration: BoxDecoration(color: const Color(0xE60E091A), borderRadius: BorderRadius.circular(99), border: Border.all(color: _gold)),
                     child: Row(mainAxisSize: MainAxisSize.min, children: [
                       const Icon(Icons.lock_open_rounded, size: 14, color: _gold),
                       const SizedBox(width: 3),
@@ -1886,7 +1887,7 @@ class _AnimalView extends StatelessWidget {
     final frac = every <= 0 ? 0.0 : (1 - nextIn / every).clamp(0.0, 1.0);
     return Container(
       padding: const EdgeInsets.all(2),
-      decoration: const BoxDecoration(color: Color(0xCC0A0D19), shape: BoxShape.circle),
+      decoration: const BoxDecoration(color: Color(0xCC0E091A), shape: BoxShape.circle),
       child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(value: frac, strokeWidth: 2.6, color: const Color(0xFF9CF7C9), backgroundColor: Colors.white12)),
     );
   }

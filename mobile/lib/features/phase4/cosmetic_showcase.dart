@@ -322,7 +322,7 @@ class _FrameRingState extends State<FrameRing> with SingleTickerProviderStateMix
           child: child,
         ),
         child: Container(
-          decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFF1B124A)),
+          decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFF1F0F4D)),
           alignment: Alignment.center,
           child: widget.child,
         ),
@@ -369,7 +369,7 @@ class CosmeticCard3D extends StatelessWidget {
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [rc.withValues(alpha: .26), const Color(0xF0160E3D), const Color(0xF70B0722)],
+          colors: [rc.withValues(alpha: .26), const Color(0xF0160E3D), const Color(0xF70D0524)],
         ),
         border: Border.all(color: rc.withValues(alpha: equipped ? .95 : .5), width: equipped ? 2 : 1.2),
       ),
@@ -415,7 +415,7 @@ class CosmeticCard3D extends StatelessWidget {
                     )
                   : FilledButton(
                       onPressed: busy ? null : onBuy,
-                      style: FilledButton.styleFrom(backgroundColor: rc.withValues(alpha: .9), foregroundColor: const Color(0xFF160E3F), padding: const EdgeInsets.symmetric(horizontal: 6)),
+                      style: FilledButton.styleFrom(backgroundColor: rc.withValues(alpha: .9), foregroundColor: const Color(0xFF1A0B42), padding: const EdgeInsets.symmetric(horizontal: 6)),
                       child: FittedBox(
                         child: Row(mainAxisSize: MainAxisSize.min, children: [
                           Icon(diamonds ? Icons.diamond_rounded : Icons.monetization_on_rounded, size: 14),
@@ -440,7 +440,7 @@ class CosmeticCard3D extends StatelessWidget {
   static Widget _chip(String text, Color c, {bool dark = false}) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
         decoration: BoxDecoration(
-          color: dark ? const Color(0xCC0B0720) : c,
+          color: dark ? const Color(0xCC0D0622) : c,
           borderRadius: BorderRadius.circular(7),
           border: Border.all(color: c.withValues(alpha: .8)),
         ),
@@ -500,7 +500,7 @@ Future<void> showTryOnTable(
                   child: Center(
                     child: Column(mainAxisSize: MainAxisSize.min, children: [
                       frame == 'frame_none'
-                          ? const CircleAvatar(radius: 26, backgroundColor: Color(0xFF1B124A), child: Icon(Icons.person_rounded, color: Colors.white70))
+                          ? const CircleAvatar(radius: 26, backgroundColor: Color(0xFF1F0F4D), child: Icon(Icons.person_rounded, color: Colors.white70))
                           : FrameRing(color: cosmeticAccent(frame), legendary: frame.contains('royal') || frame.contains('dragon'), size: 58, child: const Icon(Icons.person_rounded, color: Colors.white70)),
                       const SizedBox(height: 4),
                       const Text('SEN', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900, color: Colors.white70)),
@@ -552,7 +552,7 @@ Future<void> showTryOnTable(
                   left: 12,
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                    decoration: BoxDecoration(color: const Color(0xCC0B0720), borderRadius: BorderRadius.circular(12)),
+                    decoration: BoxDecoration(color: const Color(0xCC0D0622), borderRadius: BorderRadius.circular(12)),
                     child: Text('MASADA DENE • ${item['name']}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 11, color: OkeyXColors.gold)),
                   ),
                 ),

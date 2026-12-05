@@ -18,18 +18,34 @@ const brassGradient = LinearGradient(
   stops: [0, .28, .62, 1],
 );
 
+/// Royal Night düğme dolguları: zümrüt (Katıl), mor (Kur), yakut (İptal).
 const greenGradient = LinearGradient(
   begin: Alignment.topCenter,
   end: Alignment.bottomCenter,
-  colors: [Color(0xFF8CFFC6), Color(0xFF3DFF9A), Color(0xFF1FCB76)],
-  stops: [0, .5, 1],
+  colors: [Color(0xFF8DF5B4), Color(0xFF2FC46B), Color(0xFF138A44), Color(0xFF0A5A2B)],
+  stops: [0, .38, .75, 1],
 );
 
 const redGradient = LinearGradient(
   begin: Alignment.topCenter,
   end: Alignment.bottomCenter,
-  colors: [Color(0xFFFF8FB1), Color(0xFFFF4D7E), Color(0xFFC21E5C)],
-  stops: [0, .55, 1],
+  colors: [Color(0xFFFF8E86), Color(0xFFE8343C), Color(0xFFAE1424), Color(0xFF6E0812)],
+  stops: [0, .38, .75, 1],
+);
+
+const purpleGradient = LinearGradient(
+  begin: Alignment.topCenter,
+  end: Alignment.bottomCenter,
+  colors: [Color(0xFFD3A8FF), Color(0xFF9A4DF0), Color(0xFF6420C2), Color(0xFF3A0E80)],
+  stops: [0, .38, .75, 1],
+);
+
+/// Düğmelerin altın metal çerçevesi.
+const _buttonRim = LinearGradient(
+  begin: Alignment.topCenter,
+  end: Alignment.bottomCenter,
+  colors: [Color(0xFFFFF3C4), Color(0xFFE9B949), Color(0xFF9C6A1A), Color(0xFFF2CF6E)],
+  stops: [0, .35, .7, 1],
 );
 
 /// Renkli bölüm vurguları (her mod/özellik kendi renginde).
@@ -59,7 +75,7 @@ class OkxRoom extends StatelessWidget {
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFF0E1A46), Color(0xFF070C24), Color(0xFF0B1A3A)],
+          colors: [Color(0xFF1B0B49), Color(0xFF0E0526), Color(0xFF16083D)],
           stops: [0, .55, 1],
         ),
       ),
@@ -72,6 +88,9 @@ class OkxRoom extends StatelessWidget {
           const IgnorePointer(child: DecoratedBox(decoration: BoxDecoration(gradient: RadialGradient(center: Alignment(-.9, -.9), radius: .9, colors: [Color(0x4A0F6B4A), Color(0x000F6B4A)])))),
           const IgnorePointer(child: DecoratedBox(decoration: BoxDecoration(gradient: RadialGradient(center: Alignment(1.0, .9), radius: .9, colors: [Color(0x337B3FE4), Color(0x007B3FE4)])))),
           if (lamp) const IgnorePointer(child: DecoratedBox(decoration: BoxDecoration(gradient: RadialGradient(center: Alignment(.1, -1.3), radius: 1.0, colors: [Color(0x40FFC845), Color(0x00FFC845)])))),
+          // Royal Night: sol üstte pembe begonvil ışığı, altta gün batımı moru.
+          const IgnorePointer(child: DecoratedBox(decoration: BoxDecoration(gradient: RadialGradient(center: Alignment(-1.05, -1.1), radius: .55, colors: [Color(0x33FF5FB8), Color(0x00FF5FB8)])))),
+          const IgnorePointer(child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x00000000), Color(0x2A5A1E9E)], stops: [.6, 1])))),
           const IgnorePointer(child: CustomPaint(painter: _SparklePainter())),
           child,
         ],
@@ -174,11 +193,11 @@ class OkxFelt extends StatelessWidget {
 /// Çuha teması renk filtresi (yeşil = orijinal doku).
 ColorFilter? okxFeltFilter(String theme) => switch (theme) {
       'bordo' => const ColorFilter.mode(Color(0xFF8A2A2A), BlendMode.color),
-      'navy' => const ColorFilter.mode(Color(0xFF2B4F86), BlendMode.color),
+      'navy' => const ColorFilter.mode(Color(0xFF41268B), BlendMode.color),
       'anthracite' => const ColorFilter.mode(Color(0xFF808080), BlendMode.saturation),
       // Mağazadan alınan masa örtüleri (cloth_*).
-      'cloth_bosphorus' => const ColorFilter.mode(Color(0xFF14808C), BlendMode.color),
-      'cloth_midnight' => const ColorFilter.mode(Color(0xFF233F7A), BlendMode.color),
+      'cloth_bosphorus' => const ColorFilter.mode(Color(0xFF310D93), BlendMode.color),
+      'cloth_midnight' => const ColorFilter.mode(Color(0xFF381E7F), BlendMode.color),
       'cloth_royal' => const ColorFilter.mode(Color(0xFF2B3FB5), BlendMode.color),
       'cloth_sunset' => const ColorFilter.mode(Color(0xFFC8622A), BlendMode.color),
       'cloth_sakura' => const ColorFilter.mode(Color(0xFFC4547F), BlendMode.color),
@@ -196,8 +215,8 @@ ColorFilter? okxFeltFilter(String theme) => switch (theme) {
 
 /// Örtünün mağaza/önizleme rengi (kart ve masada dene için).
 Color okxClothColor(String id) => switch (id) {
-      'cloth_bosphorus' => const Color(0xFF14808C),
-      'cloth_midnight' => const Color(0xFF233F7A),
+      'cloth_bosphorus' => const Color(0xFF310D93),
+      'cloth_midnight' => const Color(0xFF381E7F),
       'cloth_royal' => const Color(0xFF2B3FB5),
       'cloth_sunset' => const Color(0xFFC8622A),
       'cloth_sakura' => const Color(0xFFC4547F),
@@ -206,7 +225,7 @@ Color okxClothColor(String id) => switch (id) {
       'cloth_ember' => const Color(0xFFB8322A),
       'cloth_neon' => const Color(0xFF5EB78C),
       'bordo' => const Color(0xFF8A2A2A),
-      'navy' => const Color(0xFF2B4F86),
+      'navy' => const Color(0xFF41268B),
       'anthracite' => const Color(0xFF3A3A3A),
       _ => const Color(0xFF145C43),
     };
@@ -289,11 +308,11 @@ class OkxLeather extends StatelessWidget {
         gradient: const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xF21A2A63), Color(0xF2111C48), Color(0xF20B1333)],
+          colors: [Color(0xF22B1667), Color(0xF21E0E4B), Color(0xF2150935)],
           stops: [0, .55, 1],
         ),
         border: Border.all(color: borderColor ?? const Color(0x8CC99A3E), width: 1.1),
-        boxShadow: shadows ?? const [BoxShadow(color: Color(0x99030614), blurRadius: 26, offset: Offset(0, 12)), BoxShadow(color: Color(0x1A7B3FE4), blurRadius: 30, spreadRadius: -4)],
+        boxShadow: shadows ?? const [BoxShadow(color: Color(0x99070215), blurRadius: 26, offset: Offset(0, 12)), BoxShadow(color: Color(0x1A7B3FE4), blurRadius: 30, spreadRadius: -4)],
       ),
       child: DecoratedBox(
         decoration: BoxDecoration(
@@ -335,7 +354,7 @@ class _StitchPainter extends CustomPainter {
   bool shouldRepaint(covariant _StitchPainter oldDelegate) => oldDelegate.radius != radius;
 }
 
-enum OkxButtonStyle { brass, ghost, green, red }
+enum OkxButtonStyle { brass, ghost, green, red, purple }
 
 /// Basınca hafif içe çöken, gölgeli oyun butonu.
 class OkxButton extends StatefulWidget {
@@ -348,7 +367,8 @@ class OkxButton extends StatefulWidget {
   final EdgeInsetsGeometry padding;
   final bool expand;
   final Widget? trailing;
-  final double radius;
+  /// Köşe yarıçapı; verilmezse hap (yükseklik/2).
+  final double? radius;
   const OkxButton({
     super.key,
     required this.label,
@@ -360,7 +380,7 @@ class OkxButton extends StatefulWidget {
     this.padding = const EdgeInsets.symmetric(horizontal: 18),
     this.expand = false,
     this.trailing,
-    this.radius = 12,
+    this.radius,
   });
 
   const OkxButton.ghost({
@@ -373,7 +393,7 @@ class OkxButton extends StatefulWidget {
     this.padding = const EdgeInsets.symmetric(horizontal: 18),
     this.expand = false,
     this.trailing,
-    this.radius = 12,
+    this.radius,
   }) : style = OkxButtonStyle.ghost;
 
   const OkxButton.green({
@@ -386,8 +406,34 @@ class OkxButton extends StatefulWidget {
     this.padding = const EdgeInsets.symmetric(horizontal: 18),
     this.expand = false,
     this.trailing,
-    this.radius = 12,
+    this.radius,
   }) : style = OkxButtonStyle.green;
+
+  const OkxButton.purple({
+    super.key,
+    required this.label,
+    this.icon,
+    this.onTap,
+    this.height = 44,
+    this.fontSize = 13,
+    this.padding = const EdgeInsets.symmetric(horizontal: 18),
+    this.expand = false,
+    this.trailing,
+    this.radius,
+  }) : style = OkxButtonStyle.purple;
+
+  const OkxButton.red({
+    super.key,
+    required this.label,
+    this.icon,
+    this.onTap,
+    this.height = 44,
+    this.fontSize = 13,
+    this.padding = const EdgeInsets.symmetric(horizontal: 18),
+    this.expand = false,
+    this.trailing,
+    this.radius,
+  }) : style = OkxButtonStyle.red;
 
   @override
   State<OkxButton> createState() => _OkxButtonState();
@@ -399,12 +445,16 @@ class _OkxButtonState extends State<OkxButton> {
   @override
   Widget build(BuildContext context) {
     final enabled = widget.onTap != null;
+    final radius = widget.radius ?? widget.height / 2;
+    const light = Color(0xFFFFFFFF);
     final (Gradient? grad, Color? bg, Color fg, Color lip, Color? border) = switch (widget.style) {
       OkxButtonStyle.brass => (brassGradient, null, okxTextDark, const Color(0xFF7A5414), null),
-      OkxButtonStyle.green => (greenGradient, null, const Color(0xFF04241A), const Color(0xFF0B4A30), null),
-      OkxButtonStyle.red => (redGradient, null, const Color(0xFFFFF3EC), const Color(0xFF561208), null),
-      OkxButtonStyle.ghost => (null, const Color(0xE6172452), OkeyXColors.cream, const Color(0x00000000), const Color(0x99C99A3E)),
+      OkxButtonStyle.green => (greenGradient, null, light, const Color(0xFF063A1B), null),
+      OkxButtonStyle.red => (redGradient, null, light, const Color(0xFF4A0509), null),
+      OkxButtonStyle.purple => (purpleGradient, null, light, const Color(0xFF240757), null),
+      OkxButtonStyle.ghost => (null, const Color(0xE61E0F48), OkeyXColors.cream, const Color(0x00000000), const Color(0x99C99A3E)),
     };
+    final darkText = widget.style == OkxButtonStyle.brass;
     final content = Row(
       mainAxisSize: widget.expand ? MainAxisSize.max : MainAxisSize.min,
       mainAxisAlignment: MainAxisAlignment.center,
@@ -417,16 +467,48 @@ class _OkxButtonState extends State<OkxButton> {
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
               fontFamily: OkeyXFonts.sans,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w900,
               fontSize: widget.fontSize,
               letterSpacing: .5,
               color: fg,
-              shadows: widget.style == OkxButtonStyle.brass ? const [Shadow(color: Color(0x99FFF0C8), offset: Offset(0, 1))] : null,
+              shadows: darkText
+                  ? const [Shadow(color: Color(0x99FFF0C8), offset: Offset(0, 1))]
+                  : widget.style == OkxButtonStyle.ghost
+                      ? null
+                      : const [Shadow(color: Color(0xAA000000), blurRadius: 2, offset: Offset(0, 1.2))],
             ),
           ),
         ),
         if (widget.trailing != null) ...[const SizedBox(width: 7), widget.trailing!],
       ],
+    );
+    final ghost = widget.style == OkxButtonStyle.ghost;
+    // Royal Night: renkli dolgu + ince altın metal çerçeve + üst parlama.
+    final face = Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(radius),
+        gradient: grad,
+        color: bg,
+        border: border == null ? null : Border.all(color: border, width: 1.4),
+      ),
+      child: Stack(fit: StackFit.passthrough, children: [
+        if (!ghost)
+          Positioned(
+            left: 0,
+            right: 0,
+            top: 0,
+            height: widget.height * .48,
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.vertical(top: Radius.circular(radius)),
+                  gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x59FFFFFF), Color(0x0DFFFFFF)]),
+                ),
+              ),
+            ),
+          ),
+        Padding(padding: widget.padding, child: Center(widthFactor: 1, child: content)),
+      ]),
     );
     return Opacity(
       opacity: enabled ? 1 : .45,
@@ -440,20 +522,17 @@ class _OkxButtonState extends State<OkxButton> {
           duration: const Duration(milliseconds: 90),
           curve: Curves.easeOut,
           height: widget.height,
-          padding: widget.padding,
+          padding: ghost ? EdgeInsets.zero : const EdgeInsets.all(1.8),
           transform: Matrix4.translationValues(0, _down ? 2 : 0, 0),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(widget.radius),
-            gradient: grad,
-            color: bg,
-            border: border == null ? null : Border.all(color: border, width: 1.4),
+            borderRadius: BorderRadius.circular(radius + (ghost ? 0 : 1.8)),
+            gradient: ghost ? null : _buttonRim,
             boxShadow: [
-              if (widget.style != OkxButtonStyle.ghost) BoxShadow(color: lip, offset: Offset(0, _down ? 1 : 3)),
-              BoxShadow(color: const Color(0x80000000), blurRadius: _down ? 6 : 16, offset: Offset(0, _down ? 3 : 8)),
+              if (!ghost) BoxShadow(color: lip, offset: Offset(0, _down ? 1 : 3)),
+              BoxShadow(color: const Color(0x80000000), blurRadius: _down ? 6 : 14, offset: Offset(0, _down ? 3 : 7)),
             ],
           ),
-          alignment: Alignment.center,
-          child: content,
+          child: face,
         ),
       ),
     );
@@ -482,7 +561,7 @@ class OkxIconTile extends StatelessWidget {
             height: size,
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(size * .28),
-              color: active ? null : const Color(0xB30E1840),
+              color: active ? null : const Color(0xB31A0B43),
               gradient: active ? brassGradient : null,
               border: Border.all(color: active ? Colors.transparent : const Color(0x99C99A3E), width: 1.3),
               boxShadow: const [BoxShadow(color: Color(0x66000000), blurRadius: 12, offset: Offset(0, 6))],
@@ -591,7 +670,7 @@ class OkxAvatar extends StatelessWidget {
 
   static const _palette = [
     [Color(0xFF7A5A3C), Color(0xFF203B2E)],
-    [Color(0xFF4F7BB6), Color(0xFF1E3558)],
+    [Color(0xFF4F7BB6), Color(0xFF2C1B5B)],
     [Color(0xFFB6554A), Color(0xFF5A1F19)],
     [Color(0xFF5C9A6E), Color(0xFF1E4A2D)],
     [Color(0xFF6BB390), Color(0xFF284B3A)],
