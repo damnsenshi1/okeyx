@@ -1,0 +1,53 @@
+00:00 +0: loading /home/runner/work/okeyx/okeyx/mobile/test/royal_night_test.dart
+00:00 +0: /home/runner/work/okeyx/okeyx/mobile/test/royal_night_test.dart: rütbe seviyeden doğru hesaplanır, çerçeve kimliği görsele eşlenir
+00:00 +1: /home/runner/work/okeyx/okeyx/mobile/test/royal_night_test.dart: panel, kurdele ve düğmeler 915x412 taşmaz
+00:00 +2: /home/runner/work/okeyx/okeyx/mobile/test/royal_night_test.dart: panel, kurdele ve düğmeler 915x412 taşmaz
+00:00 +3: /home/runner/work/okeyx/okeyx/mobile/test/royal_night_test.dart: panel, kurdele ve düğmeler 1180x820 taşmaz
+00:00 +4: /home/runner/work/okeyx/okeyx/mobile/test/royal_night_test.dart: OkxAlert ve okxConfirm: onay true, vazgeç false döner
+00:00 +5: /home/runner/work/okeyx/okeyx/mobile/test/royal_night_test.dart: sistem ekranı: maintenance telefonda taşmaz
+00:00 +6: /home/runner/work/okeyx/okeyx/mobile/test/royal_night_test.dart: sistem ekranı: update telefonda taşmaz
+00:00 +7: /home/runner/work/okeyx/okeyx/mobile/test/royal_night_test.dart: sistem ekranı: offline telefonda taşmaz
+00:00 +8: /home/runner/work/okeyx/okeyx/mobile/test/royal_night_test.dart: sistem ekranı: sessionExpired telefonda taşmaz
+00:00 +9: /home/runner/work/okeyx/okeyx/mobile/test/royal_night_test.dart: sistem ekranı: reconnecting telefonda taşmaz
+00:00 +10: /home/runner/work/okeyx/okeyx/mobile/test/tutorial_screen_test.dart: öğretici adımlar ilerler ve soru cevaplanmadan geçilmez
+00:01 +11: /home/runner/work/okeyx/okeyx/mobile/test/tutorial_screen_test.dart: öğretici adımlar ilerler ve soru cevaplanmadan geçilmez
+00:01 +12: /home/runner/work/okeyx/okeyx/mobile/test/tutorial_screen_test.dart: öğretici adımlar ilerler ve soru cevaplanmadan geçilmez
+00:01 +13: /home/runner/work/okeyx/okeyx/mobile/test/tutorial_screen_test.dart: öğretici adımlar ilerler ve soru cevaplanmadan geçilmez
+00:01 +14: /home/runner/work/okeyx/okeyx/mobile/test/tutorial_screen_test.dart: öğretici adımlar ilerler ve soru cevaplanmadan geçilmez
+00:01 +15: /home/runner/work/okeyx/okeyx/mobile/test/tutorial_screen_test.dart: öğretici adımlar ilerler ve soru cevaplanmadan geçilmez
+00:01 +16: /home/runner/work/okeyx/okeyx/mobile/test/tutorial_screen_test.dart: öğretici adımlar ilerler ve soru cevaplanmadan geçilmez
+00:01 +17: /home/runner/work/okeyx/okeyx/mobile/test/tutorial_screen_test.dart: öğretici adımlar ilerler ve soru cevaplanmadan geçilmez
+00:01 +18: /home/runner/work/okeyx/okeyx/mobile/test/tutorial_screen_test.dart: öğretici adımlar ilerler ve soru cevaplanmadan geçilmez
+00:01 +19: /home/runner/work/okeyx/okeyx/mobile/test/tutorial_screen_test.dart: öğretici adımlar ilerler ve soru cevaplanmadan geçilmez
+00:01 +20: /home/runner/work/okeyx/okeyx/mobile/test/tutorial_screen_test.dart: öğretici adımlar ilerler ve soru cevaplanmadan geçilmez
+00:01 +21: /home/runner/work/okeyx/okeyx/mobile/test/tutorial_screen_test.dart: öğretici adımlar ilerler ve soru cevaplanmadan geçilmez
+00:02 +22: /home/runner/work/okeyx/okeyx/mobile/test/lobby_home_test.dart: lobi telefon 19.5:9: taşma yok, bütün bölümler görünür
+00:02 +23: /home/runner/work/okeyx/okeyx/mobile/test/rack_golden_test.dart: ıstaka kaplamaları görsel
+00:02 +24: /home/runner/work/okeyx/okeyx/mobile/test/lobby_home_test.dart: lobi telefon 20:9: taşma yok, bütün bölümler görünür
+00:02 +25: /home/runner/work/okeyx/okeyx/mobile/test/lobby_home_test.dart: lobi tablet 4:3: taşma yok, bütün bölümler görünür
+00:02 +26: /home/runner/work/okeyx/okeyx/mobile/test/lobby_home_test.dart: lobi tablet 16:10: taşma yok, bütün bölümler görünür
+00:02 +27: /home/runner/work/okeyx/okeyx/mobile/test/lobby_home_test.dart: her düğme kendi eylemine bağlı
+00:03 +28: /home/runner/work/okeyx/okeyx/mobile/test/lobby_home_test.dart: gerçek görseller paketteyken de taşma yok
+00:03 +29: /home/runner/work/okeyx/okeyx/mobile/test/real_rack_test.dart: rack row fits narrow widths including leading inset and group gaps
+00:03 +30: /home/runner/work/okeyx/okeyx/mobile/test/real_rack_test.dart: rack row scale remains finite at zero and tiny constraints
+00:03 +31: /home/runner/work/okeyx/okeyx/mobile/test/real_rack_test.dart: kozmetik ve yerel tercih doğru ıstaka stiline eşlenir
+00:03 +32: /home/runner/work/okeyx/okeyx/mobile/test/real_rack_test.dart: taş gövdesi varlık yolu bilinen kaplamalara eşlenir
+00:03 +33: /home/runner/work/okeyx/okeyx/mobile/test/real_rack_test.dart: ıstaka iki sırayı katmanlar arasında çizer, taşma yok
+00:03 +34: /home/runner/work/okeyx/okeyx/mobile/test/real_rack_test.dart: işlenebilir taş ve turbo yıldızı rakamı kapatmadan çizilir
+00:04 +35: /home/runner/work/okeyx/okeyx/mobile/test/design_system_test.dart: bileşenler telefon ekranında taşmadan çizilir (görsel yok → yer tutucu)
+00:04 +36: /home/runner/work/okeyx/okeyx/mobile/test/tile_widget_test.dart: taş sayısı görünür ve taşma olmaz
+00:04 +37: /home/runner/work/okeyx/okeyx/mobile/test/tile_widget_test.dart: taş sayısı görünür ve taşma olmaz
+00:04 +38: /home/runner/work/okeyx/okeyx/mobile/test/tile_widget_test.dart: taş sayısı görünür ve taşma olmaz
+00:04 +39: /home/runner/work/okeyx/okeyx/mobile/test/tile_widget_test.dart: taş sayısı görünür ve taşma olmaz
+00:04 +40: /home/runner/work/okeyx/okeyx/mobile/test/tile_widget_test.dart: taş sayısı görünür ve taşma olmaz
+00:04 +41: /home/runner/work/okeyx/okeyx/mobile/test/tile_widget_test.dart: çok küçük alanda da hata vermez
+00:04 +42: /home/runner/work/okeyx/okeyx/mobile/test/tile_widget_test.dart: copyWith yüzü değiştirir, kimliği korur
+00:05 +43: /home/runner/work/okeyx/okeyx/mobile/test/social_chat_test.dart: sunucu mesajı → ekran modeli
+00:05 +44: /home/runner/work/okeyx/okeyx/mobile/test/social_chat_test.dart: zengin balonlar telefon boyutunda taşmadan çizilir
+00:05 +45: All tests passed!
+
+::group::✅ Passing tests
+✅ ıstaka kaplamaları görsel
+::endgroup::
+
+🎉 1 test passed.

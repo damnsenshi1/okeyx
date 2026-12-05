@@ -1,0 +1,107 @@
+[20:52:49] emülatör açılışı bekleniyor
+[20:52:54] uygulama başlatılıyor
+[20:53:06] ekran: 01_acilis_splash_1.png (2331173 bayt)
+[20:53:09] ekran: 02_acilis_splash_2.png (2331173 bayt)
+[20:53:11] ekran: 03_acilis_splash_3.png (2331173 bayt)
+[20:53:16] uygulama çalışıyor
+[20:53:30] ekran: 04_giris.png (2331173 bayt)
+[20:53:37] dokun: MİSAFİR OYNA → 1525 792
+[20:54:06] pencere kapatıldı → 1019 896
+[20:54:11] pencere kapatıldı → 2061 139
+[20:54:30] ekran: 05_ana_lobi.png (3038810 bayt)
+[20:54:47] ekran: 06_lobi_tablet_4x3.png (1918068 bayt)
+[20:55:03] dokun: Oda Kur → 489 993
+[20:55:12] ekran: 07_masa_kur_tur.png (1081658 bayt)
+[20:55:17] dokun: Boş koltukları botla doldur → 1776 528
+[20:55:22] dokun: DEVAM ET → 2094 945
+[20:55:30] ekran: 08_masa_kur_kurallar.png (1079394 bayt)
+[20:55:42] dokun: İPTAL → 1720 945
+[20:55:48] dokun: İPTAL → 1757 945
+[20:55:54] dokun: Oda Bul → 815 993
+[20:56:04] ekran: 09_oda_bul.png (914658 bayt)
+[20:56:09] dokun: Ana Sayfa → 1087 985
+[20:56:15] dokun: Profilim → 693 84
+[20:56:23] ekran: 10_profil.png (1041329 bayt)
+[20:56:31] dokun: ŞANS SALONU → 2121 671
+[20:56:40] ekran: 11_sans_salonu.png (990808 bayt)
+[20:56:45] dokun: GÜNLÜK HAK → 1845 297
+[20:56:52] dokun: ŞANSLI TAŞLAR → 532 615
+[20:57:02] ekran: 12_slot_ana.png (2212300 bayt)
+[20:57:06] dokun: ÇEVİR → 2166 977
+[20:57:12] ekran: 13_slot_oynanis.png (2217549 bayt)
+[20:57:26] ekran: 14_slot_kazanc.png (2309123 bayt)
+[20:57:27] slot sonrası uygulama çalışıyor
+[20:57:35] dokun: KAZI KAZAN → 1996 858
+[20:57:44] ekran: 15_kazi_kazan.png (992147 bayt)
+[20:58:10] BULUNAMADI: KART AL
+[20:58:34] BULUNAMADI: Geçmiş
+[20:58:40] UYARI: ekran dökümü alınamadı
+[20:58:58] BULUNAMADI: TAŞ TAHMİN
+[20:59:18] BULUNAMADI: Ana Sayfa
+[20:59:44] BULUNAMADI: Eğlence KÖY
+[21:00:04] BULUNAMADI: VIP
+[21:00:24] BULUNAMADI: Market
+[21:00:45] BULUNAMADI: ENVANTER
+[21:01:05] BULUNAMADI: Arkadaşlar
+[21:01:25] BULUNAMADI: ENGELLENENLER
+[21:01:45] BULUNAMADI: MESAJLAR Mesaj
+[21:02:05] BULUNAMADI: Ana Sayfa
+[21:02:29] BULUNAMADI: Kulüp
+[21:02:49] BULUNAMADI: Ana Sayfa
+[21:03:12] BULUNAMADI: Görevler
+[21:03:32] BULUNAMADI: Ana Sayfa
+[21:03:55] BULUNAMADI: Etkinlik
+[21:04:15] BULUNAMADI: Ana Sayfa
+[21:04:39] BULUNAMADI: Bildirimler
+[21:04:59] BULUNAMADI: Ayarlar
+[21:05:21] BULUNAMADI: Klasik Okey oyna
+[21:05:41] BULUNAMADI: Ana Sayfa
+[21:06:08] BULUNAMADI: Oda Kur
+[21:06:28] BULUNAMADI: Oda Bul
+[21:06:51] BULUNAMADI: HIZLI OYNA OYNA
+[21:06:54] ekran: 16_masa_101.png (810754 bayt)
+[21:07:03] ekran: 17_masa_101_1.png (810197 bayt)
+[21:07:13] ekran: 18_masa_101_2.png (810197 bayt)
+[21:07:22] ekran: 19_masa_101_3.png (810197 bayt)
+[21:07:43] BULUNAMADI: Oyun menüsü Menü
+[21:07:52] ekran: 20_masa_101_4.png (810197 bayt)
+[21:08:01] ekran: 21_masa_101_5.png (810875 bayt)
+[21:08:10] ekran: 22_masa_101_6.png (810875 bayt)
+[21:08:54] ekran: 23_son.png (811027 bayt)
+[21:08:54] kayıt alındı: tur_1.mp4
+[21:08:54] kayıt alındı: tur_2.mp4
+YOK  acilis_splash
+VAR  giris
+VAR  ana_lobi
+VAR  masa_kur
+VAR  oda_bul
+YOK  oda_bekleme
+YOK  hazir_durumu
+VAR  masa_101
+YOK  klasik_masa
+VAR  slot_ana
+VAR  slot_oynanis
+VAR  slot_kazanc
+VAR  kazi_kazan
+YOK  tas_tahmin
+YOK  eglence_koyu
+VAR  profil
+YOK  vip_elite
+YOK  market
+YOK  envanter
+YOK  arkadaslar
+YOK  mesajlar
+YOK  kulup
+YOK  gorevler
+YOK  etkinlikler
+YOK  ayarlar
+YOK  bildirimler
+YOK  sikayet_destek
+boot: OK
+ekran_goruntusu: 23/23 (en az 6)
+ana_sayfa: 1
+oyun_masasi: 0
+uygulama_sonda_acik: 1
+cokme_anr: 0
+flutter_yakalanmamis_hata: 0 (bilgi)
+[21:08:55] tur bitti: KAPI KALDI

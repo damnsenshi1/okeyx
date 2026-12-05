@@ -1,0 +1,243 @@
+== 01_acilis_splash_1.png
+== 02_acilis_splash_2.png
+== 03_acilis_splash_3.png
+== 04_ana_lobi.png
+== 05_lobi_tablet_4x3.png
+== 06_masa_101.png
+== 07_masa_101_1.png
+== 08_masa_101_2.png
+== 09_masa_101_3.png
+== 10_masa_101_4.png
+== 11_masa_101_5.png
+== 12_masa_101_6.png
+== 13_son.png
+== 01_acilis_splash_1.png
+  PID USER         PR  NI VIRT  RES  SHR S[%CPU] %MEM     TIME+ ARGS
+  456 mediacodec   20   0  11G  72M  18M S 62.5   1.8   0:05.52 media.swcodec oid.media.swcodec/bin/mediaswcodec
+  511 system       18  -2  15G 478M 333M S 25.0  12.2   0:43.38 system_server
+ 4178 u0_a174      10 -10  34G 228M 143M S 21.8   5.8   0:04.91 com.senshilabs.okeyx_mobile
+ 3553 u0_a152      20   0  13G 115M  58M D 21.8   2.9   0:06.81 com.google.android.apps.wallpaper
+ 1657 u0_a113      20   0  14G 293M 232M S 21.8   7.4   0:01.91 com.google.android.apps.wellbeing
+ 3090 u0_a119      20   0  13G 182M 119M S 18.7   4.6   0:01.49 com.google.android.gms.unstable
+ 4362 u0_a128      20   0  13G 112M  65M S 15.6   2.8   0:00.29 com.google.android.apps.docs
+ 1770 u0_a167      20   0  13G 116M  67M S 12.5   2.9   0:00.94 com.google.android.providers.media.module
+== 02_acilis_splash_2.png
+  PID USER         PR  NI VIRT  RES  SHR S[%CPU] %MEM     TIME+ ARGS
+ 3553 u0_a152      20   0  13G 123M  58M D 45.7   3.1   0:07.87 com.google.android.apps.wallpaper
+ 1091 u0_a119      20   0  14G 242M 163M S 34.2   6.1   0:07.66 com.google.android.gms.persistent
+  511 system       18  -2  15G 478M 328M R 34.2  12.2   0:44.09 system_server
+ 4521 u0_i9000     10 -10 231G 119M  72M S 31.4   3.0   0:00.16 com.google.android.webview:sandboxed_process0:org.chromium.content.app.Sandbo
+   57 root         20   0    0    0    0 R 28.5   0.0   0:02.95 [kswapd0]
+ 3090 u0_a119      20   0  13G 186M 119M S 25.7   4.7   0:01.86 com.google.android.gms.unstable
+ 1355 u0_a119      20   0  14G 253M 182M S 25.7   6.4   0:04.02 com.google.android.gms
+  819 u0_a157      20   0  14G 226M 136M S 14.2   5.7   0:08.31 com.android.systemui
+== 03_acilis_splash_3.png
+  PID USER         PR  NI VIRT  RES  SHR S[%CPU] %MEM     TIME+ ARGS
+  511 system       18  -2  15G 460M 328M S 61.2  11.7   0:44.98 system_server
+   57 root         20   0    0    0    0 S 42.8   0.0   0:03.07 [kswapd0]
+ 3553 u0_a152      20   0  13G 123M  59M S 28.5   3.1   0:08.72 com.google.android.apps.wallpaper
+ 1091 u0_a119      20   0  14G 253M 168M S 28.5   6.4   0:08.17 com.google.android.gms.persistent
+ 3090 u0_a119      20   0  13G 187M 119M S 10.2   4.7   0:02.14 com.google.android.gms.unstable
+ 4740 u0_a124      20   0  13G  99M  55M R  8.1   2.5   0:00.14 com.google.android.calendar
+ 1615 u0_a135      20   0  13G 197M 129M S  8.1   5.0   0:04.77 com.google.android.inputmethod.latin
+ 2234 u0_a112      20   0  14G 180M 123M S  6.1   4.5   0:02.67 com.google.android.apps.messaging
+== 04_giris.png
+  PID USER         PR  NI VIRT  RES  SHR S[%CPU] %MEM     TIME+ ARGS
+ 1615 u0_a135      20   0  13G 179M 128M S 43.2   4.5   0:05.59 com.google.android.inputmethod.latin
+ 1355 u0_a119      20   0  14G 241M 166M S 40.5   6.1   0:07.10 com.google.android.gms
+  511 system       18  -2  15G 369M 267M S 40.5   9.4   0:52.69 system_server
+ 1091 u0_a119      20   0  14G 212M 151M S 32.4   5.4   0:15.91 com.google.android.gms.persistent
+ 5485 u0_a159      20   0  13G 129M  89M S 29.7   3.2   0:00.43 com.google.android.permissioncontroller
+ 1140 system       20   0  13G 149M 106M S 16.2   3.7   0:03.45 com.android.settings
+  819 u0_a157      20   0  14G 203M 132M S 13.5   5.1   0:09.05 com.android.systemui
+ 5544 u0_a107      20   0  13G 178M 133M S  5.4   4.5   0:01.28 com.google.android.settings.intelligence
+== 05_ana_lobi.png
+  PID USER         PR  NI VIRT  RES  SHR S[%CPU] %MEM     TIME+ ARGS
+ 4178 u0_a174      10 -10  34G 279M 190M S 28.5   7.1   0:33.18 com.senshilabs.okeyx_mobile
+  511 system       18  -2  15G 335M 242M S 26.5   8.5   1:01.32 system_server
+  456 mediacodec   20   0  11G  65M  12M S 24.4   1.6   0:33.49 media.swcodec oid.media.swcodec/bin/mediaswcodec
+  333 system       -3   0  11G  12M  10M S 14.2   0.2   0:15.64 android.hardware.graphics.composer@2.4-service
+ 1091 u0_a119      20   0  14G 215M 149M S 12.2   5.4   0:24.84 com.google.android.gms.persistent
+ 4022 shell        20   0  11G  34M  26M S  6.1   0.8   0:04.88 screenrecord --bit-rate 6000000 --time-limit 175 /sdcard/tur_1.mp4
+  819 u0_a157      20   0  14G 192M 130M R  6.1   4.8   0:09.43 com.android.systemui
+ 7519 shell        20   0  10G 4.8M 4.0M R  4.0   0.1   0:00.11 top -b -n 1 -m 8
+== 06_lobi_tablet_4x3.png
+  PID USER         PR  NI VIRT  RES  SHR S[%CPU] %MEM     TIME+ ARGS
+  819 u0_a157      20   0  14G 233M 154M S 37.2   5.9   0:11.47 com.android.systemui
+ 4178 u0_a174      10 -10  34G 280M 190M S 30.5   7.1   0:38.35 com.senshilabs.okeyx_mobile
+  456 mediacodec   20   0  11G  65M  13M S 18.6   1.6   0:39.37 media.swcodec oid.media.swcodec/bin/mediaswcodec
+  392 system       -3   0  11G  22M  17M S 15.2   0.5   0:25.57 surfaceflinger
+ 1998 u0_a120      20   0  30G 282M 208M S 13.5   7.2   0:08.42 com.google.android.googlequicksearchbox:search
+ 3853 u0_a142      20   0  14G 157M 116M S  6.7   3.9   0:01.25 com.google.android.apps.photos
+ 1091 u0_a119      20   0  14G 224M 148M R  5.0   5.7   0:26.22 com.google.android.gms.persistent
+  511 system       18  -2  15G 281M 200M R  5.0   7.1   1:03.07 system_server
+== 07_masa_kur_tur.png
+  PID USER         PR  NI VIRT  RES  SHR S[%CPU] %MEM     TIME+ ARGS
+ 4178 u0_a174      10 -10  34G 280M 190M S 22.9   7.1   0:47.35 com.senshilabs.okeyx_mobile
+  456 mediacodec   20   0  11G  66M  13M S 21.3   1.6   0:48.45 media.swcodec oid.media.swcodec/bin/mediaswcodec
+ 4022 shell        20   0  11G  35M  26M S 19.6   0.8   0:08.24 screenrecord --bit-rate 6000000 --time-limit 175 /sdcard/tur_1.mp4
+ 1091 u0_a119      20   0  14G 228M 148M S 13.1   5.8   0:29.43 com.google.android.gms.persistent
+ 1355 u0_a119      20   0  14G 240M 180M S 11.4   6.1   0:11.00 com.google.android.gms
+ 5674 u0_a144      20   0  13G  83M  55M R  8.1   2.1   0:00.08 com.google.android.marvin.talkback
+ 8045 shell        20   0  10G 4.9M 4.1M R  3.2   0.1   0:00.14 top -b -n 1 -m 8
+  385 audioserver  20   0  11G  19M  17M S  3.2   0.4   0:01.30 audioserver
+== 08_masa_kur_kurallar.png
+  PID USER         PR  NI VIRT  RES  SHR S[%CPU] %MEM     TIME+ ARGS
+  456 mediacodec   20   0  11G  66M  14M S 55.7   1.6   0:56.43 media.swcodec oid.media.swcodec/bin/mediaswcodec
+ 4178 u0_a174      10 -10  34G 281M 190M S 26.9   7.1   0:55.52 com.senshilabs.okeyx_mobile
+ 1998 u0_a120      20   0  30G 283M 213M S 11.5   7.2   0:10.79 com.google.android.googlequicksearchbox:search
+  511 system       18  -2  15G 292M 202M S  7.6   7.4   1:06.12 system_server
+ 1615 u0_a135      20   0  13G 178M 129M S  5.7   4.5   0:09.07 com.google.android.inputmethod.latin
+ 1091 u0_a119      20   0  14G 229M 148M S  5.7   5.8   0:31.23 com.google.android.gms.persistent
+ 8292 shell        20   0  10G 5.2M 4.2M R  3.8   0.1   0:00.13 top -b -n 1 -m 8
+ 3853 u0_a142      20   0  14G 156M 116M S  3.8   3.9   0:01.65 com.google.android.apps.photos
+== 09_oda_bul.png
+  PID USER         PR  NI VIRT  RES  SHR S[%CPU] %MEM     TIME+ ARGS
+  333 system       -3   0  11G  12M  10M S 38.3   0.2   0:35.91 android.hardware.graphics.composer@2.4-service
+ 4178 u0_a174      10 -10  34G 288M 190M S 30.0   7.3   1:10.08 com.senshilabs.okeyx_mobile
+ 1091 u0_a119      20   0  14G 236M 155M S 20.0   6.0   0:37.09 com.google.android.gms.persistent
+ 7411 u0_a107      20   0  13G 183M 138M S  8.3   4.6   0:01.64 com.google.android.settings.intelligence
+ 8869 shell        20   0  10G 5.0M 3.9M R  3.3   0.1   0:00.12 top -b -n 1 -m 8
+ 5648 u0_a119      20   0  13G 139M 105M S  1.6   3.5   0:00.75 com.google.android.gms.ui
+ 1355 u0_a119      20   0  14G 212M 157M S  1.6   5.4   0:12.74 com.google.android.gms
+  511 system       18  -2  15G 362M 268M S  1.6   9.2   1:09.62 system_server
+== 10_profil.png
+  PID USER         PR  NI VIRT  RES  SHR S[%CPU] %MEM     TIME+ ARGS
+ 4178 u0_a174      10 -10  34G 292M 190M S 35.2   7.4   1:19.94 com.senshilabs.okeyx_mobile
+  333 system       -3   0  11G  12M  10M S 23.5   0.2   0:41.62 android.hardware.graphics.composer@2.4-service
+ 1998 u0_a120      20   0  30G 288M 214M R 15.6   7.3   0:13.72 com.google.android.googlequicksearchbox:search
+  511 system       18  -2  15G 304M 212M R 11.7   7.7   1:11.49 system_server
+ 2285 u0_a77       20   0  13G  90M  59M S  9.8   2.3   0:01.98 android.process.media
+ 9269 shell        20   0  10G 5.0M 4.0M R  3.9   0.1   0:00.14 top -b -n 1 -m 8
+ 1770 u0_a167      20   0  13G 103M  68M S  3.9   2.6   0:02.56 com.google.android.providers.media.module
+ 1091 u0_a119      20   0  14G 218M 149M S  3.9   5.5   0:41.01 com.google.android.gms.persistent
+== 11_sans_salonu.png
+  PID USER         PR  NI VIRT  RES  SHR S[%CPU] %MEM     TIME+ ARGS
+  511 system       18  -2  15G 365M 257M S 44.4   9.3   1:14.01 system_server
+ 4178 u0_a174      10 -10  34G 299M 190M S 31.1   7.6   1:28.21 com.senshilabs.okeyx_mobile
+ 9464 u0_a119      20   0  13G 204M 126M R 24.4   5.1   0:02.47 com.google.android.gms.persistent
+ 9549 u0_a119      20   0  13G 157M 111M R 22.2   4.0   0:00.88 com.google.android.gms
+ 9791 shell        20   0  10G 5.1M 4.0M R  4.4   0.1   0:00.12 top -b -n 1 -m 8
+ 1815 u0_a119      20   0  13G  78M  50M S  4.4   2.0   0:01.24 com.google.process.gservices
+  979 bluetooth    20   0  13G  89M  61M S  4.4   2.2   0:00.83 com.google.android.bluetooth
+ 5485 u0_a159      20   0  13G 116M  85M S  2.2   2.9   0:01.54 com.google.android.permissioncontroller
+== 12_slot_ana.png
+  PID USER         PR  NI VIRT  RES  SHR S[%CPU] %MEM     TIME+ ARGS
+ 4178 u0_a174      10 -10  34G 301M 190M S 33.9   7.6   1:40.47 com.senshilabs.okeyx_mobile
+ 9464 u0_a119      20   0  14G 250M 165M S 24.5   6.3   0:09.69 com.google.android.gms.persistent
+  511 system       18  -2  15G 348M 248M S 18.8   8.8   1:18.43 system_server
+  333 system       -3   0  11G  12M  10M S 16.9   0.2   0:52.72 android.hardware.graphics.composer@2.4-service
+ 3853 u0_a142      20   0  14G 159M 117M S  7.5   4.0   0:02.29 com.google.android.apps.photos
+ 1770 u0_a167      20   0  13G 105M  68M S  3.7   2.6   0:02.77 com.google.android.providers.media.module
+ 9998 shell        20   0  10G 4.9M 4.1M R  1.8   0.1   0:00.13 top -b -n 1 -m 8
+ 4020 shell        20   0  10G 3.4M 2.8M S  1.8   0.0   0:00.65 logcat -v time
+== 13_slot_oynanis.png
+  PID USER         PR  NI VIRT  RES  SHR S[%CPU] %MEM     TIME+ ARGS
+  333 system       -3   0  11G  12M  10M S 30.2   0.2   0:54.73 android.hardware.graphics.composer@2.4-service
+ 4178 u0_a174      10 -10  34G 302M 190M S 20.9   7.7   1:45.78 com.senshilabs.okeyx_mobile
+ 9464 u0_a119      20   0  13G 204M 143M S 16.2   5.2   0:13.43 com.google.android.gms.persistent
+  511 system       18  -2  15G 348M 249M S 16.2   8.9   1:20.02 system_server
+ 5347 u0_a145      20   0  14G 133M  99M S  9.3   3.3   0:01.38 com.google.android.gm
+10145 shell        20   0  10G 4.7M 3.9M R  4.6   0.1   0:00.12 top -b -n 1 -m 8
+ 4362 u0_a128      20   0  13G 137M 103M S  4.6   3.5   0:01.32 com.google.android.apps.docs
+ 3853 u0_a142      20   0  14G 159M 117M S  4.6   4.0   0:02.33 com.google.android.apps.photos
+== 14_slot_kazanc.png
+  PID USER         PR  NI VIRT  RES  SHR S[%CPU] %MEM     TIME+ ARGS
+  333 system       -3   0  11G  12M  10M S 42.5   0.2   0:58.88 android.hardware.graphics.composer@2.4-service
+ 4178 u0_a174      10 -10  34G 302M 190M R 35.0   7.7   1:52.48 com.senshilabs.okeyx_mobile
+ 9464 u0_a119      20   0  13G 217M 144M S 32.5   5.5   0:17.25 com.google.android.gms.persistent
+  511 system       18  -2  15G 345M 251M S 10.0   8.8   1:22.07 system_server
+10431 shell        20   0  10G 4.7M 3.9M R  5.0   0.1   0:00.08 top -b -n 1 -m 8
+ 2088 system       20   0  13G  70M  44M S  2.5   1.7   0:00.12 com.android.keychain
+ 1140 system       20   0  13G 152M 111M S  2.5   3.8   0:06.47 com.android.settings
+  456 mediacodec   20   0  11G  21M  15M S  2.5   0.5   1:04.81 media.swcodec oid.media.swcodec/bin/mediaswcodec
+== 15_kazi_kazan.png
+  PID USER         PR  NI VIRT  RES  SHR S[%CPU] %MEM     TIME+ ARGS
+  333 system       -3   0  11G  12M  10M S 43.5   0.2   1:05.89 android.hardware.graphics.composer@2.4-service
+ 4178 u0_a174      10 -10  34G 306M 198M S 41.0   7.8   2:01.54 com.senshilabs.okeyx_mobile
+ 1540 u0_a111      20   0  13G 116M  81M S  5.1   2.9   0:02.96 com.google.android.dialer
+10660 shell        20   0  10G 4.8M 4.1M R  2.5   0.1   0:00.13 top -b -n 1 -m 8
+  392 system       -3   0  11G  21M  17M S  2.5   0.5   0:41.57 surfaceflinger
+ 9671 prng_seeder  20   0  10G 5.8M 5.0M S  0.0   0.1   0:00.01 prng_seeder
+ 9573 u0_a119      20   0  13G 139M 103M S  0.0   3.5   0:00.68 com.google.android.gms.ui
+ 9549 u0_a119      20   0  14G 182M 135M S  0.0   4.6   0:04.31 com.google.android.gms
+== 16_masa_101.png
+  PID USER         PR  NI VIRT  RES  SHR S[%CPU] %MEM     TIME+ ARGS
+13980 shell        20   0  10G 4.7M 3.9M R  3.1   0.1   0:00.09 top -b -n 1 -m 8
+ 9464 u0_a119      20   0  13G 223M 154M S  3.1   5.6   0:27.90 com.google.android.gms.persistent
+13819 u0_a119      20   0  13G 124M  93M S  0.0   3.1   0:00.18 com.google.android.gms
+13565 root         20   0    0    0    0 I  0.0   0.0   0:01.02 [kworker/1:1-virtio_vsock]
+13532 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/3:0H-kblockd]
+13513 shell        20   0  11G  34M  25M S  0.0   0.8   0:00.39 screenrecord --bit-rate 6000000 --time-limit 175 /sdcard/tur_2.mp4
+13210 u0_a119      20   0  13G 128M  96M S  0.0   3.2   0:00.16 com.google.android.gms.unstable
+12940 u0_a142      20   0  14G 129M  94M S  0.0   3.3   0:00.32 com.google.android.apps.photos
+== 17_masa_101_1.png
+  PID USER         PR  NI VIRT  RES  SHR S[%CPU] %MEM     TIME+ ARGS
+14016 shell        20   0  10G 4.8M 4.0M R  6.2   0.1   0:00.09 top -b -n 1 -m 8
+13565 root         20   0    0    0    0 I  3.1   0.0   0:01.17 [kworker/1:1-virtio_vsock]
+  343 system       20   0  10G 5.1M 4.9M S  3.1   0.1   0:06.36 android.hardware.sensors@2.1-service.multihal
+   13 root         20   0    0    0    0 S  3.1   0.0   0:00.40 [ksoftirqd/0]
+13819 u0_a119      20   0  13G 124M  93M S  0.0   3.1   0:00.20 com.google.android.gms
+13532 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/3:0H-kblockd]
+13513 shell        20   0  11G  34M  25M S  0.0   0.8   0:00.44 screenrecord --bit-rate 6000000 --time-limit 175 /sdcard/tur_2.mp4
+13210 u0_a119      20   0  13G 128M  96M S  0.0   3.2   0:00.17 com.google.android.gms.unstable
+== 18_masa_101_2.png
+  PID USER         PR  NI VIRT  RES  SHR S[%CPU] %MEM     TIME+ ARGS
+  511 system       18  -2  15G 354M 254M S  6.2   9.0   1:36.65 system_server
+14068 shell        20   0  10G 4.8M 4.0M R  3.1   0.1   0:00.09 top -b -n 1 -m 8
+ 1686 u0_a69       20   0  13G  90M  59M S  3.1   2.2   0:01.13 android.process.acore
+   37 root         20   0    0    0    0 S  3.1   0.0   0:01.93 [ksoftirqd/3]
+14023 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/u9:0]
+13819 u0_a119      20   0  13G 135M 102M S  0.0   3.4   0:00.55 com.google.android.gms
+13565 root         20   0    0    0    0 I  0.0   0.0   0:01.34 [kworker/1:1-virtio_vsock]
+13532 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/3:0H-kblockd]
+== 19_masa_101_3.png
+  PID USER         PR  NI VIRT  RES  SHR S[%CPU] %MEM     TIME+ ARGS
+14101 shell        20   0  10G 4.8M 4.0M R  3.2   0.1   0:00.08 top -b -n 1 -m 8
+  511 system       18  -2  15G 356M 254M S  3.2   9.0   1:37.01 system_server
+  358 wifi         20   0  10G 4.4M 4.1M S  3.2   0.1   0:00.23 android.hardware.wifi@1.0-service
+14023 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/u9:0-blk_crypto_wq]
+13819 u0_a119      20   0  13G 136M 103M S  0.0   3.4   0:00.63 com.google.android.gms
+13565 root         20   0    0    0    0 I  0.0   0.0   0:01.47 [kworker/1:1-events]
+13532 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/3:0H-kblockd]
+13513 shell        20   0  11G  34M  25M S  0.0   0.8   0:00.51 screenrecord --bit-rate 6000000 --time-limit 175 /sdcard/tur_2.mp4
+== 20_masa_101_4.png
+  PID USER         PR  NI VIRT  RES  SHR S[%CPU] %MEM     TIME+ ARGS
+14227 shell        20   0  10G 4.7M 3.9M R  3.1   0.1   0:00.08 top -b -n 1 -m 8
+  511 system       18  -2  15G 360M 254M S  3.1   9.2   1:37.49 system_server
+14023 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/u9:0-blk_crypto_wq]
+13819 u0_a119      20   0  13G 138M 103M S  0.0   3.5   0:00.72 com.google.android.gms
+13565 root         20   0    0    0    0 I  0.0   0.0   0:01.47 [kworker/1:1-virtio_vsock]
+13532 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/3:0H-kblockd]
+13513 shell        20   0  11G  34M  25M S  0.0   0.8   0:00.64 screenrecord --bit-rate 6000000 --time-limit 175 /sdcard/tur_2.mp4
+13210 u0_a119      20   0  13G 128M  96M S  0.0   3.2   0:00.19 com.google.android.gms.unstable
+== 21_masa_101_5.png
+  PID USER         PR  NI VIRT  RES  SHR S[%CPU] %MEM     TIME+ ARGS
+14246 shell        20   0  10G 4.8M 4.0M R  3.2   0.1   0:00.07 top -b -n 1 -m 8
+14023 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/u9:0-blk_crypto_wq]
+13819 u0_a119      20   0  13G 138M 103M S  0.0   3.5   0:00.73 com.google.android.gms
+13565 root         20   0    0    0    0 I  0.0   0.0   0:01.47 [kworker/1:1-virtio_vsock]
+13532 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/3:0H-kblockd]
+13513 shell        20   0  11G  34M  25M S  0.0   0.8   0:00.66 screenrecord --bit-rate 6000000 --time-limit 175 /sdcard/tur_2.mp4
+13210 u0_a119      20   0  13G 128M  96M S  0.0   3.2   0:00.19 com.google.android.gms.unstable
+12940 u0_a142      20   0  14G 130M  94M S  0.0   3.3   0:00.42 com.google.android.apps.photos
+== 22_masa_101_6.png
+  PID USER         PR  NI VIRT  RES  SHR S[%CPU] %MEM     TIME+ ARGS
+14253 shell        20   0  10G 4.9M 4.2M R  3.2   0.1   0:00.08 top -b -n 1 -m 8
+11669 root         20   0    0    0    0 I  3.2   0.0   0:04.89 [kworker/1:0-virtio_vsock]
+ 9464 u0_a119      20   0  13G 205M 147M S  3.2   5.2   0:28.68 com.google.android.gms.persistent
+  137 root         20   0    0    0    0 I  3.2   0.0   0:02.93 [kworker/u8:2-phy1]
+14023 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/u9:0-blk_crypto_wq]
+13819 u0_a119      20   0  13G 138M 103M S  0.0   3.5   0:00.73 com.google.android.gms
+13565 root         20   0    0    0    0 I  0.0   0.0   0:01.47 [kworker/1:1-virtio_vsock]
+13532 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/3:0H-kblockd]
+== 23_son.png
+  PID USER         PR  NI VIRT  RES  SHR S[%CPU] %MEM     TIME+ ARGS
+14345 shell        20   0  10G 4.8M 4.1M R  3.1   0.1   0:00.08 top -b -n 1 -m 8
+11669 root         20   0    0    0    0 I  3.1   0.0   0:05.43 [kworker/1:0-virtio_vsock]
+   13 root         20   0    0    0    0 S  3.1   0.0   0:00.43 [ksoftirqd/0]
+14276 u0_a142      20   0  14G 111M  80M S  0.0   2.8   0:00.12 com.google.android.apps.photos:mediametadataservice
+14269 u0_a111      20   0  13G 105M  71M S  0.0   2.6   0:00.31 com.google.android.dialer
+14023 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/u9:0-fscrypt_read_queue]
+13819 u0_a119      20   0  13G 138M 103M S  0.0   3.5   0:00.76 com.google.android.gms
+13565 root         20   0    0    0    0 I  0.0   0.0   0:01.47 [kworker/1:1-virtio_vsock]
