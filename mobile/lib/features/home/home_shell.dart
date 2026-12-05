@@ -1264,6 +1264,8 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                 OkxButton.ghost(label: 'CEZALARIM', icon: Icons.gavel_rounded, height: 38, fontSize: 11, onTap: () => unawaited(showAppealSheet(context, _api))),
                 const SizedBox(width: 6),
                 OkxButton.ghost(label: 'AYARLAR', icon: Icons.settings_rounded, height: 38, fontSize: 11, onTap: _openSettings),
+                const SizedBox(width: 6),
+                OkxButton.purple(label: 'ŞANS SALONU', icon: Icons.casino_rounded, height: 38, fontSize: 11, onTap: () => _go(5)),
               ],
             ),
             LayoutBuilder(builder: (context, c) {

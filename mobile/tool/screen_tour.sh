@@ -110,12 +110,14 @@ log "uygulama başlatılıyor"
 # (yalnız bu turda; telefondaki uygulama varsayılan çiziciyi kullanır).
 a 40 shell am start -W -n $APP/.MainActivity --ez enable-impeller false >/dev/null || a 20 shell monkey -p $APP -c android.intent.category.LAUNCHER 1 >/dev/null
 # 1) Açılış (splash) — yükleme sürerken
-sleep 5; shot acilis_splash; mark acilis_splash
-sleep 10; shot acilis_yukleme
+sleep 1; shot acilis_splash_1
+shot acilis_splash_2
+shot acilis_splash_3
+seen "GÜVENLİ BAĞLANTI" "başlatılıyor" "eşitleniyor" && { shot acilis_splash; mark acilis_splash; }
 alive && log "uygulama çalışıyor" || log "UYARI: uygulama süreci yok"
-sleep 6; dismiss
-# 2) Giriş ekranı (temiz kurulumda gelir)
-if seen "MİSAFİR OYNA" "Hoş Geldin"; then shot giris; mark giris; fi
+sleep 10
+# 2) Giriş ekranı (temiz kurulumda gelir) — pencere kapatmadan önce
+if seen "MİSAFİR OYNA" "Hoş Geldin" "Yerini seç"; then shot giris; mark giris; fi
 
 # Oturum açıksa lobi doğrudan gelir; yedek koordinata dokunmak lobideki bir karta basardı.
 if seen "Ana Sayfa" "Oda Bul"; then log "oturum açık: lobi görünüyor, misafir girişi atlandı"
@@ -147,7 +149,7 @@ tap "Ana Sayfa" >/dev/null; sleep 3
 # 16) Profil + Şans Salonu yolu
 if tap "Profilim"; then sleep 4; shot profil; mark profil; fi
 # Şans Salonu (Profilim kısayolu) → günlük jeton → slot, kazı kazan, taş tahmin
-if tap "Şanslı Taşlar"; then
+if tap "ŞANS SALONU" "Şanslı Taşlar"; then
   sleep 4; shot sans_salonu
   tap "GÜNLÜK HAK" >/dev/null && sleep 3
   # 10-12) Slot: ana ekran, oynanış, kazanç (kazanç gelene kadar en çok 12 çevirme)
@@ -202,16 +204,18 @@ tap "MESAJLAR" "Mesaj" && { sleep 4; shot mesajlar; mark mesajlar; a 10 shell in
 tap "Ana Sayfa" >/dev/null; sleep 3
 # 22) Kulüp
 tap "Kulüp" && { sleep 5; shot kulup; mark kulup; }
-# 23-24) Görevler ve Etkinlikler
-tap "Görevler" && { sleep 5; shot gorevler; mark gorevler; }
-tap "Etkinlik" >/dev/null; sleep 3
-a 10 shell input swipe 1200 900 1200 350 600; sleep 3; shot etkinlikler; mark etkinlikler
+tap "Ana Sayfa" >/dev/null; sleep 3
+# 23-24) Görevler ve Etkinlikler (lobideki yan menüden)
+tap "Görevler" && { sleep 5; shot gorevler; seen "Görevler ve Etkinlikler" && mark gorevler; }
+tap "Ana Sayfa" >/dev/null; sleep 3
+if tap "Etkinlik"; then sleep 4; a 10 shell input swipe 1200 900 1200 300 600; sleep 3; shot etkinlikler; mark etkinlikler; fi
 tap "Ana Sayfa" >/dev/null; sleep 3
 # 26) Bildirimler
 tap "Bildirimler" && { sleep 3; shot bildirimler; mark bildirimler; a 10 shell input keyevent 4; sleep 2; }
 # 25) Ayarlar + 27) Şikâyet ve destek + sistem ekranları (önizleme menüsü)
 if tap "Ayarlar"; then
   sleep 4; shot ayarlar; mark ayarlar
+  a 10 shell input swipe 480 900 480 300 500; sleep 2
   if tap "Destek ve yasal"; then
     sleep 3; shot ayarlar_destek
     if tap "DESTEK / İADE TALEBİ"; then sleep 4; shot sikayet_destek; mark sikayet_destek; a 10 shell input keyevent 4; sleep 3; fi
@@ -239,11 +243,12 @@ rec 2
 # 6-8) Oda bekleme → hazır durumu → 101 masası (masa kur, botla doldur, başlat)
 if tap "Oda Kur"; then
   sleep 3
+  tap "101 OKEY" >/dev/null && sleep 1
   tap "Boş koltukları botla doldur" >/dev/null && sleep 1
   tap "DEVAM ET" && sleep 3
   if tap "MASAYI KUR"; then
     TABLE_OK=1; sleep 7; dismiss >/dev/null; shot oda_bekleme; mark oda_bekleme
-    sleep 8; shot hazir_durumu; seen "OYUNU BAŞLAT" && mark hazir_durumu
+    sleep 8; shot hazir_durumu; seen "OYUNU BAŞLAT" "KOLTUK DOLU" && mark hazir_durumu
     tap "OYUNU BAŞLAT" >/dev/null && sleep 8
   fi
 fi
