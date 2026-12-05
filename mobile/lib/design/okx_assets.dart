@@ -39,6 +39,49 @@ abstract final class OkxAssets {
   static const levelBadge = 'assets/okx/ui/level_badge.webp';
   static const vipBadge = 'assets/okx/ui/vip_badge.webp';
 
+  // Royal Night (20.12) — referans ve varlık sayfasından kesilenler
+  static const logoRoyal = 'assets/okx/ui/logo_royal.webp';
+  static const sq101 = 'assets/okx/cards/sq_101.webp';
+  static const sqKlasik = 'assets/okx/cards/sq_klasik.webp';
+  static const sqVip = 'assets/okx/cards/sq_vip.webp';
+  static const sqSlot = 'assets/okx/cards/sq_slot.webp';
+  static const sqScratch = 'assets/okx/cards/sq_scratch.webp';
+  static const sqVillage = 'assets/okx/cards/sq_village.webp';
+  static const sqPrivate = 'assets/okx/cards/sq_private.webp';
+  static const tileGuess = 'assets/okx/cards/tile_guess.webp';
+  static const slotTile = 'assets/okx/cards/slot_tile.webp';
+  static const villageTile = 'assets/okx/cards/village_tile.webp';
+  static const slotMachine = 'assets/okx/slot/machine_empty.webp';
+  static const scratchTicket = 'assets/okx/scratch/ticket.webp';
+  static const tablePreview = 'assets/okx/table/preview.webp';
+  static const tableIcon = 'assets/okx/table/table_icon.webp';
+  static const rack = 'assets/okx/table/rack.webp';
+  static const ribbon = 'assets/okx/ui/ribbon.webp';
+  static const starArt = 'assets/okx/ui/star.webp';
+  static const laurel = 'assets/okx/ui/laurel.webp';
+  static const trophyArt = 'assets/okx/ui/trophy.webp';
+  static const chest = 'assets/okx/ui/chest.webp';
+  static const chestOpen = 'assets/okx/ui/chest_open.webp';
+  static const coinsPile = 'assets/okx/ui/coins_pile.webp';
+  static const gemsPile = 'assets/okx/ui/gems_pile.webp';
+  static const giftArt = 'assets/okx/ui/gift.webp';
+  static const wheelArt = 'assets/okx/ui/wheel.webp';
+
+  /// Rütbe rozetleri: 0 bronz … 4 elmas.
+  static const ranks = [
+    'assets/okx/ui/rank_bronze.webp',
+    'assets/okx/ui/rank_silver.webp',
+    'assets/okx/ui/rank_gold.webp',
+    'assets/okx/ui/rank_purple.webp',
+    'assets/okx/ui/rank_diamond.webp',
+  ];
+
+  /// Avatar çerçeveleri (ortası şeffaf).
+  static const frameGold = 'assets/okx/frames/gold.webp';
+  static const frameSilver = 'assets/okx/frames/silver.webp';
+  static const framePurple = 'assets/okx/frames/purple.webp';
+  static const frameFire = 'assets/okx/frames/fire.webp';
+
   static String icon(OkxIcon i) => 'assets/okx/icons/${i.file}.webp';
 }
 
@@ -74,7 +117,25 @@ enum OkxIcon {
   lock('lock', Icons.lock_rounded),
   trophy('trophy', Icons.military_tech_rounded),
   league('league', Icons.leaderboard_rounded),
-  history('history', Icons.history_rounded);
+  history('history', Icons.history_rounded),
+  achievement('achievement', Icons.workspace_premium_rounded),
+  block('block', Icons.block_rounded),
+  bot('bot', Icons.smart_toy_rounded),
+  edit('edit', Icons.edit_rounded),
+  emoji('emoji', Icons.emoji_emotions_rounded),
+  gear('gear', Icons.settings_rounded),
+  help('help', Icons.help_rounded),
+  info('info', Icons.info_rounded),
+  invite('invite', Icons.mark_email_unread_rounded),
+  language('language', Icons.language_rounded),
+  logout('logout', Icons.logout_rounded),
+  music('music', Icons.music_note_rounded),
+  privacy('privacy', Icons.privacy_tip_rounded),
+  report('report', Icons.flag_rounded),
+  search('search', Icons.search_rounded),
+  sound('sound', Icons.volume_up_rounded),
+  sticker('sticker', Icons.sticky_note_2_rounded),
+  tournament('tournament', Icons.emoji_events_rounded);
 
   final String file;
   final IconData fallback;

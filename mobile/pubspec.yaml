@@ -41,6 +41,10 @@ flutter:
     - assets/okx/icons/
     - assets/okx/backgrounds/
     - assets/okx/ui/
+    - assets/okx/frames/
+    - assets/okx/slot/
+    - assets/okx/table/
+    - assets/okx/scratch/
     - assets/music/
     - assets/music/kits/
   fonts:

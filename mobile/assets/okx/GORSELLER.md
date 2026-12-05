@@ -34,3 +34,24 @@ Not: Gönderilen setler 1672×941 boyutundaydı; parçalar oradan kesildi.
 Daha net sonuç için tek tek ve yüksek çözünürlükte üretilmiş dosyalar
 gönderilirse aynı adla değiştirilir. Seviye rozetinde sayı resme gömülü
 olduğundan üzerine gerçek seviye yazılır; sayısız sürümü daha iyi olur.
+
+## Royal Night (20.12) eklemeleri
+
+Kaynak: kullanıcının ChatGPT ile ürettiği 8×8 varlık sayfası ve Royal Night
+referans görseli. Parçalar renk anahtarıyla (arka plan #150222) ayrıldı,
+kenar renkleri arındırıldı. Hepsi ~120–165 px; daha net sürümler aynı adla
+konabilir (önerilen 384×384, şeffaf).
+
+| Klasör | Dosyalar |
+|---|---|
+| cards/ | sq_101, sq_klasik, sq_vip, sq_slot, sq_scratch, sq_village, sq_private, tile_guess, slot_tile, village_tile |
+| slot/ | machine_empty (makara penceresi boş makine) |
+| scratch/ | ticket (3×3 kazıma alanlı bilet) |
+| table/ | preview (masa önizleme), table_icon, rack (boş ıstaka) |
+| frames/ | gold, silver, purple, fire (ortası şeffaf avatar çerçeveleri) |
+| ui/ | logo_royal, ribbon, level_badge (sayısız), vip_badge (yazısız), star, laurel, trophy, chest, chest_open, coins_pile, gems_pile, gift, wheel, rank_bronze/silver/gold/purple/diamond |
+| icons/ | chat, profile, live, support, radio, spectate, back, close, play, lock, trophy, league, history, invite, sound, music, language, privacy, help, info, report, block, edit, emoji, sticker, tournament, achievement, logout, bot, search, gear |
+
+Hâlâ tek başına yüksek çözünürlükte üretilmesi iyi olanlar: lobi manzarası
+(2400×1080), karakter (dikey, şeffaf), giriş arka planı, slot salonu arka
+planı, Eğlence Köyü ana sahnesi.
