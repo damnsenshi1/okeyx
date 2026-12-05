@@ -157,6 +157,7 @@ class ChatFeed extends StatefulWidget {
     this.window = 40,
     this.onLongPress,
     this.compact = false,
+    this.bubbles = false,
     this.emptyText = 'Henüz mesaj yok.',
   });
 
@@ -165,6 +166,8 @@ class ChatFeed extends StatefulWidget {
   final int window;
   final void Function(ChatLine line)? onLongPress;
   final bool compact;
+  /// Mesajlaşma uygulaması düzeni: kendi mesajın sağda altın balonda, diğerleri solda.
+  final bool bubbles;
   final String emptyText;
 
   @override
@@ -320,6 +323,7 @@ class _ChatFeedState extends State<ChatFeed> {
   }
 
   Widget _bubble(ChatLine l, double fs) {
+    if (widget.bubbles) return _chatBubble(l, fs);
     final t = DateTime.fromMillisecondsSinceEpoch(l.at * 1000);
     final time = '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
     final ring = chatFrameColor(l.frameId);
@@ -393,6 +397,44 @@ class _ChatFeedState extends State<ChatFeed> {
               ],
             ]),
           ),
+        ]),
+      ),
+    );
+  }
+
+  Widget _chatBubble(ChatLine l, double fs) {
+    final t = DateTime.fromMillisecondsSinceEpoch(l.at * 1000);
+    final time = '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+    final mine = l.mine;
+    final body = l.deleted
+        ? Text('Bu mesaj silindi.', style: TextStyle(fontSize: fs, color: Colors.white38, fontStyle: FontStyle.italic))
+        : Column(crossAxisAlignment: mine ? CrossAxisAlignment.end : CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+            if (l.stickerEmoji != null) Text(l.stickerEmoji!, style: const TextStyle(fontSize: 26)),
+            if (l.stickerLabel != null) Text(l.stickerLabel!, style: TextStyle(fontSize: fs, fontWeight: FontWeight.w900, color: mine ? const Color(0xFF2A1A05) : OkeyXColors.cream)),
+            if (l.text.isNotEmpty) Text(l.text, style: TextStyle(fontSize: fs + .5, height: 1.25, fontWeight: FontWeight.w700, color: mine ? const Color(0xFF2A1A05) : Colors.white.withValues(alpha: .92))),
+          ]);
+    final bubble = Container(
+      constraints: const BoxConstraints(maxWidth: 260),
+      padding: const EdgeInsets.fromLTRB(10, 6, 10, 6),
+      decoration: BoxDecoration(
+        gradient: mine ? const LinearGradient(colors: [Color(0xFFFFE08A), Color(0xFFF2B33D)]) : const LinearGradient(colors: [Color(0xFF3A2470), Color(0xFF2A1A55)]),
+        borderRadius: BorderRadius.only(topLeft: const Radius.circular(14), topRight: const Radius.circular(14), bottomLeft: Radius.circular(mine ? 14 : 4), bottomRight: Radius.circular(mine ? 4 : 14)),
+        border: Border.all(color: mine ? const Color(0xFFFFF1C2) : const Color(0x33FFFFFF)),
+        boxShadow: const [BoxShadow(color: Color(0x44000000), blurRadius: 6, offset: Offset(0, 2))],
+      ),
+      child: Column(crossAxisAlignment: mine ? CrossAxisAlignment.end : CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+        if (!mine) chatName(l.name, l.nameColor, size: fs - 1, fallback: OkeyXColors.gold),
+        body,
+        Text(time, style: TextStyle(fontSize: fs - 3.5, color: mine ? const Color(0x99402A05) : Colors.white30)),
+      ]),
+    );
+    return GestureDetector(
+      onLongPress: widget.onLongPress == null || l.deleted ? null : () => widget.onLongPress!(l),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 3),
+        child: Row(mainAxisAlignment: mine ? MainAxisAlignment.end : MainAxisAlignment.start, crossAxisAlignment: CrossAxisAlignment.end, children: [
+          if (!mine) ...[OkxAvatar(name: l.name, imageUrl: l.avatarUrl, size: 24), const SizedBox(width: 6)],
+          Flexible(child: bubble),
         ]),
       ),
     );

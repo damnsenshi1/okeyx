@@ -441,6 +441,9 @@ class LobbyApiClient {
     return _post('/api/social/invite', {'from_id': profile.userId, 'to_id': targetId, 'room_id': roomId}, headers: _authHeaders);
   }
 
+  /// Herkese açık profil (her yerden açılan oyuncu kartı).
+  Future<Map<String, dynamic>> publicAccount(String playerId) => _get('/api/account/public/$playerId');
+
   Future<Map<String, dynamic>> setBlock(String targetId, bool enabled) async {
     await ensureBootstrap();
     return _post('/api/social/block', {'player_id': profile.userId, 'target_id': targetId, 'enabled': enabled}, headers: _authHeaders);

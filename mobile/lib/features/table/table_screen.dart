@@ -25,6 +25,7 @@ import '../../widgets/premium_radio_panel.dart';
 import '../../widgets/real_rack.dart';
 import '../auth/profile_repository.dart';
 import '../lobby/lobby_api.dart';
+import '../community/player_profile_sheet.dart';
 import 'game_api.dart';
 import 'gift_fx.dart';
 import 'series_score.dart';
@@ -2010,6 +2011,30 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
 
   Future<void> _showPlayerCard(Map<String, dynamic> player) async {
     final seat = _integer(player['seat']);
+    final pid = '${player['player_id'] ?? ''}'.trim();
+    final name = '${player['name'] ?? 'Oyuncu'}';
+    final mine = seat == _viewerSeat;
+    final isHost = _viewerSeat == _integer(_state['owner_seat']);
+    final waiting = '${_state['phase']}' == 'waiting' || _state['started'] != true;
+    final giftsOn = _state['gifts_enabled'] != false;
+    // Her yerdeki ortak profil kartı; masaya özel düğmeler eklenir.
+    await showPlayerProfileSheet(
+      context,
+      api: _voiceApi,
+      playerId: pid,
+      seed: player,
+      social: !mine && pid.isNotEmpty,
+      actions: [
+        if (!mine && giftsOn) ProfileAction('Hediye At', Icons.card_giftcard_rounded, () => unawaited(_openGiftPicker(targetSeat: seat)), primary: true),
+        if (!mine && pid.isNotEmpty) ProfileAction(_mutedIds.contains(pid) ? 'Sesini Aç' : 'Sessize Al', Icons.volume_off_rounded, () => unawaited(_toggleTableMute(pid, name))),
+        if (!mine && pid.isNotEmpty) ProfileAction('Altın Gönder', Icons.paid_rounded, () => unawaited(_sendCoinsAtTable(pid, name))),
+        if (!mine && isHost && waiting && seat >= 0) ProfileAction('Masadan At', Icons.logout_rounded, () => unawaited(_confirmKickPlayer(seat, name)), danger: true),
+      ],
+    );
+  }
+
+  Future<void> _legacyPlayerCard(Map<String, dynamic> player) async {
+    final seat = _integer(player['seat']);
     if (seat == _viewerSeat) {
       await _showPlayerProfile(player);
       return;
@@ -2064,9 +2089,9 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       transitionBuilder: (context, anim, _, child) => FadeTransition(opacity: anim, child: child),
       pageBuilder: (dialogContext, _, __) => SafeArea(
         child: Align(
-          alignment: const Alignment(.72, .35),
+          alignment: Alignment.bottomRight,
           child: Padding(
-            padding: const EdgeInsets.all(12),
+            padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
             child: Material(
               color: Colors.transparent,
               child: _PlayerCardBody(
@@ -2729,6 +2754,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       for (final r in reactionRows) {
         final id = '${r['id'] ?? ''}';
         if (!_markGift(id)) continue;
+        if (_isMutedEvent(r)) continue; // sessize alınan oyuncunun hediyeleri oynamaz
         _giftQueue.add(r);
         _lastQueuedGiftId = id;
         added = true;
@@ -3064,7 +3090,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
         } else if (newest['spectator'] == true && value.isNotEmpty) {
           // İzleyici masaya yazdı (masa sahibi "oyuncularla" seçtiyse).
           Future<void>.microtask(() => _tableNotice('İzleyici ${newest['name'] ?? ''}: $value'));
-        } else if (value.isNotEmpty) {
+        } else if (value.isNotEmpty && !_isMutedEvent(newest)) {
           _chatBubbles[seat] = value;
           _chatBubbleIds[seat] = chatId;
         }
@@ -3102,7 +3128,9 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
         });
       });
     } else {
-      if(kind=='voice'){
+      if(_isMutedEvent(newest)){
+        // sessize alınan oyuncu: ses yok
+      }else if(kind=='voice'){
         unawaited(GameAudio.voiceLine('${newest['value'] ?? ''}',enabled:_soundEnabled));
         if(_vibrationEnabled)unawaited(Buzz.light());
       }else{
@@ -5460,7 +5488,28 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     );
   }
 
-  List<ChatLine> _tableChatLines() => _list(_state['chat']).map(_map).where((e) => '${e['kind']}' != 'gift').map(_tableChatLine).toList();
+  List<ChatLine> _tableChatLines() => _list(_state['chat']).map(_map).where((e) => '${e['kind']}' != 'gift' && !_isMutedEvent(e)).map(_tableChatLine).toList();
+
+  // ───────────── Sessize alma (yalnız bu cihazda; oyun sürer) ─────────────
+  final Set<String> _mutedIds = <String>{};
+
+  bool _isMutedEvent(Map<String, dynamic> e) {
+    if (_mutedIds.isEmpty) return false;
+    var pid = '${e['player_id'] ?? e['from_id'] ?? ''}';
+    if (pid.isEmpty) {
+      final seat = _integer(e['seat'] ?? e['from_seat'], fallback: -1);
+      if (seat >= 0) pid = '${_playerAtSeat(seat)['player_id'] ?? ''}';
+    }
+    return pid.isNotEmpty && _mutedIds.contains(pid);
+  }
+
+  Future<void> _toggleTableMute(String pid, String name) async {
+    final on = !_mutedIds.contains(pid);
+    setState(() => on ? _mutedIds.add(pid) : _mutedIds.remove(pid));
+    _chatTick.value++;
+    _tableNotice(on ? '$name sessize alındı: sohbeti, sesi ve hediyeleri sana görünmez.' : '$name artık duyulabilir.');
+    try { await _api.setMute(pid, on); } catch (_) {}
+  }
 
   Future<void> _reportChatLine(ChatLine l) async {
     final ok = await showDialog<bool>(
@@ -5502,154 +5551,212 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     // 24 oyuncu kaydı; 'Son taş!' yalnız eski sürümlerden gelince çalınır.
     final voiceLines=GameAudio.voiceLines.keys.where((l)=>l!='Son taş!').toList();
     final emojis = _chatEmojiSet();
+    var tab = 0; // 0 sohbet, 1 sesli, 2 ifade
     try {
-      // Sohbet artık yandan açılan ince panel: masa solda görünmeye devam eder.
+      // Sohbet: sağ altta kompakt panel. Masa görünmeye devam eder; sekmeler sayesinde
+      // sesli replikler aşağıda kaybolmaz, hazır sözler yazı kutusunun hemen üstündedir.
       await showGeneralDialog<void>(
         context: context,
         barrierDismissible: true,
         barrierLabel: 'Sohbet',
-        barrierColor: const Color(0x33000000),
-        transitionDuration: const Duration(milliseconds: 220),
-        transitionBuilder: (c, a, _, child) => SlideTransition(
-          position: Tween(begin: const Offset(1, 0), end: Offset.zero).animate(CurvedAnimation(parent: a, curve: Curves.easeOutCubic)),
-          child: child,
+        barrierColor: const Color(0x1A000000),
+        transitionDuration: const Duration(milliseconds: 240),
+        transitionBuilder: (c, a, _, child) => FadeTransition(
+          opacity: a,
+          child: SlideTransition(position: Tween(begin: const Offset(.18, .08), end: Offset.zero).animate(CurvedAnimation(parent: a, curve: Curves.easeOutCubic)), child: child),
         ),
-        pageBuilder: (sheetContext, _, __) => Align(
-          alignment: Alignment.centerRight,
-          child: SizedBox(
-            width: math.min(360.0, MediaQuery.sizeOf(sheetContext).width * .4),
-            child: Material(color: Colors.transparent, child: StatefulBuilder(
-          builder: (sheetContext, setSheetState) {
-            return SafeArea(
-              child: OkxLeather(
-                stitch: true,
-                radius: 22,
-                padding: EdgeInsets.zero,
-                child: SizedBox(
-                height: MediaQuery.sizeOf(sheetContext).height,
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(14, 12, 14, 16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          const Text('MASA SOHBETİ', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15)),
-                          const Spacer(),
-                          IconButton(onPressed: () => Navigator.pop(sheetContext), icon: const Icon(Icons.close_rounded)),
-                        ],
-                      ),
-                      // Mesajlar: sınırlı canlı görünüm + sayfalı geçmiş + yeni mesaj göstergesi.
-                      Expanded(
-                        flex: 3,
-                        child: ValueListenableBuilder<int>(
-                          valueListenable: _chatTick,
-                          builder: (_, __, ___) => ChatFeed(
-                            compact: true,
-                            window: 30,
-                            live: _tableChatLines(),
-                            loadOlder: (before) async {
-                              final out = await _api.chatHistory(before: before);
-                              final rows = _list(out['messages']).map(_map).map(_tableChatLine).toList();
-                              return (rows, out['has_more'] == true);
-                            },
-                            onLongPress: (l) {
-                              if (!l.mine && l.playerId.isNotEmpty) unawaited(_reportChatLine(l));
-                            },
+        pageBuilder: (sheetContext, _, __) {
+          final size = MediaQuery.sizeOf(sheetContext);
+          final pad = MediaQuery.paddingOf(sheetContext);
+          final w = math.min(380.0, size.width * .36).clamp(280.0, 420.0).toDouble();
+          final h = math.min(size.height - pad.vertical - 16, 420.0);
+          return Align(
+            alignment: Alignment.bottomRight,
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(0, 0, 10 + pad.right, 8 + pad.bottom),
+              child: SizedBox(
+                width: w,
+                height: h,
+                child: Material(
+                  color: Colors.transparent,
+                  child: StatefulBuilder(builder: (sheetContext, setSheetState) {
+                    Future<void> send(String kind, String value) async {
+                      await _sendChat(kind, value);
+                      if (sheetContext.mounted) setSheetState(() {});
+                    }
+                    Widget tabBtn(int i, IconData icon, String label) => Expanded(
+                          child: GestureDetector(
+                            onTap: () => setSheetState(() => tab = i),
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 160),
+                              height: 30,
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(99),
+                                gradient: tab == i ? const LinearGradient(colors: [Color(0xFFFFE08A), Color(0xFFE9A93A)]) : null,
+                              ),
+                              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                                Icon(icon, size: 15, color: tab == i ? const Color(0xFF2A1A05) : Colors.white70),
+                                const SizedBox(width: 4),
+                                Text(label, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w900, color: tab == i ? const Color(0xFF2A1A05) : Colors.white70)),
+                              ]),
+                            ),
                           ),
-                        ),
+                        );
+                    final feed = ValueListenableBuilder<int>(
+                      valueListenable: _chatTick,
+                      builder: (_, __, ___) => ChatFeed(
+                        compact: true,
+                        bubbles: true,
+                        window: 40,
+                        live: _tableChatLines(),
+                        emptyText: 'Masaya ilk sözü sen söyle 👋',
+                        loadOlder: (before) async {
+                          final out = await _api.chatHistory(before: before);
+                          final rows = _list(out['messages']).map(_map).map(_tableChatLine).toList();
+                          return (rows, out['has_more'] == true);
+                        },
+                        onLongPress: (l) {
+                          if (!l.mine && l.playerId.isNotEmpty) unawaited(_reportChatLine(l));
+                        },
                       ),
-                      const Divider(height: 10),
-                      Expanded(
-                        flex: 2,
-                        child: ListView(
+                    );
+                    Future<void> submit() async {
+                      final text = controller.text.trim();
+                      if (text.isEmpty) return;
+                      controller.clear();
+                      await send('text', text);
+                    }
+                    final body = switch (tab) {
+                      1 => GridView.count(
+                          crossAxisCount: 2,
+                          childAspectRatio: 3.6,
+                          mainAxisSpacing: 6,
+                          crossAxisSpacing: 6,
+                          padding: const EdgeInsets.only(top: 4, bottom: 4),
                           children: [
-                            const SizedBox(height: 10),
-                            const Text('HAZIR SÖZLER', style: TextStyle(fontSize: 9, color: Colors.white54, fontWeight: FontWeight.w900)),
-                            const SizedBox(height: 5),
-                            Wrap(
-                              spacing: 6,
-                              runSpacing: 6,
-                              children: [
-                                for (final text in quick)
-                                  ActionChip(
-                                    label: Text(text, style: const TextStyle(fontSize: 9)),
-                                    onPressed: () async {
-                                      await _sendChat('quick', text);
-                                      if (sheetContext.mounted) setSheetState(() {});
-                                    },
-                                  ),
-                              ],
-                            ),
-                            const SizedBox(height: 8),
-                            const Row(children:[Icon(Icons.record_voice_over_rounded,size:14,color:OkeyXColors.gold),SizedBox(width:5),Text('SESLİ HAZIR REPLİKLER',style:TextStyle(fontSize:9,color:OkeyXColors.gold,fontWeight:FontWeight.w900))]),
-                            const SizedBox(height:5),
-                            Wrap(spacing:6,runSpacing:6,children:[for(final line in voiceLines)ActionChip(avatar:const Icon(Icons.volume_up_rounded,size:13),label:Text(line,style:const TextStyle(fontSize:10.5)),onPressed:()async{await _sendChat('voice',line);if(sheetContext.mounted)setSheetState((){});})]),
-                            const SizedBox(height: 8),
-                            Wrap(
-                              spacing: 6,
-                              runSpacing: 6,
-                              children: [
-                                for (final emoji in emojis)
-                                  ActionChip(
-                                    label: Text(emoji, style: const TextStyle(fontSize: 18)),
-                                    onPressed: () async {
-                                      await _sendChat('emoji', emoji);
-                                      if (sheetContext.mounted) setSheetState(() {});
-                                    },
-                                  ),
-                              ],
-                            ),
-                            const SizedBox(height: 8),
-                            const Text('Domates, terlik, çay ve diğer masa reaksiyonları için rakibin profil kartına dokun.', style: TextStyle(fontSize: 9, color: Colors.white38)),
+                            for (final line in voiceLines)
+                              _chatPill(line, icon: Icons.volume_up_rounded, gold: true, onTap: () async {
+                                await send('voice', line);
+                                if (sheetContext.mounted) setSheetState(() => tab = 0);
+                              }),
                           ],
                         ),
-                      ),
-                      Row(
-                        children: [
+                      2 => GridView.count(
+                          crossAxisCount: 6,
+                          mainAxisSpacing: 6,
+                          crossAxisSpacing: 6,
+                          padding: const EdgeInsets.only(top: 4),
+                          children: [
+                            for (final emoji in emojis)
+                              GestureDetector(
+                                onTap: () async {
+                                  await send('emoji', emoji);
+                                  if (sheetContext.mounted) setSheetState(() => tab = 0);
+                                },
+                                child: Container(
+                                  alignment: Alignment.center,
+                                  decoration: BoxDecoration(color: Colors.white.withValues(alpha: .06), borderRadius: BorderRadius.circular(12)),
+                                  child: Text(emoji, style: const TextStyle(fontSize: 22)),
+                                ),
+                              ),
+                          ],
+                        ),
+                      _ => feed,
+                    };
+                    return OkxPanel(
+                      padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
+                      child: Column(children: [
+                        Row(children: [
+                          const OkxIconView(OkxIcon.emoji, size: 22),
+                          const SizedBox(width: 6),
+                          const Text('Masa Sohbeti', style: TextStyle(fontFamily: OkeyXFonts.number, fontSize: 15, color: OkeyXColors.gold)),
+                          const Spacer(),
+                          OkxCloseButton(size: 30, onTap: () => Navigator.pop(sheetContext)),
+                        ]),
+                        const SizedBox(height: 6),
+                        Container(
+                          padding: const EdgeInsets.all(3),
+                          decoration: BoxDecoration(color: Colors.black.withValues(alpha: .28), borderRadius: BorderRadius.circular(99)),
+                          child: Row(children: [
+                            tabBtn(0, Icons.forum_rounded, 'Sohbet'),
+                            tabBtn(1, Icons.record_voice_over_rounded, 'Sesli'),
+                            tabBtn(2, Icons.emoji_emotions_rounded, 'İfade'),
+                          ]),
+                        ),
+                        const SizedBox(height: 6),
+                        Expanded(child: body),
+                        if (tab == 0) ...[
+                          SizedBox(
+                            height: 30,
+                            child: ListView.separated(
+                              scrollDirection: Axis.horizontal,
+                              itemCount: quick.length,
+                              separatorBuilder: (_, __) => const SizedBox(width: 6),
+                              itemBuilder: (_, i) => _chatPill(quick[i], onTap: () => send('quick', quick[i])),
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                        ],
+                        Row(children: [
                           Expanded(
-                            child: TextField(
-                              controller: controller,
-                              maxLength: 120,
-                              textInputAction: TextInputAction.send,
-                              decoration: const InputDecoration(counterText: '', hintText: 'Mesaj yaz…', isDense: true),
-                              onSubmitted: (_) async {
-                                final text = controller.text.trim();
-                                if (text.isEmpty) return;
-                                controller.clear();
-                                await _sendChat('text', text);
-                                if (sheetContext.mounted) setSheetState(() {});
-                              },
+                            child: Container(
+                              height: 40,
+                              padding: const EdgeInsets.symmetric(horizontal: 12),
+                              decoration: BoxDecoration(color: Colors.black.withValues(alpha: .32), borderRadius: BorderRadius.circular(99), border: Border.all(color: OkeyXColors.gold.withValues(alpha: .45))),
+                              alignment: Alignment.centerLeft,
+                              child: TextField(
+                                controller: controller,
+                                maxLength: 120,
+                                textInputAction: TextInputAction.send,
+                                style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700),
+                                decoration: const InputDecoration(counterText: '', hintText: 'Mesaj yaz…', isDense: true, border: InputBorder.none, enabledBorder: InputBorder.none, focusedBorder: InputBorder.none, filled: false),
+                                onTap: () => setSheetState(() => tab = 0),
+                                onSubmitted: (_) => submit(),
+                              ),
                             ),
                           ),
                           const SizedBox(width: 7),
-                          IconButton.filled(
-                            onPressed: () async {
-                              final text = controller.text.trim();
-                              if (text.isEmpty) return;
-                              controller.clear();
-                              await _sendChat('text', text);
-                              if (sheetContext.mounted) setSheetState(() {});
-                            },
-                            icon: const Icon(Icons.send_rounded),
+                          GestureDetector(
+                            onTap: submit,
+                            child: Container(
+                              width: 40,
+                              height: 40,
+                              decoration: const BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(colors: [Color(0xFFFFE08A), Color(0xFFE9A93A)]), boxShadow: [BoxShadow(color: Color(0x66000000), blurRadius: 6, offset: Offset(0, 2))]),
+                              child: const Icon(Icons.send_rounded, size: 19, color: Color(0xFF2A1A05)),
+                            ),
                           ),
-                        ],
-                      ),
-                    ],
-                  ),
+                        ]),
+                      ]),
+                    );
+                  }),
                 ),
               ),
-              ),
-            );
-          },
-        )),
-          ),
-        ),
+            ),
+          );
+        },
       );
     } finally {
       controller.dispose();
     }
   }
+
+  Widget _chatPill(String text, {IconData? icon, bool gold = false, required VoidCallback onTap}) => GestureDetector(
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(99),
+            color: gold ? const Color(0x33FFC845) : Colors.white.withValues(alpha: .08),
+            border: Border.all(color: gold ? const Color(0x88FFC845) : Colors.white24),
+          ),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            if (icon != null) ...[Icon(icon, size: 13, color: OkeyXColors.gold), const SizedBox(width: 4)],
+            Flexible(child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800))),
+          ]),
+        ),
+      );
 
   Future<bool> _sendChat(String kind, String value, {int? toSeat}) async {
     try {
@@ -8868,14 +8975,11 @@ class _PlayerCardBodyState extends State<_PlayerCardBody> {
   @override
   Widget build(BuildContext context) {
     final screen = MediaQuery.sizeOf(context);
-    final width = math.min(340.0, math.max(270.0, screen.width * .40));
+    final width = _gifts ? math.min(440.0, math.max(320.0, screen.width * .42)) : math.min(340.0, math.max(270.0, screen.width * .40));
     return ConstrainedBox(
       constraints: BoxConstraints(maxWidth: width, maxHeight: screen.height - 24),
-      child: OkxLeather(
-        stitch: true,
-        radius: 20,
-        padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-        borderColor: OkeyXColors.line2,
+      child: OkxPanel(
+        padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
         child: AnimatedSize(
           duration: const Duration(milliseconds: 180),
           child: SingleChildScrollView(child: _gifts ? _giftView() : _profileView()),
@@ -9066,83 +9170,122 @@ class _PlayerCardBodyState extends State<_PlayerCardBody> {
     ]);
   }
 
-  Widget _giftView() {
-    final name = '${_target['name'] ?? 'Oyuncu'}';
-    return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Row(children: [
-        OkxAvatar(name: name, imageUrl: t._avatarUrlOf(_target), size: 34),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontFamily: OkeyXFonts.serif, fontSize: 17, fontWeight: FontWeight.w700, color: OkeyXColors.cream)),
-            const Text('Dokun, hemen gitsin • ücretsiz', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: OkeyXColors.muted)),
+  static const _giftCats = <(String, IconData)>[('Şaka', Icons.sports_handball_rounded), ('İkram', Icons.local_cafe_rounded), ('Sevgi', Icons.favorite_rounded), ('Gösteri', Icons.auto_awesome_rounded)];
+  static const _treatIds = {'tea', 'coffee', 'simit', 'lokum', 'doner', 'ayran'};
+  int _cat = 0;
+
+  List<_GiftDef> _giftsOf(int cat) => _kGifts.where((g) => switch (cat) {
+        0 => g.style == 'stick',
+        1 => _treatIds.contains(g.id),
+        2 => g.style == 'float' && !_treatIds.contains(g.id),
+        _ => g.style == 'big',
+      }).toList();
+
+  Widget _targetBubble({required String label, required Widget avatar, required bool selected, required VoidCallback onTap}) => GestureDetector(
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 160),
+          padding: const EdgeInsets.fromLTRB(4, 4, 10, 4),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(99),
+            gradient: selected ? const LinearGradient(colors: [Color(0xFFFFE08A), Color(0xFFE9A93A)]) : null,
+            color: selected ? null : Colors.black.withValues(alpha: .28),
+            border: Border.all(color: selected ? const Color(0xFFFFF1C2) : Colors.white24),
+            boxShadow: selected ? const [BoxShadow(color: Color(0x55FFC845), blurRadius: 10)] : null,
+          ),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            avatar,
+            const SizedBox(width: 6),
+            ConstrainedBox(constraints: const BoxConstraints(maxWidth: 82), child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w900, color: selected ? const Color(0xFF2A1A05) : OkeyXColors.cream))),
           ]),
         ),
+      );
+
+  Widget _giftView() {
+    final targets = widget.targets.isNotEmpty ? widget.targets : [widget.player];
+    final gifts = _giftsOf(_cat);
+    return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Row(children: [
+        if (!widget.giftMode) ...[
+          OkxRoundIconButton(icon: OkxIcon.back, size: 30, onTap: () => setState(() => _gifts = false)),
+          const SizedBox(width: 8),
+        ],
+        const OkxIconView(OkxIcon.gift, size: 24),
+        const SizedBox(width: 6),
+        const Expanded(child: Text('Hediye At', style: TextStyle(fontFamily: OkeyXFonts.number, fontSize: 16, color: OkeyXColors.gold))),
+        const Text('ücretsiz • dokun, gitsin', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800, color: OkeyXColors.muted)),
+        const SizedBox(width: 8),
         _closeButton(),
       ]),
-      if (widget.targets.length > 1) ...[
-        const SizedBox(height: 8),
-        Wrap(spacing: 6, runSpacing: 6, children: [
-          for (final p in widget.targets)
-            OkxChip(
-              label: '${p['name'] ?? 'Oyuncu'}',
-              selected: _i(p['seat']) == _i(_target['seat']),
-              onTap: () => setState(() => _target = p),
+      const SizedBox(height: 8),
+      // Kime: herkes ya da tek oyuncu — her zaman görünür, tek dokunuşla değişir.
+      SizedBox(
+        height: 36,
+        child: ListView(scrollDirection: Axis.horizontal, children: [
+          if (targets.length > 1) ...[
+            _targetBubble(
+              label: 'Herkese',
+              avatar: Container(width: 26, height: 26, decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFF3A2470)), child: const Icon(Icons.groups_rounded, size: 16, color: OkeyXColors.gold)),
+              selected: _everyone,
+              onTap: () => setState(() => _everyone = true),
             ),
+            const SizedBox(width: 6),
+          ],
+          for (final p in targets) ...[
+            _targetBubble(
+              label: '${p['name'] ?? 'Oyuncu'}',
+              avatar: OkxAvatar(name: '${p['name'] ?? 'Oyuncu'}', imageUrl: t._avatarUrlOf(p), size: 26),
+              selected: !_everyone && _i(p['seat']) == _i(_target['seat']),
+              onTap: () => setState(() {
+                _everyone = false;
+                _target = p;
+              }),
+            ),
+            const SizedBox(width: 6),
+          ],
         ]),
-      ],
-      const SizedBox(height: 10),
-      ConstrainedBox(
-        constraints: const BoxConstraints(maxHeight: 250),
+      ),
+      const SizedBox(height: 8),
+      Row(children: [
+        for (var i = 0; i < _giftCats.length; i++) ...[
+          Expanded(
+            child: GestureDetector(
+              onTap: () => setState(() => _cat = i),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 150),
+                height: 28,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(10),
+                  color: _cat == i ? OkeyXColors.gold.withValues(alpha: .2) : Colors.white.withValues(alpha: .05),
+                  border: Border(bottom: BorderSide(color: _cat == i ? OkeyXColors.gold : Colors.transparent, width: 2)),
+                ),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  Icon(_giftCats[i].$2, size: 13, color: _cat == i ? OkeyXColors.gold : Colors.white60),
+                  const SizedBox(width: 4),
+                  Text(_giftCats[i].$1, style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, color: _cat == i ? OkeyXColors.gold : Colors.white60)),
+                ]),
+              ),
+            ),
+          ),
+          if (i < _giftCats.length - 1) const SizedBox(width: 4),
+        ],
+      ]),
+      const SizedBox(height: 8),
+      SizedBox(
+        height: 150,
         child: ValueListenableBuilder<int>(
           valueListenable: t._nowMsNotifier,
           builder: (context, now, _) => GridView.count(
-            crossAxisCount: 4,
-            shrinkWrap: true,
-            mainAxisSpacing: 7,
-            crossAxisSpacing: 7,
-            childAspectRatio: 1.25,
+            crossAxisCount: 5,
+            mainAxisSpacing: 6,
+            crossAxisSpacing: 6,
+            childAspectRatio: 1.05,
             padding: EdgeInsets.zero,
-            children: [for (final g in _kGifts) _giftCell(g, t._giftCooldownLeft(g.id, DateTime.now().millisecondsSinceEpoch))],
+            children: [for (final g in gifts) _giftCell(g, t._giftCooldownLeft(g.id, DateTime.now().millisecondsSinceEpoch))],
           ),
         ),
       ),
-      const SizedBox(height: 10),
-      Row(children: [
-        if (!widget.giftMode) ...[
-          GestureDetector(
-            onTap: () => setState(() => _gifts = false),
-            child: Container(
-              width: 38,
-              height: 38,
-              decoration: BoxDecoration(color: const Color(0xA60F0A1D), borderRadius: BorderRadius.circular(12), border: Border.all(color: OkeyXColors.line2, width: 1.3)),
-              child: const Icon(Icons.arrow_back_rounded, size: 18, color: OkeyXColors.cream),
-            ),
-          ),
-          const SizedBox(width: 7),
-        ],
-        // Hedef: seçili oyuncu ya da herkes (masaya). Hediyeye dokununca gider.
-        Expanded(
-          child: GestureDetector(
-            onTap: () => setState(() => _everyone = !_everyone),
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 160),
-              height: 38,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(12),
-                color: _everyone ? OkeyXColors.gold.withValues(alpha: .22) : const Color(0x4D000000),
-                border: Border.all(color: _everyone ? OkeyXColors.gold : OkeyXColors.line2, width: 1.4),
-              ),
-              child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                Icon(_everyone ? Icons.check_circle_rounded : Icons.groups_rounded, size: 17, color: _everyone ? OkeyXColors.gold : OkeyXColors.cream),
-                const SizedBox(width: 6),
-                Text(_everyone ? 'HERKESE GİDECEK' : 'HERKESE AT', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w900, color: _everyone ? OkeyXColors.gold : OkeyXColors.cream)),
-              ]),
-            ),
-          ),
-        ),
-      ]),
     ]);
   }
 
@@ -9161,17 +9304,17 @@ class _PlayerCardBodyState extends State<_PlayerCardBody> {
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 140),
         decoration: BoxDecoration(
-          color: const Color(0x4D000000),
+          gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x33FFFFFF), Color(0x14000000)]),
           borderRadius: BorderRadius.circular(13),
-          border: Border.all(color: selected ? OkeyXColors.gold : OkeyXColors.line, width: selected ? 2 : 1.2),
+          border: Border.all(color: selected ? OkeyXColors.gold : Colors.white12, width: selected ? 2 : 1),
           boxShadow: selected ? const [BoxShadow(color: Color(0x40FFC864), blurRadius: 12)] : const [],
         ),
         child: Stack(children: [
           Center(
             child: Column(mainAxisSize: MainAxisSize.min, children: [
-              GiftArtIcon(g.id, size: 30),
-              const SizedBox(height: 3),
-              Text(g.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800, color: OkeyXColors.cream)),
+              GiftArtIcon(g.id, size: 28),
+              const SizedBox(height: 2),
+              Text(g.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w800, color: OkeyXColors.cream)),
             ]),
           ),
           if (g.style == 'big')

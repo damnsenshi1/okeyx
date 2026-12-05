@@ -627,6 +627,11 @@ class AccountStore:
             'league':deepcopy(a.get('league',{})),'mode_leagues':deepcopy(a.get('mode_leagues',{})),'club_id':a.get('club_id'),'last_seen':float(a.get('last_seen',0) or 0),
             'gifts_received':deepcopy([x for x in a.get('gifts_received',[]) if bool(x.get('persistent',False))][:12]),
             'gift_badges':gift_badges(a),
+            # Her yerden açılan profil kartı için (masa kartıyla aynı bilgiler).
+            'chips':int(a.get('chips',0) or 0),'vip_level':int((a.get('vip') or {}).get('level',0) or 0),
+            'name_color':str((a.get('vip') or {}).get('name_color') or ''),'elite':bool(a.get('elite')),
+            'profile_frame':str((a.get('equipped') or {}).get('frame') or ''),'loadout':dict(a.get('equipped') or {}),
+            'online':_now()-float(PRESENCE.get(player_id,0) or 0)<90,
         }
 
     def touch_presence(self,player_id:str)->None:
