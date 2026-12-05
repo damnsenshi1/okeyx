@@ -265,6 +265,7 @@ async def bootstrap_google(body:GoogleBootstrapIn,user=Depends(_google_user)):
     if body.device_id:
         STORE.track_device(user['id'],body.device_id)
         account=STORE.apply_welcome_policy(user['id'],body.device_id) or account
+    account=STORE.rotate_session(user['id']) or account
     return _with_restriction(user['id'],account)
 
 @router.post('/account/bootstrap-local')
@@ -297,6 +298,7 @@ async def bootstrap_supabase(body:GoogleBootstrapIn,authorization:str|None=Heade
         account=STORE.apply_welcome_policy(user['id'],body.device_id) or account
     # Do not hold lobby bootstrap hostage to secondary Supabase sync calls.
     # Identity is already verified; staff/public-id mirrors can finish in background.
+    account=STORE.rotate_session(user['id']) or account
     asyncio.create_task(_sync_staff_role(user['id'],authorization))
     asyncio.create_task(_sync_public_id(user['id'],account.get('public_id'),authorization))
     return account

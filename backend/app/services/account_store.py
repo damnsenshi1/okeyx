@@ -12,7 +12,7 @@ from app.services.remote_store import SupabaseKV, RemoteSync, split_state, merge
 LEDGER_REASON:contextvars.ContextVar[str]=contextvars.ContextVar('okeyx_ledger_reason',default='sistem')
 LEDGER_KEEP=300
 # Transfer kötüye kullanım önlemleri (tutar ve günlük sınır YOK; kullanıcı kararı).
-TRANSFER_MIN=1_000
+TRANSFER_MIN=1
 TRANSFER_BURST=(8,600)          # 10 dakikada en fazla 8 gönderim
 TRANSFER_REVIEW_AT=10_000_000   # bu tutar ve üstü yetkili incelemesine düşer
 
@@ -469,6 +469,16 @@ class AccountStore:
             tmp.write_text(json.dumps(self._data,ensure_ascii=False,separators=(',',':')),encoding='utf-8')
             tmp.replace(self.path)
 
+    def rotate_session(self,player_id:str)->dict|None:
+        """Invalidate every older app session and issue one fresh account token."""
+        with self._lock:
+            account=self._data.get('accounts',{}).get(player_id)
+            if not account:return None
+            account['session_token']=secrets.token_urlsafe(32)
+            account['last_seen']=_now()
+            self._save()
+            return deepcopy(account)
+
     def verify(self,player_id:str,token:str|None)->bool:
         if not player_id or not token:return False
         with self._lock:
@@ -732,9 +742,9 @@ class AccountStore:
     def transfer_coins(self,from_id:str,to_id:str,amount:int)->dict:
         """Server-authoritative friend-to-friend chip transfer.
 
-        Chips are social currency only; diamonds are deliberately non-transferable.
-        The relationship, sender balance and daily anti-abuse ceiling are checked
-        under one lock so two simultaneous taps cannot duplicate money.
+        No daily or per-transfer cap: a player may send any positive whole
+        amount up to their available balance. Friendship, balance and both
+        wallet mutations are checked atomically under the same lock.
         """
         amount=int(amount or 0)
         if from_id==to_id:return {'ok':False,'code':'cannot_transfer_self'}
@@ -767,7 +777,7 @@ class AccountStore:
             receiver['chips']=int(receiver.get('chips',0))+amount
             sender.setdefault('stats',{})['chips_spent']=int(sender.get('stats',{}).get('chips_spent',0))+amount
             receiver.setdefault('stats',{})['chips_won']=int(receiver.get('stats',{}).get('chips_won',0))+amount
-            st['sent_today']=already+amount
+            st['sent_today']=int(st.get('sent_today',0) or 0)+amount
             rt['received_today']=int(rt.get('received_today',0) or 0)+amount
             transfer_id=uuid.uuid4().hex[:12]
             created=_now()

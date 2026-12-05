@@ -86,7 +86,7 @@ def test_friend_coin_transfer_is_atomic_and_notifies_receiver(tmp_path: Path):
     store = AccountStore(tmp_path / 'accounts.json')
     store.ensure('alice', 'Alice', None, None, is_guest=False)
     store.ensure('bob', 'Bob', None, None, is_guest=False)
-    store._data['accounts']['alice']['chips'] = 3_000_000
+    store._data['accounts']['alice']['chips'] = 8_000_000
     store._data['accounts']['bob']['chips'] = 100_000
     store._data['accounts']['alice']['friends'] = ['bob']
     store._data['accounts']['bob']['friends'] = ['alice']
@@ -94,16 +94,21 @@ def test_friend_coin_transfer_is_atomic_and_notifies_receiver(tmp_path: Path):
 
     out = store.transfer_coins('alice', 'bob', 500_000)
     assert out['ok'] is True
-    assert out['sender_chips'] == 2_500_000
+    assert out['sender_chips'] == 7_500_000
     assert out['receiver_chips'] == 600_000
     assert 'remaining_today' not in out
+    assert out['sent_today'] == 500_000
     bob = store.get('bob')
     assert bob is not None
     assert bob['notifications'][0]['kind'] == 'social_transfer'
     assert bob['notifications'][0]['data']['amount'] == 500_000
-    # 20.11.24: günlük sınır yok (kullanıcı kararı); büyük tutar da tek seferde gider.
-    big = store.transfer_coins('alice', 'bob', 2_400_000)
-    assert big['ok'] is True and big['sender_chips'] == 100_000
+    # Free-form transfers have no per-transfer or daily cap; balance remains authoritative.
+    large = store.transfer_coins('alice', 'bob', 5_100_000)
+    assert large['ok'] is True
+    assert large['amount'] == 5_100_000
+    assert large['sender_chips'] == 2_400_000
+    assert large['receiver_chips'] == 5_700_000
+    assert large['sent_today'] == 5_600_000
 
     # Non-friends cannot use the transfer endpoint as a generic economy faucet.
     store.ensure('charlie', 'Charlie', None, None, is_guest=False)
