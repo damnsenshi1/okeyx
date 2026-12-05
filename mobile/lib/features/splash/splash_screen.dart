@@ -8,6 +8,8 @@ import '../../design/okx_assets.dart';
 import '../../widgets/okx_ds.dart';
 import '../../widgets/okx_kit.dart';
 import '../../widgets/tile_widget.dart';
+import '../../widgets/okx_3d.dart';
+import '../../core/game_audio.dart';
 
 /// Açılış ekranı (Royal Night): İstanbul gecesi, karakter, ışın halkalı
 /// OkeyX amblemi ve altın çerçeveli yükleme çubuğu.
@@ -32,7 +34,8 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
   // SenshiLabs stüdyo açılışı: uygulama başına bir kez, yükleme arkada sürerken
   // (ekstra bekleme yok). Beyaz zemin Android açılış ekranıyla aynı.
   static bool _studioShown = false;
-  late final AnimationController _studio = AnimationController(vsync: this, duration: const Duration(milliseconds: 1700));
+  late final AnimationController _studio = AnimationController(vsync: this, duration: const Duration(milliseconds: 3300));
+  bool _tingPlayed = false;
 
   static const _floating = [
     (GameTile(id: 's1', number: 1, colorIndex: 0), -.78, -.55, -14.0),
@@ -49,6 +52,13 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
       _studio.value = 1;
     } else {
       _studioShown = true;
+      GameAudio.sfx('logo_whoosh', volume: .55);
+      _studio.addListener(() {
+        if (!_tingPlayed && _studio.value > .5) {
+          _tingPlayed = true;
+          GameAudio.sfx('logo_ting', volume: .6);
+        }
+      });
       _studio.forward();
     }
   }
@@ -209,33 +219,70 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
         builder: (context, _) {
           final t = _studio.value;
           if (t >= 1) return const SizedBox.shrink();
-          // 0-.65 logo (hafif büyüyerek belirir), .65-1 OKEYX açılışına geçiş
-          final fade = t < .65 ? 1.0 : (1 - (t - .65) / .35).clamp(0.0, 1.0);
-          final logoIn = Curves.easeOutCubic.transform((t / .3).clamp(0.0, 1.0));
-          return IgnorePointer(
+          // SenshiLabs 3D açılışı: beyaz (Android açılışı) → gece; 3D amblem dönerek gelir,
+          // yörünge halkası çizilir, yıldız parlar; yazı ışıkla süpürülerek belirir.
+          final white = (1 - t / .10).clamp(0.0, 1.0);
+          final fade = t < .82 ? 1.0 : (1 - (t - .82) / .18).clamp(0.0, 1.0);
+          final emblem = Curves.easeOut.transform(((t - .04) / .52).clamp(0.0, 1.0));
+          final word = Curves.easeOutCubic.transform(((t - .42) / .22).clamp(0.0, 1.0));
+          final sweep = ((t - .5) / .25).clamp(0.0, 1.0);
+          final size = MediaQuery.sizeOf(context);
+          final e = math.min(size.height * .52, 260.0);
+          return GestureDetector(
+            onTap: () => _studio.value = 1,
             child: Opacity(
               opacity: fade,
-              child: ColoredBox(
-                color: Colors.white,
-                child: Center(
-                  child: Opacity(
-                    opacity: logoIn,
-                    child: Transform.scale(
-                      scale: .94 + .06 * logoIn,
-                      child: FractionallySizedBox(
-                        widthFactor: .30, // Android açılış görseliyle (720 px) aynı boyutta
-                        child: Image.asset('assets/brand/senshilabs_logo.webp', fit: BoxFit.contain, filterQuality: FilterQuality.medium),
+              child: Stack(fit: StackFit.expand, children: [
+                const DecoratedBox(decoration: BoxDecoration(gradient: RadialGradient(radius: 1.0, colors: [Color(0xFF1B2A6B), Color(0xFF0B0F2E), Color(0xFF04050F)], stops: [0, .55, 1]))),
+                // yıldız tozu
+                CustomPaint(painter: _DustPainter(t)),
+                Center(
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    Stack(alignment: Alignment.center, children: [
+                      Container(width: e * 1.1, height: e * 1.1, decoration: BoxDecoration(shape: BoxShape.circle, gradient: RadialGradient(colors: [const Color(0xFF3AA0FF).withValues(alpha: .35 * emblem), const Color(0x003AA0FF)]))),
+                      SizedBox(width: e, height: e, child: OkxFrames(frames: Okx3D.emblem, progress: AlwaysStoppedAnimation(emblem), cacheWidth: 440)),
+                    ]),
+                    ClipRect(
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        widthFactor: word,
+                        child: Opacity(
+                          opacity: word,
+                          child: ShaderMask(
+                            blendMode: BlendMode.srcATop,
+                            shaderCallback: (r) => LinearGradient(begin: Alignment(-1.4 + 2.8 * sweep, -.3), end: Alignment(-1.0 + 2.8 * sweep, .3), colors: const [Color(0x00FFFFFF), Color(0xCCFFFFFF), Color(0x00FFFFFF)]).createShader(r),
+                            child: Image.asset(Okx3D.wordmark, height: e * .42, fit: BoxFit.contain, filterQuality: FilterQuality.medium),
+                          ),
+                        ),
                       ),
                     ),
-                  ),
+                  ]),
                 ),
-              ),
+                if (white > 0) IgnorePointer(child: ColoredBox(color: Colors.white.withValues(alpha: white))),
+              ]),
             ),
           );
         },
       ),
     ]);
   }
+}
+
+class _DustPainter extends CustomPainter {
+  _DustPainter(this.t);
+  final double t;
+  @override
+  void paint(Canvas canvas, Size size) {
+    final r = math.Random(11);
+    for (var i = 0; i < 70; i++) {
+      final x = r.nextDouble() * size.width;
+      final y = (r.nextDouble() * size.height - t * 40 * (1 + r.nextDouble())) % size.height;
+      final tw = (math.sin((t * 6 + r.nextDouble() * 6) * math.pi) + 1) / 2;
+      canvas.drawCircle(Offset(x, y), .6 + r.nextDouble() * 1.4, Paint()..color = Color.fromRGBO(200, 220, 255, .15 + .55 * tw));
+    }
+  }
+  @override
+  bool shouldRepaint(_DustPainter old) => old.t != t;
 }
 
 /// Altın çerçeveli, mordan altına dolan yükleme çubuğu; üstünden ışık geçer.

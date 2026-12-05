@@ -6,6 +6,8 @@ import 'package:flutter/services.dart';
 import '../../core/app_theme.dart';
 import '../../core/game_audio.dart';
 import '../../widgets/okx_3d.dart';
+import '../../widgets/okx_ds.dart';
+import '../../widgets/okx_kit.dart';
 
 String _fmt(int v) => v.toString().replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => '.');
 
@@ -346,4 +348,144 @@ class _RaysPainter extends CustomPainter {
   }
   @override
   bool shouldRepaint(_RaysPainter old) => old.b != b;
+}
+
+/// Günlük giriş ödülü (oyun açılınca günde bir kez): 7 günlük takvim, bugünün kutusu
+/// parlar; AL'a basınca kutu sallanır, açılır, 3D altınlar fışkırır ve sayaç döner.
+class DailyRewardSplash extends StatefulWidget {
+  const DailyRewardSplash({super.key, required this.rewards, required this.streakBefore, required this.onClaim, this.sound = true});
+  final List<int> rewards;
+  /// Dünkü seri (bugün alınırsa streakBefore+1. gün olur; seri bozulduysa 0 ver).
+  final int streakBefore;
+  /// Sunucuya talep: (ödül, yeni seri) döner; null hata demektir.
+  final Future<(int, int)?> Function() onClaim;
+  final bool sound;
+  @override
+  State<DailyRewardSplash> createState() => _DailyRewardSplashState();
+}
+
+class _DailyRewardSplashState extends State<DailyRewardSplash> with TickerProviderStateMixin {
+  late final AnimationController _pulse = AnimationController(vsync: this, duration: const Duration(milliseconds: 1200))..repeat(reverse: true);
+  late final AnimationController _open = AnimationController(vsync: this, duration: const Duration(milliseconds: 1600));
+  bool _busy = false, _done = false;
+  int _reward = 0;
+  late int _today = (widget.streakBefore % 7) + 1;
+  String _error = '';
+
+  @override
+  void dispose() {
+    _pulse.dispose();
+    _open.dispose();
+    super.dispose();
+  }
+
+  Future<void> _claim() async {
+    if (_busy || _done) return;
+    setState(() { _busy = true; _error = ''; });
+    GameAudio.sfx('chest_shake', enabled: widget.sound, volume: .6);
+    final out = await widget.onClaim();
+    if (!mounted) return;
+    if (out == null) {
+      setState(() { _busy = false; _error = 'Ödül şu an alınamadı, birazdan tekrar dene.'; });
+      return;
+    }
+    setState(() { _reward = out.$1; _today = out.$2; _done = true; _busy = false; });
+    HapticFeedback.heavyImpact();
+    GameAudio.sfx('daily_claim', enabled: widget.sound, volume: .9);
+    Future<void>.delayed(const Duration(milliseconds: 300), () => GameAudio.sfx('coin_shower', enabled: widget.sound, volume: .7));
+    await _open.forward();
+    await Future<void>.delayed(const Duration(milliseconds: 1100));
+    if (mounted) Navigator.of(context).pop();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final size = MediaQuery.sizeOf(context);
+    final w = math.min(760.0, size.width - 40);
+    final rewards = widget.rewards.length >= 7 ? widget.rewards : const [2500, 3000, 3500, 4000, 5000, 6500, 10000];
+    return Center(
+      child: Material(
+        color: Colors.transparent,
+        child: Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
+          SizedBox(
+            width: w,
+            child: OkxPanel(
+              glow: true,
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                const OkxRibbon('Günlük Giriş Ödülü', height: 42),
+                const SizedBox(height: 4),
+                Text(_done ? 'Tebrikler! Yarın yine gel, serin büyüsün.' : 'Her gün gir, ödülün büyüsün. 7. gün büyük sandık!', style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: Color(0xFFE9DFFF))),
+                const SizedBox(height: 10),
+                Row(children: [
+                  for (var i = 1; i <= 7; i++) ...[
+                    if (i > 1) const SizedBox(width: 6),
+                    Expanded(flex: i == 7 ? 14 : 10, child: _day(i, rewards[i - 1])),
+                  ],
+                ]),
+                const SizedBox(height: 12),
+                if (_error.isNotEmpty) Padding(padding: const EdgeInsets.only(bottom: 6), child: Text(_error, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Color(0xFFFF8FA2)))),
+                Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                  if (!_done) OkxButton.ghost(label: 'SONRA', height: 44, onTap: _busy ? null : () => Navigator.of(context).pop()),
+                  if (!_done) const SizedBox(width: 10),
+                  AnimatedBuilder(
+                    animation: _pulse,
+                    builder: (context, child) => Transform.scale(scale: _done ? 1 : 1 + .05 * _pulse.value, child: child),
+                    child: OkxButton.green(label: _done ? '+${_fmt(_reward)} ALTIN' : (_busy ? 'AÇILIYOR…' : '$_today. GÜN ÖDÜLÜNÜ AL'), icon: _done ? Icons.check_circle_rounded : Icons.card_giftcard_rounded, height: 48, fontSize: 14, onTap: _done || _busy ? null : _claim),
+                  ),
+                ]),
+              ]),
+            ),
+          ),
+          if (_done) const Positioned.fill(child: IgnorePointer(child: OkxCoinRain(count: 26, burstFrom: Offset(.5, .45)))),
+        ]),
+      ),
+    );
+  }
+
+  Widget _day(int day, int reward) {
+    final past = day < _today || (_done && day == _today);
+    final today = day == _today;
+    final big = day == 7;
+    return AnimatedBuilder(
+      animation: Listenable.merge([_pulse, _open]),
+      builder: (context, _) {
+        final glow = today && !_done ? _pulse.value : 0.0;
+        final shake = today && _busy ? math.sin(DateTime.now().millisecondsSinceEpoch / 30) * 3 : 0.0;
+        final pop = today && _done ? Curves.elasticOut.transform(_open.value.clamp(0.0, 1.0)) : 0.0;
+        return Transform.translate(
+          offset: Offset(shake, -6 * pop),
+          child: Transform.scale(
+            scale: 1 + .08 * pop + .03 * glow,
+            child: Container(
+              height: 112,
+              padding: const EdgeInsets.all(2),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(16),
+                gradient: today || big ? okxGoldRim : null,
+                color: today || big ? null : Colors.white.withValues(alpha: .12),
+                boxShadow: [if (today) BoxShadow(color: const Color(0xFFFFC845).withValues(alpha: .35 + .4 * glow), blurRadius: 12 + 14 * glow)],
+              ),
+              child: Container(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(14),
+                  gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: past ? const [Color(0xFF1E5A44), Color(0xFF0E2E24)] : big ? const [Color(0xFF5A2A8A), Color(0xFF2A0F55)] : const [Color(0xFF3A2470), Color(0xFF1C0F42)]),
+                ),
+                child: Stack(children: [
+                  Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                    Text('$day. GÜN', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, color: today ? const Color(0xFFFFE08A) : Colors.white70, letterSpacing: .6)),
+                    const SizedBox(height: 4),
+                    SizedBox(height: big ? 46 : 38, child: big ? OkxFrames(frames: Okx3D.chest, progress: AlwaysStoppedAnimation(today && _done ? _open.value : 0), cacheWidth: 160) : OkxCoin3D(size: 36, fps: today ? 18 : 0.0001)),
+                    const SizedBox(height: 4),
+                    FittedBox(child: Text(_fmt(reward), style: const TextStyle(fontFamily: OkeyXFonts.number, fontSize: 15, color: Color(0xFFFFE3A0)))),
+                  ]),
+                  if (past) const Positioned(right: 5, top: 5, child: Icon(Icons.check_circle_rounded, size: 18, color: Color(0xFF5CF0A8))),
+                ]),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
 }

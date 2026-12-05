@@ -1145,6 +1145,7 @@ class AccountStore:
         if not w.get('segments'):w['segments']=[{'reward':x,'weight':1} for x in WHEEL_REWARDS]
         c=cfg.setdefault('chest',{});c.setdefault('daily_limit',5)
         if not c.get('rewards'):c['rewards']=[{'reward':x,'weight':1} for x in CHEST_REWARDS]
+        cfg['daily']={'rewards':list(DAILY_REWARDS)}  # günlük giriş takvimi (istemci gösterir)
         return cfg
 
     _ECONOMY_DEFAULTS={'commission_percent':15,'canak_percent':10,'welcome_chips':1_000_000}

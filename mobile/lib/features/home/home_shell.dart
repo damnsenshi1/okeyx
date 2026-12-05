@@ -302,6 +302,9 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     final games = _integer(_map(_account['stats'])['games'], fallback: _profile.gamesPlayed);
     if (games > 0) {
       await OkxOnboarding.markDone(_profile.userId);
+      // Lobi girişi bitince günlük ödül (günde ilk açılışta bir kez).
+      await Future<void>.delayed(const Duration(milliseconds: 1700));
+      if (mounted) unawaited(_maybeDailySplash());
       return;
     }
     if (!await OkxOnboarding.shouldShow(_profile.userId) || !mounted) return;
@@ -309,6 +312,54 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     if (!mounted) return;
     if (next == 'practice') unawaited(_practicePlay());
     if (next == 'tutorial') _openTutorial();
+  }
+
+  Future<void> _maybeDailySplash() async {
+    try {
+      final key = 'okx_daily_splash_${_profile.userId}_$_todayKey';
+      final prefs = await SharedPreferences.getInstance();
+      if (prefs.getBool(key) == true) return;
+      // Hesap durumu gelsin (en fazla ~4 sn bekle).
+      for (var i = 0; i < 8 && _map(_account['daily']).isEmpty && mounted; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 500));
+      }
+      final daily = _map(_account['daily']);
+      if (!mounted || '${daily['last_claim_day'] ?? ''}' == _todayKey) return;
+      await prefs.setBool(key, true);
+      final yesterday = DateTime.now().toUtc().add(const Duration(hours: 3)).subtract(const Duration(days: 1));
+      final yKey = '${yesterday.year.toString().padLeft(4, '0')}-${yesterday.month.toString().padLeft(2, '0')}-${yesterday.day.toString().padLeft(2, '0')}';
+      final streak = '${daily['last_claim_day'] ?? ''}' == yKey ? _integer(daily['streak']) : 0;
+      final rewards = _list(_map(_map(_rewardConfig)['daily'])['rewards']).map(_integer).toList();
+      if (!mounted) return;
+      await showGeneralDialog<void>(
+        context: context,
+        barrierDismissible: false,
+        barrierLabel: 'Günlük ödül',
+        barrierColor: const Color(0xCC07021A),
+        transitionDuration: const Duration(milliseconds: 380),
+        transitionBuilder: (c, a, _, child) => Opacity(opacity: a.value, child: Transform.scale(scale: .85 + .15 * Curves.easeOutBack.transform(a.value), child: child)),
+        pageBuilder: (c, _, __) => DailyRewardSplash(
+          rewards: rewards,
+          streakBefore: streak,
+          sound: _preferences.soundEnabled,
+          onClaim: () async {
+            try {
+              final out = await _api.daily();
+              if (out['ok'] != true) return null;
+              final accountState = _map(out['account']);
+              final st = _integer(out['streak'], fallback: 1);
+              if (mounted) {
+                setState(() => _account = {..._account, ...accountState, 'daily': {..._map(accountState['daily']), 'last_claim_day': _todayKey, 'streak': st}});
+              }
+              unawaited(_refreshAccountBits());
+              return (_integer(out['reward']), st);
+            } catch (_) {
+              return null;
+            }
+          },
+        ),
+      );
+    } catch (_) {}
   }
 
   // ignore: unused_element

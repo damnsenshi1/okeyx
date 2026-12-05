@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../core/app_theme.dart';
+import '../../core/game_audio.dart';
 import '../../design/okx_assets.dart';
 import '../../design/okx_placeholders.dart';
 import '../../widgets/okx_ds.dart';
@@ -298,18 +299,26 @@ class OkxLobbyHome extends StatefulWidget {
   State<OkxLobbyHome> createState() => _OkxLobbyHomeState();
 }
 
-class _OkxLobbyHomeState extends State<OkxLobbyHome> with SingleTickerProviderStateMixin {
-  late final AnimationController _intro = AnimationController(vsync: this, duration: const Duration(milliseconds: 520));
+class _OkxLobbyHomeState extends State<OkxLobbyHome> with TickerProviderStateMixin {
+  // Uygulama açılışında bir kez sinematik giriş (1,9 sn); lobiye geri dönüşlerde kısa.
+  static bool _cinematicShown = false;
+  late final bool _cinematic = !_cinematicShown;
+  late final AnimationController _intro = AnimationController(vsync: this, duration: Duration(milliseconds: _cinematic ? 1900 : 520));
+  // Ortam hareketi: arka plan nefesi, karakterin nefesi, uçuşan yapraklar, su ışıltısı.
+  late final AnimationController _amb = AnimationController(vsync: this, duration: const Duration(seconds: 9));
 
   @override
   void initState() {
     super.initState();
+    _cinematicShown = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       if (okxReduceMotion(context)) {
         _intro.value = 1;
       } else {
+        if (_cinematic) GameAudio.sfx('lobby_whoosh', volume: .5);
         _intro.forward();
+        _amb.repeat();
       }
     });
   }
@@ -325,15 +334,17 @@ class _OkxLobbyHomeState extends State<OkxLobbyHome> with SingleTickerProviderSt
   @override
   void dispose() {
     _intro.dispose();
+    _amb.dispose();
     super.dispose();
   }
 
-  Widget _enter(Widget child, double from, {Offset offset = const Offset(0, .04)}) => AnimatedBuilder(
+  Widget _enter(Widget child, double from, {Offset offset = const Offset(0, .04), bool bounce = false}) => AnimatedBuilder(
         animation: _intro,
         child: child,
         builder: (context, child) {
-          final t = Curves.easeOutCubic.transform(((_intro.value - from) / (1 - from)).clamp(0.0, 1.0));
-          return Opacity(opacity: t, child: FractionalTranslation(translation: offset * (1 - t), child: child));
+          final raw = ((_intro.value - from) / (1 - from) * (_cinematic ? 1.6 : 1)).clamp(0.0, 1.0);
+          final t = (bounce ? Curves.easeOutBack : Curves.easeOutCubic).transform(raw);
+          return Opacity(opacity: raw, child: FractionalTranslation(translation: offset * (1 - t), child: child));
         },
       );
 
@@ -345,8 +356,18 @@ class _OkxLobbyHomeState extends State<OkxLobbyHome> with SingleTickerProviderSt
     return Stack(
       fit: StackFit.expand,
       children: [
-        // Arka plan sahnesi
-        OkxArt(OkxAssets.lobbyBackground, fit: BoxFit.cover, quality: FilterQuality.low, placeholder: const DecoratedBox(decoration: okeyXBackdrop)),
+        // Arka plan sahnesi: girişte yavaşça yaklaşır (Ken Burns), sonra hafifçe nefes alır.
+        AnimatedBuilder(
+          animation: Listenable.merge([_intro, _amb]),
+          builder: (context, child) {
+            final zoom = _cinematic ? 1.12 - .12 * Curves.easeOutCubic.transform(_intro.value) : 1.0;
+            final breathe = 1 + .012 * (1 + math.sin(_amb.value * math.pi * 2)) / 2;
+            return Transform.scale(scale: zoom * breathe, alignment: const Alignment(.2, .1), child: child);
+          },
+          child: OkxArt(OkxAssets.lobbyBackground, fit: BoxFit.cover, quality: FilterQuality.low, placeholder: const DecoratedBox(decoration: okeyXBackdrop)),
+        ),
+        // Su ışıltısı ve uçuşan çiçek yaprakları
+        IgnorePointer(child: RepaintBoundary(child: CustomPaint(painter: _AmbientPainter(_amb)))),
         const IgnorePointer(
           child: DecoratedBox(
             decoration: BoxDecoration(
@@ -394,9 +415,20 @@ class _OkxLobbyHomeState extends State<OkxLobbyHome> with SingleTickerProviderSt
                 width: charH * .58,
                 child: IgnorePointer(
                   child: _enter(
-                    OkxArt(OkxAssets.lobbyCharacter, fit: BoxFit.contain, alignment: Alignment.bottomLeft, placeholder: OkxPlaceholders.character()),
+                    AnimatedBuilder(
+                      animation: _amb,
+                      builder: (context, child) {
+                        final b = math.sin(_amb.value * math.pi * 2 * 3); // ~3 sn'de bir nefes
+                        return Transform(
+                          alignment: Alignment.bottomCenter,
+                          transform: Matrix4.identity()..scale(1 + .004 * b, 1 + .008 * b)..rotateZ(.004 * math.sin(_amb.value * math.pi * 2)),
+                          child: child,
+                        );
+                      },
+                      child: OkxArt(OkxAssets.lobbyCharacter, fit: BoxFit.contain, alignment: Alignment.bottomLeft, placeholder: OkxPlaceholders.character()),
+                    ),
                     0,
-                    offset: const Offset(-.06, 0),
+                    offset: const Offset(-.25, 0),
                   ),
                 ),
               ),
@@ -431,6 +463,8 @@ class _OkxLobbyHomeState extends State<OkxLobbyHome> with SingleTickerProviderSt
                     SizedBox(width: cardW, child: _ModeCard(art: OkxAssets.cardKlasik, title: 'Klasik Okey', tone: OkxCardTone.emerald, tiles: const [(7, 3), (11, 0), (12, 3)], onTap: a.onPlayKlasik, button: (.075, .76, .877, .92))),
                   ]),
                   .2,
+                  offset: const Offset(0, .25),
+                  bounce: true,
                 ),
               ),
               // Özellik kartları
@@ -452,7 +486,8 @@ class _OkxLobbyHomeState extends State<OkxLobbyHome> with SingleTickerProviderSt
                     ],
                   ]),
                   .3,
-                  offset: const Offset(.2, 0),
+                  offset: const Offset(.6, 0),
+                  bounce: true,
                 ),
               ),
               // Hızlı erişim: oyuncu ara, davet, günlük çark (alt gezinmenin üstünde)
@@ -649,4 +684,43 @@ class _QuickAction extends StatelessWidget {
           Text(label, style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, color: OkeyXColors.cream, shadows: [Shadow(color: Color(0xCC000000), blurRadius: 3, offset: Offset(0, 1))])),
         ]),
       );
+}
+
+/// Lobi ortamı: Boğaz suyunda kayan ışık çizgileri ve yavaşça süzülen erguvan yaprakları.
+class _AmbientPainter extends CustomPainter {
+  _AmbientPainter(this.anim) : super(repaint: anim);
+  final Animation<double> anim;
+  static final _petals = List.generate(16, (i) {
+    final r = math.Random(i * 7 + 3);
+    return (r.nextDouble(), r.nextDouble(), .4 + r.nextDouble() * .8, r.nextDouble() * math.pi * 2, 3.0 + r.nextDouble() * 4);
+  });
+  @override
+  void paint(Canvas canvas, Size size) {
+    final t = anim.value;
+    // Su ışıltısı (alt üçte birlik bölgede yatay parlak çizgiler)
+    final glint = Paint()..strokeCap = StrokeCap.round;
+    for (var i = 0; i < 18; i++) {
+      final r = math.Random(i * 13);
+      final y = size.height * (.62 + r.nextDouble() * .22);
+      final x = (r.nextDouble() * size.width + t * size.width * (.08 + r.nextDouble() * .1)) % size.width;
+      final a = (math.sin((t * 4 + r.nextDouble()) * math.pi * 2) + 1) / 2;
+      glint
+        ..strokeWidth = 1.2 + r.nextDouble() * 1.4
+        ..color = Color.fromRGBO(255, 214, 150, .10 + .22 * a);
+      canvas.drawLine(Offset(x, y), Offset(x + 14 + r.nextDouble() * 26, y), glint);
+    }
+    // Erguvan yaprakları
+    for (final p in _petals) {
+      final fall = (p.$2 + t * p.$3) % 1.0;
+      final x = (p.$1 * size.width + math.sin(t * math.pi * 2 * 2 + p.$4) * 30) % size.width;
+      final y = -20 + fall * (size.height + 40);
+      canvas.save();
+      canvas.translate(x, y);
+      canvas.rotate(t * math.pi * 4 + p.$4);
+      canvas.drawOval(Rect.fromCenter(center: Offset.zero, width: p.$5 * 2.2, height: p.$5), Paint()..color = const Color(0xCCFF7FC0));
+      canvas.restore();
+    }
+  }
+  @override
+  bool shouldRepaint(_AmbientPainter old) => false;
 }
