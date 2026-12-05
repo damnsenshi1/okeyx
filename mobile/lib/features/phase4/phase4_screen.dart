@@ -1051,7 +1051,6 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
   }
 
   Widget _card({required double width, required Widget child}) => SizedBox(width: width, child: OkxPanel(radius: 16, padding: const EdgeInsets.all(11), child: child));
-  Widget _wallet(IconData icon, String value, Color color) => Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7), decoration: BoxDecoration(color: color.withValues(alpha: .08), borderRadius: BorderRadius.circular(11), border: Border.all(color: color.withValues(alpha: .22))), child: Row(children: [Icon(icon, size: 14, color: color), const SizedBox(width: 4), Text(value, style: TextStyle(fontSize: 10.5, color: color, fontWeight: FontWeight.w900))]));
   Widget _title(String text) => Padding(padding: const EdgeInsets.only(bottom: 6), child: _titleWidget(text));
   Widget _titleWidget(String text) => Row(mainAxisSize: MainAxisSize.min, children: [
         Container(width: 4, height: 16, decoration: BoxDecoration(borderRadius: BorderRadius.circular(2), gradient: okxGoldRim)),

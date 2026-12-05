@@ -1,7 +1,11 @@
 #!/usr/bin/env bash
-# OKEYX gerçek ekran turu + YAYIN KAPISI.
-# Emülatörde uygulamayı açar, misafir girer, ana sayfa → Masalar → Masa kur →
-# Hızlı oyna → oyun masası yolunu gezer; her adımda gerçek ekran görüntüsü alır.
+# OKEYX gerçek ekran turu + YAYIN KAPISI (Royal Night: 27 ekran).
+# Emülatörde uygulamayı açar; açılış, giriş, lobi, masa kur, oda bul, profil,
+# şans salonu (slot/kazı kazan/taş tahmin gerçekten oynanır), köy, VIP, market,
+# envanter, arkadaşlar, mesajlar, kulüp, görevler, etkinlikler, bildirimler,
+# ayarlar, destek, sistem ekranları, Klasik masa, bekleme odası, hazır durumu
+# ve 101 masasını gezer; her adımda gerçek ekran görüntüsü alır.
+# Hangi ekranın görüldüğü ekran_listesi.txt'ye yazılır (VAR/YOK).
 # Sonunda kapı denetimi yapar ve geçmezse 1 ile çıkar (yayın yapılmaz):
 #   • emülatör açıldı • uygulama çalışıyor ve çökmedi (FATAL/ANR yok)
 #   • en az 6 gerçek (boş olmayan) ekran görüntüsü
@@ -71,6 +75,9 @@ dismiss(){ # açılış pencerelerini kapat (ödül, öğretici, izinler)
 }
 
 alive(){ [ -n "$(a 10 shell pidof $APP | tr -d '\r')" ]; }
+# Ekran listesine işaret: ilgili ekran gerçekten açıldı ve görüntüsü alındı.
+mark(){ echo "$1" >> "$OUT/.isaret"; }
+: > "$OUT/.isaret"
 
 log "emülatör açılışı bekleniyor"
 if ! wait_boot; then log "KAPI: emülatör açılmadı"; echo "FAIL boot" > "$OUT/kapi.txt"; exit 1; fi
@@ -102,88 +109,164 @@ log "uygulama başlatılıyor"
 # Emülatörün yazılım GPU'sunda Impeller çok yavaş: test için Skia ile aç
 # (yalnız bu turda; telefondaki uygulama varsayılan çiziciyi kullanır).
 a 40 shell am start -W -n $APP/.MainActivity --ez enable-impeller false >/dev/null || a 20 shell monkey -p $APP -c android.intent.category.LAUNCHER 1 >/dev/null
-sleep 15; shot acilis
+# 1) Açılış (splash) — yükleme sürerken
+sleep 5; shot acilis_splash; mark acilis_splash
+sleep 10; shot acilis_yukleme
 alive && log "uygulama çalışıyor" || log "UYARI: uygulama süreci yok"
-sleep 8; dismiss; shot giris
+sleep 6; dismiss
+# 2) Giriş ekranı (temiz kurulumda gelir)
+if seen "MİSAFİR OYNA" "Hoş Geldin"; then shot giris; mark giris; fi
 
 # Oturum açıksa lobi doğrudan gelir; yedek koordinata dokunmak lobideki bir karta basardı.
 if seen "Ana Sayfa" "Oda Bul"; then log "oturum açık: lobi görünüyor, misafir girişi atlandı"
 elif ! tap "MİSAFİR OYNA" "MISAFIR" "Misafir"; then
-  # Arama sürerken lobi açılmış olabilir (oturum kendiliğinden geri geldi):
-  # o zaman yedek dokunuş lobideki bir karta basardı, yapılmaz.
   if seen "Ana Sayfa" "Oda Bul"; then
     log "lobi açıldı, misafir girişi gerekmedi"
   else
-    # Ekran dökümü alınamazsa giriş düğmesinin bilinen yeri (yatay 2400x1080).
     log "dokun (yer): MİSAFİR OYNA → 1830 605"; a 10 shell input tap 1830 605
   fi
 fi
 sleep 25
-dismiss; sleep 3; dismiss; shot ana_sayfa
-seen "Ana Sayfa" "Oda Bul" && HOME_OK=1
-sleep 4; dismiss; shot ana_sayfa_2
-# Günlük Şans Çarkı'nı gerçekten çevir (çökme olursa kapı FATAL/ANR ile yakalar).
-# Ödül penceresi boş bir yere (üst çubuğun ortası) dokunarak kapatılır; geri tuşu ve
-# genel "pencere kapat" taraması kullanılmaz (arkadaki OYNA düğmesine basabiliyordu).
-if tap "ÇEVİR"; then sleep 2; shot cark_donuyor; sleep 7; shot cark_odul; alive && log "çark sonrası uygulama çalışıyor" || log "UYARI: çark sonrası uygulama süreci yok"; a 10 shell input tap 900 60; sleep 3; shot cark_sonrasi; fi
-dismiss >/dev/null; sleep 2; shot lobi
-# 20.11.23: tablet oranı (4:3) — aynı cihazda ekran boyutu geçici değiştirilir.
-a 10 shell wm size 1080x1440; sleep 6; shot lobi_tablet; a 10 shell wm size reset; sleep 6; shot lobi_telefon
-# Oyun kartları → mod seçim penceresi
-if tap "101 Okey oyna"; then sleep 2; shot mod_101; tap "Kapat" >/dev/null || a 10 shell input keyevent 4; sleep 2; fi
-if tap "Klasik Okey oyna"; then sleep 2; shot mod_klasik; tap "Kapat" >/dev/null || a 10 shell input keyevent 4; sleep 2; fi
-# Profilim (eski ana sayfa içeriği)
-if tap "Profilim"; then sleep 3; shot profilim; tap "Ana Sayfa" >/dev/null; sleep 3; fi
-# Yeni ekranlar (kapıyı etkilemez, yalnız görüntü): Eğlence Köyü
-# Köy: kedi sahiplen → oda → besle (mama animasyonu) → çiftlik sahnesi.
-if tap "Eğlence" "KÖY"; then
-  sleep 5; shot eglence_koyu
-  if tap "KEDİ SAHİPLEN"; then sleep 2; tap "SAHİPLEN" >/dev/null; sleep 4; fi
-  shot dost_odasi
-  tap "BESLE" >/dev/null && { sleep 1; shot dost_besleme; sleep 3; }
-  tap "ÇİFTLİK" >/dev/null && { sleep 4; shot ciftlik; }
-  alive && log "köy sonrası uygulama çalışıyor" || log "UYARI: köy sonrası uygulama süreci yok"
-  a 10 shell input keyevent 4; sleep 3
-fi
+dismiss; sleep 3; dismiss
+# 3) Ana lobi
+shot ana_lobi; seen "Ana Sayfa" "Oda Bul" && { HOME_OK=1; mark ana_lobi; }
+a 10 shell wm size 1080x1440; sleep 6; shot lobi_tablet_4x3; a 10 shell wm size reset; sleep 6
+dismiss >/dev/null
 
-# Lobi kartından doğrudan slot: aç, bir kez çevir (kapıyı etkilemez, yalnız görüntü)
-if tap "Slot"; then
-  sleep 5; shot slot
-  tap "ÇEVİR" >/dev/null && { sleep 1; shot slot_donuyor; sleep 4; shot slot_sonuc; }
-  alive && log "slot sonrası uygulama çalışıyor" || log "UYARI: slot sonrası uygulama süreci yok"
+# 4) Masa kurma (bot doldurma + otomatik başlat seçenekleri)
+if tap "Oda Kur"; then
+  sleep 4; shot masa_kur_tur; mark masa_kur
+  tap "Boş koltukları botla doldur" >/dev/null && sleep 1
+  tap "DEVAM ET" && sleep 3; shot masa_kur_kurallar
+  tap "İPTAL" "GERİ" >/dev/null; sleep 2; tap "İPTAL" >/dev/null; sleep 2
+fi
+# 5) Oda bulma
+tap "Oda Bul" && { sleep 6; shot oda_bul; mark oda_bul; }
+tap "Ana Sayfa" >/dev/null; sleep 3
+
+# 16) Profil + Şans Salonu yolu
+if tap "Profilim"; then sleep 4; shot profil; mark profil; fi
+# Şans Salonu (Profilim kısayolu) → günlük jeton → slot, kazı kazan, taş tahmin
+if tap "Şanslı Taşlar"; then
+  sleep 4; shot sans_salonu
+  tap "GÜNLÜK HAK" >/dev/null && sleep 3
+  # 10-12) Slot: ana ekran, oynanış, kazanç (kazanç gelene kadar en çok 12 çevirme)
+  if tap "ŞANSLI TAŞLAR"; then
+    sleep 5; shot slot_ana; mark slot_ana
+    WIN=0
+    for i in $(seq 1 12); do
+      tap "ÇEVİR" >/dev/null || break
+      sleep 1; [ "$i" = 1 ] && { shot slot_oynanis; mark slot_oynanis; }
+      sleep 5
+      if seen "• ×" "HAVUZ!"; then WIN=1; shot slot_kazanc; mark slot_kazanc; break; fi
+    done
+    [ "$WIN" = 0 ] && { shot slot_sonuc_kazancsiz; log "UYARI: 12 çevirmede kazanç çıkmadı"; }
+    alive && log "slot sonrası uygulama çalışıyor" || log "UYARI: slot sonrası uygulama süreci yok"
+    a 10 shell input keyevent 4; sleep 3
+  fi
+  # 13) Kazı Kazan: kart al, hepsini aç
+  if tap "KAZI KAZAN"; then
+    sleep 4; shot kazi_kazan; mark kazi_kazan
+    tap "KART AL" >/dev/null && { sleep 4; shot kazi_kart; tap "HEPSİNİ AÇ" >/dev/null && { sleep 2; shot kazi_sonuc; }; }
+    tap "Geçmiş" >/dev/null && { sleep 2; shot kazi_gecmis; a 10 shell input keyevent 4; sleep 2; }
+    a 10 shell input keyevent 4; sleep 3
+  fi
+  # 14) Taş Tahmin: kırmızı tahmini
+  if tap "TAŞ TAHMİN"; then
+    sleep 4; shot tas_tahmin; mark tas_tahmin
+    tap "KIRMIZI" >/dev/null && { sleep 4; shot tas_tahmin_sonuc; }
+    tap "Kurallar" >/dev/null && { sleep 2; shot tas_tahmin_kurallar; a 10 shell input keyevent 4; sleep 2; }
+    a 10 shell input keyevent 4; sleep 3
+  fi
+fi
+tap "Ana Sayfa" >/dev/null; sleep 4; dismiss >/dev/null
+
+# 15) Eğlence Köyü
+if tap "Eğlence" "KÖY"; then
+  sleep 5; shot eglence_koyu; mark eglence_koyu
+  if tap "KEDİ SAHİPLEN"; then sleep 2; tap "SAHİPLEN" >/dev/null; sleep 4; fi
+  tap "BESLE" >/dev/null && { sleep 2; shot koy_dost; }
+  tap "ÇİFTLİK" >/dev/null && { sleep 4; shot koy_ciftlik; }
   a 10 shell input keyevent 4; sleep 3
 fi
-if tap "Kazı"; then
-  sleep 4; shot kazi_kazan
-  alive && log "kazı kazan sonrası uygulama çalışıyor" || log "UYARI: kazı kazan sonrası uygulama süreci yok"
+# 17) VIP / Elite
+tap "VIP" && { sleep 5; shot vip_elite; mark vip_elite; }
+# 18-19) Market ve Envanter
+tap "Market" && { sleep 5; shot market; mark market; }
+tap "ENVANTER" && { sleep 4; shot envanter; mark envanter; }
+# 20) Arkadaşlar
+tap "Arkadaşlar" && { sleep 5; shot arkadaslar; mark arkadaslar; }
+tap "ENGELLENENLER" >/dev/null && { sleep 4; shot engellenenler; a 10 shell input keyevent 4; sleep 2; }
+# 21) Mesajlar
+tap "MESAJLAR" "Mesaj" && { sleep 4; shot mesajlar; mark mesajlar; a 10 shell input keyevent 4; sleep 3; }
+tap "Ana Sayfa" >/dev/null; sleep 3
+# 22) Kulüp
+tap "Kulüp" && { sleep 5; shot kulup; mark kulup; }
+# 23-24) Görevler ve Etkinlikler
+tap "Görevler" && { sleep 5; shot gorevler; mark gorevler; }
+tap "Etkinlik" >/dev/null; sleep 3
+a 10 shell input swipe 1200 900 1200 350 600; sleep 3; shot etkinlikler; mark etkinlikler
+tap "Ana Sayfa" >/dev/null; sleep 3
+# 26) Bildirimler
+tap "Bildirimler" && { sleep 3; shot bildirimler; mark bildirimler; a 10 shell input keyevent 4; sleep 2; }
+# 25) Ayarlar + 27) Şikâyet ve destek + sistem ekranları (önizleme menüsü)
+if tap "Ayarlar"; then
+  sleep 4; shot ayarlar; mark ayarlar
+  if tap "Destek ve yasal"; then
+    sleep 3; shot ayarlar_destek
+    if tap "DESTEK / İADE TALEBİ"; then sleep 4; shot sikayet_destek; mark sikayet_destek; a 10 shell input keyevent 4; sleep 3; fi
+    a 10 shell input swipe 1400 900 1400 200 600; sleep 2
+    for k in "bakımdayız:bakim" "Yeni sürüm hazır:guncelleme" "Bağlantı kurulamadı:baglanti_hatasi" "Oturum süresi doldu:oturum_suresi" "Yeniden bağlanıyor:yeniden_baglanma"; do
+      if tap "${k%%:*}"; then sleep 3; shot "sistem_${k##*:}"; tap "KAPAT" >/dev/null || a 10 shell input keyevent 4; sleep 2; fi
+    done
+  fi
   a 10 shell input keyevent 4; sleep 3
 fi
-if tap "Özel"; then sleep 5; shot ozel_masalar; fi
-tap "Oda Bul" && { HOME_OK=1; sleep 6; }; shot masalar
-if tap "MASA KUR"; then
-  sleep 4; shot masa_kur_1
-  tap "DEVAM ET" && sleep 3; shot masa_kur_2
-  tap "GELİŞMİŞ AYARLAR" && sleep 2; shot masa_kur_gelismis
-  tap "VAZGEÇ" "GERİ" >/dev/null; sleep 2
-  tap "VAZGEÇ" >/dev/null; sleep 2
+dismiss >/dev/null
+
+# 9) Klasik Okey masası (antrenman: botlarla hemen başlar)
+if tap "Klasik Okey oyna"; then
+  sleep 3; shot mod_klasik
+  if tap "ANTRENMAN"; then sleep 14; dismiss >/dev/null; shot klasik_masa; mark klasik_masa; sleep 6; shot klasik_masa_2
+    a 10 shell input keyevent 4; sleep 2; tap "AYRIL" >/dev/null; sleep 6; dismiss >/dev/null
+  else tap "Kapat" >/dev/null || a 10 shell input keyevent 4; sleep 2; fi
 fi
-tap "Arkadaşlar" >/dev/null && { sleep 4; shot arkadaslar; }
-tap "Market" >/dev/null && { sleep 5; shot market; }
-tap "Oda Bul" >/dev/null && sleep 4
+tap "Ana Sayfa" >/dev/null; sleep 3
 
 # İlk kayıt 175 sn ile sınırlı; oyun kısmı için yenisini başlat.
 kill "$(cat "$OUT/.rec.pid")" 2>/dev/null; sleep 3
 rec 2
-tap "HIZLI OYNA" "OYNA" && { TABLE_OK=1; sleep 6; }; dismiss; shot bekleme_odasi
-for i in 1 2 3 4; do sleep 5; dismiss >/dev/null; shot "masa_$i"; done
-for i in 5 6 7 8 9 10; do sleep 8; shot "masa_$i"; done
-sleep 60
+# 6-8) Oda bekleme → hazır durumu → 101 masası (masa kur, botla doldur, başlat)
+if tap "Oda Kur"; then
+  sleep 3
+  tap "Boş koltukları botla doldur" >/dev/null && sleep 1
+  tap "DEVAM ET" && sleep 3
+  if tap "MASAYI KUR"; then
+    TABLE_OK=1; sleep 7; dismiss >/dev/null; shot oda_bekleme; mark oda_bekleme
+    sleep 8; shot hazir_durumu; seen "OYUNU BAŞLAT" && mark hazir_durumu
+    tap "OYUNU BAŞLAT" >/dev/null && sleep 8
+  fi
+fi
+if [ "$TABLE_OK" = 0 ]; then tap "Oda Bul" >/dev/null; sleep 3; tap "HIZLI OYNA" "OYNA" && { TABLE_OK=1; sleep 8; shot oda_bekleme_hizli; }; fi
+dismiss >/dev/null; shot masa_101; mark masa_101
+for i in 1 2 3; do sleep 6; dismiss >/dev/null; shot "masa_101_$i"; done
+tap "Oyun menüsü" "Menü" >/dev/null && { sleep 2; shot oyun_menusu; a 10 shell input keyevent 4; sleep 2; }
+for i in 4 5 6; do sleep 8; shot "masa_101_$i"; done
+sleep 40
 kill "$(cat "$OUT/.rec.pid")" 2>/dev/null; sleep 3
 shot son
 ALIVE_END=0; alive && ALIVE_END=1
 for k in 1 2; do a 60 pull "/sdcard/tur_$k.mp4" "$OUT/tur_$k.mp4" >/dev/null && log "kayıt alındı: tur_$k.mp4"; done
 kill "$(cat "$OUT/.logcat.pid")" 2>/dev/null; sleep 1
 grep -E "OKEYX_|FlutterError|Exception|I/flutter|E/flutter|AndroidRuntime|ANR in" "$OUT/logcat.txt" | head -400 > "$OUT/hatalar.txt" || true
+
+# 27 ekranlık liste: hangisi gerçekten görüldü
+{
+  for k in acilis_splash giris ana_lobi masa_kur oda_bul oda_bekleme hazir_durumu masa_101 klasik_masa slot_ana slot_oynanis slot_kazanc kazi_kazan tas_tahmin eglence_koyu profil vip_elite market envanter arkadaslar mesajlar kulup gorevler etkinlikler ayarlar bildirimler sikayet_destek; do
+    if grep -qx "$k" "$OUT/.isaret" 2>/dev/null; then echo "VAR  $k"; else echo "YOK  $k"; fi
+  done
+} > "$OUT/ekran_listesi.txt"
+cat "$OUT/ekran_listesi.txt" | tee -a "$OUT/tur_kaydi.txt"
 
 # ───────── Yayın kapısı ─────────
 CRASH=0

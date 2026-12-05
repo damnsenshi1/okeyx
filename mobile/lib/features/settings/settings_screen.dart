@@ -928,7 +928,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               child: Wrap(spacing: 8, runSpacing: 8, children: [
                 for (final k in OkxSystemKind.values)
                   OkxButton.ghost(
-                    label: OkxSystemScreen.defaultTitle(k).toUpperCase(),
+                    label: OkxSystemScreen.defaultTitle(k),
                     height: 40,
                     fontSize: 11,
                     onTap: () => Navigator.of(context).push<void>(MaterialPageRoute(builder: (c) => OkxSystemScreen(kind: k, actionLabel: 'KAPAT', onAction: () => Navigator.of(c).pop()))),
