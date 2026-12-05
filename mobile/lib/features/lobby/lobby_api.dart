@@ -735,7 +735,7 @@ class LobbyApiClient {
     // Always use the authoritative live backend. The previous slot fast-path
     // probed an optional Supabase RPC for up to two seconds before falling back,
     // which made every spin feel delayed when that RPC was not deployed.
-    await ensureBootstrap().timeout(const Duration(milliseconds: 900));
+    await ensureBootstrap().timeout(const Duration(seconds: 4));
     return _post('/api/phase4/side-games/play', {
       'player_id': profile.userId,
       'game': game,

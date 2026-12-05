@@ -29,11 +29,11 @@ if os.environ.get('PART', 'emblem') == 'emblem':
     bpy.ops.object.empty_add(); piv = bpy.context.object; s.parent = piv
     # yörünge halkası (eğik), üzerinde yıldız
     bpy.ops.object.empty_add(); rp = bpy.context.object
-    rp.rotation_euler = (math.radians(72), math.radians(-24), 0)
+    rp.rotation_euler = (math.radians(14), math.radians(-22), 0)
     bpy.ops.mesh.primitive_torus_add(major_radius=1.35, minor_radius=0.05, major_segments=160, minor_segments=16)
     ring = bpy.context.object; ring.data.materials.append(gold('G', 0.15)); smooth(ring); ring.parent = rp
     st = star_mesh('st', 0.26, 0.07, 0.05, 4); st.data.materials.append(mat('Star', (1, 0.85, 0.4), emission=(1, 0.8, 0.35), estr=6))
-    st.location = (0.95, -0.55, 1.15); st.rotation_euler = (math.radians(90), 0, 0)
+    st.parent = ring; st.location = (1.35, 0, 0); st.rotation_euler = (math.radians(90), 0, 0)
     camera((0, -9, 0.2), (0, 0, 0), 50, ortho=3.6)
     def eo(t): return 1 - (1 - t) ** 3
     for i in range(FR):
@@ -41,9 +41,9 @@ if os.environ.get('PART', 'emblem') == 'emblem':
         k = eo(min(1, t * 1.25))
         piv.rotation_euler = (0, 0, math.radians(-120 * (1 - k)))
         piv.scale = [0.55 + 0.45 * k] * 3
-        ring.rotation_euler = (0, 0, math.radians(300 * eo(t)))
+        ring.rotation_euler = (0, 0, math.radians(-40 + 420 * eo(t)))
         ring.scale = [max(0.001, eo(min(1, t * 1.6)))] * 3
-        st.scale = [max(0.001, eo(max(0, (t - 0.55) / 0.45)))] * 3
+        st.scale = [max(0.001, eo(max(0, (t - 0.35) / 0.65)))] * 3
         render(os.path.join(d, f'emblem_{i:02d}.png'))
 else:
     sc = reset((1000, 220), int(os.environ.get('SAMPLES', '40')))

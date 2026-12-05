@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../widgets/okx_3d.dart';
 import '../../core/app_theme.dart';
 import '../../core/game_audio.dart';
 import '../lobby/lobby_api.dart';
@@ -270,7 +271,7 @@ class _SlotDialogState extends State<SlotDialog> with TickerProviderStateMixin {
   String _note = 'Kolu çek ya da ÇEVİR\'e bas';
 
   late final AnimationController _glow = AnimationController(vsync: this, duration: const Duration(milliseconds: 1100))..repeat();
-  late final AnimationController _lever = AnimationController(vsync: this, duration: const Duration(milliseconds: 520));
+  late final AnimationController _lever = AnimationController(vsync: this, duration: const Duration(milliseconds: 950));
   late final AnimationController _big = AnimationController(vsync: this, duration: const Duration(milliseconds: 3400));
   String _bigKind = '';
   int _bigAmount = 0;
@@ -336,8 +337,9 @@ class _SlotDialogState extends State<SlotDialog> with TickerProviderStateMixin {
     if (_spinning) return;
     _sfx('slot_lever', .8);
     if (widget.vibrationEnabled) unawaited(HapticFeedback.mediumImpact());
-    await _lever.forward(from: 0);
-    _lever.reverse();
+    // Tek geçiş: kol iner (ilk %45), sonra yaylanarak yukarı döner; makaralar inişte başlar.
+    unawaited(_lever.forward(from: 0));
+    await Future<void>.delayed(const Duration(milliseconds: 380));
     await _spin();
   }
 
@@ -420,7 +422,7 @@ class _SlotDialogState extends State<SlotDialog> with TickerProviderStateMixin {
     });
     widget.onWalletChanged?.call(_realWallet(_wallet));
     if (jackpot.isNotEmpty || (payout > 0 && mult >= 10)) {
-      _showBig(jackpot.isNotEmpty ? (jackpot['pool'] == 'mini' ? 'mini' : 'super') : 'big', payout);
+      _showBig(jackpot.isNotEmpty ? (jackpot['pool'] == 'mini' ? 'pool_mini' : 'pool_super') : (mult >= 50 ? 'super' : mult >= 25 ? 'mega' : 'big'), payout);
     } else if (payout > 0) {
       _sfx(mult >= 2 ? 'slot_win' : 'coin_count', .8);
       if (widget.vibrationEnabled && mult >= 2) unawaited(HapticFeedback.lightImpact());
@@ -453,7 +455,8 @@ class _SlotDialogState extends State<SlotDialog> with TickerProviderStateMixin {
   }
 
   void _showBig(String kind, int amount) {
-    _sfx(kind == 'big' ? 'slot_bigwin' : 'slot_jackpot', .95);
+    _sfx(kind == 'big' ? 'win_big' : 'win_mega', .95);
+    _sfx(kind.startsWith('pool') ? 'slot_jackpot' : 'slot_bigwin', .7);
     Future<void>.delayed(const Duration(milliseconds: 400), () => _sfx('coin_shower', .7));
     if (widget.vibrationEnabled) unawaited(HapticFeedback.heavyImpact());
     setState(() {
@@ -612,19 +615,21 @@ class _SlotDialogState extends State<SlotDialog> with TickerProviderStateMixin {
               SizedBox(height: 62, child: _topBar()),
               Expanded(
                 child: LayoutBuilder(builder: (context, c) {
-                  // Makine + kol tek parça: mümkün olan en büyük boy (en-boy 2:1 + kol).
-                  final leverW = math.min(86.0, c.maxHeight * .34);
-                  final mh = math.min(c.maxHeight + 18, (c.maxWidth - leverW) / 2);
+                  // Makine + kol tek parça: kol makinenin yan gövdesine bitişik (üst üste biner),
+                  // makine olabildiğince büyük.
+                  final leverW = math.min(74.0, c.maxHeight * .30);
+                  final overlap = leverW * .5;
+                  final mh = math.min(c.maxHeight + 22, (c.maxWidth - leverW + overlap) / 2);
                   final mw = mh * 2;
                   return OverflowBox(
-                    maxHeight: c.maxHeight + 18,
+                    maxHeight: c.maxHeight + 22,
                     alignment: Alignment.topCenter,
                     child: SizedBox(
-                      width: mw + leverW,
+                      width: mw + leverW - overlap,
                       height: mh,
                       child: Stack(clipBehavior: Clip.none, children: [
+                        Positioned(left: mw - overlap, top: mh * .16, width: leverW, height: mh * .72, child: _leverColumn()),
                         Positioned(left: 0, top: 0, width: mw, height: mh, child: _machine(winCells, winLines)),
-                        Positioned(right: 0, top: mh * .1, width: leverW, height: mh * .86, child: _leverColumn()),
                       ]),
                     ),
                   );
@@ -755,61 +760,52 @@ class _SlotDialogState extends State<SlotDialog> with TickerProviderStateMixin {
         }),
       );
 
-  Widget _leverColumn() => Column(children: [
-        Expanded(
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: _spinning ? null : () => unawaited(_pullLever()),
-            onVerticalDragEnd: (d) {
-              if (!_spinning && (d.primaryVelocity ?? 0) > 0) unawaited(_pullLever());
-            },
-            child: AnimatedBuilder(
-              animation: _lever,
-              builder: (context, child) {
-                final p = Curves.easeOut.transform(_lever.value);
-                return Align(
-                  alignment: Alignment.bottomCenter,
-                  child: Transform(
-                    alignment: Alignment.bottomCenter,
-                    transform: Matrix4.diagonal3Values(1, 1 - .42 * p, 1),
-                    child: child,
-                  ),
-                );
-              },
-              child: Image.asset('assets/slot/lever.webp', fit: BoxFit.contain, alignment: Alignment.bottomCenter, filterQuality: FilterQuality.medium),
-            ),
+  Widget _leverColumn() => GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: _spinning ? null : () => unawaited(_pullLever()),
+        onVerticalDragEnd: (d) {
+          if (!_spinning && (d.primaryVelocity ?? 0) > 0) unawaited(_pullLever());
+        },
+        child: AnimatedBuilder(
+          animation: _lever,
+          builder: (context, child) {
+            // Kol aşağı çekilir, bırakınca yaylanarak geri gelir.
+            final v = _lever.value;
+            final p = v < .45 ? Curves.easeIn.transform(v / .45) : 1 - Curves.elasticOut.transform((v - .45) / .55);
+            return Align(
+              alignment: Alignment.bottomCenter,
+              child: Transform(alignment: Alignment.bottomCenter, transform: Matrix4.diagonal3Values(1, 1 - .46 * p, 1), child: child),
+            );
+          },
+          child: Image.asset('assets/slot/lever.webp', fit: BoxFit.contain, alignment: Alignment.bottomCenter, filterQuality: FilterQuality.medium),
+        ),
+      );
+
+  /// Kompakt OTO düğmesi: altın çerçeveli yuvarlak, temaya uygun. Basılı tut: başlat; dokun: durdur.
+  Widget _autoButton() => GestureDetector(
+        onLongPress: _auto ? null : _toggleAuto,
+        onTap: _auto ? _toggleAuto : () => setState(() => _note = 'OTO için basılı tut'),
+        child: AnimatedBuilder(
+          animation: _glow,
+          builder: (context, child) {
+            final k = _auto ? (math.sin(_glow.value * math.pi * 2) + 1) / 2 : 0.0;
+            return Container(
+              width: 52,
+              height: 52,
+              padding: const EdgeInsets.all(2),
+              decoration: BoxDecoration(shape: BoxShape.circle, gradient: _slotGoldRim, boxShadow: [BoxShadow(color: (_auto ? const Color(0xFF3CCF8E) : const Color(0xFFB48CFF)).withValues(alpha: .3 + .5 * k), blurRadius: 8 + 12 * k), const BoxShadow(color: Color(0x99000000), blurRadius: 6, offset: Offset(0, 3))]),
+              child: child,
+            );
+          },
+          child: Container(
+            decoration: BoxDecoration(shape: BoxShape.circle, gradient: RadialGradient(center: const Alignment(-.3, -.4), colors: _auto ? const [Color(0xFF5CF0A8), Color(0xFF137A4C)] : const [Color(0xFF8B5CF6), Color(0xFF2E0E66)])),
+            child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+              Icon(_auto ? Icons.stop_rounded : Icons.autorenew_rounded, size: 18, color: const Color(0xFFFFE08A)),
+              Text(_auto ? 'DUR' : 'OTO', style: const TextStyle(fontFamily: OkeyXFonts.number, fontSize: 11, color: Colors.white, height: 1)),
+            ]),
           ),
         ),
-        const SizedBox(height: 4),
-        GestureDetector(
-          onLongPress: _auto ? null : _toggleAuto,
-          onTap: _auto ? _toggleAuto : () => setState(() => _note = 'OTO için basılı tut'),
-          child: AnimatedBuilder(
-            animation: _glow,
-            builder: (context, child) {
-              final k = _auto ? (math.sin(_glow.value * math.pi * 2) + 1) / 2 : 0.0;
-              return Container(
-                width: 78,
-                height: 46,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(16),
-                  gradient: LinearGradient(colors: _auto ? const [Color(0xFF3CCF8E), Color(0xFF311382)] : const [Color(0xFFFFB347), Color(0xFFE2457A)]),
-                  border: Border.all(color: Colors.white70, width: 1.4),
-                  boxShadow: [BoxShadow(color: (_auto ? const Color(0xFF3CCF8E) : const Color(0xFFFF9A2E)).withValues(alpha: .35 + .4 * k), blurRadius: 8 + 10 * k)],
-                ),
-                child: child,
-              );
-            },
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Column(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
-                Text(_auto ? 'DURDUR' : 'OTO', style: const TextStyle(fontFamily: OkeyXFonts.number, fontSize: 15, color: Colors.white)),
-                Text(_auto ? 'dokun' : 'basılı tut', style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, color: Colors.white70)),
-              ]),
-            ),
-          ),
-        ),
-      ]);
+      );
 
   Widget _bottomBar() => Container(
         decoration: BoxDecoration(borderRadius: BorderRadius.circular(20), gradient: _slotGoldRim, boxShadow: const [BoxShadow(color: Color(0xAA000000), blurRadius: 16, offset: Offset(0, 6))]),
@@ -848,6 +844,8 @@ class _SlotDialogState extends State<SlotDialog> with TickerProviderStateMixin {
                 ]),
               ),
             ),
+            const SizedBox(width: 8),
+            _autoButton(),
             const SizedBox(width: 8),
             GestureDetector(
               onTap: _spinning || _auto ? null : () => unawaited(_spin()),
@@ -933,18 +931,32 @@ class _SlotDialogState extends State<SlotDialog> with TickerProviderStateMixin {
             final fadeOut = t > .88 ? (1 - (t - .88) / .12).clamp(0.0, 1.0) : 1.0;
             final pop = Curves.elasticOut.transform((t / .35).clamp(0.0, 1.0));
             final count = (_bigAmount * Curves.easeOutCubic.transform((t / .6).clamp(0.0, 1.0))).round();
-            final title = switch (_bigKind) { 'mini' => 'MİNİ HAVUZ!', 'super' => 'SÜPER HAVUZ!', _ => '' };
+            final title = switch (_bigKind) { 'pool_mini' => 'MİNİ HAVUZ!', 'pool_super' => 'SÜPER HAVUZ!', _ => '' };
+            final art = switch (_bigKind) { 'mega' => Okx3D.winMega, 'super' => Okx3D.winSuper, 'pool_mini' || 'pool_super' => Okx3D.winJackpot, _ => Okx3D.winBig };
+            final shine = ((t - .15) / .5).clamp(0.0, 1.0);
+            final wobble = math.sin(t * math.pi * 6) * .02 * (1 - t);
             return Opacity(
               opacity: fadeOut,
               child: Stack(fit: StackFit.expand, children: [
                 const ColoredBox(color: Color(0xB3000000)),
                 CustomPaint(painter: _RaysPainter(t)),
-                CustomPaint(painter: _CoinRainPainter(t)),
+                const Positioned.fill(child: OkxCoinRain(count: 34, duration: Duration(milliseconds: 3200))),
                 Center(
                   child: Column(mainAxisSize: MainAxisSize.min, children: [
-                    Transform.scale(
-                      scale: .3 + .7 * pop,
-                      child: SizedBox(width: 380, child: Image.asset('assets/slot/big_win.webp', fit: BoxFit.contain)),
+                    Transform.rotate(
+                      angle: wobble,
+                      child: Transform.scale(
+                        scale: .3 + .7 * pop,
+                        child: SizedBox(
+                          width: math.min(560.0, MediaQuery.sizeOf(context).width * .62),
+                          child: ShaderMask(
+                            blendMode: BlendMode.srcATop,
+                            // Yazının üstünden geçen parlama
+                            shaderCallback: (r) => LinearGradient(begin: Alignment(-1 + 3 * shine - .3, -.4), end: Alignment(-1 + 3 * shine + .3, .4), colors: const [Color(0x00FFFFFF), Color(0x99FFFFFF), Color(0x00FFFFFF)]).createShader(r),
+                            child: Image.asset(art, fit: BoxFit.contain),
+                          ),
+                        ),
+                      ),
                     ),
                     if (title.isNotEmpty) Text(title, style: const TextStyle(fontFamily: OkeyXFonts.number, fontSize: 26, color: Color(0xFFFFE08A), shadows: [Shadow(color: Colors.black, blurRadius: 8)])),
                     Text('+${_fmt(count)}', style: const TextStyle(fontFamily: OkeyXFonts.number, fontSize: 44, color: Colors.white, shadows: [Shadow(color: Color(0xFFFF9A2E), blurRadius: 18), Shadow(color: Colors.black, blurRadius: 6)])),
@@ -1220,30 +1232,6 @@ class _RaysPainter extends CustomPainter {
   bool shouldRepaint(covariant _RaysPainter old) => old.t != t;
 }
 
-class _CoinRainPainter extends CustomPainter {
-  _CoinRainPainter(this.t);
-  final double t;
-  @override
-  void paint(Canvas canvas, Size s) {
-    final rnd = math.Random(11);
-    for (var i = 0; i < 46; i++) {
-      final x = rnd.nextDouble() * s.width;
-      final speed = .6 + rnd.nextDouble() * .8;
-      final delay = rnd.nextDouble() * .5;
-      final p = ((t - delay) * speed * 1.6).clamp(0.0, 1.4);
-      if (p <= 0) continue;
-      final y = -30 + p * (s.height + 60);
-      final size = 9 + rnd.nextDouble() * 9;
-      final spin = math.cos((t * 14 + i) * 1.3).abs();
-      final rect = Rect.fromCenter(center: Offset(x + math.sin(t * 6 + i) * 14, y), width: size * 2 * (.25 + .75 * spin), height: size * 2);
-      canvas.drawOval(rect, Paint()..shader = const RadialGradient(colors: [Color(0xFFFFF1A8), Color(0xFFF2B630), Color(0xFFA8650E)], stops: [0, .55, 1]).createShader(rect));
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _CoinRainPainter old) => old.t != t;
-}
-
 class HorseDialog extends StatefulWidget {
   final LobbyApiClient api;
   final Map<String, dynamic> config;
@@ -1260,8 +1248,10 @@ class HorseDialog extends StatefulWidget {
   State<HorseDialog> createState() => _HorseDialogState();
 }
 
-class _HorseDialogState extends State<HorseDialog> {
+class _HorseDialogState extends State<HorseDialog> with SingleTickerProviderStateMixin {
   Timer? _raceTimer;
+  Timer? _gallopTimer;
+  late final AnimationController _bob = AnimationController(vsync: this, duration: const Duration(milliseconds: 360))..repeat();
   final math.Random _raceRandom = math.Random();
   final Map<int, double> _horseProgress = <int, double>{};
   int _raceEpoch = 0;
@@ -1295,6 +1285,8 @@ class _HorseDialogState extends State<HorseDialog> {
   @override
   void dispose() {
     _raceTimer?.cancel();
+    _gallopTimer?.cancel();
+    _bob.dispose();
     super.dispose();
   }
 
@@ -1330,7 +1322,12 @@ class _HorseDialogState extends State<HorseDialog> {
       _result = 'Kapılar açılıyor…';
     });
     _startRaceMotion(epoch);
-    unawaited(GameAudio.sfx('game_start', enabled: widget.soundEnabled, volume: .58));
+    unawaited(GameAudio.sfx('race_bell', enabled: widget.soundEnabled, volume: .8));
+    _gallopTimer?.cancel();
+    _gallopTimer = Timer.periodic(const Duration(milliseconds: 780), (_) {
+      if (!mounted || !_running) { _gallopTimer?.cancel(); return; }
+      unawaited(GameAudio.sfx('horse_gallop', enabled: widget.soundEnabled, volume: .7));
+    });
     try {
       final started = DateTime.now();
       final out = await widget.api.playSideGame('horse', wager: _bet, choice: _selectedHorse);
@@ -1339,11 +1336,14 @@ class _HorseDialogState extends State<HorseDialog> {
       if (!mounted || epoch != _raceEpoch) return;
       if (out['ok'] != true) {
         _raceTimer?.cancel();
+        _gallopTimer?.cancel();
         setState(() { _running = false; _result = _errorText('${out['code']}'); });
         return;
       }
       final order = _list(out['order']).map(_int).toList();
       _raceTimer?.cancel();
+      _gallopTimer?.cancel();
+      unawaited(GameAudio.sfx('crowd_cheer', enabled: widget.soundEnabled, volume: .75));
       // Finish in real order rather than freezing every horse at the same spot.
       setState(() {
         _order = order;
@@ -1377,9 +1377,10 @@ class _HorseDialogState extends State<HorseDialog> {
           _result = 'Yeni yarış hazır. Atını seç.';
         });
       });
-    } catch (_) {
+    } catch (e) {
       _raceTimer?.cancel();
-      if (mounted && epoch == _raceEpoch) setState(() { _running = false; _result = 'Bağlantı yenileniyor…'; });
+      _gallopTimer?.cancel();
+      if (mounted && epoch == _raceEpoch) setState(() { _running = false; _result = e is LobbyApiException ? _errorText(e.code) : 'Bağlantı zayıf, tekrar dene.'; });
     }
   }
 
@@ -1422,26 +1423,64 @@ class _HorseDialogState extends State<HorseDialog> {
     );
   }
 
+  static const _silks = [Color(0xFFE0476A), Color(0xFF3A8EE0), Color(0xFFF0B53A), Color(0xFF35C49A), Color(0xFFB48CFF), Color(0xFFF07A3A)];
+
   Widget _horseLane(Map<String, dynamic> horse) {
     final id = _int(horse['id']);
     final selected = id == _selectedHorse;
     final rank = _order.indexOf(id);
     final finish = (_horseProgress[id] ?? .035).clamp(.0, 1.0).toDouble();
-    return InkWell(
+    final silk = _silks[(id - 1).abs() % _silks.length];
+    return GestureDetector(
       onTap: _running ? null : () => setState(() => _selectedHorse = id),
-      borderRadius: BorderRadius.circular(12),
-      child: Container(
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
         margin: const EdgeInsets.only(bottom: 4),
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-        decoration: BoxDecoration(color: selected ? const Color(0x2273D6A8) : Colors.black12, borderRadius: BorderRadius.circular(12), border: Border.all(color: selected ? const Color(0x6673D6A8) : Colors.white10)),
+        padding: const EdgeInsets.fromLTRB(6, 2, 8, 2),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(12),
+          gradient: LinearGradient(colors: selected ? [silk.withValues(alpha: .30), const Color(0x2235C49A)] : const [Color(0x22000000), Color(0x11000000)]),
+          border: Border.all(color: selected ? silk : Colors.white10, width: selected ? 1.6 : 1),
+        ),
         child: Row(children: [
-          SizedBox(width: 72, child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [Text('${horse['name']}', style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900)), Text('${horse['tag']} • ×${_decimal(horse['base_multiplier'])}', style: const TextStyle(fontSize: 10.5, color: Color(0x75FFFFFF)))])),
-          Expanded(child: LayoutBuilder(builder: (_, box) => Stack(alignment: Alignment.centerLeft, children: [
-            Container(height: 3, decoration: BoxDecoration(color: Colors.white10, borderRadius: BorderRadius.circular(99))),
-            AnimatedContainer(duration: const Duration(milliseconds: 80), curve: Curves.easeOut, width: box.maxWidth * finish, alignment: Alignment.centerRight, child: Text('🐎', style: TextStyle(fontSize: selected ? 20 : 17))),
-          ]))),
+          // Numara + isim + oran (taşmasın diye tek satır, küçülerek sığar)
+          Container(width: 24, height: 24, alignment: Alignment.center, decoration: BoxDecoration(shape: BoxShape.circle, color: silk, border: Border.all(color: Colors.white70)), child: Text('$id', style: const TextStyle(fontFamily: OkeyXFonts.number, fontSize: 12, color: Colors.white))),
+          const SizedBox(width: 6),
+          SizedBox(
+            width: 104,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                Text('${horse['name']}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w900)),
+                Text('${horse['tag']} • ×${_decimal(horse['base_multiplier'])}', style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: Color(0xAAFFE3A0))),
+              ]),
+            ),
+          ),
+          Expanded(
+            child: LayoutBuilder(builder: (_, box) {
+              final x = (box.maxWidth - 34) * finish;
+              return Stack(clipBehavior: Clip.none, alignment: Alignment.centerLeft, children: [
+                // Çim pist + bitiş çizgisi
+                Container(height: 22, decoration: BoxDecoration(borderRadius: BorderRadius.circular(8), gradient: const LinearGradient(colors: [Color(0xFF1F5E3A), Color(0xFF2E7A4A), Color(0xFF1F5E3A)]))),
+                Positioned(right: 4, top: 0, bottom: 0, child: Center(child: Container(width: 6, height: 22, decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.white, Colors.black, Colors.white, Colors.black, Colors.white, Colors.black], stops: [0, .17, .34, .5, .67, .84]))))),
+                // Toz izi
+                if (_running && finish > .06) Positioned(left: math.max(0, x - 26), child: Opacity(opacity: .45, child: Container(width: 30, height: 10, decoration: BoxDecoration(borderRadius: BorderRadius.circular(99), gradient: const LinearGradient(colors: [Color(0x00D8C9A0), Color(0xAAD8C9A0)]))))),
+                // At: sağa bakar, koşarken zıplar
+                AnimatedPositioned(
+                  duration: const Duration(milliseconds: 90),
+                  left: x,
+                  child: AnimatedBuilder(
+                    animation: _bob,
+                    builder: (context, child) => Transform.translate(offset: Offset(0, _running ? -3.5 * math.sin(_bob.value * math.pi * 2).abs() : 0), child: child),
+                    child: Transform(alignment: Alignment.center, transform: Matrix4.diagonal3Values(-1, 1, 1), child: Text('🏇', style: TextStyle(fontSize: selected ? 26 : 22))),
+                  ),
+                ),
+              ]);
+            }),
+          ),
           const SizedBox(width: 7),
-          SizedBox(width: 28, child: Text(rank >= 0 ? '#${rank + 1}' : '#$id', textAlign: TextAlign.right, style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, color: rank == 0 ? OkeyXColors.gold : Colors.white54))),
+          SizedBox(width: 30, child: Text(rank >= 0 ? '#${rank + 1}' : '', textAlign: TextAlign.right, style: TextStyle(fontFamily: OkeyXFonts.number, fontSize: 13, color: rank == 0 ? OkeyXColors.gold : Colors.white54))),
         ]),
       ),
     );
@@ -2273,7 +2312,7 @@ class _ScratchDialogState extends State<ScratchDialog> with SingleTickerProvider
     final now = DateTime.now().millisecondsSinceEpoch;
     if (now - _lastSfx > 140) {
       _lastSfx = now;
-      unawaited(GameAudio.sfx('rack_slide_soft', enabled: widget.soundEnabled, volume: .25));
+      unawaited(GameAudio.sfx('scratch_rub', enabled: widget.soundEnabled, volume: .45));
     }
     // Yaklaşık kazınan alan: 3x3 ızgarada kaç hücreye dokunuldu.
     final cells = <int>{};
@@ -2297,7 +2336,8 @@ class _ScratchDialogState extends State<ScratchDialog> with SingleTickerProvider
     });
     if (payout > 0) {
       unawaited(_win.forward(from: 0));
-      unawaited(GameAudio.sfx(payout >= _bet * 10 ? 'coin_shower' : 'reward', enabled: widget.soundEnabled, volume: .85));
+      unawaited(GameAudio.sfx('scratch_reveal', enabled: widget.soundEnabled, volume: .8));
+      unawaited(GameAudio.sfx(payout >= _bet * 10 ? 'coin_shower' : 'coin_count', enabled: widget.soundEnabled, volume: .75));
     } else {
       unawaited(GameAudio.sfx('lose', enabled: widget.soundEnabled, volume: .5));
     }
@@ -2839,7 +2879,7 @@ class _WinBurst extends StatelessWidget {
       child: Opacity(
         opacity: fade.clamp(0.0, 1.0),
         child: Stack(fit: StackFit.expand, children: [
-          CustomPaint(painter: _CoinRainPainter(t)),
+          const OkxCoinRain(count: 22),
           Center(
             child: Transform.scale(
               scale: .4 + .6 * pop,

@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 
 import '../../core/app_theme.dart';
 import '../../core/game_audio.dart';
+import '../../widgets/okx_3d.dart';
 
 String _fmt(int v) => v.toString().replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => '.');
 
@@ -27,8 +28,9 @@ class _PrizeWheelDialogState extends State<PrizeWheelDialog> with TickerProvider
   late final List<int> rewards = widget.segments.where((x) => x >= 0).isNotEmpty ? widget.segments : _fallback;
   late final AnimationController _spin;
   late final Animation<double> _turns;
-  late final AnimationController _bulbs = AnimationController(vsync: this, duration: const Duration(milliseconds: 700))..repeat();
-  late final AnimationController _win = AnimationController(vsync: this, duration: const Duration(milliseconds: 900));
+  late final AnimationController _bulbs = AnimationController(vsync: this, duration: const Duration(milliseconds: 520))..repeat();
+  late final AnimationController _win = AnimationController(vsync: this, duration: const Duration(milliseconds: 1100));
+  late final AnimationController _flick = AnimationController(vsync: this, duration: const Duration(milliseconds: 160));
   int _lastTickSeg = -1;
   int _lastTickMs = 0;
   bool _done = false;
@@ -42,17 +44,20 @@ class _PrizeWheelDialogState extends State<PrizeWheelDialog> with TickerProvider
     final segment = 1 / rewards.length;
     // Dilimin ortasında değil, hafif rastgele bir yerinde dursun (daha gerçekçi).
     final jitter = (math.Random().nextDouble() - .5) * segment * .6;
-    final target = 6.0 - ((_index + .5) * segment) + jitter;
-    _spin = AnimationController(vsync: this, duration: widget.reducedMotion ? const Duration(milliseconds: 400) : const Duration(milliseconds: 4200));
-    _turns = CurvedAnimation(parent: _spin, curve: const Cubic(.12, .78, .18, 1)).drive(Tween(begin: 0.0, end: target));
+    final target = 7.0 - ((_index + .5) * segment) + jitter;
+    // 6,5 sn: hızlı başlar, uzun ve yumuşak yavaşlar; son dilimlerde "tık… tık…" gerilimi.
+    _spin = AnimationController(vsync: this, duration: widget.reducedMotion ? const Duration(milliseconds: 500) : const Duration(milliseconds: 6500));
+    _turns = CurvedAnimation(parent: _spin, curve: const Cubic(.10, .62, .10, 1)).drive(Tween(begin: 0.0, end: target));
     _turns.addListener(_tick);
+    GameAudio.sfx('wheel_spin', enabled: widget.sound, volume: .7);
     _spin.forward().whenComplete(() async {
       if (!mounted) return;
       setState(() => _done = true);
       HapticFeedback.heavyImpact();
-      GameAudio.sfx('reward', enabled: widget.sound, volume: .9);
+      GameAudio.sfx('wheel_win', enabled: widget.sound, volume: .95);
+      Future<void>.delayed(const Duration(milliseconds: 250), () => GameAudio.sfx('coin_shower', enabled: widget.sound, volume: .7));
       _win.forward();
-      await Future<void>.delayed(const Duration(milliseconds: 1500));
+      await Future<void>.delayed(const Duration(milliseconds: 2400));
       if (mounted) Navigator.of(context).pop();
     });
   }
@@ -61,13 +66,13 @@ class _PrizeWheelDialogState extends State<PrizeWheelDialog> with TickerProvider
     final seg = ((_turns.value % 1) * rewards.length).floor();
     if (seg != _lastTickSeg) {
       _lastTickSeg = seg;
-      // Hızlı dönüşte saniyede onlarca ses/titreşim açmasın (eski telefonlarda yerel ses
-      // oynatıcıları tükenip uygulama kapanabiliyordu): en fazla 110 ms'de bir tık.
       final now = DateTime.now().millisecondsSinceEpoch;
-      if (now - _lastTickMs < 110) return;
+      _flick.forward(from: 0);
+      // Hızlı dönüşte saniyede onlarca ses açmasın: en fazla 90 ms'de bir tık.
+      if (now - _lastTickMs < 90) return;
       _lastTickMs = now;
-      if (_spin.value < .97) {
-        GameAudio.sfx('ui_tap', enabled: widget.sound, volume: .35);
+      if (_spin.value < .985) {
+        GameAudio.sfx('wheel_tick', enabled: widget.sound, volume: _spin.value > .75 ? .9 : .5);
         if (_spin.value > .7) HapticFeedback.selectionClick();
       }
     }
@@ -78,81 +83,75 @@ class _PrizeWheelDialogState extends State<PrizeWheelDialog> with TickerProvider
     _spin.dispose();
     _bulbs.dispose();
     _win.dispose();
+    _flick.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final size = MediaQuery.sizeOf(context);
-    final d = math.min(300.0, math.min(size.width, size.height) * .72);
+    final h = math.min(size.height * .80, 470.0);
+    final k = h / Okx3D.wheelCanvas.height;
+    final w = Okx3D.wheelCanvas.width * k;
+    final r = Okx3D.wheelFaceR * k;
+    final c = Okx3D.wheelCenter * k;
+    Widget layer(String asset) => Positioned.fill(child: Image.asset(asset, fit: BoxFit.fill, gaplessPlayback: true, filterQuality: FilterQuality.medium));
     return Center(
       child: Material(
         color: Colors.transparent,
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          ShaderMask(
-            shaderCallback: (r) => const LinearGradient(colors: [Color(0xFFFFF1A8), Color(0xFFFFC845), Color(0xFFFF9A2E)]).createShader(r),
-            child: const Text('ŞANS ÇARKI', style: TextStyle(fontFamily: OkeyXFonts.number, fontSize: 26, color: Colors.white, letterSpacing: 2)),
-          ),
-          const SizedBox(height: 8),
-          SizedBox(
-            width: d + 24,
-            height: d * .86 + 34,
-            child: Stack(alignment: Alignment.topCenter, children: [
-              // Gölge (masaya düşen)
-              Positioned(
-                bottom: 0,
-                child: Container(width: d * .8, height: 22, decoration: BoxDecoration(borderRadius: BorderRadius.circular(60), boxShadow: const [BoxShadow(color: Color(0xAA000000), blurRadius: 24, spreadRadius: 4)])),
-              ),
-              Positioned(
-                top: 14,
-                // Eğik görünüm perspektif yerine düz basıklıkla: bazı telefonların grafik
-                // çizicisi perspektif + bulanıklık birlikteyken çöküyordu.
-                child: Transform(
-                  alignment: Alignment.center,
-                  transform: Matrix4.diagonal3Values(1, .91, 1),
-                  child: SizedBox(
-                    width: d,
-                    height: d,
-                    child: Stack(alignment: Alignment.center, children: [
-                      // Altın dış çerçeve + ampuller
-                      RepaintBoundary(child: AnimatedBuilder(animation: _bulbs, builder: (context, _) => CustomPaint(size: Size.square(d), painter: _RimPainter(_bulbs.value, _done)))),
-                      AnimatedBuilder(
-                        animation: _turns,
-                        builder: (_, child) => Transform.rotate(angle: _turns.value * 2 * math.pi, child: child),
-                        child: RepaintBoundary(
-                          child: AnimatedBuilder(
-                            animation: _win,
-                            builder: (context, _) => CustomPaint(size: Size.square(d * .84), painter: WheelFacePainter(rewards, highlight: _done ? _index : -1, glow: _win.value)),
-                          ),
-                        ),
-                      ),
-                      // Orta göbek
-                      Container(
-                        width: d * .2,
-                        height: d * .2,
-                        decoration: const BoxDecoration(
-                          shape: BoxShape.circle,
-                          gradient: RadialGradient(colors: [Color(0xFFFFF1A8), Color(0xFFE0A63A), Color(0xFF8A5A14)], stops: [0, .55, 1]),
-                          boxShadow: [BoxShadow(color: Color(0x99000000), blurRadius: 10, offset: Offset(0, 4))],
-                        ),
-                        child: const Icon(Icons.star_rounded, color: Color(0xFF6B3E0B)),
-                      ),
-                    ]),
+        child: Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
+          Row(mainAxisSize: MainAxisSize.min, children: [
+            SizedBox(
+              width: w,
+              height: h,
+              child: Stack(clipBehavior: Clip.none, children: [
+                // Arkadaki sıcak hale
+                Positioned(left: c.dx - r * 1.6, top: c.dy - r * 1.6, width: r * 3.2, height: r * 3.2, child: const DecoratedBox(decoration: BoxDecoration(shape: BoxShape.circle, gradient: RadialGradient(colors: [Color(0x55FFB84A), Color(0x00FFB84A)])))),
+                layer(Okx3D.wheelBase),
+                Positioned(
+                  left: c.dx - r,
+                  top: c.dy - r,
+                  width: r * 2,
+                  height: r * 2,
+                  child: AnimatedBuilder(
+                    animation: _turns,
+                    builder: (_, child) => Transform.rotate(angle: _turns.value * 2 * math.pi, child: child),
+                    child: RepaintBoundary(child: AnimatedBuilder(animation: _win, builder: (context, _) => CustomPaint(size: Size.square(r * 2), painter: WheelFacePainter(rewards, highlight: _done ? _index : -1, glow: _win.value)))),
                   ),
                 ),
-              ),
-              // İbre
-              const Positioned(top: 0, child: _Pointer()),
-            ]),
-          ),
-          const SizedBox(height: 10),
-          AnimatedBuilder(
-            animation: _win,
-            builder: (context, _) => Opacity(
-              opacity: _win.value.clamp(0, 1),
-              child: Transform.scale(
-                scale: .6 + .4 * Curves.elasticOut.transform(_win.value),
-                child: Text('+${_fmt(widget.reward)} ALTIN', style: const TextStyle(fontFamily: OkeyXFonts.number, fontSize: 28, color: Color(0xFFFFD45A), shadows: [Shadow(color: Color(0xFFFF9A2E), blurRadius: 18)])),
+                // Cam parlaması (sabit): yüzü 3D gösterir
+                Positioned(left: c.dx - r, top: c.dy - r, width: r * 2, height: r * 2, child: IgnorePointer(child: DecoratedBox(decoration: BoxDecoration(shape: BoxShape.circle, gradient: RadialGradient(center: const Alignment(-.35, -.45), radius: .9, colors: [Colors.white.withValues(alpha: .20), Colors.white.withValues(alpha: 0), Colors.black.withValues(alpha: .22)], stops: const [0, .45, 1]))))),
+                // Ampuller sırayla yanar; kazanınca hızlı yanıp söner
+                AnimatedBuilder(animation: _bulbs, builder: (context, _) {
+                  final fast = _done ? (_bulbs.value * 4).floor().isEven : _bulbs.value < .5;
+                  return Positioned.fill(child: Image.asset(fast ? Okx3D.wheelRimA : Okx3D.wheelRimB, fit: BoxFit.fill, gaplessPlayback: true));
+                }),
+                layer(Okx3D.wheelHub),
+                // İbre: her dilim geçişinde hafifçe sekip geri döner
+                Positioned.fill(child: AnimatedBuilder(animation: _flick, builder: (context, child) => Transform.rotate(alignment: const Alignment(0, -.84), angle: -.16 * math.sin(_flick.value * math.pi) * (1 - _spin.value * .4), child: child), child: Image.asset(Okx3D.wheelPointer, fit: BoxFit.fill))),
+              ]),
+            ),
+          ]),
+          // Başlık
+          Positioned(top: -6, child: ShaderMask(
+            shaderCallback: (rr) => const LinearGradient(colors: [Color(0xFFFFF1A8), Color(0xFFFFC845), Color(0xFFFF9A2E)]).createShader(rr),
+            child: const Text('ŞANS ÇARKI', style: TextStyle(fontFamily: OkeyXFonts.number, fontSize: 24, color: Colors.white, letterSpacing: 2, shadows: [Shadow(color: Colors.black54, blurRadius: 6, offset: Offset(0, 2))])),
+          )),
+          if (_done) const Positioned.fill(child: OkxCoinRain(count: 26, burstFrom: Offset(.5, .45))),
+          Positioned(
+            bottom: 8,
+            child: AnimatedBuilder(
+              animation: _win,
+              builder: (context, _) => Opacity(
+                opacity: _win.value.clamp(0, 1),
+                child: Transform.scale(
+                  scale: .5 + .5 * Curves.elasticOut.transform(_win.value),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 8),
+                    decoration: BoxDecoration(borderRadius: BorderRadius.circular(99), gradient: const LinearGradient(colors: [Color(0xEE3A1670), Color(0xEE1C0B3E)]), border: Border.all(color: const Color(0xFFFFD45A), width: 2), boxShadow: const [BoxShadow(color: Color(0x88FFB52E), blurRadius: 24)]),
+                    child: Text('+${_fmt(widget.reward)} ALTIN', style: const TextStyle(fontFamily: OkeyXFonts.number, fontSize: 28, color: Color(0xFFFFD45A), shadows: [Shadow(color: Color(0xFFFF9A2E), blurRadius: 18)])),
+                  ),
+                ),
               ),
             ),
           ),
@@ -160,58 +159,6 @@ class _PrizeWheelDialogState extends State<PrizeWheelDialog> with TickerProvider
       ),
     );
   }
-}
-
-class _Pointer extends StatelessWidget {
-  const _Pointer();
-  @override
-  Widget build(BuildContext context) => CustomPaint(size: const Size(34, 44), painter: _PointerPainter());
-}
-
-class _PointerPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size s) {
-    final path = Path()
-      ..moveTo(s.width / 2, s.height)
-      ..lineTo(0, s.height * .28)
-      ..quadraticBezierTo(s.width / 2, -s.height * .12, s.width, s.height * .28)
-      ..close();
-    canvas.drawShadow(path, Colors.black, 6, false);
-    canvas.drawPath(path, Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFFF4C4), Color(0xFFE2A93C), Color(0xFF9A6216)]).createShader(Offset.zero & s));
-    canvas.drawCircle(Offset(s.width / 2, s.height * .3), 4, Paint()..color = const Color(0xFFB8122E));
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
-}
-
-class _RimPainter extends CustomPainter {
-  _RimPainter(this.t, this.done);
-  final double t;
-  final bool done;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final c = size.center(Offset.zero);
-    final r = size.shortestSide / 2;
-    final rect = Rect.fromCircle(center: c, radius: r);
-    // Kalın metalik altın halka (3D his için iki tonlu).
-    canvas.drawCircle(c, r, Paint()..shader = const SweepGradient(colors: [Color(0xFFFFE9A0), Color(0xFFB47A1E), Color(0xFFFFF4C4), Color(0xFF8A5A14), Color(0xFFFFE9A0)]).createShader(rect));
-    canvas.drawCircle(c, r * .93, Paint()..color = const Color(0xFF251849));
-    // Ampuller
-    const n = 20;
-    for (var i = 0; i < n; i++) {
-      final a = i / n * 2 * math.pi;
-      final p = c + Offset(math.cos(a), math.sin(a)) * r * .965;
-      final on = done ? ((t * 6).floor() % 2 == 0) : (((t * n).floor() + i) % 3 == 0);
-      canvas.drawCircle(p, r * .03, Paint()..color = on ? const Color(0xFFFFF7D0) : const Color(0xFF8A6A2A));
-      // Hale: her karede bulanıklık filtresi yerine ucuz radyal geçiş.
-      if (on) canvas.drawCircle(p, r * .065, Paint()..shader = RadialGradient(colors: const [Color(0x88FFE58A), Color(0x00FFE58A)]).createShader(Rect.fromCircle(center: p, radius: r * .065)));
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _RimPainter old) => old.t != t || old.done != done;
 }
 
 /// Çark yüzü: gradyanlı dilimler, altın ayraçlar, kazanan dilim parlar.
@@ -271,7 +218,8 @@ class WheelFacePainter extends CustomPainter {
   bool shouldRepaint(covariant WheelFacePainter old) => old.highlight != highlight || old.glow != glow || old.rewards != rewards;
 }
 
-/// Şans sandığı: sandık sallanır, kapak 3D açılır, içinden ışık ve altınlar fışkırır.
+/// Şans sandığı (gerçek 3D, Blender): sandık sallanır, kilit açılır, kapak kalkar,
+/// içinden ışık ve dönen 3D altınlar fışkırır.
 class ChestOpenDialog extends StatefulWidget {
   const ChestOpenDialog({super.key, required this.reward, this.reducedMotion = false, this.sound = true});
   final int reward;
@@ -283,25 +231,34 @@ class ChestOpenDialog extends StatefulWidget {
 }
 
 class _ChestOpenDialogState extends State<ChestOpenDialog> with TickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(vsync: this, duration: widget.reducedMotion ? const Duration(milliseconds: 500) : const Duration(milliseconds: 2600));
+  // 0-.30 sallanma, .30 kilit, .34-.70 kapak açılır (24 kare), .45+ ödül.
+  late final AnimationController _c = AnimationController(vsync: this, duration: widget.reducedMotion ? const Duration(milliseconds: 600) : const Duration(milliseconds: 3400));
+  late final Animation<double> _lid = CurvedAnimation(parent: _c, curve: const Interval(.34, .70, curve: Curves.easeOutCubic));
+  bool _unlocked = false, _burst = false;
 
   @override
   void initState() {
     super.initState();
+    GameAudio.sfx('chest_shake', enabled: widget.sound, volume: .8);
     _c.addListener(() {
-      if (_c.value > .42 && !_popped) {
-        _popped = true;
+      if (_c.value > .30 && !_unlocked) {
+        _unlocked = true;
+        HapticFeedback.mediumImpact();
+        GameAudio.sfx('chest_unlock', enabled: widget.sound, volume: .85);
+        GameAudio.sfx('chest_open', enabled: widget.sound, volume: .8);
+      }
+      if (_c.value > .45 && !_burst) {
+        _burst = true;
         HapticFeedback.heavyImpact();
         GameAudio.sfx('coin_shower', enabled: widget.sound, volume: .8);
+        setState(() {});
       }
     });
     _c.forward().whenComplete(() async {
-      await Future<void>.delayed(const Duration(milliseconds: 500));
+      await Future<void>.delayed(const Duration(milliseconds: 900));
       if (mounted) Navigator.of(context).pop();
     });
   }
-
-  bool _popped = false;
 
   @override
   void dispose() {
@@ -310,101 +267,83 @@ class _ChestOpenDialogState extends State<ChestOpenDialog> with TickerProviderSt
   }
 
   @override
-  Widget build(BuildContext context) => Center(
-        child: Material(
-          color: Colors.transparent,
-          child: AnimatedBuilder(
-            animation: _c,
-            builder: (context, _) {
-              final t = _c.value;
-              final shake = t < .38 ? math.sin(t * 90) * 5 * (t / .38) : 0.0;
-              final open = Curves.easeOutBack.transform(((t - .38) / .2).clamp(0.0, 1.0));
-              final burst = ((t - .42) / .5).clamp(0.0, 1.0);
-              return Column(mainAxisSize: MainAxisSize.min, children: [
-                ShaderMask(
-                  shaderCallback: (r) => const LinearGradient(colors: [Color(0xFFFFF1A8), Color(0xFFFFC845), Color(0xFFFF9A2E)]).createShader(r),
-                  child: const Text('ŞANS SANDIĞI', style: TextStyle(fontFamily: OkeyXFonts.number, fontSize: 26, color: Colors.white, letterSpacing: 2)),
-                ),
-                const SizedBox(height: 8),
-                SizedBox(
-                  width: 260,
-                  height: 230,
-                  child: CustomPaint(painter: _ChestPainter(open: open, burst: burst, shake: shake)),
-                ),
-                Opacity(
-                  opacity: burst,
-                  child: Transform.scale(
-                    scale: .6 + .4 * Curves.elasticOut.transform(burst),
-                    child: Text('+${_fmt(widget.reward)} ALTIN', style: const TextStyle(fontFamily: OkeyXFonts.number, fontSize: 28, color: Color(0xFFFFD45A), shadows: [Shadow(color: Color(0xFFFF9A2E), blurRadius: 18)])),
-                  ),
-                ),
-              ]);
-            },
-          ),
+  Widget build(BuildContext context) {
+    final size = MediaQuery.sizeOf(context);
+    final box = math.min(size.height * .62, 330.0);
+    return Center(
+      child: Material(
+        color: Colors.transparent,
+        child: SizedBox(
+          width: math.min(size.width, box * 2.2),
+          height: math.min(size.height * .95, box + 120),
+          child: Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
+            // Işık huzmeleri
+            AnimatedBuilder(animation: _c, builder: (context, _) {
+              final b = ((_c.value - .42) / .4).clamp(0.0, 1.0);
+              if (b <= 0) return const SizedBox.shrink();
+              return Transform.rotate(angle: _c.value * .8, child: CustomPaint(size: Size.square(box * 1.9), painter: _RaysPainter(b)));
+            }),
+            AnimatedBuilder(
+              animation: _c,
+              builder: (context, child) {
+                final t = _c.value;
+                final shake = t < .30 ? math.sin(t * 95) * 7 * (t / .30) : 0.0;
+                final bounce = t < .30 ? 0.0 : math.sin(((t - .30) / .15).clamp(0.0, 1.0) * math.pi) * -10;
+                final pop = Curves.easeOutBack.transform((t / .12).clamp(0.0, 1.0));
+                return Transform.translate(offset: Offset(shake, bounce + 10), child: Transform.rotate(angle: shake * .006, child: Transform.scale(scale: .7 + .3 * pop, child: child)));
+              },
+              child: OkxFrames(frames: Okx3D.chest, progress: _lid, size: Size.square(box), cacheWidth: 420),
+            ),
+            if (_burst) const Positioned.fill(child: OkxCoinRain(count: 28, burstFrom: Offset(.5, .5), duration: Duration(milliseconds: 2000))),
+            Positioned(
+              top: 0,
+              child: ShaderMask(
+                shaderCallback: (r) => const LinearGradient(colors: [Color(0xFFFFF1A8), Color(0xFFFFC845), Color(0xFFFF9A2E)]).createShader(r),
+                child: const Text('ŞANS SANDIĞI', style: TextStyle(fontFamily: OkeyXFonts.number, fontSize: 24, color: Colors.white, letterSpacing: 2, shadows: [Shadow(color: Colors.black54, blurRadius: 6, offset: Offset(0, 2))])),
+              ),
+            ),
+            Positioned(
+              bottom: 0,
+              child: AnimatedBuilder(
+                animation: _c,
+                builder: (context, _) {
+                  final b = ((_c.value - .5) / .3).clamp(0.0, 1.0);
+                  return Opacity(
+                    opacity: b,
+                    child: Transform.scale(
+                      scale: .5 + .5 * Curves.elasticOut.transform(b),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 8),
+                        decoration: BoxDecoration(borderRadius: BorderRadius.circular(99), gradient: const LinearGradient(colors: [Color(0xEE3A1670), Color(0xEE1C0B3E)]), border: Border.all(color: const Color(0xFFFFD45A), width: 2), boxShadow: const [BoxShadow(color: Color(0x88FFB52E), blurRadius: 24)]),
+                        child: Text('+${_fmt(widget.reward)} ALTIN', style: const TextStyle(fontFamily: OkeyXFonts.number, fontSize: 28, color: Color(0xFFFFD45A), shadows: [Shadow(color: Color(0xFFFF9A2E), blurRadius: 18)])),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ]),
         ),
-      );
+      ),
+    );
+  }
 }
 
-class _ChestPainter extends CustomPainter {
-  _ChestPainter({required this.open, required this.burst, required this.shake});
-  final double open, burst, shake;
-
+class _RaysPainter extends CustomPainter {
+  _RaysPainter(this.b);
+  final double b;
   @override
   void paint(Canvas canvas, Size size) {
-    final cx = size.width / 2 + shake;
-    final baseTop = size.height * .55;
-    final w = size.width * .62, h = size.height * .32;
-    final body = RRect.fromRectAndRadius(Rect.fromLTWH(cx - w / 2, baseTop, w, h), const Radius.circular(10));
-    // Işık huzmeleri
-    if (burst > 0) {
-      final center = Offset(cx, baseTop);
-      for (var i = 0; i < 12; i++) {
-        final a = -math.pi + (i + .5) * math.pi / 12;
-        final len = size.height * .55 * burst;
-        final p1 = center + Offset(math.cos(a - .06), math.sin(a - .06)) * len;
-        final p2 = center + Offset(math.cos(a + .06), math.sin(a + .06)) * len;
-        canvas.drawPath(Path()..moveTo(center.dx, center.dy)..lineTo(p1.dx, p1.dy)..lineTo(p2.dx, p2.dy)..close(), Paint()..color = const Color(0xFFFFE58A).withValues(alpha: .22 * (1 - burst * .5)));
-      }
-      canvas.drawCircle(center, 40 + 30 * burst, Paint()..color = const Color(0x66FFE58A)..maskFilter = const MaskFilter.blur(BlurStyle.normal, 24));
-      // Fışkıran altınlar
-      final rnd = math.Random(5);
-      for (var i = 0; i < 26; i++) {
-        final a = -math.pi / 2 + (rnd.nextDouble() - .5) * 2.2;
-        final speed = 90 + rnd.nextDouble() * 90;
-        final tt = burst;
-        final pos = center + Offset(math.cos(a) * speed * tt, math.sin(a) * speed * tt + 160 * tt * tt);
-        final rr = 5 + rnd.nextDouble() * 4;
-        final squash = (math.cos((tt * 10 + i) * math.pi)).abs() * .8 + .2;
-        final rect = Rect.fromCenter(center: pos, width: rr * 2 * squash, height: rr * 2);
-        canvas.drawOval(rect, Paint()..shader = const LinearGradient(colors: [Color(0xFFFFF1A8), Color(0xFFFFB834), Color(0xFFC77A12)]).createShader(rect));
-      }
+    final c = size.center(Offset.zero);
+    final r = size.shortestSide / 2;
+    for (var i = 0; i < 14; i++) {
+      final a = i * math.pi * 2 / 14;
+      final p1 = c + Offset(math.cos(a - .09), math.sin(a - .09)) * r;
+      final p2 = c + Offset(math.cos(a + .09), math.sin(a + .09)) * r;
+      canvas.drawPath(Path()..moveTo(c.dx, c.dy)..lineTo(p1.dx, p1.dy)..lineTo(p2.dx, p2.dy)..close(), Paint()..shader = RadialGradient(colors: [const Color(0xFFFFE58A).withValues(alpha: .38 * b), const Color(0x00FFE58A)]).createShader(Rect.fromCircle(center: c, radius: r)));
     }
-    // Gölge
-    canvas.drawOval(Rect.fromCenter(center: Offset(cx, baseTop + h + 6), width: w * 1.1, height: 16), Paint()..color = const Color(0x88000000)..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8));
-    // Gövde (ahşap + altın bantlar)
-    canvas.drawRRect(body, Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF9A4E1E), Color(0xFF5E2A0C)]).createShader(body.outerRect));
-    for (final fx in [.12, .5, .88]) {
-      final x = cx - w / 2 + w * fx;
-      canvas.drawRect(Rect.fromLTWH(x - 7, baseTop, 14, h), Paint()..shader = const LinearGradient(colors: [Color(0xFFFFE9A0), Color(0xFFB47A1E), Color(0xFFFFE9A0)]).createShader(Rect.fromLTWH(x - 7, baseTop, 14, h)));
-    }
-    // Kilit
-    canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: Offset(cx, baseTop + 10), width: 26, height: 30), const Radius.circular(5)), Paint()..color = const Color(0xFFFFD45A));
-    // Kapak (alt kenarından açılır; 3D için dikey basıklık)
-    final lidH = h * .62;
-    final lidAngle = open * 1.9; // radyan
-    final squeeze = math.cos(lidAngle);
-    canvas.save();
-    canvas.translate(cx, baseTop);
-    canvas.scale(1, squeeze.abs() < .05 ? .05 : squeeze);
-    final lid = RRect.fromRectAndCorners(Rect.fromLTWH(-w / 2 - 4, -lidH, w + 8, lidH), topLeft: const Radius.circular(26), topRight: const Radius.circular(26));
-    canvas.drawRRect(lid, Paint()..shader = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: squeeze >= 0 ? const [Color(0xFFB8602A), Color(0xFF6E3210)] : const [Color(0xFF3A1A08), Color(0xFF5E2A0C)]).createShader(lid.outerRect));
-    for (final fx in [.12, .5, .88]) {
-      final x = -w / 2 + w * fx;
-      canvas.drawRect(Rect.fromLTWH(x - 7, -lidH + 6, 14, lidH - 6), Paint()..color = const Color(0xFFE2A93C));
-    }
-    canvas.restore();
+    canvas.drawCircle(c, r * .45, Paint()..shader = RadialGradient(colors: [const Color(0xFFFFE58A).withValues(alpha: .45 * b), const Color(0x00FFE58A)]).createShader(Rect.fromCircle(center: c, radius: r * .45)));
   }
-
   @override
-  bool shouldRepaint(covariant _ChestPainter old) => old.open != open || old.burst != burst || old.shake != shake;
+  bool shouldRepaint(_RaysPainter old) => old.b != b;
 }

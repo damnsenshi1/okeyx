@@ -16,10 +16,9 @@ for key, body, back in ITEMS:
     t.data.space_character = 1.02
     t.data.materials.append(gold('G', 0.16))
     # arka kalıp: aynı yazı, kalın ve renkli, biraz geride ve büyük kenarlı
-    b = text3d(body, 1.0, 0.1, 0.03)
-    b.data.offset = 0.07
+    b = text3d(body, 1.0, 0.12, 0.045)
     b.data.space_character = 1.02
-    b.location = (0, 0.22, -0.03)
+    b.location = (0.04, 0.28, -0.07)
     b.data.materials.append(mat('B', back, rough=0.25, coat=0.8))
     cam = camera((0, -12, -1.2), (0, 0, 0.0), 50, ortho=len(body) * 0.62 + 0.8)
     render(os.path.join(d, key + '.png'))

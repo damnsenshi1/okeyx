@@ -46,6 +46,11 @@ flutter:
     - assets/okx/slot/
     - assets/okx/table/
     - assets/okx/scratch/
+    - assets/okx/3d/coin/
+    - assets/okx/3d/chest/
+    - assets/okx/3d/logo/
+    - assets/okx/3d/wheel/
+    - assets/okx/3d/win/
     - assets/music/
     - assets/music/kits/
   fonts:
