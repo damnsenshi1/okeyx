@@ -18,6 +18,8 @@ class Phase4Screen extends StatefulWidget {
   final bool compact;
   final VoidCallback? onWalletChanged;
   final bool soundEnabled;
+  /// Açılışta seçili sekme: 0 mağaza, 1 envanter, 2 VIP/Elite, 3 Okey Pass.
+  final int initialTab;
 
   const Phase4Screen({
     super.key,
@@ -25,6 +27,7 @@ class Phase4Screen extends StatefulWidget {
     required this.compact,
     this.onWalletChanged,
     this.soundEnabled = true,
+    this.initialTab = 0,
   });
 
   @override
@@ -48,6 +51,7 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
   @override
   void initState() {
     super.initState();
+    _tab = widget.initialTab.clamp(0, 3);
     _commerce.serverVerify = widget.api.googleVerifyPurchase;
     unawaited(_commerce.initialize(
       onVerified: (_) async {

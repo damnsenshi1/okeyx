@@ -202,7 +202,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         case 'find_room':
           _go(1);
         case 'store':
-          _go(6);
+          _goPhase4(0);
         case 'friends':
           _go(3);
         case 'village':
@@ -1019,6 +1019,18 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     );
   }
 
+  /// Mağaza/Envanter/VIP sekmesini doğrudan açar.
+  int _phase4Tab = 0;
+  void _goPhase4(int tab) {
+    setState(() => _phase4Tab = tab);
+    _go(6);
+  }
+
+  String? _equippedCosmetic(String category) {
+    final f = _list(_phase4Hub['cosmetics']).map(_map).where((c) => '${c['category']}' == category && c['equipped'] == true).firstOrNull;
+    return f == null ? null : '${f['name'] ?? f['id'] ?? ''}';
+  }
+
   String? _equippedFrameId() {
     final f = _list(_phase4Hub['cosmetics']).map(_map).where((c) => '${c['category']}' == 'frame' && c['equipped'] == true).firstOrNull;
     return f == null ? null : '${f['id'] ?? ''}';
@@ -1033,14 +1045,14 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
 
   OkxLobbyActions _lobbyActions() => OkxLobbyActions(
         onProfile: () => _go(9),
-        onStore: () => _go(6),
+        onStore: () => _goPhase4(0),
         onGift: () => _go(2),
         onNotifications: _showNotifications,
         onRadio: _showRadioMenu,
         onSettings: _openSettings,
         onOperations: _isStaff ? () => _go(7) : null,
         onRanking: () => _go(2),
-        onVip: () => _go(6),
+        onVip: () => _goPhase4(2),
         onTasks: () => _go(2),
         onEvents: () => _go(2),
         onClub: () => _go(4),
@@ -1099,7 +1111,10 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       } catch (_) {}
     }
     if (!mounted) return;
-    final hall = ChanceHall(api: _api, hub: _phase4Hub, onRefresh: _refreshEconomy, onMessage: _flash, onWalletChanged: _applyWalletImmediate, onOpenStore: () => setState(() => _selected = 6), soundEnabled: _preferences.soundEnabled, vibrationEnabled: _preferences.vibrationEnabled);
+    final hall = ChanceHall(api: _api, hub: _phase4Hub, onRefresh: _refreshEconomy, onMessage: _flash, onWalletChanged: _applyWalletImmediate, onOpenStore: () => setState(() {
+      _phase4Tab = 0;
+      _selected = 6;
+    }), soundEnabled: _preferences.soundEnabled, vibrationEnabled: _preferences.vibrationEnabled);
     final opened = await hall.openGame(context, kind);
     if (!opened && mounted) {
       // Oyun bu an kapalıysa salona götür (orada durumu görülür).
@@ -1216,7 +1231,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         3 => _socialPage(compact),
         4 => _clubPage(compact),
         5 => _chancePage(compact),
-        6 => Phase4Screen(api: _api, compact: compact, soundEnabled: _preferences.soundEnabled, onWalletChanged: () => unawaited(_refreshEconomy())),
+        6 => Phase4Screen(key: ValueKey('p4-$_phase4Tab'), api: _api, compact: compact, initialTab: _phase4Tab, soundEnabled: _preferences.soundEnabled, onWalletChanged: () => unawaited(_refreshEconomy())),
         7 => _operationsPage(compact),
         _ => _home(compact),
       };
@@ -1230,6 +1245,8 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         child: ListView(
           padding: EdgeInsets.fromLTRB(compact ? 8 : 14, compact ? 4 : 8, compact ? 10 : 16, 18),
           children: [
+            _profileCard(compact),
+            const SizedBox(height: 10),
             OkxScreenHeader(
               title: 'Profilim',
               subtitle: '${_profile.displayName} • Seviye $_level',
@@ -3032,7 +3049,10 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         child: ListView(
           padding: EdgeInsets.all(compact ? 9 : 14),
           children: [
-            ChanceHall(api: _api, hub: _phase4Hub, onRefresh: _refreshEconomy, onMessage: _flash, onWalletChanged:_applyWalletImmediate, onOpenStore: () => setState(() => _selected = 6), soundEnabled: _preferences.soundEnabled, vibrationEnabled: _preferences.vibrationEnabled),
+            ChanceHall(api: _api, hub: _phase4Hub, onRefresh: _refreshEconomy, onMessage: _flash, onWalletChanged:_applyWalletImmediate, onOpenStore: () => setState(() {
+      _phase4Tab = 0;
+      _selected = 6;
+    }), soundEnabled: _preferences.soundEnabled, vibrationEnabled: _preferences.vibrationEnabled),
           ],
         ),
       );
@@ -3643,6 +3663,89 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   Widget _sectionTitle(String text) => Padding(padding: const EdgeInsets.only(bottom: 8), child: OkxLabel(text));
 
   Widget _statCard(String label, int value) => OkxLeather(width: 140, radius: 14, padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [OkxLabel(label), const SizedBox(height: 5), Text(okxFormat(value), style: const TextStyle(fontFamily: OkeyXFonts.number, fontSize: 20, color: Color(0xFFFFE9B0)))]));
+
+  /// Royal Night profil kartı: çerçeveli avatar, seviye + rütbe, VIP/Elite,
+  /// deneyim, unvan ve rozet, galibiyet oranı; düzenle / envanter / VIP.
+  Widget _profileCard(bool compact) {
+    final d = _lobbyData();
+    final games = _integer(_stats['games']);
+    final wins = _integer(_stats['wins']);
+    final rate = games <= 0 ? 0 : (wins * 100 / games).round();
+    final title = _equippedCosmetic('title');
+    final badge = _equippedCosmetic('badge');
+    final elite = _map(_phase4Hub['elite_member'])['active'] == true;
+    final avatar = compact ? 64.0 : 78.0;
+    Widget stat(String label, String value, OkxIcon icon) => Padding(
+          padding: const EdgeInsets.only(right: 8),
+          child: OkxPill(
+            padding: const EdgeInsets.fromLTRB(6, 4, 12, 4),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              OkxIconView(icon, size: 24),
+              const SizedBox(width: 6),
+              Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                Text(label, style: OkxText.subtitle.copyWith(fontSize: 10)),
+                Text(value, style: OkxText.number.copyWith(fontSize: 14, color: const Color(0xFFFFE9B0))),
+              ]),
+            ]),
+          ),
+        );
+    return OkxGameCard(
+      tone: OkxCardTone.violet,
+      radius: 22,
+      rim: 2.6,
+      glow: elite,
+      padding: EdgeInsets.all(compact ? 12 : 16),
+      child: Row(children: [
+        SizedBox(width: avatar + 14, height: avatar + 14, child: Center(child: OkxFramedAvatar(name: d.name, imageUrl: d.avatarUrl, frameId: d.frameId, size: avatar))),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+            Row(children: [
+              Flexible(child: Text(d.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: OkxText.display.copyWith(fontSize: compact ? 20 : 24))),
+              const SizedBox(width: 6),
+              OkxLevelBadge(level: d.level, size: 30),
+              OkxRankBadge(tier: OkxRankBadge.tierForLevel(d.level), size: 28),
+              if (d.vipLevel > 0) ...[
+                const SizedBox(width: 4),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  decoration: BoxDecoration(borderRadius: BorderRadius.circular(99), gradient: elite ? okxGoldRim : purpleGradient, border: Border.all(color: const Color(0xFFFFD86B), width: 1.2)),
+                  child: Text('${elite ? 'ELITE ' : ''}VIP ${d.vipLevel}', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: elite ? const Color(0xFF3A1E02) : Colors.white)),
+                ),
+              ],
+            ]),
+            if (title != null || badge != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 2),
+                child: Text([if (title != null) '«$title»', if (badge != null) 'Rozet: $badge'].join('  •  '), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Color(0xFFFFE08A))),
+              ),
+            const SizedBox(height: 6),
+            Row(children: [
+              Text('Lv ${d.level}', style: OkxText.label),
+              const SizedBox(width: 8),
+              Expanded(child: OkxXpBar(value: d.xpProgress, height: 10)),
+              const SizedBox(width: 8),
+              Text(d.xpText, style: OkxText.subtitle.copyWith(fontSize: 11)),
+            ]),
+            const SizedBox(height: 8),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(children: [
+                stat('Oyun', okxFormat(games), OkxIcon.league),
+                stat('Galibiyet', okxFormat(wins), OkxIcon.trophy),
+                stat('Kazanma oranı', '%$rate', OkxIcon.achievement),
+                OkxButton.purple(label: 'DÜZENLE', icon: Icons.edit_rounded, height: 38, fontSize: 11.5, padding: const EdgeInsets.symmetric(horizontal: 12), onTap: _openSettings),
+                const SizedBox(width: 6),
+                OkxButton.green(label: 'ENVANTER', icon: Icons.inventory_2_rounded, height: 38, fontSize: 11.5, padding: const EdgeInsets.symmetric(horizontal: 12), onTap: () => _goPhase4(1)),
+                const SizedBox(width: 6),
+                OkxButton(label: 'VIP', icon: Icons.workspace_premium_rounded, height: 38, fontSize: 11.5, padding: const EdgeInsets.symmetric(horizontal: 12), onTap: () => _goPhase4(2)),
+              ]),
+            ),
+          ]),
+        ),
+      ]),
+    );
+  }
 
   List<Widget> _historyPreview() {
     final rows = _list(_account['history']).map(_map).toList();
