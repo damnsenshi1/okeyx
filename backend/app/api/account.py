@@ -551,6 +551,18 @@ async def social(player_id:str,x_account_token:str|None=Header(None),authorizati
         pub=STORE.public(str(item.get('id') or '')) or dict(item);pub['played_at']=item.get('played_at');recent.append(_presence(pub,pres))
     view['recent_players']=recent;return view
 
+@router.get('/social/{player_id}/blocked')
+def social_blocked(player_id:str,x_account_token:str|None=Header(None)):
+    """Oyuncunun engellediği hesaplar (Engellenenler ekranı)."""
+    _require(player_id,x_account_token)
+    a=STORE.get(player_id) or {}
+    rows=[]
+    for pid in list(a.get('blocked',[]))[:200]:
+        pub=STORE.public(str(pid))
+        if pub:rows.append({'id':pub.get('id') or pid,'name':pub.get('name') or pub.get('display_name') or 'Oyuncu','public_id':pub.get('public_id'),'avatar_url':pub.get('avatar_url'),'level':pub.get('level')})
+        else:rows.append({'id':pid,'name':'Oyuncu','public_id':None,'avatar_url':None,'level':None})
+    return {'blocked':rows}
+
 @router.post('/social/friend-request')
 async def friend_request(body:FriendIn,x_account_token:str|None=Header(None),authorization:str|None=Header(None)):
     _require_social(body.from_id,x_account_token)

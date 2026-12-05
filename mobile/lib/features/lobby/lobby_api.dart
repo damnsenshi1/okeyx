@@ -440,6 +440,14 @@ class LobbyApiClient {
     return _post('/api/social/block', {'player_id': profile.userId, 'target_id': targetId, 'enabled': enabled}, headers: _authHeaders);
   }
 
+  /// Engellediğim oyuncular (Engellenenler ekranı).
+  Future<List<Map<String, dynamic>>> blockedPlayers() async {
+    await ensureBootstrap();
+    final out = await _get('/api/social/${profile.userId}/blocked', headers: _authHeaders);
+    final rows = out['blocked'];
+    return rows is List ? rows.map((e) => Map<String, dynamic>.from(e as Map)).toList() : const [];
+  }
+
   Future<Map<String, dynamic>> setMute(String targetId, bool enabled) async {
     await ensureBootstrap();
     return _post('/api/social/mute', {'player_id': profile.userId, 'target_id': targetId, 'enabled': enabled}, headers: _authHeaders);

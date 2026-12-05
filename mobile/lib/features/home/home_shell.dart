@@ -30,6 +30,7 @@ import '../community/chat_screen.dart';
 import '../community/owner_center.dart';
 import '../community/lobby_chat_dock.dart';
 import '../community/assistant_screen.dart';
+import '../community/blocked_screen.dart';
 import '../community/dm_screen.dart';
 import '../community/social_sheets.dart';
 import '../community/wallet_history_screen.dart';
@@ -3015,6 +3016,19 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         child: ListView(
           padding: EdgeInsets.all(compact ? 11 : 18),
           children: [
+            // Royal Night sosyal başlık: arkadaşlar, mesajlar, sohbet, engellenenler.
+            Row(children: [
+              const OkxIconView(OkxIcon.friends, size: 34),
+              const SizedBox(width: 6),
+              const OkxRibbon('Arkadaşlar', height: 38),
+              const Spacer(),
+              OkxButton.purple(label: 'MESAJLAR', icon: Icons.mail_rounded, height: 38, fontSize: 11.5, padding: const EdgeInsets.symmetric(horizontal: 12), trailing: _dmUnread > 0 ? OkxBadge(count: _dmUnread) : null, onTap: _openDmInbox),
+              const SizedBox(width: 6),
+              OkxButton.green(label: 'SOHBET', icon: Icons.forum_rounded, height: 38, fontSize: 11.5, padding: const EdgeInsets.symmetric(horizontal: 12), onTap: _openChat),
+              const SizedBox(width: 6),
+              OkxButton.ghost(label: 'ENGELLENENLER', icon: Icons.block_rounded, height: 38, fontSize: 11.5, padding: const EdgeInsets.symmetric(horizontal: 12), onTap: () => Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => BlockedPlayersScreen(api: _api))).then((_) => _refreshAccountBits())),
+            ]),
+            const SizedBox(height: 10),
             if (_socialLocked) _accountLinkGate() else _friendsPanel(),
             const SizedBox(height: 10), _communityPanel(),
             if (!_socialLocked) ...[
@@ -3025,13 +3039,9 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         ),
       );
 
-  Widget _accountLinkGate() => Container(
+  Widget _accountLinkGate() => OkxPanel(
+        radius: 22,
         padding: const EdgeInsets.all(18),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(22),
-          gradient: const LinearGradient(colors: [Color(0xFF27194E), Color(0xFF130D26)]),
-          border: Border.all(color: OkeyXColors.gold.withValues(alpha: .32)),
-        ),
         child: Row(children: [
           Container(width: 58, height: 58, decoration: BoxDecoration(shape: BoxShape.circle, color: OkeyXColors.gold.withValues(alpha: .12)), child: const Icon(Icons.person_add_alt_1_rounded, color: OkeyXColors.gold, size: 30)),
           const SizedBox(width: 14),
@@ -3040,7 +3050,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
             SizedBox(height: 4),
             Text('Arkadaşlarını Oyuncu ID ile bul, ekle ve aynı masaya davet et. Hesabını bağlamak yalnızca ilerlemeni kurtarmayı kolaylaştırır.', style: TextStyle(fontSize: 10.5, color: Colors.white60)),
           ])),
-          FilledButton.icon(onPressed: _openSettings, icon: const Icon(Icons.link_rounded), label: const Text('HESABI BAĞLA')),
+          OkxButton(label: 'HESABI BAĞLA', icon: Icons.link_rounded, height: 42, onTap: _openSettings),
         ]),
       );
 
@@ -3591,22 +3601,20 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         child: ListView(
           padding: EdgeInsets.all(compact ? 11 : 18),
           children: [
-            Container(
+            OkxGameCard(
+              tone: OkxCardTone.teal,
+              radius: 20,
+              rim: 2.4,
               padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(20),
-                gradient: const LinearGradient(colors: [Color(0xFF2B1C54), Color(0xFF3A6C54)]),
-                border: Border.all(color: const Color(0x556CE7D0)),
-              ),
               child: Row(
                 children: [
-                  const CircleAvatar(radius: 24, backgroundColor: Color(0x3327E6AE), child: Icon(Icons.shield_rounded, color: OkeyXColors.mint, size: 28)),
+                  const OkxIconView(OkxIcon.club, size: 50),
                   const SizedBox(width: 12),
                   const Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('KULÜP MERKEZİ', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900)),
+                        OkxRibbon('Kulüp Merkezi', height: 36),
                         Text('Kulüp sohbeti, görevler ve sezonluk kulüp rekabeti.', style: TextStyle(fontSize: 10.5, color: Colors.white60)),
                       ],
                     ),

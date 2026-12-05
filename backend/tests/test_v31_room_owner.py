@@ -22,3 +22,18 @@ def test_room_list_includes_owner_name():
     # Eski alanlar aynen duruyor (API sözleşmesi korunur).
     for k in ('name', 'variant', 'entry_fee', 'players', 'locked', 'required_balance'):
         assert k in row
+
+
+def test_blocked_list_endpoint():
+    a = G.STORE.ensure('blk-a', 'BLKA', None, None, is_guest=False)
+    G.STORE.ensure('blk-b', 'Engelli Bey', None, None, is_guest=False)
+    tok = a['session_token']
+    r = client.post('/api/social/block', json={'player_id': 'blk-a', 'target_id': 'blk-b', 'enabled': True}, headers={'x-account-token': tok})
+    assert r.status_code == 200, r.text
+    out = client.get('/api/social/blk-a/blocked', headers={'x-account-token': tok}).json()
+    assert [x['id'] for x in out['blocked']] == ['blk-b']
+    assert out['blocked'][0]['name'] == 'Engelli Bey'
+    # Başkası göremez
+    assert client.get('/api/social/blk-a/blocked', headers={'x-account-token': 'yanlis'}).status_code in (401, 403)
+    client.post('/api/social/block', json={'player_id': 'blk-a', 'target_id': 'blk-b', 'enabled': False}, headers={'x-account-token': tok})
+    assert client.get('/api/social/blk-a/blocked', headers={'x-account-token': tok}).json()['blocked'] == []
