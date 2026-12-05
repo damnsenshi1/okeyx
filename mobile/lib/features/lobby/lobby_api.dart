@@ -111,7 +111,13 @@ class LobbyApiClient {
       // restart even though the Supabase login is still valid. Re-bootstrap
       // transparently instead of breaking Store/Friends/Pass with generic
       // service or FormatException-style errors.
-      if (error.code.contains('invalid_account_token') || error.code.contains('account_not_found') || error.code == 'account_session_missing') {
+      // An invalid token means another device has taken over this account.
+      // Do not silently bootstrap again here, otherwise two devices would
+      // repeatedly invalidate each other's sessions.
+      if (error.code.contains('invalid_account_token')) {
+        throw const LobbyApiException('account_session_replaced');
+      }
+      if (error.code.contains('account_not_found') || error.code == 'account_session_missing') {
         accountToken = null;
         return bootstrap();
       }

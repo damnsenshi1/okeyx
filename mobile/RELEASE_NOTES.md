@@ -1,3 +1,36 @@
+OKEYX 20.12.01 (build 337)
+
+• Arkadaşlara altın gönderme: serbest tutar girişi; günlük ve tek seferlik üst limit kaldırıldı. Gönderim yalnız mevcut bakiye kadar yapılabilir.
+• Altın transferi hem arkadaş listesinde hem masa içinden aynı şekilde çalışır; miktar biçimlendirme ve ondalıklı K/M giriş hataları düzeltildi.
+• Aynı hesapla yeni cihazda oturum açıldığında önceki oyun oturumu geçersiz kılınır; eski cihaz otomatik yeniden giriş yaparak oturumu geri alamaz.
+• Masa içindeki oyuncu kartlarında altın bakiyesi metni dar alanda ölçeklenir; transfer penceresi serbest tutar kabul eder.
+• Lobi oyun kartlarında 101 OKEY / KLASİK OKEY başlıklarının dar ekranlarda dikey kırılması önlendi.
+• Masa oyuncu kartlarında altın bakiyesi metninin dar alanda çakışması azaltıldı.
+• Flutter analizleri, testler ve otomatik ekran turu bu build için CI tarafından doğrulanacak.
+• Emülatör altyapısı ekran turunu engellerse, yayın yalnızca APK imzası ve kalite kapıları başarılı olduğunda depo sahibinin açık onayıyla devam eder.
+
+OKEYX 20.12.01 (build 336)
+
+• Yayın notu: Flutter analiz ve testleri başarılı. CI Android emülatöründe ADB bağlantısı kararsız kaldığı için otomatik ekran turu tamamlanamadı; bu sürümde cihaz ekran doğrulaması yapılmadı. Yayın, depo sahibinin açık onayıyla gerçekleştiriliyor.
+
+• Lobi referans tasarımına uyarlama: 101 Okey ve Klasik Okey için ayrı büyük oyun kartları, altın çerçeveler, zengin mor/yakut/zümrüt yüzeyler ve daha belirgin oyun merkezi.
+• Ana sayfa düzeni yeniden kuruldu: lig ve sosyal durum, günlük ödül rayı, hızlı erişimler, Şans Salonu, Eğlence Köyü ve VIP/Market kartları aynı görsel hiyerarşide toplandı.
+• Boğaz arka planı ve lobi karakteri 101 Okey kartına taşındı; masa bulma, hızlı oyun, antrenman ve oyun ayarlarının mevcut işlevleri korundu.
+• Oyun kuralları, puanlama, hesap, ekonomi, davet, sunucu API'leri ve ayar kaydetme davranışları değiştirilmedi.
+
+OKEYX 20.12.01 (build 335)
+
+• Premium arayüz yenilemesi: siyaha yakın zemin, neon yeşil ana eylemler, altın para/ödül vurguları ve zümrüt cam paneller.
+• Lobi, masa listesi, masa kurma önizlemesi, davet bildirimi ve ayarlar ekranında görsel bütünlük ve daha belirgin seçili durumlar.
+• Ortak buton, panel, geçiş ve bildirim bileşenleri yenilendi; masa/çuha görünümü ve oyun kuralları korundu.
+• Oyun mantığı, hesap, ekonomi, davet ve ayar kaydetme davranışları değiştirilmedi.
+
+OKEYX 20.12.01
+
+• Lobi görsel yenilemesi: Boğaz akşamı arka planı ve karakter illüstrasyonu; 101 Okey ve Klasik Okey kartlarında daha net renk ayrımı.
+• Erişilebilirlik ve kullanım kolaylığı: giriş seçenekleri, sohbet kanalları, bildirim filtreleri, canlı ekran etiketleri, ayar gezinmesi ve Şans ekranı sekmelerinde daha belirgin seçili durumlar, ekran okuyucu açıklamaları ve rahat dokunma alanları.
+• Oyun kuralları, puanlama, sunucu API'leri ve oyun içi otomatik güncelleme davranışı değiştirilmedi.
+
 OKEYX 20.11.22
 
 • YENİ SLOT: Tam ekran salon, parlak yeni semboller, yaylanarak duran makaralar, çekilebilen kol, OTO (basılı tut), kazanan çizgide dolaşan ışık, yeni çevirme/durma/kazanma sesleri ve "BÜYÜK KAZANÇ" gösterisi.

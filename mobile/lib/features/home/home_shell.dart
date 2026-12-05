@@ -1269,38 +1269,72 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
               ],
             ),
             LayoutBuilder(builder: (context, c) {
-              final wide = c.maxWidth >= 760;
-              final left = Column(
-                children: [
-                  _heroCard(compact),
-                  const SizedBox(height: 12),
-                  _shortcutRow(compact),
-                  const SizedBox(height: 12),
-                  _tickerBar(),
-                ],
-              );
-              final right = Column(
-                children: [
-                  _rewardsCard(),
-                  const SizedBox(height: 12),
-                  _friendsCard(),
-                ],
-              );
-              if (!wide) return Column(children: [left, const SizedBox(height: 12), right]);
-              return Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(flex: 69, child: left),
-                  const SizedBox(width: 14),
-                  Expanded(flex: 31, child: right),
-                ],
+              final gap = compact ? 7.0 : 10.0;
+              final cards = [
+                Expanded(child: _hubGameTile(
+                  title: 'ŞANS SALONU',
+                  subtitle: 'Slot • Kazı Kazan • Taş Tahmin',
+                  badge: '5 OYUN',
+                  primary: const Color(0xFF7436A8),
+                  secondary: const Color(0xFF321B56),
+                  icon: Icons.casino_rounded,
+                  onTap: () => setState(() => _selected = 5),
+                  featured: true,
+                )),
+                Expanded(child: _hubGameTile(
+                  title: 'EĞLENCE KÖYÜ',
+                  subtitle: 'Dostun • Çiftliğin • Ödüller',
+                  badge: _funBadge > 0 ? '$_funBadge HAZIR' : 'KEŞFET',
+                  primary: const Color(0xFF278B60),
+                  secondary: const Color(0xFF12452F),
+                  icon: Icons.park_rounded,
+                  onTap: _openFunVillage,
+                  featured: true,
+                )),
+                Expanded(child: _hubGameTile(
+                  title: 'VIP & MARKET',
+                  subtitle: 'Özel ayrıcalıklar ve koleksiyon',
+                  badge: 'PREMIUM',
+                  primary: const Color(0xFF9A6A25),
+                  secondary: const Color(0xFF4B2B16),
+                  icon: Icons.workspace_premium_rounded,
+                  onTap: () => setState(() => _selected = 6),
+                  featured: true,
+                )),
+              ];
+              return SizedBox(
+                height: compact ? 94 : 116,
+                child: Row(children: [
+                  cards[0],
+                  SizedBox(width: gap),
+                  cards[1],
+                  SizedBox(width: gap),
+                  cards[2],
+                ]),
               );
             }),
+            const SizedBox(height: 10),
+            _liveEventStrip(compact),
             if (_liveEvents.isNotEmpty) ...[
               const SizedBox(height: 12),
               _liveEventsPanel(compact, compactMode: true),
             ],
-            const SizedBox(height: 16),
+            const SizedBox(height: 12),
+            LayoutBuilder(builder: (context, c) {
+              if (c.maxWidth < 680) {
+                return Column(children: [
+                  _rewardsCard(),
+                  const SizedBox(height: 10),
+                  _friendsCard(),
+                ]);
+              }
+              return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Expanded(child: _rewardsCard()),
+                const SizedBox(width: 10),
+                Expanded(child: _friendsCard()),
+              ]);
+            }),
+            const SizedBox(height: 14),
             const OkxLabel('İstatistiklerin'),
             const SizedBox(height: 8),
             Wrap(
@@ -1315,7 +1349,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                 _statCard('En iyi seri', _integer(_stats['best_streak'])),
               ],
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 14),
             const OkxLabel('Son maçlar'),
             const SizedBox(height: 8),
             ..._historyPreview(),
@@ -1338,7 +1372,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       height: heroH,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(30),
-        gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: colors),
+        color: const Color(0xFF07121B),
         border: Border.all(color: const Color(0x66FFFFFF), width: 1.2),
         boxShadow: [
           BoxShadow(color: colors[1].withValues(alpha: .55), blurRadius: 34, spreadRadius: -6, offset: const Offset(0, 14)),
@@ -1348,6 +1382,42 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       child: ClipRRect(
         borderRadius: BorderRadius.circular(29),
         child: Stack(children: [
+          const Positioned.fill(
+            child: Image(
+              image: AssetImage('assets/lobby/bosphorus_dusk.png'),
+              fit: BoxFit.cover,
+              alignment: Alignment.center,
+            ),
+          ),
+          Positioned.fill(
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 450),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.centerLeft,
+                  end: Alignment.centerRight,
+                  colors: [
+                    colors[0].withValues(alpha: .48),
+                    colors[1].withValues(alpha: .30),
+                    const Color(0xA607121B),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            right: compact ? -8 : 4,
+            top: compact ? 0 : 4,
+            width: heroH * .76,
+            height: heroH * .76,
+            child: const IgnorePointer(
+              child: Image(
+                image: AssetImage('assets/lobby/lobby_character.png'),
+                fit: BoxFit.contain,
+                alignment: Alignment.topCenter,
+              ),
+            ),
+          ),
           // Parlak üst ışık ve büyük filigran.
           Positioned.fill(child: IgnorePointer(child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.white.withValues(alpha: .18), Colors.white.withValues(alpha: 0), Colors.black.withValues(alpha: .18)], stops: const [0, .45, 1]))))),
           Positioned(right: compact ? 150 : 200, bottom: -30, child: IgnorePointer(child: Text(classic ? 'OKEY' : '101', style: TextStyle(fontFamily: OkeyXFonts.number, fontSize: compact ? 150 : 190, color: Colors.white.withValues(alpha: .07), height: 1)))),
@@ -1575,6 +1645,42 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     );
   }
 
+  Widget _chanceGamesCard(bool compact) => Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(18),
+        child: InkWell(
+          onTap: _busy ? null : () => setState(() => _selected = 5),
+          borderRadius: BorderRadius.circular(18),
+          child: Ink(
+            padding: EdgeInsets.symmetric(horizontal: compact ? 12 : 16, vertical: compact ? 11 : 14),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(18),
+              gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF39215C), Color(0xFF211638), Color(0xFF171326)]),
+              border: Border.all(color: const Color(0x88C26DFF)),
+              boxShadow: const [BoxShadow(color: Color(0x226F2DA8), blurRadius: 14, offset: Offset(0, 5))],
+            ),
+            child: Row(children: [
+              Container(
+                width: compact ? 38 : 44,
+                height: compact ? 38 : 44,
+                decoration: BoxDecoration(borderRadius: BorderRadius.circular(13), gradient: const LinearGradient(colors: [Color(0xFFB644FF), Color(0xFF6429B5)])),
+                child: Icon(Icons.casino_rounded, color: Colors.white, size: compact ? 21 : 24),
+              ),
+              SizedBox(width: compact ? 10 : 13),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('Şans Salonu', style: TextStyle(fontSize: compact ? 13 : 15, fontWeight: FontWeight.w900, color: OkeyXColors.cream)),
+                  const SizedBox(height: 3),
+                  Text('Slot • Kazı Kazan • Hipodrom', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: compact ? 10 : 11, fontWeight: FontWeight.w600, color: OkeyXColors.muted)),
+                ]),
+              ),
+              const SizedBox(width: 8),
+              const Icon(Icons.arrow_forward_ios_rounded, size: 15, color: Color(0xFFE4B7FF)),
+            ]),
+          ),
+        ),
+      );
+
   Widget _tickerBar() {
     final row = _activity.isEmpty ? const <String, dynamic>{} : _activity[_activityIndex % _activity.length];
     final text = row.isEmpty ? 'Şu an sakin • canlı masaları görmek için dokun' : '${row['message'] ?? ''}';
@@ -1690,7 +1796,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                 : (playing.first['can_spectate'] == true ? _watchRoom('${playing.first['room_id'] ?? ''}') : _flash('Bu masa dolu ve izlemeye kapalı.')),
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-              decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), color: const Color(0x123CCF8E), border: Border.all(color: const Color(0x403CCF8E))),
+              decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), color: const Color(0x22C77BFF), border: Border.all(color: const Color(0x66C77BFF))),
               child: Row(children: [
                 OkxAvatar(name: '${playing.first['name'] ?? 'O'}', size: 26),
                 const SizedBox(width: 10),
@@ -1883,15 +1989,15 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   Widget _lobbyStage(bool compact) => LayoutBuilder(
         builder: (context, constraints) {
           final narrow = constraints.maxWidth < 980;
-          final stageHeight = compact ? 304.0 : 366.0;
-          final sideWidth = narrow ? (compact ? 88.0 : 108.0) : (compact ? 108.0 : 132.0);
+          final stageHeight = compact ? 320.0 : 390.0;
+          final sideWidth = narrow ? (compact ? 82.0 : 100.0) : (compact ? 96.0 : 112.0);
           return SizedBox(
             height: stageHeight,
             child: Container(
               clipBehavior: Clip.antiAlias,
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(24),
-                border: Border.all(color: const Color(0x669BD6C6)),
+                border: Border.all(color: const Color(0x88E2B24A), width: 1.3),
                 gradient: const LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
@@ -1901,8 +2007,8 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
               ),
               child: Stack(
                 children: [
-                  const Positioned(top: -105, left: 200, child: _LobbyGlow(size: 300, color: Color(0x335CE8BE))),
-                  const Positioned(bottom: -145, right: 210, child: _LobbyGlow(size: 330, color: Color(0x33F7B23B))),
+                  const Positioned(top: -105, left: 200, child: _LobbyGlow(size: 300, color: Color(0x1FE8C478))),
+                  const Positioned(bottom: -145, right: 210, child: _LobbyGlow(size: 330, color: Color(0x44F5B94E))),
                   Positioned.fill(
                     child: Padding(
                       padding: EdgeInsets.all(compact ? 9 : 13),
@@ -1927,7 +2033,12 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                                       ),
                                       SizedBox(width: compact ? 7 : 9),
                                       Expanded(
-                                        flex: 8,
+                                        flex: 12,
+                                        child: _premiumClassicHero(compact),
+                                      ),
+                                      SizedBox(width: compact ? 7 : 9),
+                                      Expanded(
+                                        flex: 7,
                                         child: _gameCenterGrid(compact),
                                       ),
                                     ],
@@ -2007,7 +2118,10 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
           boxShadow: const [BoxShadow(color: Color(0x4400D8B4), blurRadius: 18, offset: Offset(0, 7))],
         ),
         child: Stack(children: [
-          const Positioned(top: -70, right: -45, child: _LobbyGlow(size: 190, color: Color(0x4458E8D0))),
+          const Positioned.fill(child: Image(image: AssetImage('assets/lobby/bosphorus_dusk.png'), fit: BoxFit.cover, alignment: Alignment.centerLeft)),
+          const Positioned.fill(child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.centerLeft, end: Alignment.centerRight, colors: [Color(0xB98E2637), Color(0xC52C1B32), Color(0xEE101018)])))),
+          Positioned(right: -20, top: -8, bottom: -16, width: compact ? 105 : 142, child: IgnorePointer(child: Opacity(opacity: .62, child: Image.asset('assets/lobby/lobby_character.png', fit: BoxFit.contain, alignment: Alignment.bottomRight)))),
+          const Positioned(top: -70, right: -45, child: _LobbyGlow(size: 190, color: Color(0x44F5C86B))),
           Positioned(right: -18, bottom: -25, child: Icon(Icons.table_bar_rounded, size: compact ? 105 : 135, color: Colors.white.withValues(alpha: .035))),
           Padding(
             padding: EdgeInsets.all(compact ? 10 : 14),
@@ -2036,7 +2150,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                 ]),
                 const SizedBox(width: 9),
                 Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('101 OKEY', style: TextStyle(fontSize: compact ? 19 : 24, height: .9, fontWeight: FontWeight.w900, letterSpacing: .3)),
+                  FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text('101 OKEY', maxLines: 1, softWrap: false, style: TextStyle(fontSize: compact ? 25 : 31, height: .9, fontWeight: FontWeight.w900, letterSpacing: .3))),
                   const SizedBox(height: 3),
                   Text(_modeSummary, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10.5, color: Colors.white70, fontWeight: FontWeight.w700)),
                 ])),
@@ -2047,13 +2161,15 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                 _heroModeChip('Turbo', _turbo, () => setState(() => _turbo = true), Icons.bolt_rounded),
                 _heroModeChip('Katlamasız', _variant == 'non_fold', () => setState(() => _variant = 'non_fold'), Icons.horizontal_rule_rounded),
                 _heroModeChip('Katlamalı', _variant == 'fold', () => setState(() => _variant = 'fold'), Icons.trending_up_rounded),
-                _heroModeChip('Klasik Okey', _variant == 'duz', () => setState(() => _variant = 'duz'), Icons.grid_view_rounded),
                 _heroModeChip(_assisted ? 'Yardımlı' : 'Yardımsız', true, () => setState(() => _assisted = !_assisted), _assisted ? Icons.auto_fix_high_rounded : Icons.psychology_alt_rounded),
               ]),
               const Spacer(),
               Row(children: [
                 Expanded(child: FilledButton.icon(
-                  onPressed: _busy ? null : _quickPlay,
+                  onPressed: _busy ? null : () {
+                    if (_variant == 'duz') setState(() => _variant = 'non_fold');
+                    unawaited(_quickPlay());
+                  },
                   icon: const Icon(Icons.bolt_rounded, size: 15),
                   label: const Text('HEMEN OYNA', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w900)),
                 )),
@@ -2081,6 +2197,92 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         ]),
       );
 
+  Widget _premiumClassicHero(bool compact) => Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(22),
+        child: InkWell(
+          onTap: _busy ? null : () => setState(() {
+            _variant = 'duz';
+            _turbo = false;
+          }),
+          borderRadius: BorderRadius.circular(22),
+          child: Ink(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(22),
+              gradient: const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [Color(0xFF155D42), Color(0xFF0D392D), Color(0xFF101D1A)],
+              ),
+              border: Border.all(color: const Color(0xB8E2B24A), width: 1.5),
+              boxShadow: const [
+                BoxShadow(color: Color(0x5530D69B), blurRadius: 20, offset: Offset(0, 7)),
+                BoxShadow(color: Color(0x99000000), blurRadius: 16, offset: Offset(0, 8)),
+              ],
+            ),
+            child: Stack(children: [
+              const Positioned(top: -60, right: -40, child: _LobbyGlow(size: 180, color: Color(0x4459E8B0))),
+              Positioned(right: -12, bottom: -24, child: Icon(Icons.table_bar_rounded, size: compact ? 100 : 130, color: Colors.white.withValues(alpha: .045))),
+              Padding(
+                padding: EdgeInsets.all(compact ? 10 : 14),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Row(children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
+                      decoration: BoxDecoration(color: OkeyXColors.gold.withValues(alpha: .15), borderRadius: BorderRadius.circular(9), border: Border.all(color: OkeyXColors.gold.withValues(alpha: .45))),
+                      child: const Text('KLASİK MOD', style: TextStyle(fontSize: 9, color: OkeyXColors.gold, fontWeight: FontWeight.w900, letterSpacing: .7)),
+                    ),
+                    const Spacer(),
+                    Text(_rooms.length.toString() + ' AÇIK MASA', style: const TextStyle(fontSize: 8.5, color: Colors.white70, fontWeight: FontWeight.w900)),
+                  ]),
+                  SizedBox(height: compact ? 9 : 12),
+                  Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+                    Row(mainAxisSize: MainAxisSize.min, children: const [
+                      _LobbyTileFace('7', Color(0xFF2F9B68)),
+                      SizedBox(width: 3),
+                      _LobbyTileFace('8', Color(0xFF2F9B68)),
+                      SizedBox(width: 3),
+                      _LobbyTileFace('9', Color(0xFF2F9B68)),
+                    ]),
+                    const SizedBox(width: 9),
+                    const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text('KLASİK OKEY', maxLines: 1, softWrap: false, style: TextStyle(fontSize: 27, height: .95, fontWeight: FontWeight.w900, letterSpacing: .1))),
+                      SizedBox(height: 4),
+                      Text('Geleneksel oyun • 4 oyuncu', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 10, color: Colors.white70, fontWeight: FontWeight.w700)),
+                    ])),
+                  ]),
+                  SizedBox(height: compact ? 9 : 12),
+                  Wrap(spacing: 5, runSpacing: 5, children: [
+                    _heroModeChip('Yardımlı', _assisted, () => setState(() => _assisted = !_assisted), _assisted ? Icons.auto_fix_high_rounded : Icons.psychology_alt_rounded),
+                    _heroModeChip('1 El', _rounds == 1, () => setState(() => _rounds = 1), Icons.looks_one_rounded),
+                    _heroModeChip('2 El', _rounds == 2, () => setState(() => _rounds = 2), Icons.looks_two_rounded),
+                  ]),
+                  const Spacer(),
+                  Row(children: [
+                    Expanded(child: FilledButton(
+                      style: FilledButton.styleFrom(backgroundColor: OkeyXColors.gold, foregroundColor: okxTextDark, padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10)),
+                      onPressed: _busy ? null : () {
+                        setState(() { _variant = 'duz'; _turbo = false; });
+                        unawaited(_quickPlay());
+                      },
+                      child: const Text('OYNA', style: TextStyle(fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: .5)),
+                    )),
+                    const SizedBox(width: 6),
+                    Expanded(child: OutlinedButton(
+                      style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: const BorderSide(color: Color(0x88E2B24A)), padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 10)),
+                      onPressed: _busy ? null : () {
+                        setState(() { _variant = 'duz'; _turbo = false; _selected = 1; });
+                      },
+                      child: const Text('MASA BUL', style: TextStyle(fontSize: 8, fontWeight: FontWeight.w900)),
+                    )),
+                  ]),
+                ]),
+              ),
+            ]),
+          ),
+        ),
+      );
+
   Widget _heroModeChip(String label, bool selected, VoidCallback onTap, IconData icon) => Material(
         color: Colors.transparent,
         child: InkWell(
@@ -2088,9 +2290,9 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
           borderRadius: BorderRadius.circular(20),
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 160),
-            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
             decoration: BoxDecoration(
-              color: selected ? OkeyXColors.gold.withValues(alpha: .15) : Colors.black26,
+              color: selected ? OkeyXColors.gold.withValues(alpha: .19) : Colors.black26,
               borderRadius: BorderRadius.circular(20),
               border: Border.all(color: selected ? OkeyXColors.gold.withValues(alpha: .55) : Colors.white12),
             ),
@@ -2193,7 +2395,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                   ),
                 ]),
                 const Spacer(),
-                Text(item.$2, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: compact ? 8 : 9.3, fontWeight: FontWeight.w900)),
+                Text(item.$2, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: compact ? 10.5 : 12.5, fontWeight: FontWeight.w900)),
                 const SizedBox(height: 2),
                 Text(item.$3, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10.0, color: Colors.white60, fontWeight: FontWeight.w700)),
               ]),
@@ -2360,7 +2562,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
               borderRadius: BorderRadius.circular(22),
               gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF2A1B52), Color(0xFF231743), Color(0xFF191031)]),
               border: Border.all(color: const Color(0x667BEADD)),
-              boxShadow: const [BoxShadow(color: Color(0x77000000), blurRadius: 22, offset: Offset(0, 10)), BoxShadow(color: Color(0x2212E4D0), blurRadius: 25)],
+              boxShadow: const [BoxShadow(color: Color(0x77000000), blurRadius: 22, offset: Offset(0, 10)), BoxShadow(color: Color(0x33B45EFF), blurRadius: 25)],
             ),
             child: Stack(
               children: [
@@ -2387,7 +2589,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                             const SizedBox(height: 6),
                             Row(mainAxisSize: MainAxisSize.min, children: [
                               for (final n in const [3, 5, 8]) ...[
-                                Container(width: compact ? 20 : 24, height: compact ? 28 : 32, alignment: Alignment.center, decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(4), border: Border.all(color: const Color(0xFF8CC0AF))), child: Text('$n', style: const TextStyle(color: Color(0xFF36644E), fontSize: 10, fontWeight: FontWeight.w900))),
+                                Container(width: compact ? 20 : 24, height: compact ? 28 : 32, alignment: Alignment.center, decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(4), border: Border.all(color: const Color(0xFFD9B5F2))), child: Text('$n', style: const TextStyle(color: Color(0xFF603A7B), fontSize: 10, fontWeight: FontWeight.w900))),
                                 const SizedBox(width: 3),
                               ],
                             ]),
@@ -3888,7 +4090,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                             decoration: BoxDecoration(
                               borderRadius: BorderRadius.circular(9),
                               gradient: selected == o.$1 ? const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFFE36B), Color(0xFFFFA928)]) : null,
-                              boxShadow: selected == o.$1 ? const [BoxShadow(color: Color(0xFF36634D), offset: Offset(0, 2))] : null,
+                              boxShadow: selected == o.$1 ? const [BoxShadow(color: Color(0xFF13573F), offset: Offset(0, 2))] : null,
                             ),
                             child: FittedBox(
                               fit: BoxFit.scaleDown,
@@ -3919,7 +4121,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                         alignment: value ? Alignment.centerRight : Alignment.centerLeft,
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(12),
-                          gradient: value ? const LinearGradient(colors: [Color(0xFF1F8F5D), Color(0xFF3CCF8E)]) : null,
+                          gradient: value ? const LinearGradient(colors: [Color(0xFF17B77A), Color(0xFF4DFFC1)]) : null,
                           color: value ? null : const Color(0x1FFFFFFF),
                         ),
                         child: Container(width: 16, height: 16, decoration: BoxDecoration(shape: BoxShape.circle, color: value ? Colors.white : const Color(0xFFA9D9BC))),
@@ -4527,12 +4729,14 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   }
 
   int _parseCoinTransferAmount(String raw) {
-    var text=raw.trim().toLowerCase().replaceAll(' ', '').replaceAll('.', '');
+    var text=raw.trim().toLowerCase().replaceAll(RegExp(r'\s+'), '');
     if(text.isEmpty)return 0;
     var multiplier=1;
+    final hasSuffix=text.endsWith('k')||text.endsWith('m')||text.endsWith('b');
     if(text.endsWith('k')){multiplier=1000;text=text.substring(0,text.length-1);}
     else if(text.endsWith('m')){multiplier=1000000;text=text.substring(0,text.length-1);}
     else if(text.endsWith('b')){multiplier=1000000000;text=text.substring(0,text.length-1);}
+    if(!hasSuffix)text=text.replaceAll('.', '').replaceAll(',', '');
     final value=double.tryParse(text.replaceAll(',', '.'));
     if(value==null||value<=0)return 0;
     return (value*multiplier).round();
@@ -4548,7 +4752,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     final amount=await showDialog<int>(context:context,builder:(dialogContext)=>StatefulBuilder(builder:(dialogContext,setLocal){
       final parsed=_parseCoinTransferAmount(controller.text);
       // 20.11.24: tutar serbest, günlük sınır yok; sunucu bakiye ve kötüye kullanımı denetler.
-      final enough=parsed>=1000 && parsed<=_chips;
+      final enough=parsed>=1 && parsed<=_chips;
       return OkxAlert(
         title:Row(children:[const Icon(Icons.paid_rounded,color:OkeyXColors.gold),const SizedBox(width:7),Expanded(child:Text('$name • Altın Gönder',maxLines:1,overflow:TextOverflow.ellipsis))]),
         content:SizedBox(width:430,child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[
@@ -4556,9 +4760,9 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
           const SizedBox(height:10),
           Wrap(spacing:6,runSpacing:6,children:[for(final q in const [10000,100000,500000,1000000,5000000,10000000]) ChoiceChip(label:Text(_format(q)),selected:selected==q,onSelected:(_){selected=q;controller.text=q>=1000000?'${q~/1000000}M':'${q~/1000}K';setLocal((){});})]),
           const SizedBox(height:10),
-          TextField(controller:controller,keyboardType:TextInputType.text,onChanged:(_)=>setLocal((){selected=0;}),decoration:const InputDecoration(labelText:'Miktar',hintText:'100K • 1M • 2000000',prefixIcon:Icon(Icons.monetization_on_rounded))),
+          TextField(controller:controller,keyboardType:const TextInputType.numberWithOptions(decimal:true),onChanged:(_)=>setLocal((){selected=0;}),decoration:const InputDecoration(labelText:'Miktar',hintText:'100K • 1M • 2000000',prefixIcon:Icon(Icons.monetization_on_rounded))),
           const SizedBox(height:7),
-          Text(parsed<1000?'Minimum 1.000 altın.':parsed>_chips?'Bakiyen yetersiz.':'Gönderilecek: ${_format(parsed)} altın',style:TextStyle(fontSize:11.5,fontWeight:FontWeight.w800,color:enough?OkeyXColors.mint:OkeyXColors.danger)),
+          Text(parsed<1?'Miktarı yaz.':parsed>_chips?'Bakiyen yetersiz.':'Gönderilecek: ${_format(parsed)} altın',style:TextStyle(fontSize:11.5,fontWeight:FontWeight.w800,color:enough?OkeyXColors.mint:OkeyXColors.danger)),
         ])),
         actions:[TextButton(onPressed:()=>Navigator.pop(dialogContext),child:const Text('VAZGEÇ')),FilledButton.icon(onPressed:enough?()=>Navigator.pop(dialogContext,parsed):null,icon:const Icon(Icons.send_rounded,size:16),label:const Text('GÖNDER'))],
       );
@@ -4967,7 +5171,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       'club_full': 'Kulüp dolu.',
       'club_name_taken': 'Bu kulüp adı alınmış.',
       'club_name_too_short': 'Kulüp adı çok kısa.',
-      'transfer_daily_limit': 'Günlük transfer limitine ulaştın.',
+      'account_session_replaced': 'Hesabın başka bir cihazda açıldı. Bu cihazdaki oturum kapatıldı.',
       'transfer_minimum': 'Transfer tutarı minimumun altında.',
       'cannot_transfer_self': 'Kendine altın gönderemezsin.',
       'achievement_locked': 'Bu başarım henüz açılmadı.',
@@ -5498,4 +5702,3 @@ class _MiniVillageArtState extends State<_MiniVillageArt> with SingleTickerProvi
         }),
       );
 }
-

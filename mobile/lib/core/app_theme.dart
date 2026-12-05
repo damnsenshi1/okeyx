@@ -70,10 +70,10 @@ abstract final class OkeyXFonts {
 
 ThemeData buildOkeyXTheme() {
   const scheme = ColorScheme.dark(
-    primary: OkeyXColors.gold,
-    onPrimary: Color(0xFF241603),
-    secondary: OkeyXColors.mint,
-    onSecondary: OkeyXColors.ink,
+    primary: OkeyXColors.neon,
+    onPrimary: Color(0xFF04241A),
+    secondary: OkeyXColors.gold,
+    onSecondary: Color(0xFF241603),
     surface: OkeyXColors.deep,
     onSurface: OkeyXColors.text,
     error: OkeyXColors.danger,
@@ -138,8 +138,8 @@ ThemeData buildOkeyXTheme() {
     ),
     elevatedButtonTheme: ElevatedButtonThemeData(
       style: ElevatedButton.styleFrom(
-        backgroundColor: OkeyXColors.gold,
-        foregroundColor: const Color(0xFF241603),
+        backgroundColor: OkeyXColors.neon,
+        foregroundColor: const Color(0xFF04241A),
         shape: rounded,
         textStyle: const TextStyle(fontFamily: OkeyXFonts.sans, fontWeight: FontWeight.w800),
       ),
@@ -158,8 +158,8 @@ ThemeData buildOkeyXTheme() {
     ),
     chipTheme: ChipThemeData(
       backgroundColor: const Color(0x10FFEBC8),
-      selectedColor: OkeyXColors.gold.withValues(alpha: .85),
-      secondarySelectedColor: OkeyXColors.gold,
+      selectedColor: OkeyXColors.neon.withValues(alpha: .85),
+      secondarySelectedColor: OkeyXColors.neon,
       side: const BorderSide(color: OkeyXColors.line),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
       labelStyle: const TextStyle(color: OkeyXColors.cream, fontWeight: FontWeight.w800, fontSize: 12),
@@ -172,13 +172,13 @@ ThemeData buildOkeyXTheme() {
       trackOutlineColor: WidgetStateProperty.all(Colors.transparent),
     ),
     sliderTheme: SliderThemeData(
-      activeTrackColor: OkeyXColors.gold,
+      activeTrackColor: OkeyXColors.neon,
       inactiveTrackColor: const Color(0x66000000),
       thumbColor: const Color(0xFFFFF4D6),
-      overlayColor: OkeyXColors.gold.withValues(alpha: .12),
+      overlayColor: OkeyXColors.neon.withValues(alpha: .12),
       trackHeight: 5,
     ),
-    progressIndicatorTheme: const ProgressIndicatorThemeData(color: OkeyXColors.cyan, linearTrackColor: Color(0x66000000)),
+    progressIndicatorTheme: const ProgressIndicatorThemeData(color: OkeyXColors.neon, linearTrackColor: Color(0x66000000)),
     iconButtonTheme: IconButtonThemeData(style: IconButton.styleFrom(foregroundColor: const Color(0xFFFFE9B0), highlightColor: OkeyXColors.gold.withValues(alpha: .10))),
     popupMenuTheme: PopupMenuThemeData(color: const Color(0xFA150839), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: OkeyXColors.line2))),
   );

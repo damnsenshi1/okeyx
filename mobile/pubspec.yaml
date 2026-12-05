@@ -29,6 +29,7 @@ flutter:
   assets:
     - assets/sfx/
     - assets/brand/
+    - assets/lobby/
     - assets/fun/
     - assets/slot/
     - assets/textures/

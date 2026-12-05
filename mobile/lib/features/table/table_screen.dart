@@ -1047,7 +1047,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
   Widget _coinPill(int chips) => Row(mainAxisSize: MainAxisSize.min, children: [
         Container(width: 10, height: 10, decoration: const BoxDecoration(shape: BoxShape.circle, gradient: RadialGradient(colors: [Color(0xFFFFE89A), Color(0xFFD99A1E)]))),
         const SizedBox(width: 3),
-        Text(_compactMoney(chips), style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w900, color: Color(0xFFFFE3A0), height: 1.1)),
+        Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: Text(_compactMoney(chips), maxLines: 1, softWrap: false, style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w900, color: Color(0xFFFFE3A0), height: 1.1)))),
       ]);
 
   Widget _streakPill(int streak) => _seatTag('🔥$streak', gold: true);
@@ -3916,51 +3916,72 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
   String _tileSkinForSeat(int seat){for(final raw in _list(_state['players'])){final p=_map(raw);if(_integer(p['seat'])==seat){final v='${_map(p['loadout'])['tiles']??'tiles_ivory'}';return v.isEmpty?'tiles_ivory':v;}}return 'tiles_ivory';}
   String get _viewerTileSkin=>_tileSkinForSeat(_viewerSeat);
 
+  int _parseTableTransferAmount(String raw) {
+    var text=raw.trim().toLowerCase().replaceAll(' ', '');
+    if(text.isEmpty)return 0;
+    var multiplier=1;
+    final hasSuffix=text.endsWith('k')||text.endsWith('m')||text.endsWith('b');
+    if(text.endsWith('k')){multiplier=1000;text=text.substring(0,text.length-1);}
+    else if(text.endsWith('m')){multiplier=1000000;text=text.substring(0,text.length-1);}
+    else if(text.endsWith('b')){multiplier=1000000000;text=text.substring(0,text.length-1);}
+    if(!hasSuffix)text=text.replaceAll('.', '').replaceAll(',', '');
+    final value=double.tryParse(text.replaceAll(',', '.'));
+    if(value==null||value<=0)return 0;
+    return (value*multiplier).round();
+  }
+
   Future<void> _sendCoinsAtTable(String targetId, String name) async {
     if (_busy || targetId.isEmpty || targetId == widget.profile.userId) return;
     final wallet = _integer(_state['viewer_chips'], fallback: widget.profile.coins);
-    var chosen = 100000;
+    final controller=TextEditingController();
     final amount = await showDialog<int>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
-        builder: (dialogContext, setLocal) => OkxAlert(
-          title: Row(children: [
-            const Icon(Icons.paid_rounded, color: OkeyXColors.gold),
-            const SizedBox(width: 7),
-            Expanded(child: Text('$name • Altın Gönder', maxLines: 1, overflow: TextOverflow.ellipsis)),
-          ]),
-          content: SizedBox(
-            width: 420,
-            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('Bakiyen ${_compactMoney(wallet)} • sadece arkadaşlara gönderilir.', style: const TextStyle(fontSize: 9, color: Colors.white54)),
-              const SizedBox(height: 10),
-              Wrap(
-                spacing: 6,
-                runSpacing: 6,
-                children: [
-                  for (final q in const [10000, 50000, 100000, 500000, 1000000, 2000000])
-                    ChoiceChip(
-                      selected: chosen == q,
-                      onSelected: q <= wallet ? (_) => setLocal(() => chosen = q) : null,
-                      label: Text(_compactMoney(q), style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w900)),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Text('Gönderilecek: ${_compactMoney(chosen)} altın', style: const TextStyle(fontSize: 9, color: OkeyXColors.gold, fontWeight: FontWeight.w900)),
+        builder: (dialogContext, setLocal) {
+          final parsed=_parseTableTransferAmount(controller.text);
+          final valid=parsed>=1 && parsed<=wallet;
+          return OkxAlert(
+            title: Row(children: [
+              const Icon(Icons.paid_rounded, color: OkeyXColors.gold),
+              const SizedBox(width: 7),
+              Expanded(child: Text('$name • Altın Gönder', maxLines: 1, overflow: TextOverflow.ellipsis)),
             ]),
-          ),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('VAZGEÇ')),
-            FilledButton.icon(
-              onPressed: chosen > 0 && chosen <= wallet ? () => Navigator.pop(dialogContext, chosen) : null,
-              icon: const Icon(Icons.send_rounded, size: 15),
-              label: const Text('GÖNDER'),
+            content: SizedBox(
+              width: 420,
+              child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('Bakiyen ${_compactMoney(wallet)} • Günlük gönderim limiti yok.', style: const TextStyle(fontSize: 11, color: Colors.white60)),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: controller,
+                  autofocus: true,
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  onChanged: (_) => setLocal(() {}),
+                  decoration: const InputDecoration(
+                    labelText: 'Gönderilecek altın',
+                    hintText: 'Örn. 1250000 veya 1.25M',
+                    prefixIcon: Icon(Icons.monetization_on_rounded),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  parsed<1?'Miktarı yaz.':parsed>wallet?'Bakiyen yetersiz.':'Gönderilecek: ${_compactMoney(parsed)} altın',
+                  style: TextStyle(fontSize: 9, color: valid ? OkeyXColors.mint : OkeyXColors.danger, fontWeight: FontWeight.w900),
+                ),
+              ]),
             ),
-          ],
-        ),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('VAZGEÇ')),
+              FilledButton.icon(
+                onPressed: valid ? () => Navigator.pop(dialogContext, parsed) : null,
+                icon: const Icon(Icons.send_rounded, size: 15),
+                label: const Text('GÖNDER'),
+              ),
+            ],
+          );
+        },
       ),
     );
+    controller.dispose();
     if (amount == null || amount <= 0 || !mounted) return;
     setState(() => _busy = true);
     try {
@@ -3977,8 +3998,6 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
         _tableNotice(switch (code) {
           'friends_only' => 'Altın göndermek için önce arkadaş olmalısınız.',
           'insufficient_balance' => 'Bakiyen yetersiz.',
-          'transfer_daily_limit' => 'Bugünkü arkadaş transfer hakkın doldu.',
-          'transfer_too_large' => 'Tek seferde en fazla 2M gönderebilirsin.',
           _ => 'Altın gönderilemedi • $code',
         });
       }
@@ -7640,6 +7659,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     // Bekleme odası durumları hata değildir; geri sayım zaten görünür.
     if (key == 'quick_match_waiting_for_players' || key == 'round_intro') return '';
     final messages = {
+      'account_session_replaced': 'Hesabın başka bir cihazda açıldı. Bu cihazdaki oturum kapatıldı.',
       'below_opening_threshold': 'Açılış ${_integer(_state['min_opening_score'], fallback: 101)} puanın altında kaldı. +101 ceza.',
       'not_enough_pairs': 'Çift açmak için en az ${_integer(_state['min_opening_pairs'], fallback: 5)} çift gerekli. +101 ceza.',
       'must_use_left_tile_first':
