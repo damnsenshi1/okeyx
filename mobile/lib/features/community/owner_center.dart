@@ -65,6 +65,11 @@ class _OwnerCenterScreenState extends State<OwnerCenterScreen> {
   List<Map<String, dynamic>> _players = const [];
   Map<String, dynamic>? _dossier;
   bool _dossierLoading = false;
+  // Toplu işlem: liste süzgeci ve seçili oyuncular.
+  String _pFilter = 'search';
+  int _pTotal = 0;
+  final Set<String> _sel = {};
+  bool _bulkBusy = false;
 
   Set<String> get _perms => {...(_summary['me'] is Map ? ((_summary['me'] as Map)['permissions'] as List? ?? const []) : const []).map((e) => '$e')};
 
@@ -135,7 +140,11 @@ class _OwnerCenterScreenState extends State<OwnerCenterScreen> {
                   ? 'Önce işlem geçmişini incele.'
                   : code.contains('reopen_first')
                       ? 'Önce tekrar aç.'
-                      : 'İşlem yapılamadı: $code');
+                      : code.contains('user_not_found')
+                          ? 'Oyuncu bulunamadı. OX-123456 biçimindeki ID\'sini ya da tam ismini yaz; ya da OYUNCULAR sekmesinde seçip ROL VER\'e bas.'
+                          : code.contains('name_ambiguous')
+                              ? 'Bu isimde birden fazla oyuncu var; OX-ID ile yaz.'
+                              : 'İşlem yapılamadı: $code');
     }
   }
 
@@ -670,12 +679,65 @@ class _OwnerCenterScreenState extends State<OwnerCenterScreen> {
   // ───────── oyuncular: arama + dosya ─────────
   Future<void> _searchPlayersStaff() async {
     final q = _playerQuery.text.trim();
-    if (q.length < 2) return;
+    if (_pFilter == 'search' && q.length < 2) return;
     try {
-      final out = await widget.api.staff2Get('search', {'q': q});
-      if (mounted) setState(() => _players = (out['players'] is List ? out['players'] as List : const []).map((e) => Map<String, dynamic>.from(e as Map)).toList());
+      final out = _pFilter == 'search' ? await widget.api.staff2Get('search', {'q': q}) : await widget.api.staff2Players(_pFilter, q: q);
+      if (!mounted) return;
+      setState(() {
+        _players = (out['players'] is List ? out['players'] as List : const []).map((e) => Map<String, dynamic>.from(e as Map)).toList();
+        _pTotal = _int(out['total']) > 0 ? _int(out['total']) : _players.length;
+        _sel.removeWhere((id) => !_players.any((p) => '${p['id']}' == id));
+      });
     } catch (e) {
-      _toast('$e'.contains('permission') ? 'Oyuncu inceleme yetkin yok.' : 'Arama yapılamadı.');
+      _toast('$e'.contains('permission') ? 'Oyuncu inceleme yetkin yok.' : 'Liste alınamadı.');
+    }
+  }
+
+  void _setPlayerFilter(String f) {
+    setState(() {
+      _pFilter = f;
+      _sel.clear();
+      if (f != 'search') _players = const [];
+    });
+    unawaited(_searchPlayersStaff());
+  }
+
+  Future<void> _bulk(String op) async {
+    if (_sel.isEmpty || _bulkBusy) return;
+    final n = _sel.length;
+    final (title, msg, danger, minutes) = switch (op) {
+      'delete' => ('$n HESAP SİLİNSİN Mİ?', 'Seçili $n hesap kalıcı olarak silinir, geri alınamaz. Yetkili hesaplar ve sen atlanırsın. Satın alma ve denetim kayıtları saklanır.', true, 0),
+      'ban' => ('$n OYUNCU BANLANSIN MI?', 'Seçili oyuncular kalıcı banlanır. İstersen sonra tek tek kaldırabilirsin.', true, 0),
+      'mute' => ('$n OYUNCU SUSTURULSUN MU?', 'Seçili oyuncular 24 saat sohbet edemez.', false, 1440),
+      _ => ('$n OYUNCU', 'İşlem uygulansın mı?', false, 0),
+    };
+    final ok = await okxConfirm(context, title: title, message: msg, confirm: op == 'delete' ? 'SİL' : 'UYGULA', danger: danger);
+    if (!ok || !mounted) return;
+    setState(() => _bulkBusy = true);
+    try {
+      final out = await widget.api.staff2Bulk(op, _sel.toList(), reason: 'Toplu işlem (yönetim merkezi)', minutes: minutes);
+      _toast('${_int(out['done'])} hesap işlendi${_int(out['failed']) > 0 ? ' • ${_int(out['failed'])} atlandı (yetkili ya da yetkin yetmedi)' : ''}');
+      _sel.clear();
+      if (op == 'delete') _dossier = null;
+      await _searchPlayersStaff();
+    } catch (e) {
+      _toast('$e'.contains('permission') ? 'Bu toplu işlem için yetkin yok (hesap silme yalnız kurucuda).' : 'Toplu işlem yapılamadı.');
+    } finally {
+      if (mounted) setState(() => _bulkBusy = false);
+    }
+  }
+
+  Future<void> _roleForSelected() async {
+    if (_sel.length != 1) return;
+    final id = _sel.first;
+    final p = _players.firstWhere((x) => '${x['id']}' == id, orElse: () => {'id': id, 'name': id});
+    try {
+      final roles = await widget.api.staff2Get('roles');
+      final list = (roles['roles'] is List ? roles['roles'] as List : const []).map((e) => Map<String, dynamic>.from(e as Map)).toList();
+      if (!mounted) return;
+      await _changeRole(id, '${p['name'] ?? id}', list);
+    } catch (_) {
+      _toast('Roller alınamadı.');
     }
   }
 
@@ -703,24 +765,66 @@ class _OwnerCenterScreenState extends State<OwnerCenterScreen> {
             onSubmitted: (_) => unawaited(_searchPlayersStaff()),
             decoration: InputDecoration(
               isDense: true,
-              hintText: 'İsim, OX-123456 ya da iç kimlik',
+              hintText: _pFilter == 'search' ? 'İsim, OX-123456 ya da iç kimlik' : 'Bu listede süz (isteğe bağlı)',
               suffixIcon: IconButton(icon: const Icon(Icons.search_rounded), onPressed: () => unawaited(_searchPlayersStaff())),
             ),
           ),
           const SizedBox(height: 6),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(children: [
+              for (final f in const [('search', 'Arama'), ('all', 'Tümü'), ('guest_idle', 'Hareketsiz misafir'), ('named_oyuncu', '"Oyuncu" adlı'), ('emulator', 'Emülatör/test')])
+                Padding(
+                  padding: const EdgeInsets.only(right: 5),
+                  child: ChoiceChip(
+                    label: Text(f.$2, style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800)),
+                    selected: _pFilter == f.$1,
+                    visualDensity: VisualDensity.compact,
+                    selectedColor: OkeyXColors.gold.withValues(alpha: .3),
+                    onSelected: (_) => _setPlayerFilter(f.$1),
+                  ),
+                ),
+            ]),
+          ),
+          if (_players.isNotEmpty)
+            Row(children: [
+              Checkbox(
+                visualDensity: VisualDensity.compact,
+                value: _sel.length == _players.length ? true : (_sel.isEmpty ? false : null),
+                tristate: true,
+                onChanged: (_) => setState(() => _sel.length == _players.length ? _sel.clear() : _sel.addAll(_players.map((p) => '${p['id']}'))),
+              ),
+              Expanded(child: Text('${_players.length}${_pTotal > _players.length ? '/$_pTotal' : ''} oyuncu • ${_sel.length} seçili', style: const TextStyle(fontSize: 11, color: OkeyXColors.muted, fontWeight: FontWeight.w700))),
+            ]),
+          if (_sel.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 4),
+              child: Wrap(spacing: 5, runSpacing: 5, children: [
+                if (_sel.length == 1) _bulkBtn('ROL VER', Icons.admin_panel_settings_rounded, OkeyXColors.gold, _roleForSelected),
+                _bulkBtn('SUSTUR', Icons.volume_off_rounded, Colors.orangeAccent, () => _bulk('mute')),
+                _bulkBtn('BANLA', Icons.block_rounded, Colors.redAccent, () => _bulk('ban')),
+                _bulkBtn('SİL', Icons.delete_forever_rounded, const Color(0xFFFF6B6B), () => _bulk('delete')),
+              ]),
+            ),
           Expanded(
             child: _players.isEmpty
-                ? const Center(child: Text('Oyuncu ara.', style: TextStyle(color: OkeyXColors.muted)))
+                ? Center(child: Text(_pFilter == 'search' ? 'Oyuncu ara ya da yukarıdan bir liste seç.' : 'Bu listede oyuncu yok.', textAlign: TextAlign.center, style: const TextStyle(color: OkeyXColors.muted)))
                 : ListView(children: [
                     for (final p in _players)
                       ListTile(
                         dense: true,
+                        contentPadding: const EdgeInsets.only(right: 6),
                         selected: '${_dossier?['account']?['id']}' == '${p['id']}',
                         onTap: () => unawaited(_openDossier('${p['id']}')),
+                        leading: Checkbox(
+                          visualDensity: VisualDensity.compact,
+                          value: _sel.contains('${p['id']}'),
+                          onChanged: (v) => setState(() => v == true ? _sel.add('${p['id']}') : _sel.remove('${p['id']}')),
+                        ),
                         title: Text('${p['name']}  •  ${p['public_id'] ?? ''}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800)),
                         subtitle: Text(
-                          'Lv ${p['level']} • ${_int(p['coins'])} altın${p['is_guest'] == true ? ' • misafir' : ''}${p['searchable'] == false ? ' • aramada gizli' : ''}${(p['sanctions'] as Map?)?['banned'] == true ? ' • BANLI' : ''}',
-                          maxLines: 1,
+                          'Lv ${p['level']} • ${_int(p['coins'])} altın${p['games'] != null ? ' • ${_int(p['games'])} oyun' : ''}${p['created_at'] != null ? ' • ${_date(p['created_at'])}' : ''}${p['is_guest'] == true ? ' • misafir' : ''}${p['emulator'] == true ? ' • EMÜLATÖR' : ''}${p['role'] != null ? ' • YETKİLİ' : ''}${p['searchable'] == false ? ' • aramada gizli' : ''}${(p['sanctions'] as Map?)?['banned'] == true ? ' • BANLI' : ''}',
+                          maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(fontSize: 11),
                         ),
@@ -740,6 +844,20 @@ class _OwnerCenterScreenState extends State<OwnerCenterScreen> {
       ),
     ]);
   }
+
+  Widget _bulkBtn(String label, IconData icon, Color color, VoidCallback onTap) => InkWell(
+        onTap: _bulkBusy ? null : onTap,
+        borderRadius: BorderRadius.circular(9),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+          decoration: BoxDecoration(color: color.withValues(alpha: .14), borderRadius: BorderRadius.circular(9), border: Border.all(color: color.withValues(alpha: .6))),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Icon(icon, size: 14, color: color),
+            const SizedBox(width: 4),
+            Text(label, style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, color: color)),
+          ]),
+        ),
+      );
 
   String _date(dynamic at) {
     final v = (at as num?)?.toInt() ?? 0;
@@ -860,7 +978,7 @@ class _OwnerCenterScreenState extends State<OwnerCenterScreen> {
   }
 
   Future<void> _grantRole(List<Map<String, dynamic>> roles) async {
-    final id = await _ask('Oyuncu ID (hesap kimliği)', hint: 'player id');
+    final id = await _ask('Oyuncu ID (OX-123456) ya da tam isim', hint: 'OX-123456 veya isim');
     if (id == null || !mounted) return;
     await _changeRole(id, id, roles);
   }

@@ -148,3 +148,17 @@ def test_integrity_summary_flags_without_blocking(store):
     assert [r['id'] for r in store.integrity_flagged()] == ['a']
     store.record_integrity('a', PI.summarize(good, 'com.senshilabs.okeyx_mobile', 'n1'))
     assert 'integrity_device_failed' not in store.get('a')['security']['risk_flags']
+
+
+def test_staff_can_target_player_by_visible_id_or_name(tmp_path):
+    from app.services.community import Community
+    s = AccountStore(tmp_path / 'c.json')
+    s.ensure('owner-x', 'senshi', None, None, is_guest=False)
+    s.ensure('u-1', 'Ahmet', None, None, is_guest=False)
+    c = Community(s)
+    pub = s.get('u-1')['public_id']
+    assert c.resolve_player('u-1') == 'u-1'
+    assert c.resolve_player(str(pub)) == 'u-1'
+    assert c.resolve_player('#' + str(pub).lstrip('#')) == 'u-1'
+    assert c.resolve_player(' ahmet ') == 'u-1'
+    assert c.resolve_player('yok-boyle') == 'yok-boyle'

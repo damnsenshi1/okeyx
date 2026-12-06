@@ -158,6 +158,12 @@ class MainActivity : FlutterActivity() {
                     }
                     return@setMethodCallHandler
                 }
+                "isEmulator" -> {
+                    val b = android.os.Build.FINGERPRINT + " " + android.os.Build.MODEL + " " + android.os.Build.PRODUCT + " " + android.os.Build.HARDWARE
+                    val emu = b.contains("generic") || b.contains("emulator") || b.contains("Emulator") ||
+                        b.contains("sdk_gphone") || b.contains("google_sdk") || b.contains("goldfish") || b.contains("ranchu")
+                    result.success(emu); return@setMethodCallHandler
+                }
                 "androidId" -> {
                     val id = android.provider.Settings.Secure.getString(contentResolver, android.provider.Settings.Secure.ANDROID_ID)
                     result.success(id); return@setMethodCallHandler

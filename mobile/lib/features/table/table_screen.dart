@@ -1601,12 +1601,13 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
           const OkxCoin(size: 11),
           const SizedBox(width: 3),
           Text(_formatNumber(coins), style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: OkeyXColors.cream, shadows: [Shadow(color: Colors.black87, blurRadius: 4)])),
+          // Açılış etiketi altın satırının yanında: altta kalınca ÇİFT DİZ düğmesi kapatıyordu.
+          if (_viewer['opened'] == true) ...[
+            const SizedBox(width: 5),
+            _openTag(_viewer),
+          ],
         ]),
       ),
-      if (_viewer['opened'] == true) ...[
-        const SizedBox(height: 3),
-        FittedBox(fit: BoxFit.scaleDown, child: _openTag(_viewer)),
-      ],
     ]);
   }
 
