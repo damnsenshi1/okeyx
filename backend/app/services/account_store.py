@@ -870,6 +870,16 @@ class AccountStore:
             self._save()
             return {'xp':a['xp'],'level':a['level'],'leveled_up':leveled}
 
+    def set_last_match(self,player_id:str,record:dict)->None:
+        """Oyuncunun son maç sonucu: masadan ayrılan / yerine bot oynayan oyuncu
+        lobiye dönünce ne kazandığını ya da kaybettiğini görsün."""
+        if not player_id:return
+        with self._lock:
+            a=self._data['accounts'].get(player_id)
+            if not a:return
+            a['last_match']=dict(record)
+            self._save()
+
     def claim_daily(self,player_id:str)->dict:
         with self._lock:
             a=self._data['accounts'][player_id]

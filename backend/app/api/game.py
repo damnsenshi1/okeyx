@@ -981,6 +981,17 @@ def _settle_if_finished(room_id:str):
         STORE.credit(pid,delta,f'{room.state.room_name} • {rank_by_seat[seat]}. sıra • %{int(round(commission_rate*100))} masa komisyonu sonrası',notify=False)
         applied.append({'seat':seat,'delta':delta,'gross':gross_deltas[seat],'commission':commissions[seat],'ok':True})
     gross_total=sum(gross_deltas.values());net_total=sum(net_deltas.values())
+    # Son maç kaydı: masada olmayan (çıkmış / bağlantısı kopmuş, yerine bot oynamış)
+    # oyuncu lobiye dönünce sonucu görür.
+    for seat,pid in m['player_ids'].items():
+        try:
+            STORE.set_last_match(pid,{
+                'id':settle_key,'room':room.state.room_name,'turbo':bool(room.state.turbo),
+                'variant':room.state.variant,'rank':int(rank_by_seat.get(seat,0)),'delta':int(net_deltas.get(seat,0)),
+                'away':not bool((m.get('connected') or {}).get(seat)),'kind':'finished','at':_now(),
+            })
+        except Exception:
+            pass
 
     finish_flags=dict(room.state.round_finish_flags or {})
     # Active LiveOps events now affect real match progression, not only a
@@ -1796,6 +1807,12 @@ async def leave_room(room_id:str,body:LeaveIn):
     m['player_ids'].pop(body.seat,None);m['seat_tokens'].pop(body.seat,None);m.setdefault('bot_seats',set()).discard(body.seat)
     m['connected'][body.seat]=False;m['disconnect_at'][body.seat]=_now()
     _announce_leave(m,leaver_name,bot=True)
+    if pid:
+        try:
+            STORE.set_last_match(pid,{'id':f'leave:{room_id}:{_now()}','room':r.state.room_name,'turbo':False,'variant':r.state.variant,
+                                      'rank':0,'delta':-stake,'away':True,'kind':'left','at':_now()})
+        except Exception:
+            pass
     _touch(room_id)
     await _broadcast(room_id)
     return {'ok':True,'code':'left_forfeit','forfeit':stake}
