@@ -1625,6 +1625,14 @@ async def manage_room(room_id:str,body:ManageRoomIn):
         pid=m.get('player_ids',{}).get(target)
         if not pid:raise HTTPException(404,'player_not_found')
         m.setdefault('kicked',{})[pid]=_now()+KICK_COOLDOWN_SECONDS
+        # Çıkarılan oyuncuya açıkça haber ver; aksi halde istemci yalnız
+        # "bağlantı koptu" görüyordu.
+        for ws in list((SOCKETS.get(room_id) or {}).pop(target,[]) or []):
+            try:
+                await ws.send_json({'type':'kicked','code':'player_kicked'})
+                await ws.close(code=4409)
+            except Exception:
+                pass
         p=r.state.player(target)
         p.bot=True;p.user_id=f'bot-seat-{target}';p.name=['Sen','Deniz','Mert','Eylül'][target]
         m['player_ids'].pop(target,None);m['seat_tokens'].pop(target,None);m.setdefault('bot_seats',set()).discard(target);m.setdefault('ready_seats',set()).discard(target);m['connected'][target]=False;m['disconnect_at'][target]=_now()

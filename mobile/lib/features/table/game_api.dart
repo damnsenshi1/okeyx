@@ -25,6 +25,8 @@ class GameApiClient {
   final PlayerProfile profile;
   final GameStateListener onState;
   final ConnectionListener onConnection;
+  /// Masa sahibi oyuncuyu çıkardığında (sunucu 'kicked' gönderir).
+  final void Function(String code)? onKicked;
   final GameSession? initialSession;
 
   HttpClient? _http;
@@ -54,6 +56,7 @@ class GameApiClient {
     required this.onState,
     required this.onConnection,
     this.initialSession,
+    this.onKicked,
   });
 
   Future<Map<String, dynamic>> startOrRestore() async {
@@ -537,6 +540,12 @@ class GameApiClient {
           if (decoded is! Map) return;
           if (decoded['type'] == 'state') {
             _acceptState(_map(decoded['state']));
+            return;
+          }
+          if (decoded['type'] == 'kicked') {
+            // Yeniden bağlanmaya çalışma: koltuk artık bizim değil.
+            _intentionalLeave = true;
+            onKicked?.call('${decoded['code'] ?? 'player_kicked'}');
             return;
           }
           if (decoded['type'] == 'action_result') {

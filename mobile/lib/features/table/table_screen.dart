@@ -249,6 +249,10 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       profile: widget.profile,
       onState: _receiveState,
       initialSession: widget.initialSession,
+      onKicked: (code) {
+        if (!mounted) return;
+        unawaited(_onKicked(code));
+      },
       onConnection: (online, message) {
         if (!mounted) return;
         final wasOnline = _online;
@@ -8328,6 +8332,26 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
         return;
       }
     }
+    await _closeTable();
+  }
+
+  bool _kickedShown = false;
+
+  /// Masadan çıkarıldık: açık bir uyarı göster, sonra lobiye dön.
+  Future<void> _onKicked(String code) async {
+    if (_kickedShown || !mounted) return;
+    _kickedShown = true;
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: const Color(0xF51A1133),
+        title: const Text('Masadan çıkarıldın', style: TextStyle(fontWeight: FontWeight.w900)),
+        content: Text(_friendlyCode(code).isEmpty ? 'Masa sahibi seni masadan çıkardı.' : _friendlyCode(code)),
+        actions: [TextButton(onPressed: () => Navigator.of(dialogContext).pop(), child: const Text('LOBİYE DÖN'))],
+      ),
+    );
+    if (!mounted) return;
     await _closeTable();
   }
 
