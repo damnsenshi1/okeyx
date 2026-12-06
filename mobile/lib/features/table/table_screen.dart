@@ -105,6 +105,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
   String? _rackDropPulseId;
   // Desteden okey çekilince ıstakadaki taşın etrafında altın ışık.
   String? _okeyGlowId;
+  bool _okeyGlowGold = true;
   String? _lastRackTapId;
   int _lastRackTapMs = 0;
   final ValueNotifier<int> _nowMsNotifier =
@@ -4656,19 +4657,9 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     }
     tile = AnimatedScale(duration: const Duration(milliseconds: 120), curve: Curves.easeOutBack, scale: dropPulse ? 1.055 : 1.0, child: tile);
     if (_okeyGlowId == id) {
-      tile = TweenAnimationBuilder<double>(
-        key: ValueKey('okeyglow-$id'),
-        tween: Tween(begin: 0, end: 1),
-        duration: const Duration(milliseconds: 1300),
-        builder: (context, v, child) => DecoratedBox(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(8),
-            boxShadow: [BoxShadow(color: const Color(0xFFFFD23A).withValues(alpha: .9 * math.sin(v * math.pi)), blurRadius: 18, spreadRadius: 3)],
-          ),
-          child: child,
-        ),
-        child: tile,
-      );
+      // Yeni gelen özel taş: ince çerçeve iki kez nefes alıp söner, üstünde
+      // küçük bir işaret bir kez iner. Kaba parlama yok.
+      tile = NewTileMarker(key: ValueKey('newtile-$id'), color: _okeyGlowGold ? const Color(0xFFFFD23A) : OkeyXColors.mint, reduced: _reducedFx, child: tile);
     }
     if (_flipInIds.contains(id)) {
       // Desteden gelen taş yuvasına inerken kendi ekseninde dönüp açılır.
@@ -5457,6 +5448,8 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     _placeExternalTileAtSlot(id, fl != null ? landSlot : targetSlot, insertAfter: insertAfter);
     final drawn = _serverHand.firstWhere((t) => '${t['id']}' == id, orElse: () => const <String, dynamic>{});
     final hot = drawn.isNotEmpty && _isExcitingDraw(drawn, beforeHand, beforeScore, beforePairs);
+    // Hissetme anı oynadıysa taş ıstakaya inince zarif bir işaretle belirtilir.
+    var marked = drawn['joker'] == true;
     void reveal() {
       if (!mounted) return;
       setState(() {
@@ -5465,10 +5458,13 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
         _flipInIds.add(id);
         Future<void>.delayed(const Duration(milliseconds: 500), () => _flipInIds.remove(id));
         if (hot) _rackDropPulseId = id;
-        if (drawn['joker'] == true) _okeyGlowId = id;
+        if (marked) {
+          _okeyGlowId = id;
+          _okeyGlowGold = drawn['joker'] == true;
+        }
       });
-      if (drawn['joker'] == true) {
-        Future<void>.delayed(const Duration(milliseconds: 1400), () { if (mounted && _okeyGlowId == id) setState(() => _okeyGlowId = null); });
+      if (marked) {
+        Future<void>.delayed(const Duration(milliseconds: 2000), () { if (mounted && _okeyGlowId == id) setState(() => _okeyGlowId = null); });
       }
       unawaited(GameAudio.sfx(hot ? 'hot_draw' : 'tile_drop', enabled: _soundEnabled, volume: hot ? .55 : .7));
       if (hot) {
@@ -5479,6 +5475,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     // Desteden okey ya da açılış eşiğini geçiren taş: elle hissetme anı.
     final crossing = drawn.isEmpty ? null : _openingCrossing(beforeScore, beforePairs);
     final isOkey = drawn['joker'] == true;
+    if (crossing != null) marked = true;
     if (!widget.preferences.reducedMotionEnabled && drawn.isNotEmpty && (isOkey || crossing != null)) {
       setState(() {
         _flyHidden.add(id);

@@ -646,3 +646,63 @@ class FeelCaption extends StatelessWidget {
     );
   }
 }
+
+/// Hissetme anından sonra ıstakaya inen taşı belirten zarif işaret.
+class NewTileMarker extends StatefulWidget {
+  const NewTileMarker({super.key, required this.child, required this.color, this.reduced = false});
+  final Widget child;
+  final Color color;
+  final bool reduced;
+
+  @override
+  State<NewTileMarker> createState() => _NewTileMarkerState();
+}
+
+class _NewTileMarkerState extends State<NewTileMarker> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1800))..forward();
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+        animation: _c,
+        child: widget.child,
+        builder: (context, child) {
+          final t = widget.reduced ? .5 : _c.value;
+          // İki yumuşak nefes, sonra sönüş.
+          final breath = math.sin(t * math.pi * 2).abs() * (1 - Curves.easeIn.transform(((t - .6) / .4).clamp(0.0, 1.0)));
+          final drop = Curves.easeOutCubic.transform((t / .35).clamp(0.0, 1.0));
+          final markerFade = 1 - ((t - .55) / .3).clamp(0.0, 1.0);
+          return Stack(clipBehavior: Clip.none, children: [
+            child!,
+            Positioned.fill(
+              child: IgnorePointer(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(7),
+                    border: Border.all(color: widget.color.withValues(alpha: .25 + .65 * breath), width: 1.6),
+                    boxShadow: [BoxShadow(color: widget.color.withValues(alpha: .28 * breath), blurRadius: 8)],
+                  ),
+                ),
+              ),
+            ),
+            // Taşın üstünde küçük işaret: bir kez iner, sonra kaybolur.
+            Positioned(
+              left: 0,
+              right: 0,
+              top: -14 + 4 * drop,
+              child: IgnorePointer(
+                child: Opacity(
+                  opacity: (drop * markerFade).clamp(0.0, 1.0),
+                  child: Center(child: Icon(Icons.keyboard_arrow_down_rounded, size: 16, color: widget.color)),
+                ),
+              ),
+            ),
+          ]);
+        },
+      );
+}
