@@ -415,3 +415,193 @@ class _DangerBangState extends State<DangerBang> with SingleTickerProviderStateM
         ),
       );
 }
+
+/// Desteden okey çekince ya da çekilen taş açılış eşiğini geçince oynayan
+/// "hissetme" anı: el desteye uzanır, taşı kaldırır, başparmakla yoklar,
+/// taş açılır. Yalnız oyuncunun kendi ekranında; dokununca atlanır.
+class DrawFeelOverlay extends StatefulWidget {
+  const DrawFeelOverlay({
+    super.key,
+    required this.reveal,
+    required this.title,
+    required this.subtitle,
+    required this.gold,
+    required this.onDone,
+    this.onReveal,
+  });
+
+  /// Açılınca görünecek gerçek taş.
+  final Widget reveal;
+  final String title;
+  final String subtitle;
+  final bool gold;
+  final VoidCallback onDone;
+  final VoidCallback? onReveal;
+
+  @override
+  State<DrawFeelOverlay> createState() => _DrawFeelOverlayState();
+}
+
+class _DrawFeelOverlayState extends State<DrawFeelOverlay> with SingleTickerProviderStateMixin {
+  static const _frames = ['assets/fx/okey_feel_1.webp', 'assets/fx/okey_feel_2.webp', 'assets/fx/okey_feel_3.webp'];
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1450));
+  bool _done = false;
+  bool _revealed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _c.addListener(() {
+      if (!_revealed && _c.value >= .66) {
+        _revealed = true;
+        widget.onReveal?.call();
+      }
+    });
+    _c.forward().whenComplete(_finish);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    for (final f in _frames) {
+      precacheImage(AssetImage(f), context);
+    }
+  }
+
+  void _finish() {
+    if (_done) return;
+    _done = true;
+    if (!_revealed) {
+      _revealed = true;
+      widget.onReveal?.call();
+    }
+    widget.onDone();
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  double _seg(double t, double a, double b) => ((t - a) / (b - a)).clamp(0.0, 1.0);
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: _finish,
+        child: AnimatedBuilder(
+          animation: _c,
+          builder: (context, _) {
+            final t = _c.value;
+            final inT = Curves.easeOutCubic.transform(_seg(t, 0, .10));
+            final outT = Curves.easeInCubic.transform(_seg(t, .90, 1));
+            final fade = inT * (1 - outT);
+            final size = MediaQuery.sizeOf(context);
+            final h = math.min(size.height * .78, 360.0);
+            final w = h * .52;
+            // Kareler: 0–.22 uzanma, .22–.40 kaldırma, .40–.66 hissetme, .66– açılış.
+            final f1 = 1 - _seg(t, .18, .24);
+            final f2 = _seg(t, .18, .24) * (1 - _seg(t, .36, .42));
+            final f3 = _seg(t, .36, .42) * (1 - _seg(t, .64, .70));
+            final reveal = _seg(t, .64, .78);
+            final zoom = 1 + .08 * _seg(t, 0, .66);
+            final accent = widget.gold ? const Color(0xFFFFD23A) : const Color(0xFF34E7A0);
+            return Opacity(
+              opacity: fade,
+              child: Stack(fit: StackFit.expand, children: [
+                ColoredBox(color: Colors.black.withValues(alpha: .55)),
+                Center(
+                  child: Column(mainAxisSize: MainAxisSize.min, children: [
+                    Container(
+                      width: w,
+                      height: h,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(22),
+                        border: Border.all(color: accent.withValues(alpha: .8), width: 2),
+                        boxShadow: [BoxShadow(color: accent.withValues(alpha: .35 + .4 * reveal), blurRadius: 24 + 20 * reveal)],
+                      ),
+                      clipBehavior: Clip.antiAlias,
+                      child: Stack(fit: StackFit.expand, children: [
+                        const ColoredBox(color: Color(0xFF0B3A23)),
+                        for (final (i, op) in [(0, f1), (1, f2), (2, f3)])
+                          if (op > 0)
+                            Opacity(
+                              opacity: op,
+                              child: Transform.scale(scale: zoom, child: Image.asset(_frames[i], fit: BoxFit.cover, filterQuality: FilterQuality.medium)),
+                            ),
+                        // Hissetme: başparmağın etrafında dönen altın yaylar
+                        if (f3 > 0)
+                          Opacity(
+                            opacity: f3,
+                            child: CustomPaint(painter: _FeelArcPainter(_seg(t, .40, .66), accent)),
+                          ),
+                        // Açılış: parlama + gerçek taş kendi ekseninde dönerek gelir
+                        if (reveal > 0) ...[
+                          ColoredBox(color: Colors.black.withValues(alpha: .35 * reveal)),
+                          Center(
+                            child: Transform.scale(
+                              scale: 1.0 + .15 * reveal,
+                              child: Transform(
+                                alignment: Alignment.center,
+                                transform: Matrix4.identity()
+                                  ..setEntry(3, 2, .002)
+                                  ..rotateY((1 - Curves.easeOutBack.transform(reveal)) * math.pi / 2),
+                                child: SizedBox(width: w * .46, height: w * .46 * 1.42, child: widget.reveal),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ]),
+                    ),
+                    const SizedBox(height: 12),
+                    Opacity(
+                      opacity: reveal,
+                      child: Column(children: [
+                        Text(widget.title, style: TextStyle(fontFamily: OkeyXFonts.number, fontSize: 30, letterSpacing: 2, color: accent, shadows: const [Shadow(color: Colors.black87, blurRadius: 8, offset: Offset(0, 3))])),
+                        if (widget.subtitle.isNotEmpty)
+                          Text(widget.subtitle, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: Colors.white, shadows: [Shadow(color: Colors.black87, blurRadius: 6)])),
+                      ]),
+                    ),
+                  ]),
+                ),
+              ]),
+            );
+          },
+        ),
+      );
+}
+
+class _FeelArcPainter extends CustomPainter {
+  const _FeelArcPainter(this.t, this.color);
+  final double t;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = Offset(size.width * .58, size.height * .48);
+    final r = size.width * .30;
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 4
+      ..strokeCap = StrokeCap.round
+      ..color = color
+      ..maskFilter = const MaskFilter.blur(BlurStyle.solid, 3);
+    final base = t * math.pi * 4; // iki tur
+    for (final off in [0.0, math.pi]) {
+      final a = base + off;
+      canvas.drawArc(Rect.fromCircle(center: c, radius: r), a, 1.2, false, paint);
+      final tip = c + Offset(math.cos(a + 1.2), math.sin(a + 1.2)) * r;
+      final dir = a + 1.2 + math.pi / 2;
+      final p = Path()
+        ..moveTo(tip.dx, tip.dy)
+        ..lineTo(tip.dx - math.cos(dir - .5) * 12, tip.dy - math.sin(dir - .5) * 12)
+        ..moveTo(tip.dx, tip.dy)
+        ..lineTo(tip.dx - math.cos(dir + .5) * 12, tip.dy - math.sin(dir + .5) * 12);
+      canvas.drawPath(p, paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _FeelArcPainter old) => old.t != t || old.color != color;
+}
