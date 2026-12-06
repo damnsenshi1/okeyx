@@ -65,6 +65,10 @@ class PlayerState:
     # tek tek değil, o tur masaya bırakılan bütün taşları güvenle geri getirir.
     turn_table_snapshot: dict | None=None
     one_tile_announced: bool=False
+    # Her cezanın nedeni: [{'reason','amount','label','by'?}] (puanı değiştirmez).
+    penalty_log: list=field(default_factory=list)
+    # Açtığı tur numarası (maç sonu "en hızlı açan" etiketi için; 0 = açmadı).
+    opened_turn: int=0
 
 @dataclass(slots=True)
 class TableState:

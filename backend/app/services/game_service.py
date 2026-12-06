@@ -2,6 +2,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from app.domain.models import TableState, Meld, MeldType
 from app.domain.rules import Rules101, RuleError
+from app.services.penalties import add_penalty
 
 @dataclass(slots=True)
 class ActionResult:
@@ -284,7 +285,7 @@ class GameService:
                 owner=getattr(meld,'owner_seat',None)
                 penalized=None
                 if owner is not None and owner!=seat and not self._same_team(owner,seat):
-                    self.state.player(owner).penalty+=101;penalized=owner
+                    add_penalty(self.state,owner,'okey_taken',101,by=seat,emit=True);penalized=owner
                 return ActionResult(True,'okey_reclaimed',{'reclaimed_okey_id':reclaimed.id,'meld_id':meld_id,'replacement_tile_id':tile_id,'position':i,'penalized_seat':penalized})
             vr=self.rules.validate_meld(candidate)
             # Gruplarda okey ancak dört renk tamamlanınca alınır (ör. 12'lerde okey varsa grup 4'lü olmalı).
@@ -302,7 +303,7 @@ class GameService:
                 owner=getattr(meld,'owner_seat',None)
                 penalized=None
                 if owner is not None and owner!=seat and not self._same_team(owner,seat):
-                    self.state.player(owner).penalty+=101;penalized=owner
+                    add_penalty(self.state,owner,'okey_taken',101,by=seat,emit=True);penalized=owner
                 return ActionResult(True,'okey_reclaimed',{'reclaimed_okey_id':reclaimed.id,'meld_id':meld_id,'replacement_tile_id':tile_id,'position':i,'penalized_seat':penalized})
         return ActionResult(False,'tile_does_not_replace_okey')
 
@@ -580,9 +581,9 @@ class GameService:
         useful_discard=(not is_finish_discard and not self.rules._is_joker(tile) and self.is_useful_table_tile(p,tile))
         okey_discard=(not is_finish_discard and self.rules._is_joker(tile))
         if useful_discard:
-            penalty+=101;p.penalty+=101
+            penalty+=101;add_penalty(self.state,seat,'useful_discard')
         if okey_discard:
-            penalty+=101;p.penalty+=101
+            penalty+=101;add_penalty(self.state,seat,'okey_discard')
         p.hand.remove(tile);p.last_layoff=None;p.last_open_batch=None;p.turn_table_snapshot=None;self.state.discard_piles[seat].append(tile);self.state.current_seat=(seat+1)%4
         return ActionResult(True,payload={'penalty':penalty,'useful_discard':useful_discard,'okey_discard':okey_discard})
 
