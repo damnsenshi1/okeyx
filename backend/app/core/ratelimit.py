@@ -35,7 +35,9 @@ def _client_ip(request: Request) -> str:
 
 
 def _identity(request: Request) -> str:
-    token = request.headers.get('x-account-token') or request.headers.get('authorization')
+    # Masa anahtarı da kişiyi tanımlar: aynı Wi-Fi/operatör IP'sindeki oyuncular
+    # artık tek bir sayacı paylaşmaz (gereksiz 429'un ana nedeni).
+    token = request.headers.get('x-seat-token') or request.headers.get('x-account-token') or request.headers.get('authorization')
     if token:
         return 't:' + hashlib.sha256(token.encode('utf-8')).hexdigest()[:20]
     return 'ip:' + _client_ip(request)

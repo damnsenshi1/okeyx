@@ -56,6 +56,7 @@ def _active(pid: str, token: str | None) -> Community:
 # ───────────────────────────── canlı hat ─────────────────────────────
 @router.websocket('/live/ws')
 async def live_ws(ws: WebSocket, player_id: str = '', token: str = ''):
+    token = ws.headers.get('x-account-token') or token
     st = _store()
     if not player_id or not st.get(player_id) or not st.verify(player_id, token):
         await ws.close(code=4401)

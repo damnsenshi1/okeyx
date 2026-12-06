@@ -61,9 +61,9 @@ class LiveHub {
       final uri = base.replace(
         scheme: base.scheme == 'https' ? 'wss' : 'ws',
         path: '/api/live/ws',
-        queryParameters: {'player_id': _playerId!, 'token': _token!},
+        queryParameters: {'player_id': _playerId!},
       );
-      final ws = await WebSocket.connect(uri.toString()).timeout(const Duration(seconds: 8));
+      final ws = await WebSocket.connect(uri.toString(), headers: {'x-account-token': _token!}).timeout(const Duration(seconds: 8));
       if (_stopped) {
         await ws.close();
         return;

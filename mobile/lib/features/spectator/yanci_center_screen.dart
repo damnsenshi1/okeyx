@@ -268,9 +268,9 @@ class _YanciTableScreenState extends State<YanciTableScreen> {
       final uri = base.replace(
         scheme: base.scheme == 'https' ? 'wss' : 'ws',
         path: '/api/game/${widget.roomId}/spectate/ws',
-        queryParameters: {'player_id': widget.api.playerId, 'token': widget.api.accountToken ?? ''},
+        queryParameters: {'player_id': widget.api.playerId},
       );
-      final ws = await WebSocket.connect(uri.toString()).timeout(const Duration(seconds: 6));
+      final ws = await WebSocket.connect(uri.toString(), headers: {'x-account-token': widget.api.accountToken ?? ''}).timeout(const Duration(seconds: 6));
       if (_leaving) { await ws.close(); return; }
       _socket = ws;
       _ping?.cancel();
