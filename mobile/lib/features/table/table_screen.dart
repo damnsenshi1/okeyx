@@ -129,6 +129,10 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
   // El bitti anı: kazanan avatarı + konfeti (sonuç penceresinden önce ~1,5 sn).
   (Map<String, dynamic>, String)? _roundBurst;
   bool _quickOpen = false;
+  // Okey / açılış eşiği "hissetme" anı (yalnız bende).
+  ({Map<String, dynamic> tile, String title, String subtitle, bool gold, VoidCallback done})? _feel;
+  String? _feelThresholdHand;
+  String? _canOpenFlash;
   final Set<String> _peekJokerIds = <String>{};
   List<List<Map<String, dynamic>>> _lastLocalSeriesGroups = const [];
   String _impactKind = '';
@@ -4017,6 +4021,42 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
                   Positioned.fill(child: _openingSplash()),
                 if (_drawRevealTile != null)
                   Positioned.fill(child: _drawRevealOverlay()),
+                if (_feel != null)
+                  Positioned.fill(
+                    child: DrawFeelOverlay(
+                      key: ValueKey('feel-${_feel!.tile['id']}'),
+                      reveal: TileWidget(tile: _tile({..._feel!.tile, 'useful': false, 'face_down': false}), skinId: _viewerTileSkin, bigNumber: _bigNumbers),
+                      title: _feel!.title,
+                      subtitle: _feel!.subtitle,
+                      gold: _feel!.gold,
+                      onReveal: () => unawaited(GameAudio.sfx('hot_draw', enabled: _soundEnabled, volume: .8)),
+                      onDone: _feel!.done,
+                    ),
+                  ),
+                if (_canOpenFlash != null)
+                  Positioned.fill(
+                    child: IgnorePointer(
+                      child: Center(
+                        child: TweenAnimationBuilder<double>(
+                          key: ValueKey(_canOpenFlash),
+                          tween: Tween(begin: 0, end: 1),
+                          duration: const Duration(milliseconds: 420),
+                          curve: Curves.easeOutBack,
+                          builder: (context, v, child) => Transform.scale(scale: .6 + .4 * v, child: Opacity(opacity: v.clamp(0.0, 1.0), child: child)),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
+                            decoration: BoxDecoration(
+                              color: const Color(0xE6101E14),
+                              borderRadius: BorderRadius.circular(18),
+                              border: Border.all(color: OkeyXColors.mint, width: 2),
+                              boxShadow: const [BoxShadow(color: Color(0x8834E7A0), blurRadius: 24)],
+                            ),
+                            child: Text(_canOpenFlash!, style: const TextStyle(fontFamily: OkeyXFonts.number, fontSize: 24, letterSpacing: 1.5, color: OkeyXColors.mint)),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
                 if (_introActive)
                   Positioned.fill(child: _introOverlay()),
                 if (_state['viewer_afk_bot'] == true)
@@ -5378,7 +5418,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       final deck = _fxRect(_deckKey);
       final to = _rackTileRect(landSlot);
       if (deck != null && to != null) {
-        fl = _fly(Rect.fromLTWH(deck.left, deck.top, deck.width, deck.width * 1.45), to, faceDown: true, ms: 360, arc: 30, hold: true, hand: true);
+        fl = _fly(Rect.fromLTWH(deck.left, deck.top, deck.width, deck.width * 1.45), to, faceDown: true, ms: 330, arc: 30, hold: true);
       }
     }
     final out = await _act('draw_stock');
@@ -5420,6 +5460,26 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
         Future<void>.delayed(const Duration(milliseconds: 420), () { if (mounted && _rackDropPulseId == id) setState(() => _rackDropPulseId = null); });
       }
     }
+    // Desteden okey ya da açılış eşiğini geçiren taş: elle hissetme anı.
+    final crossing = drawn.isEmpty ? null : _openingCrossing(beforeScore, beforePairs);
+    final isOkey = drawn['joker'] == true;
+    if (!widget.preferences.reducedMotionEnabled && drawn.isNotEmpty && (isOkey || crossing != null)) {
+      setState(() {
+        _flyHidden.add(id);
+        _feel = (
+          tile: drawn,
+          title: isOkey ? 'OKEY!' : crossing!.$1,
+          subtitle: isOkey ? (crossing == null ? 'Desteden okey çektin' : '${crossing.$1} • ${crossing.$2}') : crossing!.$2,
+          gold: isOkey,
+          done: () {
+            if (!mounted) return;
+            setState(() => _feel = null);
+            reveal();
+          },
+        );
+      });
+      return;
+    }
     if (fl != null && !fl.landed) {
       // Sunucu uçuştan hızlı döndü: taş, uçuş yuvaya inince görünür.
       setState(() => _flyHidden.add(id));
@@ -5440,6 +5500,8 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
   }) async {
     if (!_canMove || '${_state['phase']}' != 'draw' || _busy) return;
     final oldIds = _serverHand.map((e) => '${e['id']}').toSet();
+    final beforeScore = _integer(_state['opening_preview_score']);
+    final beforePairs = _integer(_state['opening_preview_pairs']);
     unawaited(GameAudio.sfx('take_left', enabled: _soundEnabled, volume: .88));
     _TileFlight? fl;
     final landSlot = targetSlot ?? _defaultIncomingRackSlot();
@@ -5449,7 +5511,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       final from = _discardTileRect(leftSeat);
       final to = _rackTileRect(landSlot);
       if (from != null && to != null) {
-        fl = _fly(from, to, tile: leftTop, ms: 320, arc: 22, hold: true, hand: true);
+        fl = _fly(from, to, tile: leftTop, ms: 300, arc: 22, hold: true);
         setState(() => _incomingDiscard[leftSeat] = '__taken__${leftTop['id']}');
       }
     }
@@ -5472,6 +5534,16 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       return;
     }
     _placeExternalTileAtSlot(id, fl != null ? landSlot : targetSlot, insertAfter: insertAfter);
+    // Yandan alınan taş açıkta olduğu için hissetme yok: kısa "AÇABİLİRSİN!" parlaması.
+    final crossing = _openingCrossing(beforeScore, beforePairs);
+    if (crossing != null && mounted) {
+      final text = '${crossing.$1}  ${crossing.$2}';
+      setState(() => _canOpenFlash = text);
+      unawaited(GameAudio.sfx('hot_draw', enabled: _soundEnabled, volume: .6));
+      Future<void>.delayed(const Duration(milliseconds: 1600), () {
+        if (mounted && _canOpenFlash == text) setState(() => _canOpenFlash = null);
+      });
+    }
     if (fl != null) {
       void reveal() {
         if (!mounted) return;
@@ -5507,6 +5579,25 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     final next = _insertedRack(_rackSlots, id, existing, target, insertAfter: insertAfter);
     _rackSlots.setAll(0, next);
     _rackTick.value++;
+  }
+
+  /// Çekilen taş açılış eşiğini ilk kez geçirdiyse (99 → 104 gibi) açıklama döner.
+  /// Elde bir kez; açmış oyuncuda ya da önizleme yoksa null.
+  (String, String)? _openingCrossing(int beforeScore, int beforePairs) {
+    if (_viewer['opened'] == true || _feelThresholdHand == _rackHandKey) return null;
+    final minScore = _integer(_state['min_opening_score'], fallback: 101);
+    final minPairs = _integer(_state['min_opening_pairs'], fallback: 5);
+    final afterScore = _integer(_state['opening_preview_score']);
+    final afterPairs = _integer(_state['opening_preview_pairs']);
+    if (beforeScore < minScore && afterScore >= minScore) {
+      _feelThresholdHand = _rackHandKey;
+      return ('AÇABİLİRSİN!', '$beforeScore → $afterScore');
+    }
+    if (beforePairs < minPairs && afterPairs >= minPairs) {
+      _feelThresholdHand = _rackHandKey;
+      return ('ÇİFT AÇABİLİRSİN!', '$beforePairs → $afterPairs çift');
+    }
+    return null;
   }
 
   bool _isExcitingDraw(
