@@ -158,6 +158,8 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
   final List<_TileFlight> _flights = <_TileFlight>[];
   int _flightSeq = 0;
   final Set<String> _flyHidden = <String>{};
+  // Gizlenme zamanı: uçuş herhangi bir nedenle inmezse taş en geç 2,5 sn sonra görünür.
+  final Map<String, int> _flyHiddenAt = <String, int>{};
   final Set<String> _flipInIds = <String>{};
   final Set<String> _flownDiscardIds = <String>{};
   // Attığımız taş, sunucu onaylayana kadar yığında yerel olarak durur (boş çerçeve/ikinci kopya yok).
@@ -4609,7 +4611,25 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
         child: tile,
       );
     }
-    if (_flyHidden.contains(id)) tile = Opacity(opacity: 0, child: tile);
+    if (_flyHidden.contains(id)) {
+      final now = DateTime.now().millisecondsSinceEpoch;
+      final at = _flyHiddenAt.putIfAbsent(id, () => now);
+      if (now - at < 2500) {
+        tile = Opacity(opacity: 0, child: tile);
+        Future<void>.delayed(Duration(milliseconds: 2600 - (now - at)), () {
+          if (mounted && _flyHidden.contains(id)) {
+            _flyHidden.remove(id);
+            _flyHiddenAt.remove(id);
+            _rackTick.value++;
+          }
+        });
+      } else {
+        _flyHidden.remove(id);
+        _flyHiddenAt.remove(id);
+      }
+    } else {
+      _flyHiddenAt.remove(id);
+    }
 
     return _FastDraggable<String>(
       data: id,
@@ -5369,6 +5389,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
         if (fl != null) _flights.remove(fl);
         _flyHidden.remove(id);
         _flipInIds.add(id);
+        Future<void>.delayed(const Duration(milliseconds: 500), () => _flipInIds.remove(id));
         if (hot) _rackDropPulseId = id;
         if (drawn['joker'] == true) _okeyGlowId = id;
       });
@@ -8411,6 +8432,7 @@ class _DealInTileState extends State<_DealInTile> with SingleTickerProviderState
   late final Animation<double> _fade = CurvedAnimation(parent: _c, curve: const Interval(0, .7, curve: Curves.easeOut));
   late final Animation<Offset> _slide = Tween(begin: const Offset(0, -.55), end: Offset.zero).animate(CurvedAnimation(parent: _c, curve: Curves.easeOutBack));
   Timer? _timer;
+  Timer? _safety;
 
   @override
   void initState() {
@@ -8418,11 +8440,16 @@ class _DealInTileState extends State<_DealInTile> with SingleTickerProviderState
     _timer = Timer(Duration(milliseconds: widget.delayMs), () {
       if (mounted) _c.forward();
     });
+    // Güvenlik: animasyon herhangi bir nedenle oynamazsa taş yine de görünür.
+    _safety = Timer(Duration(milliseconds: widget.delayMs + 900), () {
+      if (mounted && _c.value < 1) _c.value = 1;
+    });
   }
 
   @override
   void dispose() {
     _timer?.cancel();
+    _safety?.cancel();
     _c.dispose();
     super.dispose();
   }
