@@ -483,9 +483,51 @@ class AccountStore:
         if not player_id or not token:return False
         with self._lock:
             a=self._data['accounts'].get(player_id)
-            if not a:return False
-            expected=str(a.get('session_token') or '')
-            return bool(expected) and secrets.compare_digest(expected,str(token))
+            expected=str((a or {}).get('session_token') or '')
+            if expected and secrets.compare_digest(expected,str(token)):return True
+        return self._verify_remote(player_id,str(token))
+
+    # Render yeni sürümü açarken eski sunucu birkaç saniye daha çalışır. Yeni
+    # sunucu veriyi açılışta yüklediği için, o arada eski sunucuda yenilenen
+    # oturum anahtarı burada eski kalır ve oyuncu "başka cihazda açıldı" diye
+    # atılırdı. Anahtar tutmazsa Supabase'deki güncel satıra bir kez bakılır:
+    # orada da tutmuyorsa gerçekten başka bir cihaz girmiştir.
+    REMOTE_VERIFY_GAP=10.0
+
+    def _verify_remote(self,player_id:str,token:str)->bool:
+        sync=self._sync
+        if sync is None or not sync.loaded:return False
+        now=time.time()
+        with self._lock:
+            checks=self.__dict__.setdefault('_remote_checks',{})
+            if now-float(checks.get(player_id,0))<self.REMOTE_VERIFY_GAP:return False
+            checks[player_id]=now
+            if len(checks)>5000:
+                for k in [k for k,v in checks.items() if now-float(v)>60]:checks.pop(k,None)
+        key=f'account:{player_id}'
+        try:
+            remote=sync.kv.get(key)
+        except Exception as exc:
+            print(f'OKEYX_SESSION_REMOTE_CHECK_FAIL {str(exc)[:120]}',flush=True)
+            return False
+        if not isinstance(remote,dict):return False
+        rt=str(remote.get('session_token') or '')
+        if not rt or not secrets.compare_digest(rt,token):return False
+        with self._lock:
+            local=self._data['accounts'].get(player_id)
+            if local is None or sync.is_unchanged(key,local):
+                # Yerelde dokunulmamış: eski sunucunun son hâli (bakiye dahil) alınır.
+                self._data['accounts'][player_id]=deepcopy(remote)
+                sync.mark_row_known(key,remote)
+            else:
+                # Bu sunucuda da değişiklik var: yalnız oturum anahtarı alınır.
+                cur=str(local.get('session_token') or '')
+                if cur and secrets.compare_digest(cur,token):return True
+                local['session_token']=rt
+                self._save()
+            checks.pop(player_id,None)
+        print(f'OKEYX_SESSION_RECOVERED {player_id[:8]}',flush=True)
+        return True
 
     def bootstrap_guest(self,player_id:str,name:str='Oyuncu',session_token:str|None=None)->dict|None:
         if not player_id:raise ValueError('player_id_required')

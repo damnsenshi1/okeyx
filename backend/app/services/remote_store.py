@@ -140,6 +140,14 @@ class RemoteSync:
     def mark_dirty(self) -> None:
         self._dirty.set()
 
+    def is_unchanged(self, key: str, value: Any) -> bool:
+        """Bu satır yüklendiğinden/son gönderimden beri yerelde değişmedi mi?"""
+        known = self._hashes.get(key)
+        return known is not None and known == digest(value)
+
+    def mark_row_known(self, key: str, value: Any) -> None:
+        self._hashes[key] = digest(value)
+
     def start(self) -> None:
         if self._thread and self._thread.is_alive():
             return
