@@ -45,6 +45,25 @@ class VoiceChatService {
 
   RealtimeChannel? _channel;
   MediaStream? _localStream;
+  // Sunucudan gelen kısa ömürlü TURN bilgisi (Cloudflare). Mobil veride
+  // doğrudan bağlantı kurulamayınca ses bu aracı üzerinden akar.
+  List<Map<String, dynamic>> _remoteIce = const [];
+  Completer<void>? _iceWait;
+
+  /// Eşler oluşturulmadan önce çağrılmalı; sonradan gelenler yeni eşlerde kullanılır.
+  void setIceServers(List<Map<String, dynamic>> servers) {
+    _remoteIce = List<Map<String, dynamic>>.from(servers);
+    if (_iceWait != null && !_iceWait!.isCompleted) _iceWait!.complete();
+  }
+
+  /// TURN bilgisinin gelmesini en fazla [max] kadar bekle (gelmezse STUN ile devam).
+  Future<void> waitForIce({Duration max = const Duration(seconds: 4)}) async {
+    if (_remoteIce.isNotEmpty) return;
+    _iceWait ??= Completer<void>();
+    try {
+      await _iceWait!.future.timeout(max);
+    } catch (_) {}
+  }
   final Map<String, RTCPeerConnection> _peers = {};
   final Map<String, bool> _makingOffer = {};
   final Set<String> _knownPlayers = {};
@@ -65,6 +84,7 @@ class VoiceChatService {
       {'urls': 'stun:stun.l.google.com:19302'},
       {'urls': 'stun:stun1.l.google.com:19302'},
     ];
+    out.addAll(_remoteIce);
     if (_turnUrl.trim().isNotEmpty) {
       out.add({
         'urls': _turnUrl.trim(),

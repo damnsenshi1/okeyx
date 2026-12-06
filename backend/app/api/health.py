@@ -27,6 +27,11 @@ def healthz():
         runtime['assistant'] = ai_status()
     except Exception as exc:  # pragma: no cover
         runtime['assistant'] = {'error': type(exc).__name__}
+    try:
+        from app.services import turn_service
+        runtime['turn'] = turn_service.status()
+    except Exception as exc:
+        runtime['turn'] = {'error': type(exc).__name__}
     from app.version import build_info
     build = build_info()
     storage_ok = bool(status['loaded']) and not status['error']

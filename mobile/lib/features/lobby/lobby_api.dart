@@ -982,6 +982,15 @@ class LobbyApiClient {
   }
 
   /// Sesli sohbet sinyali (WebRTC teklif/yanıt/ICE) canlı hat üzerinden.
+  /// Sesli sohbet için kısa ömürlü TURN bilgisi (sunucu Cloudflare'den üretir).
+  Future<List<Map<String, dynamic>>> voiceIce() async {
+    await ensureBootstrap();
+    final out = await _post('/api/voice/ice', {'player_id': profile.userId, 'account_token': accountToken});
+    final rows = out['ice_servers'];
+    if (rows is! List) return const [];
+    return rows.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
+  }
+
   Future<void> voiceSignal(String roomId, {String to = '', required Map<String, dynamic> data}) async {
     // Her ICE adayı için hesap sorgusu yapılmasın: oturum anahtarı varsa doğrudan gönder.
     if ((accountToken ?? '').isEmpty) await ensureBootstrap();

@@ -342,7 +342,24 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
 
   late final LobbyApiClient _voiceApi = LobbyApiClient(widget.profile);
 
-  VoiceChatService _ensureVoice(String roomId) => _voiceChat ??= VoiceChatService(
+  VoiceChatService _ensureVoice(String roomId) {
+    final existing = _voiceChat;
+    if (existing != null) return existing;
+    final created = _createVoice(roomId);
+    _voiceChat = created;
+    // TURN bilgisini hemen iste: eşler kurulmadan önce hazır olsun.
+    unawaited(() async {
+      try {
+        final ice = await _voiceApi.voiceIce().timeout(const Duration(seconds: 6));
+        created.setIceServers(ice);
+      } catch (_) {
+        created.setIceServers(const []);
+      }
+    }());
+    return created;
+  }
+
+  VoiceChatService _createVoice(String roomId) => VoiceChatService(
         client: Supabase.instance.client,
         sendSignal: (to, data) async {
           await _voiceApi.voiceSignal(roomId, to: to, data: data);
@@ -387,6 +404,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     setState(() => _voiceBusy = true);
     try {
       final voice = _ensureVoice(roomId);
+      await voice.waitForIce();
       if (!voice.joined) {
         // Bağlantı takılırsa düğme sonsuza dek kilitli kalmasın.
         await voice.join(_voicePeerIds()).timeout(const Duration(seconds: 10));
@@ -4088,7 +4106,9 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
                         final roomId = '${_state['room_id'] ?? _api.roomId ?? ''}'.trim();
                         setState(() => _voiceInvite = null);
                         try {
-                          await _ensureVoice(roomId).join(_voicePeerIds());
+                          final v = _ensureVoice(roomId);
+                          await v.waitForIce();
+                          await v.join(_voicePeerIds());
                           if (mounted) setState(() => _voiceEnabled = true);
                           _tableNotice('Masayı dinliyorsun. Konuşmak için mikrofona dokun ya da basılı tut.');
                         } catch (_) {}
