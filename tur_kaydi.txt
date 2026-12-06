@@ -1,0 +1,53 @@
+[15:58:20] emülatör açılışı bekleniyor
+[15:58:24] uygulama başlatılıyor
+[15:58:59] ekran: 01_acilis_splash_1.png (0 bayt)
+[15:58:59] ekran: 02_acilis_splash_2.png (0 bayt)
+[15:58:59] ekran: 03_acilis_splash_3.png (0 bayt)
+[15:58:59] UYARI: ekran dökümü alınamadı
+[15:58:59] UYARI: uygulama süreci yok
+[15:59:10] UYARI: ekran dökümü alınamadı
+[15:59:10] UYARI: ekran dökümü alınamadı
+[15:59:10] UYARI: ekran dökümü alınamadı
+[15:59:13] UYARI: ekran dökümü alınamadı
+[15:59:16] UYARI: ekran dökümü alınamadı
+[15:59:19] UYARI: ekran dökümü alınamadı
+[15:59:22] BULUNAMADI: MİSAFİR OYNA MISAFIR Misafir
+[15:59:22] UYARI: ekran dökümü alınamadı
+[15:59:22] dokun (yer): MİSAFİR OYNA → 1830 605
+[15:59:47] UYARI: ekran dökümü alınamadı
+[15:59:50] UYARI: ekran dökümü alınamadı
+[15:59:50] ekran: 04_ana_lobi.png (0 bayt)
+[15:59:50] UYARI: ekran dökümü alınamadı
+[15:59:56] ekran: 05_lobi_tablet_4x3.png (0 bayt)
+[16:00:02] UYARI: ekran dökümü alınamadı
+[16:00:02] UYARI: ekran dökümü alınamadı
+[16:00:05] UYARI: ekran dökümü alınamadı
+[16:00:08] UYARI: ekran dökümü alınamadı
+[16:00:11] UYARI: ekran dökümü alınamadı
+[16:00:15] BULUNAMADI: Oda Kur
+[16:00:15] UYARI: ekran dökümü alınamadı
+[16:00:18] UYARI: ekran dökümü alınamadı
+[16:00:21] UYARI: ekran dökümü alınamadı
+[16:00:24] UYARI: ekran dökümü alınamadı
+[16:00:27] BULUNAMADI: Oda Bul
+[16:00:27] UYARI: ekran dökümü alınamadı
+[16:00:30] UYARI: ekran dökümü alınamadı
+[16:00:33] UYARI: ekran dökümü alınamadı
+[16:00:36] UYARI: ekran dökümü alınamadı
+[16:00:39] BULUNAMADI: Ana Sayfa
+[16:00:42] UYARI: ekran dökümü alınamadı
+[16:00:45] UYARI: ekran dökümü alınamadı
+[16:00:48] UYARI: ekran dökümü alınamadı
+[16:00:51] UYARI: ekran dökümü alınamadı
+[16:00:54] BULUNAMADI: Profilim
+[16:00:54] UYARI: ekran dökümü alınamadı
+[16:00:58] UYARI: ekran dökümü alınamadı
+[16:01:01] UYARI: ekran dökümü alınamadı
+[16:01:04] UYARI: ekran dökümü alınamadı
+[16:01:07] BULUNAMADI: ŞANS SALONU Şanslı Taşlar
+[16:01:07] UYARI: ekran dökümü alınamadı
+[16:01:10] UYARI: ekran dökümü alınamadı
+[16:01:13] UYARI: ekran dökümü alınamadı
+[16:01:16] UYARI: ekran dökümü alınamadı
+[16:01:19] BULUNAMADI: Ana Sayfa
+[16:01:23] UYARI: ekran dökümü alınamadı
