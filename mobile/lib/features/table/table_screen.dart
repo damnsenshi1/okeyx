@@ -4054,22 +4054,18 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
                 if (_canOpenFlash != null)
                   Positioned.fill(
                     child: IgnorePointer(
-                      child: Center(
+                      child: Align(
+                        alignment: const Alignment(0, -.15),
                         child: TweenAnimationBuilder<double>(
                           key: ValueKey(_canOpenFlash),
                           tween: Tween(begin: 0, end: 1),
-                          duration: const Duration(milliseconds: 420),
-                          curve: Curves.easeOutBack,
-                          builder: (context, v, child) => Transform.scale(scale: .6 + .4 * v, child: Opacity(opacity: v.clamp(0.0, 1.0), child: child)),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
-                            decoration: BoxDecoration(
-                              color: const Color(0xE6101E14),
-                              borderRadius: BorderRadius.circular(18),
-                              border: Border.all(color: OkeyXColors.mint, width: 2),
-                              boxShadow: const [BoxShadow(color: Color(0x8834E7A0), blurRadius: 24)],
-                            ),
-                            child: Text(_canOpenFlash!, style: const TextStyle(fontFamily: OkeyXFonts.number, fontSize: 24, letterSpacing: 1.5, color: OkeyXColors.mint)),
+                          duration: const Duration(milliseconds: 320),
+                          curve: Curves.easeOut,
+                          builder: (context, v, child) => Opacity(opacity: v, child: Transform.translate(offset: Offset(0, 6 * (1 - v)), child: child)),
+                          child: FeelCaption(
+                            title: _canOpenFlash!.split('  ').first,
+                            subtitle: _canOpenFlash!.contains('  ') ? _canOpenFlash!.split('  ').last : '',
+                            accent: OkeyXColors.mint,
                           ),
                         ),
                       ),
