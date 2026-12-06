@@ -1243,7 +1243,6 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
                 if (opened) ...[const SizedBox(width: 5), _openTag(player)],
                 if (streak >= 2) ...[const SizedBox(width: 4), _streakPill(streak)],
                 if (nearFinish) ...[const SizedBox(width: 4), _seatTag('SON TAŞ', danger: true)],
-                if (_integer(player['penalty']) > 0) ...[const SizedBox(width: 4), PenaltyBadge(amount: _integer(player['penalty']))],
               ]))
             : Column(
           mainAxisSize: MainAxisSize.min,
@@ -1264,12 +1263,11 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
             const SizedBox(height: 4),
             SizedBox(
               height: 17,
-              child: (opened || nearFinish || streak >= 2 || _integer(player['penalty']) > 0)
+              child: (opened || nearFinish || streak >= 2)
                   ? FittedBox(fit: BoxFit.scaleDown, alignment: side == 1 ? Alignment.centerRight : Alignment.centerLeft, child: Row(mainAxisSize: MainAxisSize.min, children: [
                       if (opened) _openTag(player),
                       if (streak >= 2) ...[const SizedBox(width: 4), _streakPill(streak)],
                       if (nearFinish) ...[const SizedBox(width: 4), _seatTag('SON TAŞ', danger: true)],
-                      if (_integer(player['penalty']) > 0) ...[const SizedBox(width: 4), PenaltyBadge(amount: _integer(player['penalty']))],
                     ]))
                   : const SizedBox.shrink(),
             ),
@@ -1468,6 +1466,13 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
             child: IgnorePointer(child: RepaintBoundary(child: okxFrameOverlay(_frameOf(player)))),
           ),
         if (timerLayer != null) timerLayer,
+        // Elde biriken ceza: avatarın sağ üst köşesinde, tam boy ve okunaklı.
+        if (_integer(player['penalty']) > 0)
+          Positioned(
+            right: -size * .34,
+            top: -size * .16,
+            child: IgnorePointer(child: PenaltyBadge(amount: _integer(player['penalty']), fontSize: (size * .24).clamp(10.0, 14.0).toDouble())),
+          ),
         // Hediye izi: avatar dairesinin İÇİNE çizilir (terlik tabanı, is, leke…).
         if (marks.$1.isNotEmpty)
           Positioned.fill(child: IgnorePointer(child: RepaintBoundary(child: CustomPaint(painter: GiftTracePainter(marks.$1))))),
@@ -1598,16 +1603,9 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
           Text(_formatNumber(coins), style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: OkeyXColors.cream, shadows: [Shadow(color: Colors.black87, blurRadius: 4)])),
         ]),
       ),
-      if (_viewer['opened'] == true || _integer(_viewer['penalty']) > 0) ...[
+      if (_viewer['opened'] == true) ...[
         const SizedBox(height: 3),
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Row(mainAxisSize: MainAxisSize.min, children: [
-            if (_viewer['opened'] == true) _openTag(_viewer),
-            if (_viewer['opened'] == true && _integer(_viewer['penalty']) > 0) const SizedBox(width: 4),
-            if (_integer(_viewer['penalty']) > 0) PenaltyBadge(amount: _integer(_viewer['penalty']), fontSize: 10.5),
-          ]),
-        ),
+        FittedBox(fit: BoxFit.scaleDown, child: _openTag(_viewer)),
       ],
     ]);
   }
@@ -1632,10 +1630,6 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
             if (_viewer['opened'] == true) ...[
               const SizedBox(width: 5),
               _openTag(_viewer),
-            ],
-            if (_integer(_viewer['penalty']) > 0) ...[
-              const SizedBox(width: 5),
-              PenaltyBadge(amount: _integer(_viewer['penalty'])),
             ],
           ])),
         ]),
