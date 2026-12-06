@@ -22,9 +22,46 @@ from __future__ import annotations
 import re
 import time
 from copy import deepcopy
+import logging
 from typing import Any
 
+log = logging.getLogger('okeyx.assistant')
+
 SESSION_KEEP = 20
+
+
+def assistant_provider(settings: Any) -> str:
+    """Hangi dil modeli sağlayıcısı: ayar açıksa o, değilse anahtarın biçimi."""
+    p = (getattr(settings, 'assistant_provider', '') or '').strip().lower()
+    if p in ('gemini', 'google'):
+        return 'gemini'
+    if p in ('anthropic', 'claude'):
+        return 'anthropic'
+    key = (getattr(settings, 'assistant_api_key', '') or '').strip()
+    return 'gemini' if key.startswith('AIza') else 'anthropic'
+
+
+def gemini_payload(system: str, msgs: list[dict]) -> dict:
+    """Anthropic biçimindeki mesajları Gemini generateContent gövdesine çevirir."""
+    contents = [{'role': 'model' if m['role'] == 'assistant' else 'user', 'parts': [{'text': m['content']}]}
+                for m in msgs if (m.get('content') or '').strip()]
+    return {'systemInstruction': {'parts': [{'text': system}]},
+            'contents': contents,
+            # Düşünme jetonları da bu sınıra sayılabildiği için geniş tutulur; çıktı zaten 900 karakterde kesilir.
+            'generationConfig': {'temperature': 0.4, 'maxOutputTokens': 1500},
+            'safetySettings': [{'category': c, 'threshold': 'BLOCK_MEDIUM_AND_ABOVE'} for c in (
+                'HARM_CATEGORY_HARASSMENT', 'HARM_CATEGORY_HATE_SPEECH',
+                'HARM_CATEGORY_SEXUALLY_EXPLICIT', 'HARM_CATEGORY_DANGEROUS_CONTENT')]}
+
+
+def gemini_text(body: dict) -> str:
+    """Gemini cevabından düz metni çıkarır (düşünce parçaları hariç)."""
+    for cand in (body or {}).get('candidates') or []:
+        parts = ((cand or {}).get('content') or {}).get('parts') or []
+        out = ''.join(p.get('text', '') for p in parts if isinstance(p, dict) and not p.get('thought')).strip()
+        if out:
+            return out
+    return ''
 SESSION_IDLE = 6 * 3600
 RATE = (20, 300)  # 5 dakikada en fazla 20 mesaj
 
@@ -391,7 +428,9 @@ class Assistant:
             source = 'faq' if faq_hit is not None and not safety else 'kb'
             history = [dict(x) for x in s['turns'][-8:]]
         ai = None
-        if not safety and intent is not None and faq_hit is None:
+        # Güvenlik cevabı ve onaylı hazır cevap dışındaki her şeyde (konusu
+        # bulunamayan sorular dahil) dil modeli denenir; olmazsa bilgi tabanı kalır.
+        if not safety and faq_hit is None:
             ai = self._ai_answer(text, history, ctx, INTENT_BY_ID.get(intent), answer)
         if ai:
             answer, source = ai, 'ai'
@@ -442,14 +481,27 @@ class Assistant:
                 msgs[-1]['content'] += '\n' + text
             else:
                 msgs.append({'role': 'user', 'content': text})
-            r = httpx.post('https://api.anthropic.com/v1/messages', timeout=float(getattr(settings, 'assistant_timeout_s', 8.0) or 8.0),
-                           headers={'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json'},
-                           json={'model': getattr(settings, 'assistant_model', 'claude-haiku-5-5'), 'max_tokens': 400, 'temperature': 0.4,
-                                 'system': system, 'messages': msgs})
-            if r.status_code != 200:
-                return None
-            body = r.json()
-            out = ''.join(b.get('text', '') for b in body.get('content', []) if b.get('type') == 'text').strip()
+            timeout = float(getattr(settings, 'assistant_timeout_s', 8.0) or 8.0)
+            if assistant_provider(settings) == 'gemini':
+                model = (getattr(settings, 'assistant_gemini_model', '') or 'gemini-flash-latest').strip()
+                r = httpx.post(f'https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent',
+                               timeout=timeout,
+                               headers={'x-goog-api-key': key, 'content-type': 'application/json'},
+                               json=gemini_payload(system, msgs))
+                if r.status_code != 200:
+                    log.warning('assistant gemini http %s', r.status_code)
+                    return None
+                out = gemini_text(r.json())
+            else:
+                r = httpx.post('https://api.anthropic.com/v1/messages', timeout=timeout,
+                               headers={'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json'},
+                               json={'model': getattr(settings, 'assistant_model', 'claude-haiku-5-5'), 'max_tokens': 400, 'temperature': 0.4,
+                                     'system': system, 'messages': msgs})
+                if r.status_code != 200:
+                    log.warning('assistant anthropic http %s', r.status_code)
+                    return None
+                body = r.json()
+                out = ''.join(b.get('text', '') for b in body.get('content', []) if b.get('type') == 'text').strip()
             if not out:
                 return None
             from app.core.textfilter import mask
