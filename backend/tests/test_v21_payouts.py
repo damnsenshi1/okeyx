@@ -43,3 +43,19 @@ def test_pair_opener_with_40_left_ranks_last():
     assert order == [0, 2, 1, 3]
     d, _ = _deltas(rid)
     assert d[0] == 3000 and d[1] == d[2] == d[3] == -1000
+
+
+def test_turbo_three_hands_sums_each_hand_multiplier():
+    rid = _room(True, 6, {0: -101, 1: 20, 2: 10, 3: 80})
+    ROOMS[rid].state.round_history = [
+        {'round_index': 1, 'multiplier': 7, 'cancelled': False, 'breakdown': {}},
+        {'round_index': 2, 'multiplier': 4, 'cancelled': False, 'breakdown': {}},
+        {'round_index': 3, 'cancelled': False, 'breakdown': {'0': {'multiplier': 5}}},
+        {'round_index': 4, 'multiplier': 9, 'cancelled': True, 'breakdown': {}},
+    ]
+    _settle_if_finished(rid)
+    d, st = _deltas(rid)
+    assert st['multiplier'] == 16 and st['hand_multipliers'] == [7, 4, 5]
+    assert d[0] == int(1000 * (16 + 2.5))   # 2,5 maç başına bir kez
+    assert d[2] == 2500
+    assert d[1] == -16000 and d[3] == -16000
