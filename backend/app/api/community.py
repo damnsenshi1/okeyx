@@ -402,6 +402,14 @@ def staff_ticket(tid: str, actor_id: str, x_account_token: str | None = Header(N
     return _run(svc.ticket_detail, actor_id, tid)
 
 
+@router.get('/staff2/risk')
+def staff_risk(actor_id: str, x_account_token: str | None = Header(None)):
+    """Hile/kötüye kullanma şüphesi: tek yönlü altın akan ikililer ve çok hesaplı cihazlar."""
+    _staff(actor_id, x_account_token)
+    from app.services.account_store import STORE
+    return {'pairs': STORE.suspicious_pairs(100), 'devices': STORE.multi_account_devices(100), 'integrity': STORE.integrity_flagged(100)}
+
+
 @router.get('/staff2/roles')
 def staff_roles(actor_id: str, x_account_token: str | None = Header(None)):
     svc = _staff(actor_id, x_account_token)

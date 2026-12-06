@@ -139,7 +139,8 @@ def buy(a: dict, pack_id: str) -> dict[str, Any]:
     if f[pack["item"]] + pack["qty"] > FOOD_MAX:
         return {"ok": False, "code": "food_full"}
     price = int(pack["price"])
-    if int(a.get("chips", 0)) < price:
+    from app.services.account_store import spendable_chips
+    if spendable_chips(a) < price:
         return {"ok": False, "code": "insufficient_coins", "required": price}
     a["chips"] = int(a["chips"]) - price
     stats = a.setdefault("stats", {})

@@ -199,7 +199,8 @@ def charge(a: dict[str, Any], wager: int, use_voucher: bool = False):
             raise ValueError("slot_voucher_unavailable")
         v[k] = int(v[k]) - 1
         return
-    if int(a.get("chips", 0)) < wager:
+    from app.services.account_store import spendable_chips
+    if spendable_chips(a) < wager:
         raise ValueError("insufficient_coins")
     a["chips"] = int(a.get("chips", 0)) - wager
     a.setdefault("stats", {})["chips_spent"] = int(a.get("stats", {}).get("chips_spent", 0)) + wager

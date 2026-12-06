@@ -142,6 +142,21 @@ SEASON_MILESTONES=[
 
 def _now()->int:return int(time.time())
 
+# Maç kilidi: masada maç sürerken masa ücreti (turbo'da gereken bakiye) kadar
+# altın kilitlenir. Transfer, mağaza, yan oyun gibi harcamalar kilidin altına
+# inemez; böylece kaybeden maç ortasında altınını boşaltıp hesaplaşmadan
+# kaçamaz. Kilit hesaplaşmada kalkar; oda kaybolursa süresi dolunca düşer.
+MATCH_LOCK_TTL_S=3*3600
+
+def locked_chips(a:dict,now:int|None=None)->int:
+    locks=a.get('match_locks') or {}
+    if not isinstance(locks,dict):return 0
+    now=now or _now()
+    return sum(int(v.get('amount',0) or 0) for v in locks.values() if isinstance(v,dict) and int(v.get('until',0) or 0)>now)
+
+def spendable_chips(a:dict)->int:
+    return max(0,int(a.get('chips',0) or 0)-locked_chips(a))
+
 # Oyun günü Türkiye saatine göre döner (Render sunucusu UTC çalışır).
 # Eskiden gece 00:00-03:00 arası istemci "ödül hazır" derken sunucu hâlâ
 # önceki günü sayıyor ve "Bu işlem şu anda tamamlanamadı" hatası çıkıyordu.
@@ -755,11 +770,11 @@ class AccountStore:
                 if not n.get('read'):n['read']=True;count+=1
             self._save();return count
 
-    def debit(self,player_id:str,amount:int,reason:str='',*,notify:bool=True)->bool:
+    def debit(self,player_id:str,amount:int,reason:str='',*,notify:bool=True,ignore_lock:bool=False)->bool:
         amount=max(0,int(amount))
         with self._lock:
             a=self._data['accounts'][player_id]
-            if a['chips']<amount:return False
+            if (a['chips'] if ignore_lock else spendable_chips(a))<amount:return False
             a['chips']-=amount;a['stats']['chips_spent']+=amount
             self._save();return True
 
@@ -774,6 +789,100 @@ class AccountStore:
                 a['chips']=int(a['chips'])-take;a['stats']['chips_spent']=int(a['stats'].get('chips_spent',0))+take
                 self._save()
             return take
+
+    def lock_match_chips(self,player_id:str,key:str,amount:int)->None:
+        with self._lock:
+            a=self._data['accounts'].get(player_id)
+            if not a:return
+            locks=a.setdefault('match_locks',{})
+            now=_now()
+            for k in [k for k,v in locks.items() if not isinstance(v,dict) or int(v.get('until',0) or 0)<=now]:locks.pop(k,None)
+            locks[key]={'amount':max(0,int(amount)),'until':now+MATCH_LOCK_TTL_S}
+            self._save()
+
+    def unlock_match_chips(self,player_id:str,key:str)->None:
+        with self._lock:
+            a=self._data['accounts'].get(player_id)
+            if not a or key not in (a.get('match_locks') or {}):return
+            a['match_locks'].pop(key,None)
+            self._save()
+
+    # ── Şüpheli ikili takibi: aynı iki gerçek oyuncu sık sık aynı masada
+    # oynayıp altın hep aynı yöne akıyorsa personel listesine düşer.
+    PAIR_MIN_MATCHES=6
+    PAIR_ONE_SIDED=0.8
+
+    def record_pair_results(self,rows:list[dict])->None:
+        """rows: [{'pid','delta','rank'}] — bir maçtaki gerçek oyuncular."""
+        rows=[r for r in rows if r.get('pid') and self._data['accounts'].get(r['pid'])]
+        if len(rows)<2:return
+        with self._lock:
+            stats=self._data.setdefault('pair_stats',{})
+            now=_now()
+            for i in range(len(rows)):
+                for j in range(i+1,len(rows)):
+                    x,y=sorted([rows[i],rows[j]],key=lambda r:str(r['pid']))
+                    key=f"{x['pid']}|{y['pid']}"
+                    st=stats.setdefault(key,{'a':x['pid'],'b':y['pid'],'matches':0,'a_above':0,'a_net':0,'b_net':0,'first':now})
+                    st['matches']+=1
+                    if int(x.get('rank',9))<int(y.get('rank',9)):st['a_above']+=1
+                    st['a_net']+=int(x.get('delta',0));st['b_net']+=int(y.get('delta',0))
+                    st['last']=now
+            if len(stats)>20000:
+                for k in sorted(stats,key=lambda k:stats[k].get('last',0))[:4000]:stats.pop(k,None)
+            self._save()
+
+    def suspicious_pairs(self,limit:int=100)->list[dict]:
+        with self._lock:
+            out=[]
+            accounts=self._data['accounts']
+            for st in (self._data.get('pair_stats') or {}).values():
+                n=int(st.get('matches',0))
+                if n<self.PAIR_MIN_MATCHES:continue
+                ratio=int(st.get('a_above',0))/n
+                one_sided=max(ratio,1-ratio)
+                gainer,loser=(st['a'],st['b']) if ratio>=.5 else (st['b'],st['a'])
+                flow=abs(int(st.get('a_net',0))-int(st.get('b_net',0)))//2
+                a,b=accounts.get(gainer) or {},accounts.get(loser) or {}
+                shared=bool(set(a.get('device_ids') or [])&set(b.get('device_ids') or []))
+                if one_sided<self.PAIR_ONE_SIDED and not shared:continue
+                out.append({'gainer':gainer,'gainer_name':a.get('name'),'loser':loser,'loser_name':b.get('name'),
+                            'matches':n,'one_sided_pct':int(round(one_sided*100)),'flow':flow,'shared_device':shared,
+                            'friends':loser in (a.get('friends') or []),'last':st.get('last')})
+            out.sort(key=lambda r:(not r['shared_device'],-r['one_sided_pct']*r['matches'],-r['flow']))
+            return out[:max(1,min(500,int(limit)))]
+
+    def record_integrity(self,player_id:str,verdict:dict)->None:
+        """Play Integrity sonucu (yumuşak mod): yalnız kayıt + risk bayrağı."""
+        with self._lock:
+            a=self._data['accounts'].get(player_id)
+            if not a:return
+            sec=a.setdefault('security',{'risk_flags':[],'device_account_count':1})
+            sec['integrity']=dict(verdict)
+            flags=set(sec.get('risk_flags') or [])
+            for f in ('integrity_device_failed','integrity_app_tampered','integrity_request_mismatch'):flags.discard(f)
+            flags.update(verdict.get('flags') or [])
+            sec['risk_flags']=sorted(flags)
+            self._save()
+
+    def integrity_flagged(self,limit:int=100)->list[dict]:
+        with self._lock:
+            out=[]
+            for pid,a in self._data['accounts'].items():
+                integ=((a.get('security') or {}).get('integrity') or {})
+                if integ.get('flags'):
+                    out.append({'id':pid,'name':a.get('name'),'flags':integ['flags'],'device':integ.get('device'),'at':integ.get('at')})
+            out.sort(key=lambda r:-(r.get('at') or 0))
+            return out[:limit]
+
+    def multi_account_devices(self,limit:int=100)->list[dict]:
+        with self._lock:
+            out=[]
+            for device,pids in (self._data.get('device_accounts') or {}).items():
+                if len(pids)<3:continue
+                out.append({'device':str(device)[:10]+'…','accounts':[{'id':p,'name':(self._data['accounts'].get(p) or {}).get('name')} for p in pids]})
+            out.sort(key=lambda r:-len(r['accounts']))
+            return out[:limit]
 
     def claim_once(self,namespace:str,key:str)->bool:
         """Kalıcı tek seferlik anahtar: aynı maç hesaplaşması / ödül ikinci kez
@@ -826,6 +935,7 @@ class AccountStore:
             burst=[t for t in (st.get('recent_sends') or []) if now_t-float(t)<TRANSFER_BURST[1]]
             if len(burst)>=TRANSFER_BURST[0]:return {'ok':False,'code':'transfer_too_frequent','retry_after':int(TRANSFER_BURST[1]-(now_t-float(burst[0])))+1}
             if int(sender.get('chips',0) or 0)<amount:return {'ok':False,'code':'insufficient_balance'}
+            if spendable_chips(sender)<amount:return {'ok':False,'code':'chips_locked_in_match','spendable':spendable_chips(sender)}
             burst.append(now_t);st['recent_sends']=burst[-TRANSFER_BURST[0]:]
             sender['chips']=int(sender.get('chips',0))-amount
             receiver['chips']=int(receiver.get('chips',0))+amount

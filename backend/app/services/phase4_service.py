@@ -771,7 +771,8 @@ class Phase4Service:
             price = _effective_price(item)
             currency = item.get("currency", "coins")
             key = "chips" if currency == "coins" else "diamonds"
-            if int(a.get(key, 0)) < price:
+            from app.services.account_store import spendable_chips
+            if (spendable_chips(a) if key == "chips" else int(a.get(key, 0))) < price:
                 return {"ok": False, "code": f"insufficient_{currency}"}
             a[key] = int(a.get(key, 0)) - price
             if key == "chips":
