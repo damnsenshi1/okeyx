@@ -4,7 +4,7 @@ from __future__ import annotations
 import os
 
 # Uygulama sürümü (mobil sürümle aynı numara). Ortamdan ezilebilir.
-APP_VERSION = os.getenv('OKEYX_VERSION', '20.11.15')
+APP_VERSION = os.getenv('OKEYX_VERSION', '1.0.0')
 
 
 def build_info() -> dict:
