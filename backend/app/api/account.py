@@ -827,7 +827,8 @@ def club_close(body:ClubJoinIn,x_account_token:str|None=Header(None)):
 
 @router.post('/clubs/weekly/claim')
 def club_weekly_claim(body:ClubJoinIn,x_account_token:str|None=Header(None)):
-    _account_guard(body.player_id,x_account_token)
+    # (Eskiden tanımsız bir fonksiyon çağrılıyordu: her SANDIK AL isteği 500 veriyordu.)
+    _require(body.player_id,x_account_token)
     return STORE.club_claim_weekly(body.player_id,getattr(body,'task_id',None))
 
 @router.post('/clubs/chat')

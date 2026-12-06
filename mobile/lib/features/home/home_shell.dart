@@ -319,21 +319,63 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     }
     // Lobi girişi bitince günlük ödül (günde ilk açılışta bir kez).
     await Future<void>.delayed(const Duration(milliseconds: 1500));
-    if (mounted) unawaited(_maybeDailySplash());
+    if (!mounted) return;
+    await _maybeDailySplash();
+    if (mounted) unawaited(_maybeLastMatchCard());
+  }
+
+  /// Masadan çıkmış / bağlantısı kopmuş oyuncuya son maçın sonucu (bir kez).
+  Future<void> _maybeLastMatchCard() async {
+    try {
+      final lm = _map(_account['last_match']);
+      if (lm.isEmpty || lm['away'] != true) return;
+      final id = '${lm['id'] ?? ''}';
+      if (id.isEmpty) return;
+      final prefs = await SharedPreferences.getInstance();
+      final key = 'okx_last_match_seen_${_profile.userId}';
+      if (prefs.getString(key) == id) return;
+      await prefs.setString(key, id);
+      if (!mounted) return;
+      final delta = _integer(lm['delta']);
+      final left = '${lm['kind']}' == 'left';
+      final rank = _integer(lm['rank']);
+      final win = delta > 0;
+      final color = win ? OkeyXColors.mint : (delta < 0 ? const Color(0xFFFF8FA2) : Colors.white70);
+      await showDialog<void>(
+        context: context,
+        builder: (dc) => OkxAlert(
+          title: Text(left ? 'Masadan ayrıldın' : 'Son maçın bitti'),
+          content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('${lm['room'] ?? 'Masa'}${lm['turbo'] == true ? ' • TURBO' : ''}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: Colors.white70)),
+            const SizedBox(height: 8),
+            Text(
+              left
+                  ? 'Maç sürerken çıktığın için giriş ücretin ceza olarak düşüldü; yerine bot oynadı.'
+                  : 'Sen masada yokken yerine bot oynadı${rank > 0 ? ' ve $rank. oldun' : ''}.',
+              style: const TextStyle(fontSize: 13, height: 1.35),
+            ),
+            const SizedBox(height: 12),
+            Row(children: [
+              Icon(win ? Icons.trending_up_rounded : Icons.trending_down_rounded, color: color),
+              const SizedBox(width: 8),
+              Text('${delta > 0 ? '+' : ''}${okxFormat(delta)} altın', style: TextStyle(fontFamily: OkeyXFonts.number, fontSize: 22, color: color)),
+            ]),
+          ]),
+          actions: [TextButton(onPressed: () => Navigator.pop(dc), child: const Text('TAMAM'))],
+        ),
+      );
+    } catch (_) {}
   }
 
   Future<void> _maybeDailySplash() async {
     try {
-      final key = 'okx_daily_splash_${_profile.userId}_$_todayKey';
-      final prefs = await SharedPreferences.getInstance();
-      if (prefs.getBool(key) == true) return;
+      // Bugünkü ödül alınana kadar her açılışta çıkar (alınınca o gün bir daha çıkmaz).
       // Hesap durumu gelsin (en fazla ~4 sn bekle).
       for (var i = 0; i < 8 && _map(_account['daily']).isEmpty && mounted; i++) {
         await Future<void>.delayed(const Duration(milliseconds: 500));
       }
       final daily = _map(_account['daily']);
       if (!mounted || '${daily['last_claim_day'] ?? ''}' == _todayKey) return;
-      await prefs.setBool(key, true);
       final yesterday = DateTime.now().toUtc().add(const Duration(hours: 3)).subtract(const Duration(days: 1));
       final yKey = '${yesterday.year.toString().padLeft(4, '0')}-${yesterday.month.toString().padLeft(2, '0')}-${yesterday.day.toString().padLeft(2, '0')}';
       final streak = '${daily['last_claim_day'] ?? ''}' == yKey ? _integer(daily['streak']) : 0;
