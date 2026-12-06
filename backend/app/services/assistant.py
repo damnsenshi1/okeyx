@@ -41,6 +41,31 @@ def assistant_provider(settings: Any) -> str:
     return 'gemini' if key.startswith('AIza') else 'anthropic'
 
 
+# Son dil modeli çağrısının durumu (anahtar asla yazılmaz): /healthz'de görünür.
+_AI_STATUS: dict[str, Any] = {'calls': 0, 'ok': 0, 'last_error': '', 'last_error_at': 0, 'last_ok_at': 0}
+
+
+def _ai_mark(ok: bool, err: str = '') -> None:
+    _AI_STATUS['calls'] += 1
+    if ok:
+        _AI_STATUS['ok'] += 1
+        _AI_STATUS['last_ok_at'] = int(time.time())
+    else:
+        _AI_STATUS['last_error'] = err[:240]
+        _AI_STATUS['last_error_at'] = int(time.time())
+
+
+def ai_status() -> dict:
+    try:
+        from app.core.config import settings
+        key = (getattr(settings, 'assistant_api_key', '') or '').strip()
+        prov = assistant_provider(settings)
+        model = (getattr(settings, 'assistant_gemini_model', '') if prov == 'gemini' else getattr(settings, 'assistant_model', '')) or ''
+    except Exception:
+        key, prov, model = '', '', ''
+    return {'configured': bool(key), 'key_len': len(key), 'provider': prov, 'model': model, **_AI_STATUS}
+
+
 def gemini_payload(system: str, msgs: list[dict]) -> dict:
     """Anthropic biçimindeki mesajları Gemini generateContent gövdesine çevirir."""
     contents = [{'role': 'model' if m['role'] == 'assistant' else 'user', 'parts': [{'text': m['content']}]}
@@ -490,8 +515,12 @@ class Assistant:
                                json=gemini_payload(system, msgs))
                 if r.status_code != 200:
                     log.warning('assistant gemini http %s', r.status_code)
+                    _ai_mark(False, f'gemini http {r.status_code}: {r.text[:160]}')
                     return None
                 out = gemini_text(r.json())
+                if not out:
+                    _ai_mark(False, 'gemini empty: ' + str((r.json().get('candidates') or [{}])[0].get('finishReason', ''))[:60])
+                    return None
             else:
                 r = httpx.post('https://api.anthropic.com/v1/messages', timeout=timeout,
                                headers={'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json'},
@@ -499,6 +528,7 @@ class Assistant:
                                      'system': system, 'messages': msgs})
                 if r.status_code != 200:
                     log.warning('assistant anthropic http %s', r.status_code)
+                    _ai_mark(False, f'anthropic http {r.status_code}: {r.text[:160]}')
                     return None
                 body = r.json()
                 out = ''.join(b.get('text', '') for b in body.get('content', []) if b.get('type') == 'text').strip()
@@ -506,6 +536,8 @@ class Assistant:
                 return None
             from app.core.textfilter import mask
             out, _ = mask(out[:900])
+            _ai_mark(True)
             return out
-        except Exception:
+        except Exception as exc:
+            _ai_mark(False, f'{type(exc).__name__}: {str(exc)[:160]}')
             return None

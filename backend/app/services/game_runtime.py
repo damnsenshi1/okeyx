@@ -58,6 +58,8 @@ def legal_meld_candidates(rules:Rules101,hand:list[Tile],ace_high:bool=False)->l
 # ağacı patlayıp tek bir hamleyi ~1 sn sürdürebiliyordu; bu süre boyunca tüm
 # masalar donuyordu. Sınır, normal ellerin tamamında tam arama yapmaya yeter.
 SOLVER_NODE_BUDGET=5000
+# Maç başlarken oyuncuların kısa "BAŞLA" girişi için bekleme (sn).
+MATCH_INTRO_SECONDS=2
 
 def find_series_groups(rules:Rules101,hand:list[Tile],minimum:int=0,required_tile_id:str|None=None,max_used:int|None=None)->list[list[Tile]]|None:
     """Find the most useful legal series plan for assisted play.
@@ -432,7 +434,7 @@ class Room:
             seed=None,variant=old.variant,
             entry_fee=old.entry_fee,assisted=old.assisted,room_name=old.room_name,
             turbo=old.turbo,max_rounds=old.max_rounds,waiting=False,turn_seconds=old.turn_seconds,team_mode=old.team_mode,
-            random_starter=True,intro_seconds=5
+            random_starter=True,intro_seconds=MATCH_INTRO_SECONDS
         )
         fresh.state.room_id=old.room_id
         fresh.state.total_scores=dict(old.total_scores)
@@ -466,7 +468,7 @@ class Room:
             entry_fee=old.entry_fee,assisted=old.assisted,room_name=old.room_name,
             turbo=old.turbo,max_rounds=old.max_rounds,waiting=to_waiting,
             turn_seconds=old.turn_seconds,team_mode=old.team_mode,
-            random_starter=True,intro_seconds=5
+            random_starter=True,intro_seconds=MATCH_INTRO_SECONDS
         )
         fresh.state.room_id=old.room_id
         fresh.state.round_index=1
@@ -483,7 +485,7 @@ class Room:
         self._assist_cache_key=None
         self._assist_cache_value=(0,0,[],[])
         self.intro_until_ms=fresh.intro_until_ms
-        self.start_intro_seconds=5
+        self.start_intro_seconds=MATCH_INTRO_SECONDS
         self.bot_next_action_at_ms=0
         self.recalculate_turbo()
         if to_waiting:
