@@ -2,7 +2,7 @@ from __future__ import annotations
 import secrets
 from fastapi import APIRouter, HTTPException, Header, Depends
 from pydantic import BaseModel, Field
-from app.services.account_store import STORE,GIFT_CATALOG,_day_key,seen_recently
+from app.services.account_store import STORE,GIFT_CATALOG,_day_key,seen_recently,_now
 from app.core.config import settings
 import httpx
 import asyncio
@@ -356,6 +356,55 @@ def voice_ice(body:VoiceIceIn):
     _require(body.player_id,body.account_token)
     from app.services import turn_service
     return {'ok':True,'ice_servers':turn_service.ice_servers()}
+
+
+class IntegrityIn(BaseModel):
+    player_id:str
+    account_token:str|None=None
+    nonce:str=''
+    token:str=''
+    error:str=''
+
+
+_INTEGRITY_CLIENT=None
+
+
+def _integrity_client():
+    global _INTEGRITY_CLIENT
+    if not settings.google_play_service_account_json:return None
+    if _INTEGRITY_CLIENT is None:
+        from app.services.play_integrity import IntegrityClient
+        try:_INTEGRITY_CLIENT=IntegrityClient(settings.google_play_service_account_json,settings.android_package)
+        except Exception:return None
+    return _INTEGRITY_CLIENT
+
+
+@router.post('/integrity/nonce')
+def integrity_nonce(body:IntegrityIn):
+    """Play Integrity için tek kullanımlık nonce (yumuşak mod: kimse engellenmez)."""
+    _require(body.player_id,body.account_token)
+    from app.services import play_integrity
+    return {'ok':True,'enabled':_integrity_client() is not None,'nonce':play_integrity.issue_nonce(body.player_id)}
+
+
+@router.post('/integrity/verify')
+def integrity_verify(body:IntegrityIn):
+    _require(body.player_id,body.account_token)
+    from app.services import play_integrity
+    if not play_integrity.take_nonce(body.nonce,body.player_id):
+        return {'ok':False,'code':'integrity_nonce_invalid'}
+    client=_integrity_client()
+    if body.error or not body.token:
+        verdict={'device':[],'app':'UNEVALUATED','licensing':'UNEVALUATED','flags':[],'ok':None,'error':str(body.error or 'no_token')[:80],'at':_now()}
+    elif client is None:
+        return {'ok':True,'enabled':False}
+    else:
+        try:
+            verdict=play_integrity.summarize(client.decode(body.token),settings.android_package,body.nonce)
+        except Exception as exc:
+            verdict={'device':[],'app':'UNEVALUATED','licensing':'UNEVALUATED','flags':[],'ok':None,'error':str(exc)[:80],'at':_now()}
+    STORE.record_integrity(body.player_id,verdict)
+    return {'ok':True,'enabled':client is not None,'verdict_ok':verdict.get('ok')}
 
 
 @router.get('/live/activity')

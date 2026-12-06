@@ -13,6 +13,7 @@ işlemde sunucu saatinden alınır, kazanılan jetonların günlük üst sınır
 """
 from __future__ import annotations
 
+from app.services.account_store import spendable_chips
 import time
 from copy import deepcopy
 from typing import Any
@@ -411,7 +412,7 @@ class FunWorld:
             if n >= PLOT_MAX:
                 return {"ok": False, "code": "plot_max"}
             price = PLOT_PRICES[n - PLOT_START]
-            if int(a.get("chips", 0)) < price:
+            if spendable_chips(a) < price:
                 return {"ok": False, "code": "insufficient_coins", "required": price}
             a["chips"] = int(a["chips"]) - price
             a["stats"]["chips_spent"] = int(a["stats"].get("chips_spent", 0)) + price
@@ -429,7 +430,7 @@ class FunWorld:
             f = self._farm(a, now)
             if sum(1 for x in f["animals"] if x["kind"] == kind) >= max_n:
                 return {"ok": False, "code": "animal_max"}
-            if int(a.get("chips", 0)) < price:
+            if spendable_chips(a) < price:
                 return {"ok": False, "code": "insufficient_coins", "required": price}
             a["chips"] = int(a["chips"]) - price
             a["stats"]["chips_spent"] = int(a["stats"].get("chips_spent", 0)) + price

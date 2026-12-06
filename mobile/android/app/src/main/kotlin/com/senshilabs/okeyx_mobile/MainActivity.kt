@@ -142,6 +142,22 @@ class MainActivity : FlutterActivity() {
                     OkxNotifyWorker.notify(applicationContext, (title + body).hashCode(), title, body)
                     result.success(true); return@setMethodCallHandler
                 }
+                "integrityToken" -> {
+                    // Play Integrity (yumuşak mod): hata olursa oyun etkilenmez.
+                    try {
+                        val nonce = call.argument<String>("nonce") ?: ""
+                        val cp = (call.argument<Number>("cloudProject") ?: 0).toLong()
+                        val builder = com.google.android.play.core.integrity.IntegrityTokenRequest.builder().setNonce(nonce)
+                        if (cp > 0L) builder.setCloudProjectNumber(cp)
+                        com.google.android.play.core.integrity.IntegrityManagerFactory.create(applicationContext)
+                            .requestIntegrityToken(builder.build())
+                            .addOnSuccessListener { r -> result.success(r.token()) }
+                            .addOnFailureListener { e -> result.error("integrity", e.message ?: "failed", null) }
+                    } catch (e: Exception) {
+                        result.error("integrity", e.message ?: "failed", null)
+                    }
+                    return@setMethodCallHandler
+                }
                 "androidId" -> {
                     val id = android.provider.Settings.Secure.getString(contentResolver, android.provider.Settings.Secure.ANDROID_ID)
                     result.success(id); return@setMethodCallHandler

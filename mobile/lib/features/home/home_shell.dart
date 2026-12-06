@@ -4961,6 +4961,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
           'transfer_too_large'=>'Tek seferde en fazla 2M gönderebilirsin.',
           'transfer_daily_limit'=>'Bugünkü arkadaş transfer hakkın doldu.',
           'transfer_same_device'=>'Aynı cihazdaki hesaplar arasında altın gönderilemez.',
+          'chips_locked_in_match'=>'Maç sürerken masa ücreti kadar altının kilitli; maç bitince gönderebilirsin.',
           'transfer_too_frequent'=>'Kısa sürede çok fazla transfer yaptın; birkaç dakika sonra tekrar dene.',
           _=>'Altın gönderilemedi • $code',
         };
@@ -5355,6 +5356,8 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       'room_full': 'Masa dolu.',
       'kicked_recently': 'Bu masadan çıkarıldın; 15 dakika boyunca tekrar giremezsin.',
       'blocked_player_at_table': 'Bu masaya katılamazsın.',
+      'same_device_at_table': 'Aynı cihazdaki iki hesap aynı masada oynayamaz.',
+      'chips_locked_in_match': 'Maç sürerken masa ücreti kadar altının kilitli; maç bitince açılır.',
       'gifts_off': 'Bu oyuncu hediye almıyor.',
       'gift_too_fast': 'Biraz yavaş: aynı kişiye art arda hediye atılamaz.',
       'room_already_started': 'Bu masa başlamış.',

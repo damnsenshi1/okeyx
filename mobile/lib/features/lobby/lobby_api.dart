@@ -2,6 +2,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/services.dart';
+
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/api_endpoint.dart';
@@ -115,7 +117,32 @@ class LobbyApiClient {
       await prefs.setString('okx_bg_token', token);
       await prefs.setString('okx_bg_api', ApiEndpoint.baseUrl);
     } catch (_) {}
+    // Play Integrity (yumuşak mod): arka planda, oyunu bekletmez, kimseyi engellemez.
+    if (Platform.isAndroid && !_integrityDone) Future<void>.delayed(const Duration(seconds: 8), integrityCheck);
     return out;
+  }
+
+  static bool _integrityDone = false;
+  static const _cloudProject = int.fromEnvironment('OKEYX_CLOUD_PROJECT', defaultValue: 0);
+
+  Future<void> integrityCheck() async {
+    if (_integrityDone || !Platform.isAndroid) return;
+    _integrityDone = true;
+    try {
+      final n = await _post('/api/integrity/nonce', {'player_id': profile.userId, 'account_token': accountToken});
+      if (n['enabled'] != true) return;
+      final nonce = '${n['nonce'] ?? ''}';
+      String token = '';
+      String error = '';
+      try {
+        token = await const MethodChannel('com.senshilabs.okeyx_mobile/share')
+                .invokeMethod<String>('integrityToken', {'nonce': nonce, 'cloudProject': _cloudProject}) ??
+            '';
+      } catch (e) {
+        error = '$e';
+      }
+      await _post('/api/integrity/verify', {'player_id': profile.userId, 'account_token': accountToken, 'nonce': nonce, 'token': token, 'error': error.length > 80 ? error.substring(0, 80) : error});
+    } catch (_) {}
   }
 
   Future<Map<String, dynamic>> ensureBootstrap() async {

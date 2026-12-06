@@ -94,6 +94,7 @@ class _OwnerCenterScreenState extends State<OwnerCenterScreen> {
       if (_tab == 'tickets') list = await widget.api.staff2Get('tickets', q);
       if (_tab == 'roles') list = await widget.api.staff2Get('roles');
       if (_tab == 'audit') list = await widget.api.staff2Get('audit', {'limit': '200'});
+      if (_tab == 'risk') list = await widget.api.staff2Get('risk');
       if (_tab == 'store') list = await widget.api.staffStore();
       if (_tab == 'appeals') list = await widget.api.staff2Get('appeals', {'status': _status.isEmpty ? 'pending' : _status});
       if (!mounted) return;
@@ -186,6 +187,7 @@ class _OwnerCenterScreenState extends State<OwnerCenterScreen> {
                       _tabBtn('roles', 'YETKİLİLER', 0),
                       _tabBtn('store', 'MAĞAZA', 0),
                       _tabBtn('audit', 'DENETİM', 0),
+                      _tabBtn('risk', 'ŞÜPHELİ', 0),
                     ]),
                   ),
                 ),
@@ -202,6 +204,7 @@ class _OwnerCenterScreenState extends State<OwnerCenterScreen> {
                             'appeals' => _appealsView(),
                             'players' => _playersView(),
                             'audit' => _auditView(),
+                            'risk' => _riskView(),
                             _ => Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                                 SizedBox(width: 330, child: _queue()),
                                 const SizedBox(width: 8),
@@ -929,6 +932,35 @@ class _OwnerCenterScreenState extends State<OwnerCenterScreen> {
     } catch (_) {
       _toast('Geçmiş alınamadı.');
     }
+  }
+
+  Widget _riskView() {
+    List<Map<String, dynamic>> rows(Object? v) => (v as List? ?? const []).map((e) => Map<String, dynamic>.from(e as Map)).toList();
+    final pairs = rows(_list['pairs']);
+    final devices = rows(_list['devices']);
+    Widget line(String a, String b, {Color color = OkeyXColors.muted}) => Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Expanded(flex: 5, child: Text(a, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Colors.white))),
+            Expanded(flex: 6, child: Text(b, style: TextStyle(fontSize: 11, color: color))),
+          ]),
+        );
+    return _box(ListView(children: [
+      const Text('ŞÜPHELİ İKİLİLER', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: OkeyXColors.gold)),
+      const Text('Aynı iki oyuncu sık eşleşiyor ve altın hep aynı yöne akıyorsa ya da aynı cihazı kullanıyorlarsa burada görünür. Otomatik ceza yoktur; incele ve karar ver.', style: TextStyle(fontSize: 10.5, color: OkeyXColors.dim)),
+      const SizedBox(height: 6),
+      if (pairs.isEmpty) const Text('Şu an şüpheli ikili yok.', style: TextStyle(color: OkeyXColors.muted)),
+      for (final p in pairs)
+        line('${p['gainer_name'] ?? p['gainer']}  ⟵  ${p['loser_name'] ?? p['loser']}',
+            '${p['matches']} maç • %${p['one_sided_pct']} tek yönlü • ~${_int(p['flow'])} altın akışı${p['shared_device'] == true ? ' • AYNI CİHAZ' : ''}${p['friends'] == true ? ' • arkadaş' : ''}',
+            color: p['shared_device'] == true ? const Color(0xFFFF8A80) : OkeyXColors.muted),
+      const Divider(color: Colors.white12, height: 22),
+      const Text('ÇOK HESAPLI CİHAZLAR', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: OkeyXColors.gold)),
+      const SizedBox(height: 6),
+      if (devices.isEmpty) const Text('3 ve üzeri hesaplı cihaz yok.', style: TextStyle(color: OkeyXColors.muted)),
+      for (final d in devices)
+        line('${d['device']} • ${rows(d['accounts']).length} hesap', rows(d['accounts']).map((a) => '${a['name'] ?? a['id']}').join(', ')),
+    ]));
   }
 
   Widget _auditView() {

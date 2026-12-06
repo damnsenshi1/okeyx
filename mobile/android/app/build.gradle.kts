@@ -81,4 +81,6 @@ dependencies {
     // Oyun kapalıyken bildirim denetimi (OkxNotifyWorker)
     implementation("androidx.work:work-runtime-ktx:2.9.1")
     implementation("androidx.core:core-ktx:1.13.1")
+    // Play Integrity (yumuşak mod; yalnız risk bayrağı)
+    implementation("com.google.android.play:integrity:1.4.0")
 }

@@ -3,7 +3,7 @@ import asyncio, os, secrets, time, uuid, hashlib, re, json
 from fastapi import APIRouter, HTTPException, Header, Query, WebSocket, WebSocketDisconnect
 from pydantic import BaseModel, Field
 from app.services.game_runtime import ROOMS,new_room,MATCH_INTRO_SECONDS
-from app.services.account_store import STORE,GIFT_CATALOG,GIFT_COOLDOWN_S
+from app.services.account_store import STORE,GIFT_CATALOG,GIFT_COOLDOWN_S,spendable_chips
 from app.services.runtime_persistence import save_runtime, load_runtime, RemoteMirror, restore_from_remote, build_runtime_blob, write_runtime_blob
 from app.core.config import settings
 
@@ -518,6 +518,17 @@ def _spectate_policy(m:dict)->str:
     if _spectators_allowed(m):return 'open'
     return 'friends'
 
+def _same_device_at_table(m:dict,pid:str|None)->bool:
+    """Aynı cihazdan açılmış iki hesap aynı masaya oturamaz (ikinci hesapla
+    kasıtlı kaybedip altın aktarmayı — "jeton boşaltma" — engeller)."""
+    if not pid:return False
+    mine=set((STORE.get(pid) or {}).get('device_ids') or [])
+    if not mine:return False
+    for other in (m.get('player_ids') or {}).values():
+        if not other or other==pid:continue
+        if mine & set((STORE.get(other) or {}).get('device_ids') or []):return True
+    return False
+
 def _blocked_with_room(m:dict,pid:str|None)->bool:
     """Masadaki gerçek oyunculardan biri bu oyuncuyu engellemişse (ya da tersi)
     oyuncu o masaya oturamaz, izleyemez, masa ona listede görünmez."""
@@ -663,7 +674,7 @@ def _required_balance(entry_fee:int,turbo:bool)->int:
     stake=max(0,int(entry_fee));return stake*(10 if turbo else 1)
 
 def _preflight_balance(account:dict,entry_fee:int,turbo:bool)->None:
-    required=_required_balance(entry_fee,turbo);current=int(account.get('chips',0))
+    required=_required_balance(entry_fee,turbo);current=spendable_chips(account)
     if current<required:raise HTTPException(402,f'insufficient_balance:{required}:{current}')
 
 def _charge_entries(room_id:str)->tuple[bool,str]:
@@ -674,9 +685,33 @@ def _charge_entries(room_id:str)->tuple[bool,str]:
         if room.state.players[seat].bot:continue
         a=STORE.get(pid)
         if not a:return False,'account_not_found'
-        if a['chips']<required:return False,f'not_enough_chips:{seat}'
+        if spendable_chips(a)<required:return False,f'not_enough_chips:{seat}'
     m['economy_charged']=True
+    # Maç sürerken masa ücreti kadar altın kilitlenir (transfer/harcama ile
+    # hesaplaşmadan kaçılamaz). Hesaplaşmada ya da başlatma başarısızsa kalkar.
+    key=_match_lock_key(room_id,m);locked=[]
+    for seat,pid in m['player_ids'].items():
+        if room.state.players[seat].bot or not STORE.get(pid):continue
+        STORE.lock_match_chips(pid,key,required);locked.append(pid)
+    m['match_lock']={'key':key,'pids':locked}
     return True,'stake_checked'
+
+def _match_lock_key(room_id:str,m:dict)->str:
+    return f"{room_id}:{m.get('created_at',0)}:{int(m.get('match_seq',0) or 0)}"
+
+def _release_match_locks(room_id:str,pid:str|None=None)->None:
+    m=ROOM_META.get(room_id)
+    lock=(m or {}).get('match_lock') or {}
+    key=lock.get('key')
+    if not key:return
+    pids=[pid] if pid else list(lock.get('pids') or [])
+    for p in pids:
+        try:STORE.unlock_match_chips(p,key)
+        except Exception:pass
+    if pid:
+        lock['pids']=[p for p in lock.get('pids') or [] if p!=pid]
+    else:
+        m['match_lock']={}
 
 
 DISCONNECT_GRACE_SECONDS=45
@@ -741,6 +776,7 @@ def _fill_bots_and_start(room_id:str,level:str='medium')->bool:
         for seat in auto_added:
             m['bot_seats'].discard(seat)
             p=room.state.player(seat);p.bot=True;p.user_id=f'bot-seat-{seat}';p.name='Boş Koltuk'
+        _release_match_locks(room_id)
         m['economy_charged']=False
         m['quick_fill_error']=started.code
         _touch(room_id)
@@ -829,7 +865,7 @@ def _canak_round_start(room_id:str)->None:
     fee=_canak_fee(room)
     for seat,pid in list(m.get('player_ids',{}).items()):
         if room.state.players[seat].bot or not STORE.get(pid):continue
-        if STORE.debit(pid,fee,'table_canak',notify=False):
+        if STORE.debit(pid,fee,'table_canak',notify=False,ignore_lock=True):
             m['canak_pot']=int(m.get('canak_pot',0) or 0)+fee
 
 def _table_canak(room_id:str,room,m:dict,flags:dict,winner)->None:
@@ -877,6 +913,13 @@ def _hand_multipliers(room)->list[int]:
     return out
 
 def _settle_if_finished(room_id:str):
+    try:
+        _settle_match(room_id)
+    finally:
+        m=ROOM_META.get(room_id)
+        if m and m.get('settled'):_release_match_locks(room_id)
+
+def _settle_match(room_id:str):
     room=ROOMS.get(room_id);m=ROOM_META.get(room_id)
     if not room or not m or m.get('settled') or not room.state.match_finished:return
     if m.get('practice'):
@@ -959,48 +1002,57 @@ def _settle_if_finished(room_id:str):
 
     # Kalıcı tek seferlik anahtar: sunucu yeniden başlayıp oda görüntüsü
     # "settled=False" ile geri gelse bile aynı maç ikinci kez ödenmez.
-    settle_key=f"{room_id}:{m.get('created_at',0)}:{int(m.get('match_seq',0) or 0)}"
-    if not STORE.claim_once('match_settlement',settle_key):
+    # Tek parça hesaplaşma: anahtar, düşmeler ve ödemeler hesap deposunun
+    # kilidi altında yapılır; kalıcı kayıt (2 sn'lik Supabase fotoğrafı) bu
+    # işlemin ortasını asla yakalayamaz — ya hepsi ya hiçbiri kaydedilir.
+    with STORE._lock:
+        settle_key=f"{room_id}:{m.get('created_at',0)}:{int(m.get('match_seq',0) or 0)}"
+        if not STORE.claim_once('match_settlement',settle_key):
+            m['settled']=True
+            m.setdefault('settlement',{'status':'duplicate_blocked','key':settle_key})
+            return
         m['settled']=True
-        m.setdefault('settlement',{'status':'duplicate_blocked','key':settle_key})
-        return
-    m['settled']=True
 
-    # Önce kaybedenlerden düş (bakiyede olan kadar — maç ortasında harcayan
-    # oyuncu hesaplaşmayı kilitleyemez), sonra kazananlara gerçekten tahsil
-    # edilen tutar kadar öde. Böylece hiçbir durumda yoktan para doğmaz.
-    participants=[]
-    applied=[]
-    requested=0;collected=0
-    for seat,pid in m['player_ids'].items():
-        participants.append({'id':pid,'name':room.state.players[seat].name,'seat':seat})
-    for seat,pid in m['player_ids'].items():
-        delta=int(net_deltas.get(seat,0))
-        if delta>=0:continue
-        if not STORE.get(pid):
-            collected+=-delta;requested+=-delta  # hesabı olmayan (bot devri) — eski davranış
-            continue
-        took=STORE.debit_upto(pid,-delta,f'{room.state.room_name} • {rank_by_seat[seat]}. sıra')
-        requested+=-delta;collected+=took
-        if took!=-delta:
-            net_deltas[seat]=-took;gross_deltas[seat]=-took
-        applied.append({'seat':seat,'delta':-took,'gross':-took,'commission':0,'ok':True,'shortfall':(-delta)-took})
-    shortfall=max(0,requested-collected)
-    turbo_solo=bool(room.state.turbo and room.state.team_mode!='paired')
-    if shortfall and not turbo_solo and requested>0:
-        total_pos=sum(v for v in gross_deltas.values() if v>0) or 1
-        for seat in list(gross_deltas):
-            if gross_deltas[seat]>0:
-                cut=-(-shortfall*gross_deltas[seat]//total_pos)  # yukarı yuvarla: asla fazla ödeme yok
-                gross_deltas[seat]=max(0,gross_deltas[seat]-cut)
-                commissions[seat]=int(round(gross_deltas[seat]*commission_rate))
-                net_deltas[seat]=gross_deltas[seat]-commissions[seat]
-        house_fee=sum(commissions.values())
-    for seat,pid in m['player_ids'].items():
-        delta=int(net_deltas.get(seat,0))
-        if delta<=0 or not STORE.get(pid):continue
-        STORE.credit(pid,delta,f'{room.state.room_name} • {rank_by_seat[seat]}. sıra • %{int(round(commission_rate*100))} masa komisyonu sonrası',notify=False)
-        applied.append({'seat':seat,'delta':delta,'gross':gross_deltas[seat],'commission':commissions[seat],'ok':True})
+        # Önce kaybedenlerden düş (bakiyede olan kadar — maç ortasında harcayan
+        # oyuncu hesaplaşmayı kilitleyemez), sonra kazananlara gerçekten tahsil
+        # edilen tutar kadar öde. Böylece hiçbir durumda yoktan para doğmaz.
+        participants=[]
+        applied=[]
+        requested=0;collected=0
+        for seat,pid in m['player_ids'].items():
+            participants.append({'id':pid,'name':room.state.players[seat].name,'seat':seat})
+        for seat,pid in m['player_ids'].items():
+            delta=int(net_deltas.get(seat,0))
+            if delta>=0:continue
+            if not STORE.get(pid):
+                collected+=-delta;requested+=-delta  # hesabı olmayan (bot devri) — eski davranış
+                continue
+            took=STORE.debit_upto(pid,-delta,f'{room.state.room_name} • {rank_by_seat[seat]}. sıra')
+            requested+=-delta;collected+=took
+            if took!=-delta:
+                net_deltas[seat]=-took;gross_deltas[seat]=-took
+            applied.append({'seat':seat,'delta':-took,'gross':-took,'commission':0,'ok':True,'shortfall':(-delta)-took})
+        shortfall=max(0,requested-collected)
+        turbo_solo=bool(room.state.turbo and room.state.team_mode!='paired')
+        if shortfall and not turbo_solo and requested>0:
+            total_pos=sum(v for v in gross_deltas.values() if v>0) or 1
+            for seat in list(gross_deltas):
+                if gross_deltas[seat]>0:
+                    cut=-(-shortfall*gross_deltas[seat]//total_pos)  # yukarı yuvarla: asla fazla ödeme yok
+                    gross_deltas[seat]=max(0,gross_deltas[seat]-cut)
+                    commissions[seat]=int(round(gross_deltas[seat]*commission_rate))
+                    net_deltas[seat]=gross_deltas[seat]-commissions[seat]
+            house_fee=sum(commissions.values())
+        for seat,pid in m['player_ids'].items():
+            delta=int(net_deltas.get(seat,0))
+            if delta<=0 or not STORE.get(pid):continue
+            STORE.credit(pid,delta,f'{room.state.room_name} • {rank_by_seat[seat]}. sıra • %{int(round(commission_rate*100))} masa komisyonu sonrası',notify=False)
+            applied.append({'seat':seat,'delta':delta,'gross':gross_deltas[seat],'commission':commissions[seat],'ok':True})
+        try:
+            STORE.record_pair_results([{'pid':pid,'delta':int(net_deltas.get(seat,0)),'rank':rank_by_seat[seat]}
+                                       for seat,pid in m['player_ids'].items() if not room.state.players[seat].bot])
+        except Exception:
+            pass
     gross_total=sum(gross_deltas.values());net_total=sum(net_deltas.values())
     # Son maç kaydı: masada olmayan (çıkmış / bağlantısı kopmuş, yerine bot oynamış)
     # oyuncu lobiye dönünce sonucu görür.
@@ -1315,7 +1367,7 @@ async def quick_room(body:JoinRoomIn):
         if not m.get('quick_match'):continue
         if m.get('password_hash'):continue
         if not _level_compatible(rid,my_level):continue
-        if _kicked_recently(m,body.player_id) or _blocked_with_room(m,body.player_id):continue
+        if _kicked_recently(m,body.player_id) or _blocked_with_room(m,body.player_id) or _same_device_at_table(m,body.player_id):continue
         if body.turbo is not None and r.state.turbo!=body.turbo:continue
         if body.variant and r.state.variant!=body.variant:continue
         if body.team_mode and r.state.team_mode!=body.team_mode:continue
@@ -1336,7 +1388,9 @@ async def quick_room(body:JoinRoomIn):
             ok,code=_charge_entries(rid)
             if not ok:raise HTTPException(402,code)
             started=r.start_match(int(m.get('owner_seat',0) or 0))
-            if not started.ok:raise HTTPException(409,started.code)
+            if not started.ok:
+                _release_match_locks(rid);m['economy_charged']=False
+                raise HTTPException(409,started.code)
             _canak_round_start(rid)
             _touch(rid)
         else:
@@ -1401,6 +1455,7 @@ async def join_room(room_id:str,body:JoinRoomIn):
     if r.state.phase!='waiting':raise HTTPException(409,'room_already_started')
     if _kicked_recently(m,body.player_id):raise HTTPException(403,'kicked_recently')
     if _blocked_with_room(m,body.player_id):raise HTTPException(403,'blocked_player_at_table')
+    if _same_device_at_table(m,body.player_id):raise HTTPException(403,'same_device_at_table')
     _preflight_balance(account,r.state.entry_fee,r.state.turbo)
     password_hash=m.get('password_hash')
     invited=body.player_id in m.get('invited_player_ids',set())
@@ -1417,7 +1472,9 @@ async def join_room(room_id:str,body:JoinRoomIn):
         ok,code=_charge_entries(room_id)
         if not ok:raise HTTPException(402,code)
         started=r.start_match(int(m.get('owner_seat',0) or 0))
-        if not started.ok:raise HTTPException(409,started.code)
+        if not started.ok:
+            _release_match_locks(room_id);m['economy_charged']=False
+            raise HTTPException(409,started.code)
         _touch(room_id)
     await _broadcast(room_id)
     return {'room_id':room_id,'seat':seat,'reconnect_token':token,'state':_state(room_id,seat)}
@@ -1834,9 +1891,10 @@ async def leave_room(room_id:str,body:LeaveIn):
     pid=m['player_ids'].get(body.seat)
     stake=max(0,int(r.state.entry_fee))
     if pid and STORE.get(pid):
-        ok=STORE.debit(pid,stake,f'{r.state.room_name} • maçtan ayrılma cezası',notify=False)
+        ok=STORE.debit(pid,stake,f'{r.state.room_name} • maçtan ayrılma cezası',notify=False,ignore_lock=True)
         if not ok:
             return {'ok':False,'code':'leave_forfeit_insufficient_balance'}
+        _release_match_locks(room_id,pid)
     r.takeover_by_bot(body.seat,'medium')
     m.setdefault('left_seats',set()).add(int(body.seat))
     m['player_ids'].pop(body.seat,None);m['seat_tokens'].pop(body.seat,None);m.setdefault('bot_seats',set()).discard(body.seat)
