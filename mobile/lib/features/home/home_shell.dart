@@ -1128,6 +1128,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         onPlay101: () => _openModeSheet(false),
         onPlayKlasik: () => _openModeSheet(true),
         onSlot: () => _openChanceGame('slot'),
+        onGame: (kind) => unawaited(_openChanceGame(kind)),
         onScratch: () => _openChanceGame('scratch'),
         onVillage: _openFunVillage,
         onPrivateTables: () {

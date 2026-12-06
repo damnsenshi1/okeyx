@@ -2027,14 +2027,28 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       playerId: pid,
       seed: player,
       social: !mine && pid.isNotEmpty,
+      // Hediye listesi profilin içinde: dokunulan hediye doğrudan bu oyuncuya gider.
+      gifts: !mine && giftsOn && seat >= 0 ? _profileGifts() : const [],
+      onGift: !mine && giftsOn && seat >= 0 ? (id) => unawaited(_sendGift(id, seat)) : null,
       actions: [
-        if (!mine && giftsOn) ProfileAction('Hediye At', Icons.card_giftcard_rounded, () => unawaited(_openGiftPicker(targetSeat: seat)), primary: true),
         if (!mine && pid.isNotEmpty) ProfileAction(_mutedIds.contains(pid) ? 'Sesini Aç' : 'Sessize Al', Icons.volume_off_rounded, () => unawaited(_toggleTableMute(pid, name))),
         if (!mine && pid.isNotEmpty) ProfileAction('Altın Gönder', Icons.paid_rounded, () => unawaited(_sendCoinsAtTable(pid, name))),
         if (!mine && isHost && waiting && seat >= 0) ProfileAction('Masadan At', Icons.logout_rounded, () => unawaited(_confirmKickPlayer(seat, name)), danger: true),
       ],
     );
   }
+
+  static const _treatGiftIds = {'tea', 'coffee', 'simit', 'lokum', 'doner', 'ayran'};
+
+  List<ProfileGift> _profileGifts() => [
+        for (final g in _kGifts)
+          ProfileGift(
+            g.id,
+            g.name,
+            g.style == 'stick' ? 'Şaka' : _treatGiftIds.contains(g.id) ? 'İkram' : g.style == 'float' ? 'Sevgi' : 'Gösteri',
+            GiftArtIcon(g.id, size: 38),
+          ),
+      ];
 
   Future<void> _legacyPlayerCard(Map<String, dynamic> player) async {
     final seat = _integer(player['seat']);
@@ -7926,6 +7940,11 @@ class _RoundResultDialogState extends State<_RoundResultDialog> {
         // Android dışındaki yerel testlerde paylaşım özelliği build'i bloklamasın.
         // Platforma özel paylaşım kanalı eklendiğinde aynı kart kullanılabilir.
         debugPrint('OkeyX share card hazır: $shareText (${bytes.length} bytes)');
+      }
+    }catch(e){
+      debugPrint('OKEYX_SHARE_FAIL $e');
+      if(mounted){
+        ScaffoldMessenger.maybeOf(context)?.showSnackBar(const SnackBar(content: Text('Paylaşım açılamadı, tekrar dene.')));
       }
     }finally{if(mounted)setState(()=>_sharing=false);}
   }

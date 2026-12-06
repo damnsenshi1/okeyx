@@ -188,6 +188,10 @@ class ChanceHall extends StatelessWidget {
       'slot' => SlotDialog(api: api, config: _map(cfg), wallet: wallet, onRefresh: onRefresh, onMessage: onMessage, onOpenStore: onOpenStore, onWalletChanged: onWalletChanged, soundEnabled: soundEnabled, vibrationEnabled: vibrationEnabled),
       'scratch' => ScratchDialog(api: api, config: _map(cfg), wallet: wallet, onRefresh: onRefresh, onOpenStore: onOpenStore, onWalletChanged: onWalletChanged, soundEnabled: soundEnabled),
       'guess' => GuessDialog(api: api, config: _map(cfg), wallet: wallet, onRefresh: onRefresh, onOpenStore: onOpenStore, onWalletChanged: onWalletChanged, soundEnabled: soundEnabled),
+      'horse' => HorseDialog(api: api, config: _map(cfg), wallet: wallet, onRefresh: onRefresh, onMessage: onMessage, onOpenStore: onOpenStore, onWalletChanged: onWalletChanged, soundEnabled: soundEnabled, vibrationEnabled: vibrationEnabled),
+      'circus' => CircusDialog(api: api, config: _map(cfg), wallet: wallet, onRefresh: onRefresh, onMessage: onMessage, onOpenStore: onOpenStore, onWalletChanged: onWalletChanged, soundEnabled: soundEnabled, vibrationEnabled: vibrationEnabled),
+      'drop' => DropDialog(api: api, config: _map(cfg), wallet: wallet, onRefresh: onRefresh, onOpenStore: onOpenStore, onWalletChanged: onWalletChanged, soundEnabled: soundEnabled, vibrationEnabled: vibrationEnabled),
+      'tower' => TowerDialog(api: api, config: _map(cfg), wallet: wallet, onRefresh: onRefresh, onOpenStore: onOpenStore, onWalletChanged: onWalletChanged, soundEnabled: soundEnabled, vibrationEnabled: vibrationEnabled),
       _ => const SizedBox.shrink(),
     };
     if (page is SizedBox) return false;

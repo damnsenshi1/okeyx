@@ -22,6 +22,15 @@ class ProfileAction {
   final bool primary;
 }
 
+/// Profilden doğrudan atılabilen hediye (masada).
+class ProfileGift {
+  const ProfileGift(this.id, this.name, this.category, this.icon);
+  final String id;
+  final String name;
+  final String category;
+  final Widget icon;
+}
+
 /// Her yerden aynı oyuncu profili: masa, arkadaşlar, sohbet, sıralama, oda kartı.
 /// [seed] elde olan bilgilerle kart hemen açılır; sunucudan güncel profil gelince tazelenir.
 Future<void> showPlayerProfileSheet(
@@ -31,6 +40,8 @@ Future<void> showPlayerProfileSheet(
   Map<String, dynamic> seed = const {},
   List<ProfileAction> actions = const [],
   bool social = true,
+  List<ProfileGift> gifts = const [],
+  void Function(String giftId)? onGift,
 }) {
   return showGeneralDialog<void>(
     context: context,
@@ -42,17 +53,19 @@ Future<void> showPlayerProfileSheet(
       final v = Curves.easeOutBack.transform(a.value.clamp(0.0, 1.0));
       return Opacity(opacity: a.value.clamp(0.0, 1.0), child: Transform.scale(scale: .9 + .1 * v, child: child));
     },
-    pageBuilder: (ctx, _, __) => _PlayerProfileSheet(api: api, playerId: playerId, seed: seed, actions: actions, social: social),
+    pageBuilder: (ctx, _, __) => _PlayerProfileSheet(api: api, playerId: playerId, seed: seed, actions: actions, social: social, gifts: onGift == null ? const [] : gifts, onGift: onGift),
   );
 }
 
 class _PlayerProfileSheet extends StatefulWidget {
-  const _PlayerProfileSheet({required this.api, required this.playerId, required this.seed, required this.actions, required this.social});
+  const _PlayerProfileSheet({required this.api, required this.playerId, required this.seed, required this.actions, required this.social, this.gifts = const [], this.onGift});
   final LobbyApiClient api;
   final String playerId;
   final Map<String, dynamic> seed;
   final List<ProfileAction> actions;
   final bool social;
+  final List<ProfileGift> gifts;
+  final void Function(String giftId)? onGift;
   @override
   State<_PlayerProfileSheet> createState() => _PlayerProfileSheetState();
 }
@@ -60,7 +73,11 @@ class _PlayerProfileSheet extends StatefulWidget {
 class _PlayerProfileSheetState extends State<_PlayerProfileSheet> {
   late Map<String, dynamic> p = Map<String, dynamic>.from(widget.seed);
   bool _loading = true;
-  int _tab = 0;
+  // Masada hediye atılabiliyorsa profil doğrudan "Hediye At" sekmesiyle açılır.
+  late int _tab = _canGift ? 3 : 0;
+  String _giftCat = '';
+
+  bool get _canGift => widget.gifts.isNotEmpty && widget.onGift != null && widget.playerId != widget.api.profile.userId;
   String _note = '';
 
   static int _i(dynamic v) => v is num ? v.toInt() : int.tryParse('$v') ?? 0;
@@ -185,6 +202,7 @@ class _PlayerProfileSheetState extends State<_PlayerProfileSheet> {
                         padding: const EdgeInsets.all(3),
                         decoration: BoxDecoration(color: Colors.black.withValues(alpha: .28), borderRadius: BorderRadius.circular(99)),
                         child: Row(children: [
+                          if (_canGift) _tabBtn(3, 'Hediye At'),
                           _tabBtn(0, 'İstatistik'),
                           _tabBtn(1, 'Hediyeler'),
                           _tabBtn(2, 'Başarımlar'),
@@ -202,6 +220,7 @@ class _PlayerProfileSheetState extends State<_PlayerProfileSheet> {
                         key: ValueKey(_tab),
                         child: switch (_tab) {
                           1 => _giftsTab(),
+                          3 => _sendGiftTab(),
                           2 => _achievementsTab(),
                           _ => _statsTab(games, wins, losses, rate, _i(st['best_streak']), _i(st['current_streak']), tierName),
                         },
@@ -219,6 +238,67 @@ class _PlayerProfileSheetState extends State<_PlayerProfileSheet> {
         ),
       ),
     );
+  }
+
+  Widget _sendGiftTab() {
+    final cats = <String>[];
+    for (final g in widget.gifts) {
+      if (!cats.contains(g.category)) cats.add(g.category);
+    }
+    final cat = cats.contains(_giftCat) ? _giftCat : (cats.isEmpty ? '' : cats.first);
+    final list = widget.gifts.where((g) => g.category == cat).toList();
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      SizedBox(
+        height: 28,
+        child: ListView(scrollDirection: Axis.horizontal, children: [
+          for (final c in cats)
+            Padding(
+              padding: const EdgeInsets.only(right: 6),
+              child: GestureDetector(
+                onTap: () => setState(() => _giftCat = c),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(99),
+                    color: c == cat ? OkeyXColors.gold.withValues(alpha: .22) : Colors.white.withValues(alpha: .06),
+                    border: Border.all(color: c == cat ? OkeyXColors.gold : Colors.white24),
+                  ),
+                  child: Text(c, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: c == cat ? OkeyXColors.gold : Colors.white70)),
+                ),
+              ),
+            ),
+        ]),
+      ),
+      const SizedBox(height: 8),
+      Expanded(
+        child: GridView.builder(
+          gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(maxCrossAxisExtent: 74, mainAxisSpacing: 6, crossAxisSpacing: 6, childAspectRatio: .86),
+          itemCount: list.length,
+          itemBuilder: (_, i) {
+            final g = list[i];
+            return GestureDetector(
+              onTap: () {
+                Navigator.of(context).pop();
+                widget.onGift!(g.id);
+              },
+              child: Container(
+                decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), color: Colors.black.withValues(alpha: .26), border: Border.all(color: Colors.white12)),
+                padding: const EdgeInsets.all(4),
+                child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                  Expanded(child: Center(child: g.icon)),
+                  Text(g.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800, color: Colors.white70)),
+                ]),
+              ),
+            );
+          },
+        ),
+      ),
+      const Padding(
+        padding: EdgeInsets.only(top: 4),
+        child: Text('Ücretsiz • dokun, gitsin', textAlign: TextAlign.center, style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: OkeyXColors.muted)),
+      ),
+    ]);
   }
 
   Widget _actions(String targetId, String name) {
