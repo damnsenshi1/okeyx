@@ -450,58 +450,109 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
     return OkeyXColors.mint;
   }
 
+  String _invCat = '';
+
+  /// ENVANTER: kategori sekmeleri + her eşya kendi gerçek önizlemesiyle
+  /// (çerçeve avatarda, taş/ıstaka/örtü gerçek görünümüyle). Dokun → kullan.
   Widget _inventory() {
     final all = _list(_hub['cosmetics']).map(_map).where((x) => x['owned'] == true).toList();
-    final groups = <String, List<Map<String, dynamic>>>{};
-    for (final item in all) {
-      groups.putIfAbsent('${item['category']}', () => <Map<String, dynamic>>[]).add(item);
+    const order = ['frame', 'tiles', 'rack', 'cloth', 'name_color', 'title', 'badge', 'avatar', 'victory_fx', 'spawn_fx', 'music_kit', 'sound_pack', 'emoji_pack', 'chat_fx'];
+    final cats = <String>[for (final c in order) if (all.any((x) => '${x['category']}' == c)) c,
+      for (final x in all) if (!order.contains('${x['category']}')) '${x['category']}'];
+    final uniq = <String>[];
+    for (final c in cats) {
+      if (!uniq.contains(c)) uniq.add(c);
     }
+    final cat = uniq.contains(_invCat) ? _invCat : (uniq.isEmpty ? '' : uniq.first);
+    final items = all.where((x) => '${x['category']}' == cat).toList()
+      ..sort((x, y) => (y['equipped'] == true ? 1 : 0).compareTo(x['equipped'] == true ? 1 : 0));
+    final cardW = widget.compact ? 150.0 : 176.0;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Row(children: [
         _titleWidget('ENVANTER'),
+        const SizedBox(width: 8),
+        Text('${all.length} eşya', style: const TextStyle(fontSize: 11, color: Colors.white54, fontWeight: FontWeight.w800)),
         const Spacer(),
         TextButton.icon(onPressed: _busy ? null : () => unawaited(_showPurchaseHistory()), icon: const Icon(Icons.receipt_long_rounded, size: 15), label: const Text('SATIN ALMA GEÇMİŞİ', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900))),
       ]),
       if (all.isEmpty)
         _emptyState(Icons.inventory_2_outlined, 'Envanterin henüz boş.', 'Mağazadan kozmetik alabilir veya Okey Pass ödüllerinden kazanabilirsin.'),
-      for (final entry in groups.entries) ...[
-        Padding(
-          padding: const EdgeInsets.only(top: 4, bottom: 6),
-          child: Text(_categoryName(entry.key).toUpperCase(), style: const TextStyle(fontSize: 10.0, color: OkeyXColors.gold, fontWeight: FontWeight.w900, letterSpacing: .7)),
-        ),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: entry.value.map((item) => _card(width: widget.compact ? 175 : 215, child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-            Row(children: [
-              _cosmeticIcon('${item['category']}'),
-              const SizedBox(width: 8),
-              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('${item['name']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900)),
-                Text(item['equipped'] == true ? 'Masada aktif' : 'Kullanıma hazır', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 10.5, color: item['equipped'] == true ? OkeyXColors.mint : Colors.white54)),
-              ])),
-              GestureDetector(
-                onTap: item['equipped'] == true || _busy ? null : () => _equip('${item['id']}'),
-                child: Icon(item['equipped'] == true ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded, color: item['equipped'] == true ? OkeyXColors.mint : Colors.white38, size: 22),
-              ),
-            ]),
-            // Dinle / önizle / varsayılana dön: ayrı küçük satır, ad sıkışmaz.
-            if ('${item['category']}' == 'music_kit' || '${item['category']}' == 'victory_fx' || '${item['category']}' == 'spawn_fx' || (item['equipped'] == true && item['default'] != true))
+      if (uniq.isNotEmpty)
+        SizedBox(
+          height: 34,
+          child: ListView(scrollDirection: Axis.horizontal, children: [
+            for (final c in uniq)
               Padding(
-                padding: const EdgeInsets.only(top: 6),
-                child: Wrap(spacing: 6, children: [
-                  if ('${item['category']}' == 'music_kit')
-                    _miniAction(Icons.play_arrow_rounded, 'DİNLE', () => unawaited(GameAudio.playMusicKit('${item['id']}.ogg', enabled: true))),
-                  if ('${item['category']}' == 'victory_fx' || '${item['category']}' == 'spawn_fx')
-                    _miniAction(Icons.visibility_rounded, 'ÖNİZLE', () => _previewFx(item)),
-                  if (item['equipped'] == true && item['default'] != true)
-                    _miniAction(Icons.restart_alt_rounded, 'VARSAYILAN', _busy ? null : () => _unequip('${item['category']}')),
+                padding: const EdgeInsets.only(right: 6),
+                child: GestureDetector(
+                  onTap: () => setState(() => _invCat = c),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 160),
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(99),
+                      gradient: c == cat ? const LinearGradient(colors: [Color(0xFFFFE08A), Color(0xFFE9A93A)]) : null,
+                      color: c == cat ? null : Colors.white.withValues(alpha: .06),
+                      border: Border.all(color: c == cat ? const Color(0xFFFFF1C2) : Colors.white24),
+                    ),
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      Text(_categoryName(c), style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: c == cat ? const Color(0xFF2A1A05) : Colors.white70)),
+                      const SizedBox(width: 5),
+                      Text('${all.where((x) => '${x['category']}' == c).length}', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900, color: c == cat ? const Color(0xFF6A4A10) : Colors.white38)),
+                    ]),
+                  ),
+                ),
+              ),
+          ]),
+        ),
+      const SizedBox(height: 10),
+      Wrap(
+        spacing: 10,
+        runSpacing: 10,
+        children: [
+          for (final item in items)
+            GestureDetector(
+              onTap: item['equipped'] == true || _busy ? null : () => _equip('${item['id']}'),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                width: cardW,
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(16),
+                  gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF2A1A5C), Color(0xFF160D33)]),
+                  border: Border.all(color: item['equipped'] == true ? OkeyXColors.mint : rarityColor('${item['rarity'] ?? 'common'}').withValues(alpha: .55), width: item['equipped'] == true ? 2 : 1.2),
+                  boxShadow: [if (item['equipped'] == true) BoxShadow(color: OkeyXColors.mint.withValues(alpha: .35), blurRadius: 14)],
+                ),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+                  Stack(children: [
+                    CosmeticPreview(item: item, height: widget.compact ? 78 : 92),
+                    Positioned(
+                      right: 6,
+                      top: 6,
+                      child: Icon(item['equipped'] == true ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded, color: item['equipped'] == true ? OkeyXColors.mint : Colors.white30, size: 20),
+                    ),
+                  ]),
+                  const SizedBox(height: 6),
+                  Text('${item['name']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w900)),
+                  Text(item['equipped'] == true ? 'Kullanılıyor' : 'Dokun, kullan', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: item['equipped'] == true ? OkeyXColors.mint : Colors.white54)),
+                  if ('${item['category']}' == 'music_kit' || '${item['category']}' == 'victory_fx' || '${item['category']}' == 'spawn_fx' || (item['equipped'] == true && item['default'] != true))
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: Wrap(spacing: 6, runSpacing: 4, children: [
+                        if ('${item['category']}' == 'music_kit')
+                          _miniAction(Icons.play_arrow_rounded, 'DİNLE', () => unawaited(GameAudio.playMusicKit('${item['id']}.ogg', enabled: true))),
+                        if ('${item['category']}' == 'victory_fx' || '${item['category']}' == 'spawn_fx')
+                          _miniAction(Icons.visibility_rounded, 'ÖNİZLE', () => _previewFx(item)),
+                        if (item['equipped'] == true && item['default'] != true)
+                          _miniAction(Icons.restart_alt_rounded, 'VARSAYILAN', _busy ? null : () => _unequip('${item['category']}')),
+                      ]),
+                    ),
                 ]),
               ),
-          ]))).toList(),
-        ),
-        const SizedBox(height: 8),
-      ],
+            ),
+        ],
+      ),
     ]);
   }
 
@@ -1082,7 +1133,7 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
     return '${_compact(_int(r['coins']))} altın';
   }
 
-  String _categoryName(String category) => switch (category) { 'rack' => 'Istaka', 'tiles' => 'Taş tasarımı', 'cloth' => 'Masa örtüsü', 'frame' => 'Profil çerçevesi', 'avatar' => 'Avatar', 'emoji_pack' => 'Emoji paketi', 'sound_pack' => 'Ses paketi', 'music_kit' => 'Müzik kiti', 'victory_fx' => 'Bitiş efekti', 'spawn_fx' => 'Masa giriş efekti', 'title' => 'Unvan', _ => category };
+  String _categoryName(String category) => switch (category) { 'rack' => 'Istaka', 'tiles' => 'Taş tasarımı', 'cloth' => 'Masa örtüsü', 'frame' => 'Profil çerçevesi', 'avatar' => 'Avatar', 'emoji_pack' => 'Emoji paketi', 'sound_pack' => 'Ses paketi', 'music_kit' => 'Müzik kiti', 'victory_fx' => 'Bitiş efekti', 'spawn_fx' => 'Masa giriş efekti', 'title' => 'Unvan', 'name_color' => 'İsim rengi', 'badge' => 'Rozet', 'chat_fx' => 'Sohbet efekti', _ => category };
   String _compact(int value) {
     final negative = value < 0;
     final abs = value.abs();

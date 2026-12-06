@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from copy import deepcopy
+import re
 import hashlib
 import secrets
 import time
@@ -1367,19 +1368,58 @@ class Phase4Service:
                     # Kesin RTP raporu: ayar • matematik • simülasyon • gerçek oyunlar.
                     "rtp_lab":__import__("app.services.rtp_lab",fromlist=["report"]).report(cfg.get("side_games",{}),self.realized_rtp(),6000),
                     "audit":deepcopy(list(reversed(self._global().get("admin_audit",[])[-80:])))}
-    def staff_update_cosmetic(self,actor,item_id,patch):
+    COSMETIC_CATEGORIES=("frame","tiles","rack","cloth","name_color","title","badge","avatar","victory_fx","spawn_fx","music_kit","sound_pack","emoji_pack","chat_fx")
+    def staff_cosmetics(self,actor):
+        """Yönetim: mağazadaki tüm kozmetikler (gizliler dahil)."""
         self.require_staff(actor,"economy")
         with self.store._lock:
-            item=next((x for x in self._global()["config"].get("cosmetics",[]) if x.get("id")==item_id),None)
-            if not item:return {"ok":False,"code":"item_not_found"}
-            before={k:item.get(k) for k in ("price","currency","discount_percent","store_hidden","name")}
+            return {"ok":True,"items":deepcopy(self._global()["config"].get("cosmetics",[])),"categories":list(self.COSMETIC_CATEGORIES)}
+    def staff_update_cosmetic(self,actor,item_id,patch):
+        self.require_staff(actor,"economy")
+        patch=patch if isinstance(patch,dict) else {}
+        with self.store._lock:
+            items=self._global()["config"].setdefault("cosmetics",[])
+            item=next((x for x in items if x.get("id")==item_id),None)
+            created=False
+            if not item:
+                if not patch.get("create"):return {"ok":False,"code":"item_not_found"}
+                # Yeni ürün: kimlik küçük harf/rakam/alt çizgi; kategori bilinen biri; ad zorunlu.
+                if not re.fullmatch(r"[a-z0-9_]{3,40}",str(item_id or "")):return {"ok":False,"code":"invalid_item_id"}
+                if patch.get("category") not in self.COSMETIC_CATEGORIES:return {"ok":False,"code":"invalid_category"}
+                if not str(patch.get("name") or "").strip():return {"ok":False,"code":"name_required"}
+                item={"id":item_id,"category":patch["category"],"name":"","currency":"coins","price":0,"rarity":"common"}
+                items.append(item);created=True
+            keys=("price","currency","discount_percent","store_hidden","name","rarity","featured","sort_order","color","emoji")
+            before={k:item.get(k) for k in keys}
             if "price" in patch:item["price"]=max(0,min(1_000_000_000,int(patch["price"])))
             if patch.get("currency") in ("coins","diamonds"):item["currency"]=patch["currency"]
             if "discount_percent" in patch:item["discount_percent"]=max(0,min(90,int(patch["discount_percent"])))
             if "store_hidden" in patch:item["store_hidden"]=bool(patch["store_hidden"])
             if "name" in patch and str(patch["name"]).strip():item["name"]=str(patch["name"]).strip()[:40]
-            self._audit(actor,"cosmetic_update",item_id=item_id,before=before,after={k:item.get(k) for k in before})
-            self.store._save();return {"ok":True,"item":deepcopy(item)}
+            if patch.get("rarity") in ("common","rare","epic","legendary"):item["rarity"]=patch["rarity"]
+            if "featured" in patch:item["featured"]=bool(patch["featured"])
+            if "sort_order" in patch:item["sort_order"]=max(0,min(9999,int(patch["sort_order"])))
+            if "color" in patch and item.get("category")=="name_color":
+                c=str(patch["color"] or "").strip()
+                if c=="rainbow" or re.fullmatch(r"#[0-9A-Fa-f]{6}",c):item["color"]=c
+            if "emoji" in patch and item.get("category")=="badge":item["emoji"]=str(patch["emoji"] or "")[:8]
+            self._audit(actor,"cosmetic_create" if created else "cosmetic_update",item_id=item_id,before=before,after={k:item.get(k) for k in keys})
+            self.store._save();return {"ok":True,"item":deepcopy(item),"created":created}
+    def staff_grant_cosmetic(self,actor,player_id,item_id,reason=""):
+        """Yönetim: oyuncuya kozmetik hediye eder (denetim kaydına yazılır, oyuncuya bildirim gider)."""
+        self.require_staff(actor,"economy")
+        with self.store._lock:
+            if player_id not in self.store._data.get("accounts",{}):return {"ok":False,"code":"player_not_found"}
+            item=next((x for x in self._global()["config"].get("cosmetics",[]) if x.get("id")==item_id),None)
+            if not item:return {"ok":False,"code":"item_not_found"}
+            a=self._ensure_account(player_id)
+            if item_id in a["inventory"]:return {"ok":False,"code":"already_owned"}
+            a["inventory"].append(item_id)
+            self._audit(actor,"cosmetic_grant",player_id=player_id,item_id=item_id,reason=str(reason or "")[:120])
+            self.store._save()
+        try:self.store.add_notification(player_id,"Hediye geldi 🎁",f"{item.get('name','Kozmetik')} envanterine eklendi.","gift",{"item_id":item_id})
+        except Exception:pass
+        return {"ok":True,"item_id":item_id}
     def staff_update_product(self,actor,sku,patch):
         self.require_staff(actor,"economy")
         with self.store._lock:

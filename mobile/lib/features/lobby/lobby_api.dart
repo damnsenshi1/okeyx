@@ -798,6 +798,8 @@ class LobbyApiClient {
   Future<Map<String,dynamic>> staffSelfTestStatus() async { await ensureBootstrap(); return _get('/api/phase4/staff/${profile.userId}/selftest',headers:_authHeaders); }
   Future<Map<String,dynamic>> staffMarket() async { await ensureBootstrap(); return _get('/api/phase4/staff/${profile.userId}/market',headers:_authHeaders); }
   Future<Map<String,dynamic>> staffPatch(String kind,String target,Map<String,dynamic> patch) async { await ensureBootstrap(); return _post('/api/phase4/staff/$kind',{'actor_id':profile.userId,'target':target,'patch':patch},headers:_authHeaders); }
+  Future<Map<String, dynamic>> staffCosmetics() async { await ensureBootstrap(); return _get('/api/phase4/staff/${profile.userId}/cosmetics', headers: _authHeaders); }
+  Future<Map<String, dynamic>> staffGrantCosmetic(String playerId, String itemId, {String reason = ''}) async { await ensureBootstrap(); return _post('/api/phase4/staff/grant-cosmetic', {'actor_id': profile.userId, 'player_id': playerId, 'item_id': itemId, 'reason': reason}, headers: _authHeaders); }
   Future<Map<String, dynamic>> staffAssistantFaq() async { await ensureBootstrap(); return _get('/api/phase4/staff/assistant-faq', query: {'actor_id': profile.userId}, headers: _authHeaders); }
   Future<Map<String, dynamic>> staffAssistantFaqSave(List<Map<String, dynamic>> rows) async { await ensureBootstrap(); return _post('/api/phase4/staff/assistant-faq', {'actor_id': profile.userId, 'rows': rows}, headers: _authHeaders); }
   Future<Map<String,dynamic>> staffRewardConfig(Map<String,dynamic> config) async { await ensureBootstrap(); return _post('/api/phase4/staff/reward-config',{'actor_id':profile.userId,'config':config},headers:_authHeaders); }
