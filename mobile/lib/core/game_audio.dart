@@ -156,6 +156,8 @@ class GameAudio {
       unawaited(_radio.play());
       await _radio.playingStream.firstWhere((v)=>v).timeout(const Duration(seconds:5));
       _radioPlaying=true;_radioKey=key;
+      _radioRetries=0;
+      if(remote)_watchRadio(clean,key);
       debugPrint('OKEYX_RADIO_PLAYING $clean');
     }catch(e){
       _radioPlaying=false;_radioKey='';
@@ -164,6 +166,29 @@ class GameAudio {
       rethrow;
     }
   }
+  // Yayın ortasında kopan radyo sessizce yeniden bağlanır (en fazla 3 kez).
+  static StreamSubscription<ja.PlaybackEvent>? _radioWatch;
+  static int _radioRetries=0;
+  static void _watchRadio(String url,String key){
+    _radioWatch?.cancel();
+    _radioWatch=_radio.playbackEventStream.listen((event){
+      if(event.processingState==ja.ProcessingState.completed&&_radioPlaying&&_radioKey==key)unawaited(_reconnectRadio(url,key));
+    },onError:(Object e,StackTrace _){
+      if(_radioPlaying&&_radioKey==key)unawaited(_reconnectRadio(url,key));
+    });
+  }
+  static Future<void> _reconnectRadio(String url,String key) async {
+    if(_radioRetries>=3||_inBackground)return;
+    _radioRetries++;
+    await Future<void>.delayed(Duration(milliseconds:800*_radioRetries));
+    if(!_radioPlaying||_radioKey!=key)return;
+    try{
+      await _radio.setUrl(url).timeout(const Duration(seconds:15));
+      unawaited(_radio.play());
+      debugPrint('OKEYX_RADIO_RECONNECTED $url');
+    }catch(e){debugPrint('OKEYX_RADIO_RECONNECT_FAIL $e');}
+  }
+
   static Future<void> stopRadio({bool resumeLobby=false}) async { try{await _radio.pause();}catch(_){} _radioPlaying=false;if(resumeLobby)await startLobby(); }
   static Future<void> startAmbience({String asset='table_ambience.ogg',bool enabled=true}) async { if(!enabled)return;if(_ambiencePlaying&&_ambienceKey==asset)return;try{await _ambience.stop();await _ambience.setAudioContext(_musicCtx);await _ambience.setReleaseMode(ReleaseMode.loop);await _ambience.setSource(AssetSource('sfx/$asset'));await _ambience.setVolume(_ambienceVolume);await _ambience.resume();_ambiencePlaying=true;_ambienceKey=asset;}catch(e){debugPrint('OKEYX_AMBIENCE $e');}}
   static Future<void> stopAmbience() async {if(_ambiencePlaying){try{await _ambience.pause();}catch(_){}}_ambiencePlaying=false;}

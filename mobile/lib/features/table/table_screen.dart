@@ -2726,7 +2726,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     } catch (_) {
       if (mounted) setState(() => _radioEnabled = false);
       _notifyTablePreferences();
-      _tableNotice('Radyo bağlantısı açılamadı.');
+      _tableNotice('${station.title} şu an yayında değil. Başka bir radyo seçebilirsin.');
     }
   }
 
