@@ -434,6 +434,8 @@ def _state(room_id:str,viewer:int)->dict:
     # The room owner's selected table cloth is authoritative for every client,
     # so cosmetics render consistently instead of each device choosing locally.
     state['owner_seat']=int(m.get('owner_seat',0) or 0)
+    # Her rövanşta artar: istemci yeni maçın ilk elini önceki maçtan ayırır.
+    state['match_seq']=int(m.get('match_seq',0) or 0)
     state['locked']=bool(m.get('password_hash'))
     state['chat_enabled']=bool(m.get('chat_enabled',True));state['gifts_enabled']=bool(m.get('gifts_enabled',True));state['auto_rematch']=bool(m.get('auto_rematch',False))
     viewer_pid=m.get('player_ids',{}).get(viewer)

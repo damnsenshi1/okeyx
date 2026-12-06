@@ -3882,8 +3882,11 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     List<Map<String, dynamic>> hand,
     List<String> serverIds,
   ) {
+    // Yeni dağıtım (_dealSequence) da anahtara girer: "EL 1/1" maçta rövanşta
+    // el numarası yine 1 olduğu için yeni el eski el sanılıyor, önceki maçtan
+    // kalan gizleme işaretleri yeni dağıtılan taşları görünmez yapıyordu.
     final handKey =
-        '${_state['room_id']}:${_integer(_state['round_index'])}:$_viewerSeat';
+        '${_state['room_id']}:${_integer(_state['round_index'])}:$_viewerSeat:$_dealSequence:${_integer(_state['match_seq'])}';
     final serverSet = serverIds.toSet();
     final newHand = _rackHandKey != handKey;
     _revealedJokerIds.retainAll(serverSet);
