@@ -43,3 +43,20 @@ def test_long_disconnected_player_loses_seat_on_rematch(tmp_path, monkeypatch):
     assert j not in m['player_ids']
     st=game._state(c['room_id'],c['seat'])
     assert [p for p in st['players'] if p['seat']==j][0]['empty'] is True
+
+
+def test_second_rematch_does_not_clear_ready_of_player_already_waiting(tmp_path, monkeypatch):
+    c, j = _setup(tmp_path, monkeypatch)
+    m=game.ROOM_META[c['room_id']]
+    m['connected'][j]=True
+    # Arkadaş önce bekleme odasına döner ve HAZIRIM der
+    out=asyncio.run(game._execute_action(c['room_id'],game.ActionIn(seat=j,kind='rematch',reconnect_token=m['seat_tokens'][j],request_id='rj')))
+    assert out['ok'] is True
+    asyncio.run(game.set_ready(c['room_id'],game.ReadyIn(seat=j,reconnect_token=m['seat_tokens'][j],ready=True)))
+    seq=m['match_seq']
+    # Masa sahibinin sonuç penceresi sonra kapanır (o da rematch gönderir)
+    asyncio.run(game._execute_action(c['room_id'],game.ActionIn(seat=c['seat'],kind='rematch',reconnect_token=c['reconnect_token'],request_id='rh')))
+    assert j in m['ready_seats']
+    assert m['match_seq']==seq
+    st=asyncio.run(game._execute_action(c['room_id'],game.ActionIn(seat=c['seat'],kind='start_match',reconnect_token=c['reconnect_token'],request_id='s3')))
+    assert st['ok'] is True
