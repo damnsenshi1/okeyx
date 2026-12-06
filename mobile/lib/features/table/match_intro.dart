@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/app_theme.dart';
 import '../../core/game_audio.dart';
+import '../../core/okx_perf.dart';
 import '../../widgets/okx_ds.dart';
 
 /// "Oyun Başlıyor" sineması: oyuncular dört yandan kayarak gelir, ortada onlarca
@@ -52,7 +53,7 @@ class _MatchIntroState extends State<MatchIntro> with TickerProviderStateMixin {
   void initState() {
     super.initState();
     final r = math.Random(3);
-    for (var i = 0; i < (widget.reduced ? 12 : 44); i++) {
+    for (var i = 0; i < (widget.reduced || OkxPerf.low ? 12 : 44); i++) {
       _tiles.add(_FlyTile(r.nextDouble() * math.pi * 2, .25 + r.nextDouble() * .75, r.nextDouble() * math.pi * 2, (r.nextDouble() - .5) * 6, .7 + r.nextDouble() * .5, i % 4));
     }
     GameAudio.sfx('tile_shuffle', enabled: widget.sound, volume: .75);

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/app_theme.dart';
 import '../../core/game_audio.dart';
+import '../../core/okx_perf.dart';
 import '../../design/okx_assets.dart';
 import '../../design/okx_placeholders.dart';
 import '../../widgets/okx_ds.dart';
@@ -318,7 +319,11 @@ class _OkxLobbyHomeState extends State<OkxLobbyHome> with TickerProviderStateMix
       } else {
         if (_cinematic) GameAudio.sfx('lobby_whoosh', volume: .5);
         _intro.forward();
-        _amb.repeat();
+        if (!OkxPerf.low) {
+          _amb.repeat();
+          OkxPerf.onLow(_stopAmbient);
+          OkxPerf.watch();
+        }
       }
     });
   }
@@ -331,8 +336,13 @@ class _OkxLobbyHomeState extends State<OkxLobbyHome> with TickerProviderStateMix
     }
   }
 
+  void _stopAmbient() {
+    if (mounted) _amb.stop();
+  }
+
   @override
   void dispose() {
+    OkxPerf.removeListener(_stopAmbient);
     _intro.dispose();
     _amb.dispose();
     super.dispose();
@@ -358,11 +368,12 @@ class _OkxLobbyHomeState extends State<OkxLobbyHome> with TickerProviderStateMix
       children: [
         // Arka plan sahnesi: girişte yavaşça yaklaşır (Ken Burns), sonra hafifçe nefes alır.
         AnimatedBuilder(
-          animation: Listenable.merge([_intro, _amb]),
+          animation: _intro,
           builder: (context, child) {
+            // Yalnız girişte yaklaşır; sürekli ölçekleme tüm ekranı her karede yeniden
+            // çizdirdiği için zayıf cihazları yoruyordu.
             final zoom = _cinematic ? 1.12 - .12 * Curves.easeOutCubic.transform(_intro.value) : 1.0;
-            final breathe = 1 + .012 * (1 + math.sin(_amb.value * math.pi * 2)) / 2;
-            return Transform.scale(scale: zoom * breathe, alignment: const Alignment(.2, .1), child: child);
+            return Transform.scale(scale: zoom, alignment: const Alignment(.2, .1), child: child);
           },
           child: OkxArt(OkxAssets.lobbyBackground, fit: BoxFit.cover, quality: FilterQuality.low, placeholder: const DecoratedBox(decoration: okeyXBackdrop)),
         ),
@@ -415,7 +426,7 @@ class _OkxLobbyHomeState extends State<OkxLobbyHome> with TickerProviderStateMix
                 width: charH * .58,
                 child: IgnorePointer(
                   child: _enter(
-                    AnimatedBuilder(
+                    RepaintBoundary(child: AnimatedBuilder(
                       animation: _amb,
                       builder: (context, child) {
                         final b = math.sin(_amb.value * math.pi * 2 * 3); // ~3 sn'de bir nefes
@@ -426,7 +437,7 @@ class _OkxLobbyHomeState extends State<OkxLobbyHome> with TickerProviderStateMix
                         );
                       },
                       child: OkxArt(OkxAssets.lobbyCharacter, fit: BoxFit.contain, alignment: Alignment.bottomLeft, placeholder: OkxPlaceholders.character()),
-                    ),
+                    )),
                     0,
                     offset: const Offset(-.25, 0),
                   ),
