@@ -143,8 +143,24 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
   int _lastWarningSecond = -1;
   int _drawRevealSeq = 0;
   Map<String, dynamic>? _drawRevealTile;
-  bool _drawRevealHot = false;
-  String _drawRevealText = '';
+  // ───── Yumuşak taş hareketi: uçuşlar, ıstakada yer açma, dizilme ─────
+  final GlobalKey _fxLayerKey = GlobalKey();
+  final List<_TileFlight> _flights = <_TileFlight>[];
+  int _flightSeq = 0;
+  final Set<String> _flyHidden = <String>{};
+  final Set<String> _flipInIds = <String>{};
+  final Set<String> _flownDiscardIds = <String>{};
+  final Map<int, GlobalKey> _discardKeys = <int, GlobalKey>{};
+  final GlobalKey _deckKey = GlobalKey();
+  final GlobalKey _seriZoneKey = GlobalKey();
+  final GlobalKey _ciftZoneKey = GlobalKey();
+  Map<String, int> _rackPreviewShift = const <String, int>{};
+  Map<String, Offset> _rackFlip = const <String, Offset>{};
+  int _rackFlipSeq = 0;
+  double _rackTileW = 0, _rackTileH = 0;
+  final Map<int, String> _incomingDiscard = <int, String>{};
+  (int, String, Map<String, (Rect, Map<String, dynamic>)>)? _meldSnap;
+  final bool _drawRevealHot = false;
   String? _openingSplashKey;
   int _openingSplashSeat = -1;
   String _openingSplashMode = '';
@@ -844,7 +860,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     }
     final started = _state['started'] == true;
     final notOpenedHint = started && !_isDuz && _viewer['opened'] != true && owners.isEmpty;
-    return _zoneShell(
+    return KeyedSubtree(key: _seriZoneKey, child: _zoneShell(
       label: 'SERİ ALANI',
       gold: false,
       child: _isDuz
@@ -854,7 +870,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
                   ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [_ownerHeader(_viewerSeat, 'HENÜZ AÇMADIN', dim: true), Expanded(child: _zoneEmpty('Açılan seriler burada görünür'))])
                   : _zoneEmpty('Açılan seriler burada görünür'))
               : SingleChildScrollView(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: strips)),
-    );
+    ));
   }
 
   Widget _ciftZone(_Frame f) {
@@ -881,7 +897,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       return rows * (t * 1.42 + 7 + 6);
     }
     while (tw > 12 && need(tw) > zoneH) { tw -= .5; }
-    return _zoneShell(
+    return KeyedSubtree(key: _ciftZoneKey, child: _zoneShell(
       label: 'ÇİFT ALANI',
       gold: true,
       child: owners.isEmpty
@@ -894,7 +910,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
                 ],
               ]),
             ),
-    );
+    ));
   }
 
   // ───────────── Deste ve gösterge ─────────────
@@ -944,7 +960,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: canDraw ? () => _drawStockInto(null) : null,
-          child: pile(false),
+          child: KeyedSubtree(key: _deckKey, child: pile(false)),
         ),
       ),
       label(stock <= 5 && stock > 0 ? 'SON $stock TAŞ' : 'DESTE $stock', color: stock <= 5 && stock > 0 ? OkeyXColors.danger : canDraw ? OkeyXColors.mint : const Color(0xA6FFECBE)),
@@ -1546,8 +1562,14 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     final mine = seat == _viewerSeat;
     // Taş atılmadan önce de yerler belli olsun: her oyuncunun atma yeri silik bir
     // yuva olarak görünür; sıra bizdeyken bizim yuvamız parlar ve taş buraya sürüklenebilir.
+    final dKey = _discardKeys.putIfAbsent(seat, () => GlobalKey());
+    // Uçarak gelen taş inene kadar yığında görünmez (iki kez görünmesin).
+    final incoming = _incomingDiscard[seat];
+    if (incoming != null && trail.isNotEmpty && ('${trail.last['id']}' == incoming || incoming == '__taken__${trail.last['id']}')) {
+      trail = trail.sublist(0, trail.length - 1);
+    }
     if (trail.isEmpty) {
-      return Positioned(left: f.x(cx) - tw / 2 - 6, top: f.y(cy) - th / 2 - 6, child: mine ? _myDiscardTarget(tw, th, null) : _emptyDiscardSlot(tw, th, false));
+      return Positioned(left: f.x(cx) - tw / 2 - 6, top: f.y(cy) - th / 2 - 6, child: KeyedSubtree(key: dKey, child: mine ? _myDiscardTarget(tw, th, null) : _emptyDiscardSlot(tw, th, false)));
     }
     if (trail.length > 3) trail = trail.sublist(trail.length - 3);
     final value = trail.last;
@@ -1558,7 +1580,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     return Positioned(
       left: f.x(cx) - tw / 2 - 6,
       top: f.y(cy) - th / 2 - 6,
-      child: canTake
+      child: KeyedSubtree(key: dKey, child: canTake
           ? Draggable<String>(
               data: '__left__',
               maxSimultaneousDrags: !_busy ? 1 : 0,
@@ -1573,7 +1595,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
               onDragEnd: (details) => _handleExternalDragEnd('__left__', details, tw, th),
               child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: () => _takeLeftInto(null), child: pile),
             )
-          : (mine ? _myDiscardTarget(tw, th, pile) : pile),
+          : (mine ? _myDiscardTarget(tw, th, pile) : pile)),
     );
   }
 
@@ -1617,7 +1639,8 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     final glow = useful || canTake;
     return TweenAnimationBuilder<double>(
       key: ValueKey('discard-pile-$seat-${trail.last['id']}-$count'),
-      duration: _reducedFx ? Duration.zero : const Duration(milliseconds: 280),
+      // Uçarak gelen taş zaten yerine indi: yığında ikinci bir "iniş" oynamaz.
+      duration: _reducedFx || _flownDiscardIds.contains('${trail.last['id']}') ? Duration.zero : const Duration(milliseconds: 280),
       curve: Curves.easeOutCubic,
       tween: Tween(begin: 0, end: 1),
       // Atılan taş çuhaya yumuşakça oturur: dönme/zıplama yok.
@@ -2909,7 +2932,11 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       );
     }
 
+    try {
+      _queueStateFlights(_state, value);
+    } catch (_) {}
     setState(() {
+      _releaseDiscardFlights(value);
       _state = value;
       _loading = false;
       if (previousIntro > 0 && currentIntro <= 0) {
@@ -3246,6 +3273,15 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       _error = '';
     }
     if (_vibrationEnabled) unawaited(Buzz.light());
+    if (const {'open_series', 'open_pairs', 'add_pairs', 'layoff', 'auto_layoff'}.contains(kind) && !_reducedFx) {
+      final snap = <String, (Rect, Map<String, dynamic>)>{};
+      for (final t in _serverHand) {
+        final id = '${t['id']}';
+        final r = _rackTileRect(_rackSlots.indexOf(id));
+        if (r != null) snap[id] = (r, t);
+      }
+      _meldSnap = (DateTime.now().millisecondsSinceEpoch, kind, snap);
+    }
     try {
       return await _api.action(kind, payload);
     } catch (error) {
@@ -3805,6 +3841,8 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
                     right: 0,
                     child: IgnorePointer(child: Center(child: _eventBanner())),
                   ),
+                // Taş uçuşları (atma, çekme, açma/işleme, rakip atışı).
+                Positioned.fill(child: _flightLayer()),
                 if (_openingSplashKey != null)
                   Positioned.fill(child: _openingSplash()),
                 if (_drawRevealTile != null)
@@ -4205,6 +4243,8 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
           // player's spatial memory stays intact: five remaining tiles do not
           // suddenly float in the middle of a metre-wide rack.
 
+          _rackTileW = tileWidth;
+          _rackTileH = tileHeight.clamp(1.0, constraints.maxHeight).toDouble();
           var gapsBefore = 0;
           final lefts = List<double>.filled(_rackCols, 0);
           for (var col = 0; col < _rackCols; col++) {
@@ -4261,11 +4301,15 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
         setState(() {
           _rackHoverSlot = slot;
           _rackHoverInsertAfter = after;
+          _rackPreviewShift = _previewShiftFor(details.data, slot, after);
         });
       },
       onLeave: (_) {
         if (_rackHoverSlot != slot || !mounted) return;
-        setState(() => _rackHoverSlot = -1);
+        setState(() {
+          _rackHoverSlot = -1;
+          _rackPreviewShift = const <String, int>{};
+        });
       },
       onAcceptWithDetails: (details) {
         final data = details.data;
@@ -4277,12 +4321,13 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
         } else {
           _moveRackTileToSlot(data, slot, insertAfter: after);
         }
-        if (mounted) setState(() { _rackHoverSlot = -1; _rackHoverInsertAfter = false; });
+        if (mounted) setState(() { _rackHoverSlot = -1; _rackHoverInsertAfter = false; _rackPreviewShift = const <String, int>{}; });
       },
       builder: (context, candidates, rejected) {
         final active = candidates.isNotEmpty || hover;
-        final shift = active && json != null && id != _draggingRackId
-            ? Offset(_rackHoverInsertAfter ? -.07 : .07, 0)
+        // Komşu taşlar, sürüklenen taşa yer açmak için yuva yuva kayar.
+        final shift = json != null && id != _draggingRackId
+            ? Offset((_rackPreviewShift[id] ?? 0) * .955, 0)
             : Offset.zero;
         return AnimatedContainer(
           duration: const Duration(milliseconds: 85),
@@ -4300,7 +4345,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
           child: json == null
               ? const SizedBox.shrink()
               : AnimatedSlide(
-                  duration: const Duration(milliseconds: 95),
+                  duration: const Duration(milliseconds: 150),
                   curve: Curves.easeOutCubic,
                   offset: shift,
                   // Taş, yuvadan biraz geniş: görselin şeffaf kenarları komşu
@@ -4318,7 +4363,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
                       transitionBuilder: (child, animation) => FadeTransition(opacity: animation, child: ScaleTransition(scale: Tween<double>(begin: .94, end: 1).animate(animation), child: child)),
                       child: KeyedSubtree(
                         key: ValueKey('rack-slot-$slot-$id'),
-                        child: _rackTile(json, tileWidth, tileHeight.clamp(1.0, rowHeight).toDouble(), slot),
+                        child: _flipWrap(id!, _rackTile(json, tileWidth, tileHeight.clamp(1.0, rowHeight).toDouble(), slot)),
                       ),
                     ),
                   ),
@@ -4395,6 +4440,18 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       );
     }
     tile = AnimatedScale(duration: const Duration(milliseconds: 120), curve: Curves.easeOutBack, scale: dropPulse ? 1.055 : 1.0, child: tile);
+    if (_flipInIds.contains(id)) {
+      // Desteden gelen taş yuvasına inerken kendi ekseninde dönüp açılır.
+      tile = TweenAnimationBuilder<double>(
+        key: ValueKey('flipin-$id'),
+        tween: Tween(begin: 0, end: 1),
+        duration: const Duration(milliseconds: 240),
+        curve: Curves.easeOutCubic,
+        builder: (context, v, child) => Transform(alignment: Alignment.center, transform: Matrix4.identity()..setEntry(3, 2, .002)..rotateY((1 - v) * math.pi / 2), child: child),
+        child: tile,
+      );
+    }
+    if (_flyHidden.contains(id)) tile = Opacity(opacity: 0, child: tile);
 
     return Draggable<String>(
       data: id,
@@ -4427,7 +4484,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       },
       onDragEnd: (details) {
         _handleRackDragEnd(id, details, width, height);
-        if (mounted) setState(() { _draggingRackId = null; _rackHoverSlot = -1; _rackHoverInsertAfter = false; });
+        if (mounted) setState(() { _draggingRackId = null; _rackHoverSlot = -1; _rackHoverInsertAfter = false; _rackPreviewShift = const <String, int>{}; });
       },
       child: _QuickLongPress(
         onTap: () => _handleRackTap(id),
@@ -4521,7 +4578,27 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     // Physical feedback must happen on the finger gesture, not after a
     // round-trip through the multiplayer server.
     unawaited(GameAudio.sfx(_tileImpactSfx(_viewer), enabled: _soundEnabled, volume: .94));
-    await _act('discard', {'tile_id': id});
+    // Anında tepki: taş sunucuyu beklemeden atma yerine süzülür; reddedilirse
+    // ıstakadaki yerine yumuşakça geri döner.
+    final tileJson = _serverHand.firstWhere((t) => '${t['id']}' == id, orElse: () => const <String, dynamic>{});
+    final from = _rackTileRect(_rackSlots.indexOf(id));
+    final to = _discardTileRect(_viewerSeat);
+    _TileFlight? fl;
+    if (!_reducedFx && from != null && to != null && tileJson.isNotEmpty) {
+      _flyHidden.add(id);
+      _flownDiscardIds.add(id);
+      fl = _fly(from, to, tile: tileJson, ms: 240, arc: 16, hold: true, waitDiscardId: id);
+    }
+    final out = await _act('discard', {'tile_id': id});
+    if (fl != null && (out == null || out['ok'] == false) && mounted) {
+      setState(() {
+        _flights.remove(fl);
+        _flyHidden.remove(id);
+        _flownDiscardIds.remove(id);
+      });
+      final back = _fly(to!, from!, tile: tileJson, ms: 220, arc: 10);
+      back.onLand = () => GameAudio.sfx('tile_drop', enabled: _soundEnabled, volume: .6);
+    }
   }
 
   Future<bool?> _confirmUsefulDiscard() => showGeneralDialog<bool>(
@@ -4607,8 +4684,24 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     bool? insertAfter,
   }) {
     if (targetSlot < 0 || targetSlot >= _rackSlotCount) return;
+    final next = _insertedRack(_rackSlots, id, from, targetSlot, insertAfter: insertAfter);
     setState(() {
-      final next = List<String?>.from(_rackSlots);
+      _rackSlots.setAll(0, next);
+      _rackPreviewShift = const <String, int>{};
+    });
+  }
+
+  /// Taşı hedef yuvaya koyunca ıstakanın yeni hâli (ekranı değiştirmez).
+  /// Sürüklerken komşu taşların yer açması da bununla önizlenir.
+  List<String?> _insertedRack(
+    List<String?> base,
+    String id,
+    int from,
+    int targetSlot, {
+    bool? insertAfter,
+  }) {
+    final next = List<String?>.from(base);
+    {
       if (from >= 0 && from < next.length) {
         next[from] = null;
       }
@@ -4618,8 +4711,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       // sağlar; hiçbir otomatik sıkıştırma yapılmaz.
       if (next[targetSlot] == null) {
         next[targetSlot] = id;
-        _rackSlots.setAll(0, next);
-        return;
+        return next;
       }
 
       final rowStart = (targetSlot ~/ _rackCols) * _rackCols;
@@ -4651,8 +4743,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
           next[i] = next[i - 1];
         }
         next[insertAt] = id;
-        _rackSlots.setAll(0, next);
-        return;
+        return next;
       }
 
       if (emptyLeft >= 0) {
@@ -4660,8 +4751,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
           next[i] = next[i + 1];
         }
         next[insertAt] = id;
-        _rackSlots.setAll(0, next);
-        return;
+        return next;
       }
 
       // Hedef satır tamamen doluysa taşları diğer satıra zincirleme itme.
@@ -4671,8 +4761,8 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       if (from >= 0 && from < next.length && from != targetSlot) {
         next[from] = displaced;
       }
-      _rackSlots.setAll(0, next);
-    });
+      return next;
+    }
   }
 
   int _nearestRackSlot(Offset globalOffset) {
@@ -4768,6 +4858,246 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     return -1;
   }
 
+  // ───────────── Yumuşak taş hareketi ─────────────
+
+  Rect? _fxRect(GlobalKey key) {
+    final box = key.currentContext?.findRenderObject();
+    final layer = _fxLayerKey.currentContext?.findRenderObject();
+    if (box is! RenderBox || layer is! RenderBox || !box.hasSize || !box.attached || !layer.attached) return null;
+    try {
+      return box.localToGlobal(Offset.zero, ancestor: layer) & box.size;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Rect? _rackTileRect(int slot) {
+    if (slot < 0 || slot >= _rackSlotKeys.length) return null;
+    final r = _fxRect(_rackSlotKeys[slot]);
+    if (r == null) return null;
+    final w = _rackTileW > 0 ? _rackTileW : r.width / .955;
+    final h = _rackTileH > 0 ? _rackTileH : r.height;
+    return Rect.fromCenter(center: r.center, width: w, height: h);
+  }
+
+  Rect? _discardTileRect(int seat) {
+    final k = _discardKeys[seat];
+    if (k == null) return null;
+    final r = _fxRect(k);
+    if (r == null || r.width <= 12) return null;
+    final tw = r.width - 12;
+    return Rect.fromLTWH(r.left + 6, r.top + 6, tw, tw * 1.45);
+  }
+
+  _TileFlight _fly(Rect from, Rect to, {Map<String, dynamic>? tile, bool faceDown = false, int ms = 300, double arc = 0, double endScale = 1, bool fadeOut = false, int delayMs = 0, bool hold = false, String? waitDiscardId}) {
+    final fl = _TileFlight(id: ++_flightSeq, from: from, to: to, tile: tile, faceDown: faceDown, ms: ms, arc: arc, endScale: endScale, fadeOut: fadeOut, delayMs: delayMs, hold: hold, waitDiscardId: waitDiscardId);
+    setState(() => _flights.add(fl));
+    if (hold) {
+      // Güvenlik: sunucu hiç cevap vermezse uçuş ekranda takılı kalmasın.
+      Future<void>.delayed(Duration(milliseconds: ms + delayMs + 2500), () {
+        if (!mounted || !_flights.contains(fl)) return;
+        setState(() {
+          _flights.remove(fl);
+          if (fl.waitDiscardId != null) _flyHidden.remove(fl.waitDiscardId);
+        });
+      });
+    }
+    return fl;
+  }
+
+  void _landFlight(_TileFlight fl) {
+    if (!mounted || fl.landed) return;
+    fl.landed = true;
+    final cb = fl.onLand;
+    fl.onLand = null;
+    cb?.call();
+    if (!fl.hold && _flights.contains(fl)) setState(() => _flights.remove(fl));
+  }
+
+  Widget _flightLayer() => IgnorePointer(
+        child: Stack(key: _fxLayerKey, clipBehavior: Clip.none, children: [
+          for (final fl in _flights)
+            TweenAnimationBuilder<double>(
+              key: ValueKey('flight-${fl.id}'),
+              tween: Tween(begin: 0, end: 1),
+              duration: Duration(milliseconds: fl.ms + fl.delayMs),
+              onEnd: () => _landFlight(fl),
+              builder: (context, raw, _) {
+                final total = (fl.ms + fl.delayMs).toDouble();
+                final t = fl.ms <= 0 ? 1.0 : ((raw * total - fl.delayMs) / fl.ms).clamp(0.0, 1.0);
+                final e = Curves.easeOutCubic.transform(t);
+                final r = Rect.lerp(fl.from, fl.to, e)!;
+                final bump = math.sin(math.pi * e);
+                final lift = bump * fl.arc;
+                final scale = (1 + (fl.endScale - 1) * e) * (1 + .06 * bump);
+                final opacity = fl.fadeOut ? (1 - ((e - .65) / .35).clamp(0.0, 1.0)) : 1.0;
+                final face = !fl.faceDown && fl.tile != null;
+                final child = face
+                    ? TileWidget(tile: _tile({...fl.tile!, 'useful': false, 'face_down': false}), skinId: _viewerTileSkin, bigNumber: _bigNumbers)
+                    : const TileWidget(tile: GameTile(id: 'fly-back', number: 1, colorIndex: 2, faceDown: true));
+                return Positioned(
+                  left: r.left,
+                  top: r.top - lift,
+                  width: r.width,
+                  height: r.height,
+                  child: Opacity(
+                    opacity: opacity,
+                    child: Transform.scale(
+                      scale: scale,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(r.width * .16),
+                          boxShadow: [BoxShadow(color: const Color(0x66000000), blurRadius: 3 + 9 * bump, offset: Offset(0, 2 + 7 * bump))],
+                        ),
+                        child: child,
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+        ]),
+      );
+
+  /// Sürüklenen taş [slot]'a bırakılırsa komşuların kaç yuva kayacağı.
+  Map<String, int> _previewShiftFor(String data, int slot, bool after) {
+    if (_reducedFx) return const <String, int>{};
+    final external = data.startsWith('__');
+    final dragged = external ? '__incoming__' : data;
+    final from = external ? -1 : _rackSlots.indexOf(data);
+    if (!external && from < 0) return const <String, int>{};
+    final preview = _insertedRack(_rackSlots, dragged, from, slot, insertAfter: after);
+    final out = <String, int>{};
+    for (var i = 0; i < _rackSlots.length; i++) {
+      final id = _rackSlots[i];
+      if (id == null || id == dragged) continue;
+      final j = preview.indexOf(id);
+      if (j >= 0 && j != i && j ~/ _rackCols == i ~/ _rackCols) out[id] = j - i;
+    }
+    return out;
+  }
+
+  /// Istakadaki değişikliği (dizme vb.) taşlar yeni yerlerine kayarak gitsin diye uygular.
+  void _rackChangeAnimated(VoidCallback change, {String? except}) {
+    if (_reducedFx) {
+      setState(change);
+      return;
+    }
+    final before = <String, int>{
+      for (var i = 0; i < _rackSlots.length; i++)
+        if (_rackSlots[i] != null) _rackSlots[i]!: i,
+    };
+    final rects = <int, Rect?>{};
+    Rect? rectOf(int slot) => rects.putIfAbsent(slot, () => _fxRect(_rackSlotKeys[slot]));
+    for (final i in before.values) {
+      rectOf(i);
+    }
+    for (var i = 0; i < _rackSlotKeys.length; i++) {
+      rectOf(i);
+    }
+    setState(change);
+    final flips = <String, Offset>{};
+    for (var i = 0; i < _rackSlots.length; i++) {
+      final id = _rackSlots[i];
+      if (id == null || id == except) continue;
+      final old = before[id];
+      if (old == null || old == i) continue;
+      final r0 = rects[old], r1 = rects[i];
+      if (r0 != null && r1 != null) flips[id] = r0.topLeft - r1.topLeft;
+    }
+    if (flips.isNotEmpty) {
+      setState(() {
+        _rackFlip = flips;
+        _rackFlipSeq++;
+      });
+    }
+  }
+
+  Widget _flipWrap(String id, Widget child) {
+    final delta = _rackFlip[id];
+    if (delta == null) return child;
+    return TweenAnimationBuilder<double>(
+      key: ValueKey('flip-$_rackFlipSeq-$id'),
+      tween: Tween(begin: 1, end: 0),
+      duration: Duration(milliseconds: 260 + (delta.distance / 6).clamp(0, 160).round()),
+      curve: Curves.easeOutCubic,
+      builder: (context, v, c) => Transform.translate(offset: delta * v, child: c),
+      child: child,
+    );
+  }
+
+  /// Sunucudan yeni durum geldiğinde: rakiplerin attığı taş avatarından yere
+  /// süzülür; açılan/işlenen taşlarımız ıstakadan masadaki yerine kayar.
+  void _queueStateFlights(Map<String, dynamic> prev, Map<String, dynamic> next) {
+    if (_reducedFx || prev.isEmpty) return;
+    final viewer = _integer(next['viewer_seat']);
+    final prevDiscards = _map(prev['discards']);
+    final nextDiscards = _map(next['discards']);
+    for (final entry in nextDiscards.entries) {
+      final seat = int.tryParse(entry.key) ?? -1;
+      if (seat < 0 || seat == viewer) continue;
+      final tile = _map(entry.value);
+      final id = '${tile['id'] ?? ''}';
+      if (id.isEmpty || id == '${_map(prevDiscards[entry.key])['id'] ?? ''}') continue;
+      _incomingDiscard[seat] = id;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        final to = _discardTileRect(seat);
+        final avatarKey = _avatarKeys[seat];
+        final av = avatarKey == null ? null : _fxRect(avatarKey);
+        if (to == null || av == null) {
+          setState(() => _incomingDiscard.remove(seat));
+          return;
+        }
+        final from = Rect.fromCenter(center: av.center, width: to.width * .8, height: to.height * .8);
+        final fl = _fly(from, to, tile: tile, ms: 300, arc: 14);
+        fl.onLand = () {
+          if (mounted && _incomingDiscard[seat] == id) setState(() => _incomingDiscard.remove(seat));
+        };
+      });
+    }
+    // Açma / işleme: elimizden çıkan taşlar
+    final snap = _meldSnap;
+    if (snap != null && DateTime.now().millisecondsSinceEpoch - snap.$1 < 4000) {
+      final nextViewer = _list(next['players']).map(_map).firstWhere((p) => _integer(p['seat']) == viewer, orElse: () => const <String, dynamic>{});
+      final nextIds = _list(nextViewer['hand']).map((t) => '${_map(t)['id']}').toSet();
+      final gone = snap.$3.keys.where((id) => !nextIds.contains(id)).toList();
+      if (gone.isNotEmpty && nextIds.isNotEmpty) {
+        _meldSnap = null;
+        final pairIds = <String>{
+          for (final m in _list(next['melds']).map(_map))
+            if (m['kind'] == 'pair')
+              for (final t in _list(m['tiles'])) '${_map(t)['id']}',
+        };
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted) return;
+          final seri = _fxRect(_seriZoneKey);
+          final cift = _fxRect(_ciftZoneKey);
+          var i = 0;
+          for (final id in gone) {
+            final (from, json) = snap.$3[id]!;
+            final zone = pairIds.contains(id) ? cift : seri;
+            if (zone == null) continue;
+            final target = Rect.fromCenter(center: zone.center + Offset(((i % 7) - 3) * from.width * .5, 0), width: from.width * .7, height: from.height * .7);
+            _fly(from, target, tile: json, ms: 360, arc: 24, fadeOut: true, delayMs: i * 35);
+            i++;
+          }
+        });
+      }
+    }
+  }
+
+  void _releaseDiscardFlights(Map<String, dynamic> next) {
+    if (_flights.isEmpty) return;
+    final mine = '${_map(_map(next['discards'])['${_integer(next['viewer_seat'])}'])['id'] ?? ''}';
+    final done = _flights.where((f) => f.waitDiscardId != null && f.waitDiscardId == mine).toList();
+    if (done.isEmpty) return;
+    for (final f in done) {
+      _flights.remove(f);
+      _flyHidden.remove(f.waitDiscardId);
+    }
+  }
+
   Future<void> _drawStockInto(String? beforeId) async {
     final slot = beforeId == null ? null : _rackSlots.indexOf(beforeId);
     await _drawStockIntoSlot(slot == null || slot < 0 ? null : slot);
@@ -4783,8 +5113,20 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     final beforePairs = _integer(_state['opening_preview_pairs']);
     final oldIds = beforeHand.map((e) => '${e['id']}').toSet();
     unawaited(GameAudio.sfx('tile_pick', enabled: _soundEnabled, volume: .88));
+    _TileFlight? fl;
+    final landSlot = targetSlot ?? _defaultIncomingRackSlot();
+    if (targetSlot == null && !_reducedFx) {
+      final deck = _fxRect(_deckKey);
+      final to = _rackTileRect(landSlot);
+      if (deck != null && to != null) {
+        fl = _fly(Rect.fromLTWH(deck.left, deck.top, deck.width, deck.width * 1.45), to, faceDown: true, ms: 330, arc: 30, hold: true);
+      }
+    }
     final out = await _act('draw_stock');
-    if (out == null) return;
+    if (out == null) {
+      if (fl != null && mounted) setState(() => _flights.remove(fl));
+      return;
+    }
     final newIds = _serverHand
         .map((e) => '${e['id']}')
         .where((id) => !oldIds.contains(id))
@@ -4793,12 +5135,33 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     final id = payloadId.isNotEmpty
         ? payloadId
         : (newIds.isNotEmpty ? newIds.first : '');
-    if (id.isEmpty) return;
-    _placeExternalTileAtSlot(id, targetSlot, insertAfter: insertAfter);
+    if (id.isEmpty) {
+      if (fl != null && mounted) setState(() => _flights.remove(fl));
+      return;
+    }
+    _placeExternalTileAtSlot(id, fl != null ? landSlot : targetSlot, insertAfter: insertAfter);
     final drawn = _serverHand.firstWhere((t) => '${t['id']}' == id, orElse: () => const <String, dynamic>{});
-    if (drawn.isNotEmpty) {
-      final hot = _isExcitingDraw(drawn, beforeHand, beforeScore, beforePairs);
-      if (hot) _showDrawReveal(drawn, true);
+    final hot = drawn.isNotEmpty && _isExcitingDraw(drawn, beforeHand, beforeScore, beforePairs);
+    void reveal() {
+      if (!mounted) return;
+      setState(() {
+        if (fl != null) _flights.remove(fl);
+        _flyHidden.remove(id);
+        _flipInIds.add(id);
+        if (hot) _rackDropPulseId = id;
+      });
+      unawaited(GameAudio.sfx(hot ? 'hot_draw' : 'tile_drop', enabled: _soundEnabled, volume: hot ? .55 : .7));
+      if (hot) {
+        if (_vibrationEnabled) unawaited(Buzz.medium());
+        Future<void>.delayed(const Duration(milliseconds: 420), () { if (mounted && _rackDropPulseId == id) setState(() => _rackDropPulseId = null); });
+      }
+    }
+    if (fl != null && !fl.landed) {
+      // Sunucu uçuştan hızlı döndü: taş, uçuş yuvaya inince görünür.
+      setState(() => _flyHidden.add(id));
+      fl.onLand = reveal;
+    } else {
+      reveal();
     }
   }
 
@@ -4814,8 +5177,24 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     if (!_canMove || '${_state['phase']}' != 'draw' || _busy) return;
     final oldIds = _serverHand.map((e) => '${e['id']}').toSet();
     unawaited(GameAudio.sfx('take_left', enabled: _soundEnabled, volume: .88));
+    _TileFlight? fl;
+    final landSlot = targetSlot ?? _defaultIncomingRackSlot();
+    final leftSeat = _relativeSeat(3);
+    final leftTop = _map(_map(_state['discards'])['$leftSeat']);
+    if (targetSlot == null && !_reducedFx && leftTop.isNotEmpty) {
+      final from = _discardTileRect(leftSeat);
+      final to = _rackTileRect(landSlot);
+      if (from != null && to != null) {
+        fl = _fly(from, to, tile: leftTop, ms: 300, arc: 22, hold: true);
+        setState(() => _incomingDiscard[leftSeat] = '__taken__${leftTop['id']}');
+      }
+    }
     final out = await _act('take_left');
-    if (out == null) return;
+    if (fl != null && mounted) setState(() => _incomingDiscard.remove(leftSeat));
+    if (out == null) {
+      if (fl != null && mounted) setState(() => _flights.remove(fl));
+      return;
+    }
     final newIds = _serverHand
         .map((e) => '${e['id']}')
         .where((id) => !oldIds.contains(id))
@@ -4824,8 +5203,26 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     final id = payloadId.isNotEmpty
         ? payloadId
         : (newIds.isNotEmpty ? newIds.first : '');
-    if (id.isEmpty) return;
-    _placeExternalTileAtSlot(id, targetSlot, insertAfter: insertAfter);
+    if (id.isEmpty) {
+      if (fl != null && mounted) setState(() => _flights.remove(fl));
+      return;
+    }
+    _placeExternalTileAtSlot(id, fl != null ? landSlot : targetSlot, insertAfter: insertAfter);
+    if (fl != null) {
+      void reveal() {
+        if (!mounted) return;
+        setState(() {
+          _flights.remove(fl);
+          _flyHidden.remove(id);
+        });
+      }
+      if (!fl.landed) {
+        setState(() => _flyHidden.add(id));
+        fl.onLand = reveal;
+      } else {
+        reveal();
+      }
+    }
   }
 
   void _placeExternalTileAtSlot(
@@ -4875,26 +5272,6 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     return colorsAtNumber.length >= 2 && !colorsAtNumber.contains(c);
   }
 
-  void _showDrawReveal(Map<String, dynamic> tile, bool hot) {
-    if (!mounted) return;
-    final seq = ++_drawRevealSeq;
-    setState(() {
-      _drawRevealTile = Map<String, dynamic>.from(tile);
-      _drawRevealHot = hot;
-      _drawRevealText = '';
-    });
-    unawaited(GameAudio.sfx('hot_draw', enabled: _soundEnabled, volume: .58));
-    if (hot && _vibrationEnabled) unawaited(Buzz.medium());
-    Future<void>.delayed(const Duration(milliseconds: 620), () {
-      if (!mounted || _drawRevealSeq != seq) return;
-      setState(() {
-        _drawRevealTile = null;
-        _drawRevealText = '';
-        _drawRevealHot = false;
-      });
-    });
-  }
-
   Widget _drawRevealOverlay() {
     final json = _drawRevealTile;
     if (json == null || !_drawRevealHot) return const SizedBox.shrink();
@@ -4940,7 +5317,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     debugPrint('OKEYX_RACK_SORT: mode=${series ? 'series' : 'pairs'} hand=${_serverHand.length}');
     final result =
         series ? _seriesArrangementForRack(_serverHand) : _pairArrangement(_serverHand);
-    setState(() {
+    _rackChangeAnimated(() {
       _applyRackArrangement(result);
       _selectedTileId = null;
     });
@@ -9988,4 +10365,34 @@ class _GlowStarPainter extends CustomPainter {
   }
   @override
   bool shouldRepaint(_GlowStarPainter old) => old.t != t;
+}
+
+/// Ekranda süzülen tek bir taş (atma, çekme, açma, rakip atışı).
+class _TileFlight {
+  _TileFlight({
+    required this.id,
+    required this.from,
+    required this.to,
+    this.tile,
+    this.faceDown = false,
+    this.ms = 300,
+    this.arc = 0,
+    this.endScale = 1,
+    this.fadeOut = false,
+    this.delayMs = 0,
+    this.hold = false,
+    this.waitDiscardId,
+  });
+  final int id;
+  final Rect from, to;
+  final Map<String, dynamic>? tile;
+  final bool faceDown;
+  final int ms;
+  final double arc, endScale;
+  final bool fadeOut;
+  final int delayMs;
+  final bool hold;
+  final String? waitDiscardId;
+  bool landed = false;
+  VoidCallback? onLand;
 }
