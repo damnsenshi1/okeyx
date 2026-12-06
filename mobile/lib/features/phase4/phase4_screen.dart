@@ -898,6 +898,8 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
   Future<void> _equip(String id) => _run(() async {
         final out = await widget.api.equipCosmetic(id);
         _toast(out['ok'] == true ? 'Masada kullanacağın kozmetik değişti.' : '${out['code']}');
+        // Lobideki avatar/çerçeve hemen güncellensin (ana ekran da tazelenir).
+        if (out['ok'] == true) widget.onWalletChanged?.call();
         await _load();
       });
 
@@ -952,6 +954,7 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
   Future<void> _unequip(String category) => _run(() async {
         final out = await widget.api.unequipCategory(category);
         _toast(out['ok'] == true ? (category == 'music_kit' ? 'OkeyX varsayılan müziğine dönüldü.' : 'Varsayılana dönüldü.') : '${out['code']}');
+        if (out['ok'] == true) widget.onWalletChanged?.call();
         await _load();
       });
 
