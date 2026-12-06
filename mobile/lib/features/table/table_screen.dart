@@ -898,7 +898,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
                 child: Stack(clipBehavior: Clip.none, children: [
                   Positioned.fill(child: TileWidget(tile: _tile({...tiles[i], 'face_down': tiles[i]['joker'] == true && !_manualOkeyClose}), skinId: _tileSkinForSeat(owner), bigNumber: _bigNumbers)),
                   // Benim perimdeki okey, açmış bir rakip tarafından alınabilir (alınırsa +101).
-                  if (owner == _viewerSeat && tiles[i]['joker'] == true && _okeyAtRisk)
+                  if (owner == _viewerSeat && tiles[i]['joker'] == true && _okeyAtRisk && _list(_state['okey_risk_meld_ids']).map((e) => '$e').contains('${meld['id'] ?? ''}'))
                     Positioned(right: -tw * .18, top: -tw * .2, child: DangerBang(size: tw * .46, reduced: _reducedFx)),
                 ]),
               ),
