@@ -981,8 +981,16 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                 coinKey: _coinKey,
                 openRooms: _rooms.length,
               ),
-            )
-          else
+            ),
+          // Ana Sayfa'da da global sohbet: oyun kartlarının altında, alt menünün hemen üstünde.
+          if (_selected == 0 && !_loading)
+            Positioned.fill(
+              child: LayoutBuilder(builder: (context, c) => Padding(
+                padding: EdgeInsets.only(right: c.maxWidth * .27, bottom: c.maxHeight < 430 ? 60 : 78),
+                child: LobbyChatDock(api: _api, onOpenFull: _openChat),
+              )),
+            ),
+          if (_selected != 0)
             Positioned.fill(
               child: OkxRoom(
                 child: SafeArea(
