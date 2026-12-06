@@ -1625,6 +1625,14 @@ async def manage_room(room_id:str,body:ManageRoomIn):
         pid=m.get('player_ids',{}).get(target)
         if not pid:raise HTTPException(404,'player_not_found')
         m.setdefault('kicked',{})[pid]=_now()+KICK_COOLDOWN_SECONDS
+        # Çıkarılan oyuncuya açıkça haber ver; aksi halde istemci yalnız
+        # "bağlantı koptu" görüyordu.
+        for ws in list((SOCKETS.get(room_id) or {}).pop(target,[]) or []):
+            try:
+                await ws.send_json({'type':'kicked','code':'player_kicked'})
+                await ws.close(code=4409)
+            except Exception:
+                pass
         p=r.state.player(target)
         p.bot=True;p.user_id=f'bot-seat-{target}';p.name=['Sen','Deniz','Mert','Eylül'][target]
         m['player_ids'].pop(target,None);m['seat_tokens'].pop(target,None);m.setdefault('bot_seats',set()).discard(target);m.setdefault('ready_seats',set()).discard(target);m['connected'][target]=False;m['disconnect_at'][target]=_now()
@@ -1850,7 +1858,9 @@ async def table_chat(room_id:str,body:ChatIn):
         allowed={
             'İyi oyun!','Bol şans!','Güzel el.','Hadi bakalım 😄','Tebrikler!','Biraz hızlı 😅',
             'Okey sende mi?','Çift gidiyorum 😄','Eline sağlık.','Şans bugün benden yana 🍀',
-            'Son taş!','Vay be!','Devam devam 🔥','Kusura bakma 😅'
+            'Son taş!','Vay be!','Devam devam 🔥','Kusura bakma 😅',
+            # 1.0.5 masa içi hazır mesaj düğmesi
+            'Hadi 🙂','Güzel hamle 👏','Şanslıydın 🍀','İyi oyun 🤝'
         }
         if value not in allowed:raise HTTPException(400,'quick_message_not_allowed')
         _chat_rate_limit(m,body.reconnect_token,body.kind)

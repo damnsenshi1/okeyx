@@ -916,6 +916,50 @@ class Room:
         return bool(self.draw(seat,'left').ok)
 
 
+    def okey_risk_meld_ids(self,viewer:int)->list[str]:
+        """İzleyicinin masadaki okeyi gerçekten alınabilir mi? Yalnız oyuncunun
+        GÖREBİLDİĞİ bilgiyle: okeyin yerine geçebilecek taşın iki kopyası da
+        masada/ıskartada/kendi elinde görünüyorsa okey güvendedir (ünlem yok).
+        Rakiplerin eli kullanılmaz; açmış ve eş olmayan bir rakip yoksa da risk yok."""
+        st=self.state;rules=self.service.rules
+        if viewer not in st.players:return []
+        rivals=[s for s,p in st.players.items() if s!=viewer and p.opened and not self.service._same_team(s,viewer)]
+        if not rivals:return []
+        seen={}
+        def mark(t):
+            if rules._is_joker(t):return
+            n=rules._norm(t);key=(n.color,n.number);seen[key]=seen.get(key,0)+1
+        for m in st.melds:
+            for t in m.tiles:mark(t)
+        for pile in st.discard_piles.values():
+            for t in pile:mark(t)
+        for t in st.player(viewer).hand:mark(t)
+        out=[]
+        for m in st.melds:
+            if getattr(m,'owner_seat',None)!=viewer:continue
+            idxs=[i for i,t in enumerate(m.tiles) if rules._is_joker(t)]
+            if not idxs:continue
+            if m.meld_type==MeldType.SET and len(m.tiles)<4:continue
+            risky=False
+            for color in Color:
+                for number in range(1,14):
+                    if seen.get((color,number),0)>=2:continue
+                    probe=Tile(f'probe-{color.value}-{number}',color,number)
+                    if rules._is_joker(probe):continue
+                    if m.meld_type==MeldType.PAIR:
+                        ok=self.service._pair_okey_replaceable(m,probe)
+                    else:
+                        ok=False
+                        for i in idxs:
+                            cand=list(m.tiles);cand[i]=probe
+                            vr=rules.validate_meld(cand)
+                            if vr.valid and (vr.meld_type==m.meld_type or m.meld_type in (MeldType.RUN,MeldType.SET)):
+                                ok=True;break
+                    if ok:risky=True;break
+                if risky:break
+            if risky:out.append(m.id)
+        return out
+
     def _bot_try_reclaim_okey(self,seat:int)->bool:
         p=self.state.player(seat)
         if not p.opened or len(p.hand)<=1:return False
@@ -1480,7 +1524,7 @@ class Room:
         if s.variant=='duz':penalty_tiles=[];useful=[]
         # Yardımsız masa: işler taş / işe yarar taş ipucu verilmez (101 ve Klasik).
         if not s.assisted:penalty_tiles=[];useful=[]
-        return {'room_id':s.room_id,'game_type':('duz' if s.variant=='duz' else 'okey101'),'duz_finish_tile_ids':duz_finish_ids if s.assisted else [],'duz_can_finish':bool(duz_finish_ids),'available_actions':self.available_actions(viewer),'left_opening_opportunity':left_opportunity,'pending_left_opening':pending_left_preview,'left_useful_tile_id':left_useful_tile_id,'left_useful_reason':left_useful_reason,'penalty_tile_ids':penalty_tiles,'opening_preview_score':preview_score,'opening_preview_used':preview_used,'opening_preview_pairs':preview_pairs,
+        return {'room_id':s.room_id,'game_type':('duz' if s.variant=='duz' else 'okey101'),'duz_finish_tile_ids':duz_finish_ids if s.assisted else [],'duz_can_finish':bool(duz_finish_ids),'available_actions':self.available_actions(viewer),'left_opening_opportunity':left_opportunity,'pending_left_opening':pending_left_preview,'left_useful_tile_id':left_useful_tile_id,'left_useful_reason':left_useful_reason,'penalty_tile_ids':penalty_tiles,'okey_risk_meld_ids':self.okey_risk_meld_ids(viewer) if viewer in s.players else [],'opening_preview_score':preview_score,'opening_preview_used':preview_used,'opening_preview_pairs':preview_pairs,
                 'assisted_series_score':assist_score,'assisted_series_groups':[[t.id for t in g] for g in assist_groups],
                 'assisted_series_used_ids':list(assist_used),'current_seat':s.current_seat,'starter_seat':s.starter_seat,'phase':s.phase,'winner_seat':s.winner_seat,'turn_no':s.turn_no,'stock_count':s.stock_count,'useful_tile_ids':useful,'round_scores':{str(k):v for k,v in s.round_scores.items()},'round_team_scores':{str(k):v for k,v in self.team_score_map(s.round_scores).items()},'round_breakdown':{str(k):v for k,v in s.round_breakdown.items()},'round_end_reason':s.round_end_reason,
                 'indicator':_serialize_tile(s.indicator,s.joker,s.turbo) if s.indicator else {'id':'indicator','n':s.joker.indicator_number,'c':s.joker.indicator_color.value,'joker':False,'fake':False},'joker':{'c':s.joker.joker_color.value,'n':s.joker.joker_number},

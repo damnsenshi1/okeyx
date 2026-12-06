@@ -75,3 +75,27 @@ def test_useful_discard_reason_reaches_round_breakdown():
     room._finish_stock()
     reasons = room.state.round_breakdown[0]['penalty_reasons']
     assert reasons == [{'reason': 'useful_discard', 'label': 'İşler taş attı', 'amount': 101}]
+
+
+def test_okey_risk_only_when_replacement_tile_can_still_exist():
+    room = Room(seed=4913, random_starter=False, assisted=True)
+    j = room.state.joker
+    safe = next(c for c in Color if c != j.joker_color)
+    base = 3 if j.joker_number not in (3, 4, 5) else 8
+    okey = _joker_tile(room, 'okey-real')
+    me = room.state.player(0)
+    me.opened = True
+    room.state.player(1).opened = True
+    room.state.melds = [Meld('run-okey', 0, MeldType.RUN, [tile('a', safe, base), tile('b', safe, base + 1), okey])]
+    for p in room.state.players.values():
+        p.hand = [tile(f'h{p.seat}', Color.YELLOW if safe != Color.YELLOW else Color.BLACK, 1)]
+    room.state.discard_piles = {0: [], 1: [], 2: [], 3: []}
+    # Okey hem base+2 hem base-1 yerine geçebilir; ikisinin kopyaları açıkta değil → risk var
+    assert room.okey_risk_meld_ids(0) == ['run-okey']
+    # Bütün olası taşların iki kopyası da görünür olunca risk kalmaz
+    room.state.discard_piles[2] = [tile('x1', safe, base + 2), tile('x2', safe, base + 2), tile('y1', safe, base - 1), tile('y2', safe, base - 1)]
+    assert room.okey_risk_meld_ids(0) == []
+    # Açmış rakip yoksa da risk yok
+    room.state.discard_piles[2] = []
+    room.state.player(1).opened = False
+    assert room.okey_risk_meld_ids(0) == []
