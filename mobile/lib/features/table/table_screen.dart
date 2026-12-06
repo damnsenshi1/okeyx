@@ -5449,7 +5449,9 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     final target = targetSlot ?? _defaultIncomingRackSlot();
     if (target < 0 || target >= _rackSlotCount) return;
     if (existing == target) return;
-    _insertRackTileAtSlot(id, existing, target, insertAfter: insertAfter);
+    final next = _insertedRack(_rackSlots, id, existing, target, insertAfter: insertAfter);
+    _rackSlots.setAll(0, next);
+    _rackTick.value++;
   }
 
   bool _isExcitingDraw(
