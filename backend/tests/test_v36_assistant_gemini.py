@@ -51,6 +51,7 @@ def test_gemini_answer_used(tmp_path, monkeypatch):
 
     monkeypatch.setattr(settings, 'assistant_api_key', 'AIzaSyTEST')
     monkeypatch.setattr(settings, 'assistant_provider', 'gemini')
+    monkeypatch.setattr(settings, 'assistant_ai_enabled', True)
     monkeypatch.setattr(httpx, 'post', fake_post)
     out = _assistant(tmp_path).reply('pg', 'gökyüzü neden mavi peki')
     assert out['source'] == 'ai' and out['reply'].startswith('Gemini cevabı')
@@ -63,6 +64,7 @@ def test_gemini_answer_used(tmp_path, monkeypatch):
 def test_gemini_failure_falls_back(tmp_path, monkeypatch):
     monkeypatch.setattr(settings, 'assistant_api_key', 'AIzaSyTEST')
     monkeypatch.setattr(settings, 'assistant_provider', 'gemini')
+    monkeypatch.setattr(settings, 'assistant_ai_enabled', True)
     monkeypatch.setattr(httpx, 'post', lambda *a, **k: _Resp(429, {}))
     out = _assistant(tmp_path).reply('pg', 'VIP ne işe yarar')
     assert out['source'] in ('kb', 'faq') and out['reply']
@@ -83,4 +85,16 @@ def test_no_key_no_call(tmp_path, monkeypatch):
 
     monkeypatch.setattr(httpx, 'post', never)
     out = _assistant(tmp_path).reply('pg', 'merhaba')
+    assert out['source'] in ('kb', 'faq')
+
+
+def test_ai_off_by_default(tmp_path, monkeypatch):
+    monkeypatch.setattr(settings, 'assistant_api_key', 'AQ.TEST')
+    monkeypatch.setattr(settings, 'assistant_ai_enabled', False)
+
+    def never(*a, **k):
+        raise AssertionError('yapay zekâ kapalıyken istek atılmamalı')
+
+    monkeypatch.setattr(httpx, 'post', never)
+    out = _assistant(tmp_path).reply('pg', 'gökyüzü neden mavi')
     assert out['source'] in ('kb', 'faq')

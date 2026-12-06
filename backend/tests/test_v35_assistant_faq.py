@@ -14,7 +14,8 @@ def _store(tmp_path: Path):
 
 
 def test_rule_answers_start_as_drafts():
-    assert all(not r['approved'] for r in DEFAULT_FAQ if r['cat'] == 'kural')
+    # Kural cevapları sahibin onayıyla açılır; şimdilik yalnız 99/100 sorusu onaylı.
+    assert all(not r['approved'] for r in DEFAULT_FAQ if r['cat'] == 'kural' and r['id'] != 'r101_99')
     assert len(DEFAULT_FAQ) >= 40
 
 

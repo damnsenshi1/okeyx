@@ -399,6 +399,7 @@ def test_assistant_rate_limit_and_ai_fallback(env, monkeypatch):
     s, _ = env
     from app.core import config
     monkeypatch.setattr(config.settings, 'assistant_api_key', 'test-anahtar')
+    monkeypatch.setattr(config.settings, 'assistant_ai_enabled', True)
     import httpx
 
     def boom(*a, **k):
