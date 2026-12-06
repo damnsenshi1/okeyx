@@ -4,6 +4,7 @@ from itertools import combinations
 from app.domain.models import Color, Tile, JokerContext, TableState, PlayerState, Meld, MeldType
 from app.domain.rules import Rules101
 from app.services.game_service import GameService, ActionResult
+from app.services.penalties import add_penalty, penalty_log, penalty_reasons
 
 COLORS=list(Color)
 
@@ -640,7 +641,7 @@ class Room:
         p.pending_left_tile_id=None;p.pending_left_from_seat=None
         self.state.phase='draw';self.state.log.append(f'{p.name}, soldan aldığı taşı geri bıraktı.')
         if penalize:
-            p.penalty+=101
+            add_penalty(self.state,seat,'return_left')
             self._emit_table_event('penalty',seat,f'{p.name} yandan aldığı taşı kullanamadı • +101 ceza',{'penalty':101,'reason':'return_left'})
         else:
             self._emit_table_event('return_left',seat,f'{p.name} soldan aldığı taşı geri bıraktı')
@@ -716,7 +717,7 @@ class Room:
             # Turbo çarpanı puanı katlamaz, yalnız parayı (kullanıcı kararı): ekranda 404 yazar.
             total=raw_total
             scores[seat]=total
-            breakdown[seat]={'rack':rack,'remaining_points':rack,'remaining_tile_count':len(p.hand),'penalty':p.penalty,'base':base,'raw_total':raw_total,'multiplier':self.state.multiplier,'total':total,'opened':bool(p.opened),'opening_mode':p.opening_mode,'okey_points':(jokers*101 if p.opened and p.opening_mode=='pairs' else 0),'note':note}
+            breakdown[seat]={'rack':rack,'remaining_points':rack,'remaining_tile_count':len(p.hand),'penalty':p.penalty,'base':base,'raw_total':raw_total,'multiplier':self.state.multiplier,'total':total,'opened':bool(p.opened),'opening_mode':p.opening_mode,'okey_points':(jokers*101 if p.opened and p.opening_mode=='pairs' else 0),'note':note,'penalty_reasons':penalty_reasons(p),'opened_turn':int(getattr(p,'opened_turn',0) or 0),'opening_value':(p.opening_pairs if p.opening_mode=='pairs' else p.opening_score) if p.opened else 0}
         self.state.phase='finished'
         self.state.winner_seat=None
         self.state.round_scores=scores
@@ -779,7 +780,7 @@ class Room:
             total=raw_total
             scores[seat]=total
             breakdown[seat]={'rack':rack,'remaining_points':rack,'remaining_tile_count':len(p.hand),'penalty':scored_penalty,'original_penalty':p.penalty,'base':scored_base,'raw_total':raw_total,'finish_multiplier':finish_multiplier,'multiplier':self.state.multiplier,'total':total,
-                'opened':bool(p.opened),'opening_mode':p.opening_mode,'okey_points':okey_points,'finisher':seat==finisher,'partner':seat==partner,'elden_finish':bool(elden_finish),'note':' • '.join(note+[f'Bitiş x{finish_multiplier}'])}
+                'opened':bool(p.opened),'opening_mode':p.opening_mode,'okey_points':okey_points,'finisher':seat==finisher,'partner':seat==partner,'elden_finish':bool(elden_finish),'note':' • '.join(note+[f'Bitiş x{finish_multiplier}']),'penalty_reasons':penalty_reasons(p),'opened_turn':int(getattr(p,'opened_turn',0) or 0),'opening_value':(p.opening_pairs if p.opening_mode=='pairs' else p.opening_score) if p.opened else 0}
         self.state.phase='finished'
         self.state.current_seat=finisher
         self.state.winner_seat=finisher
@@ -977,6 +978,7 @@ class Room:
 
         if result.ok and p.opened:
             value=p.opening_pairs if p.opening_mode=='pairs' else p.opening_score
+            p.opened_turn=int(self.state.turn_no or 0)
             self._emit_table_event('opened',seat,f'{p.name} açtı',{'mode':p.opening_mode,'value':value})
 
 
@@ -1210,7 +1212,7 @@ class Room:
         # Elle işleme yumuşaktır: yanlış pere bırakılan taş ıstakaya döner, ceza yazılmaz.
         if not r.ok and kind in ('open_series','open_pairs','add_pairs') and r.code in penalty_codes:
             p=self.state.player(seat)
-            p.penalty+=101
+            add_penalty(self.state,seat,'rule_penalty')
             payload_out=dict(r.payload or {})
             payload_out.update({'penalty':101,'total_penalty':p.penalty})
             r=ActionResult(False,r.code,payload_out)
@@ -1218,6 +1220,7 @@ class Room:
         if r.ok and kind in ('open_series','open_pairs') and not was_opened and self.state.player(seat).opened:
             p=self.state.player(seat)
             value=p.opening_pairs if p.opening_mode=='pairs' else p.opening_score
+            p.opened_turn=int(self.state.turn_no or 0)
             self._emit_table_event('opened',seat,f'{p.name} açtı',{'mode':p.opening_mode,'value':value})
         if r.ok and kind=='discard':
             self._check_one_tile_notice(seat)
@@ -1396,7 +1399,7 @@ class Room:
     def public_state(self,viewer:int=0):
         s=self.state
         def player(p:PlayerState):
-            return {'seat':p.seat,'name':p.name,'hand_count':len(p.hand),'opened':p.opened,'opening_mode':p.opening_mode,'opening_score':p.opening_score,'opening_pairs':p.opening_pairs,'penalty':p.penalty,'bot':p.bot,'bot_level':p.bot_level,'pending_left_tile_id':p.pending_left_tile_id,'can_undo_layoff':p.last_layoff is not None,'can_undo_opening':p.turn_table_snapshot is not None or p.last_open_batch is not None,
+            return {'seat':p.seat,'name':p.name,'hand_count':len(p.hand),'opened':p.opened,'opening_mode':p.opening_mode,'opening_score':p.opening_score,'opening_pairs':p.opening_pairs,'penalty':p.penalty,'penalty_log':penalty_reasons(p),'bot':p.bot,'bot_level':p.bot_level,'pending_left_tile_id':p.pending_left_tile_id,'can_undo_layoff':p.last_layoff is not None,'can_undo_opening':p.turn_table_snapshot is not None or p.last_open_batch is not None,
                     'turbo_star_count':sum(1 for t in p.hand if self._is_turbo_star(t)) if p.seat==viewer else None,'rack_value':self._rack_value(p.seat) if p.seat==viewer else None,
                     'hand':[_serialize_tile(t,s.joker,s.turbo) for t in p.hand] if p.seat==viewer else []}
         viewer_p=s.player(viewer)

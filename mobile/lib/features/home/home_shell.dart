@@ -198,6 +198,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       if (mounted && _activity.isNotEmpty) setState(() => _activityIndex = (_activityIndex + 1) % _activity.length);
     });
     _liveSub = LiveHub.instance.events.listen(_onLiveEvent);
+    unawaited(_loadLastGlobalChat());
     // Asistanın "Oda Bul'u aç", "Market'i aç" gibi düğmeleri lobi ekranlarına götürür.
     AssistantScreen.navigate = (target) {
       if (!mounted) return;
@@ -218,6 +219,8 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   }
 
   StreamSubscription<Map<String, dynamic>>? _liveSub;
+  // Ana Sayfa sohbet şeridi: son global mesaj (taze ise gösterilir).
+  Map<String, dynamic>? _lastGlobalChat;
 
   void _startLiveHub() {
     final token = _api.accountToken ?? '';
@@ -242,6 +245,8 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       _flash('Yönetim hesabına bir işlem uyguladı. Bildirimlerine bak.');
       _restrictionShown = false;
       unawaited(_refreshEconomy().then((_) => _maybeShowRestriction()));
+    } else if (type == 'chat' && '${ev['channel']}' == 'global' && ev['message'] is Map) {
+      setState(() => _lastGlobalChat = Map<String, dynamic>.from(ev['message'] as Map));
     } else if (type == 'dm' && '${ev['to']}' == _api.playerId) {
       setState(() => _dmUnread++);
     } else if (type == 'appeal_decided') {
@@ -325,6 +330,25 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   }
 
   /// Masadan çıkmış / bağlantısı kopmuş oyuncuya son maçın sonucu (bir kez).
+  String? _freshChatLine() {
+    final m = _lastGlobalChat;
+    if (m == null || m['deleted'] == true) return null;
+    final at = _integer(m['at']);
+    if (at <= 0 || DateTime.now().millisecondsSinceEpoch ~/ 1000 - at > 600) return null;
+    final text = '${m['text'] ?? ''}'.trim();
+    if (text.isEmpty) return null;
+    return '${m['name'] ?? 'Oyuncu'}: $text';
+  }
+
+  Future<void> _loadLastGlobalChat() async {
+    try {
+      final out = await _api.chatHistory('global', limit: 1);
+      final rows = out['messages'] is List ? out['messages'] as List : const [];
+      if (!mounted || rows.isEmpty) return;
+      setState(() => _lastGlobalChat = Map<String, dynamic>.from(rows.last as Map));
+    } catch (_) {}
+  }
+
   Future<void> _maybeLastMatchCard() async {
     try {
       final lm = _map(_account['last_match']);
@@ -1034,14 +1058,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                 openRooms: _rooms.length,
               ),
             ),
-          // Ana Sayfa'da da global sohbet: oyun kartlarının altında, alt menünün hemen üstünde.
-          if (_selected == 0 && !_loading)
-            Positioned.fill(
-              child: LayoutBuilder(builder: (context, c) => Padding(
-                padding: EdgeInsets.only(right: c.maxWidth * .27, bottom: c.maxHeight < 430 ? 60 : 78),
-                child: LobbyChatDock(api: _api, onOpenFull: _openChat),
-              )),
-            ),
+          // Ana Sayfa'da sohbet tek yerde: sol alttaki şerit (ayrı kutu yok).
           if (_selected != 0)
             Positioned.fill(
               child: OkxRoom(
@@ -1125,7 +1142,9 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       eventBadge: _liveEvents.where((e) => e['claimable'] == true).length,
       radioOn: _preferences.radioEnabled,
       staff: _isStaff,
-      chatPreview: message.isEmpty ? null : message,
+      // Tek şerit: son 10 dk'da global sohbette yazılan varsa o, yoksa etkinlik akışı;
+      // dokununca global sohbet açılır.
+      chatPreview: _freshChatLine() ?? (message.isEmpty ? 'Global sohbet' : message),
       dmUnread: _dmUnread,
       frameId: _equippedFrameId(),
       wheelReady: _wheelReady(),
