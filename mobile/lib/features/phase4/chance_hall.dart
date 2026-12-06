@@ -2224,6 +2224,8 @@ String _errorText(String code) => switch (code) {
       'slot_voucher_unavailable' => 'Bu tutarda oyun biletin yok.',
       'circus_challenge_expired' => 'Turun süresi doldu.',
       'guess_pick_invalid' || 'guess_mode_invalid' => 'Geçersiz tahmin.',
+      'network' => 'Bağlantı kurulamadı, tekrar dene.',
+      'account_session_replaced' => 'Oturum yenilenmeli: uygulamayı kapatıp aç.',
       _ => 'Oyun şu anda tamamlanamadı.',
     };
 

@@ -716,7 +716,9 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     // Render the lobby immediately from the cached Supabase profile. Network
     // bootstrap is background work and must never hold the whole UI hostage.
     try {
-      final account = await _api.bootstrap().timeout(const Duration(seconds: 12));
+      // Oturum zaten varsa yenilenmez (her yenilemede anahtar dönerse açık istekler
+      // geçersiz kalıp "başka cihazda açıldı" hatası veriyordu).
+      final account = await _api.ensureBootstrap().timeout(const Duration(seconds: 12));
       final roomsFuture = _safe(_api.rooms(), <Map<String,dynamic>>[], 'rooms');
       final reconnectFuture = _safe<GameSession?>(_api.reconnect(), null, 'reconnect');
       final critical = await Future.wait<dynamic>([roomsFuture, reconnectFuture]);

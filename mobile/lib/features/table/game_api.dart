@@ -428,13 +428,20 @@ class GameApiClient {
         headers: const {'X-Local-Test-Secret': 'okeyx-local-playable-v1113'},
       );
     }
-    final session = Supabase.instance.client.auth.currentSession;
-    if (session == null) throw const GameApiException('supabase_session_missing');
-    return _post(
-      '/api/account/bootstrap-supabase',
-      {'name': profile.displayName, 'avatar_url': profile.avatarUrl, 'device_id': deviceId, 'is_guest': profile.isGuest},
-      headers: {'Authorization': 'Bearer ${session.accessToken}'},
-    );
+    // Lobi ile aynı oturum anahtarı kullanılır. Masa her açılışta kendi
+    // bootstrap'ını yaptığında sunucu anahtarı yeniliyor, lobideki anahtar
+    // geçersiz kalıyor ve oyuncu "başka cihazda açıldı" ile atılıyordu.
+    final lobby = LobbyApiClient(profile);
+    try {
+      final account = await lobby.ensureBootstrap();
+      final token = lobby.accountToken ?? '';
+      if (token.isEmpty) throw const GameApiException('account_session_missing');
+      return {...account, 'session_token': token};
+    } on LobbyApiException catch (e) {
+      throw GameApiException(e.code);
+    } finally {
+      lobby.dispose();
+    }
   }
 
   void _acceptState(Map<String, dynamic> state) {
