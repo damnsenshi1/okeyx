@@ -1200,6 +1200,12 @@ class Phase4Service:
                     if drop:out["food_drop"]=drop
                 except Exception:
                     pass
+                # Sosyal salon: odaya kazanç, büyük kazanç duyurusu, günlük sıralama.
+                try:
+                    from . import slot_rooms
+                    slot_rooms.on_spin(player_id,a,out,self._global())
+                except Exception:
+                    pass
             if isinstance(out,dict) and isinstance(out.get("wallet"),dict):
                 out["wallet"]["coins"]=_real_chips;out["wallet"]["salon_chips"]=int(a["salon_chips"])
             elif isinstance(out,dict):out["salon_chips"]=int(a["salon_chips"])

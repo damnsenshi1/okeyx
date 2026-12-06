@@ -758,6 +758,33 @@ class LobbyApiClient {
     return _post('/api/phase4/salon/claim/${profile.userId}', <String, dynamic>{});
   }
 
+  // ───── Sosyal slot salonu ─────
+  Future<Map<String, dynamic>> slotRoomJoin() async {
+    await ensureBootstrap();
+    return _post('/api/phase4/slot/room/join', {'player_id': profile.userId}, headers: _authHeaders);
+  }
+
+  Future<Map<String, dynamic>> slotRoomState() async {
+    await ensureBootstrap();
+    return _get('/api/phase4/slot/room', query: {'player_id': profile.userId}, headers: _authHeaders);
+  }
+
+  Future<void> slotRoomLeave() async {
+    try {
+      await _post('/api/phase4/slot/room/leave', {'player_id': profile.userId}, headers: _authHeaders);
+    } catch (_) {}
+  }
+
+  Future<Map<String, dynamic>> slotRoomChat(String text) async {
+    await ensureBootstrap();
+    return _post('/api/phase4/slot/room/chat', {'player_id': profile.userId, 'text': text}, headers: _authHeaders);
+  }
+
+  Future<Map<String, dynamic>> slotRankClaim() async {
+    await ensureBootstrap();
+    return _post('/api/phase4/slot/rank/claim', {'player_id': profile.userId}, headers: _authHeaders);
+  }
+
   Future<Map<String, dynamic>> playSideGame(String game, {int? choice, int? wager, bool useVoucher=false, String? action, String? challengeId, List<int>? activeLines}) async {
     // Always use the authoritative live backend. The previous slot fast-path
     // probed an optional Supabase RPC for up to two seconds before falling back,
