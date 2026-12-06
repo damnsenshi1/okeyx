@@ -2183,9 +2183,10 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
               final from = _giftAnchor(_giftFromSeat, size, context);
               final to = tableGift ? Offset(size.width * .5, size.height * .40) : _giftAnchor(_giftToSeat, size, context);
               const flight = .30;
-              final travel = Curves.easeInCubic.transform((value / flight).clamp(0.0, 1.0));
+              // Atılanlar hızlanarak gider; ikram ve sevgi hediyeleri yavaşlayarak süzülür.
+              final travel = (thrown ? Curves.easeInCubic : Curves.easeOutCubic).transform((value / flight).clamp(0.0, 1.0));
               final point = Offset.lerp(from, to, travel) ?? to;
-              final arc = math.sin(math.pi * travel) * math.min(110.0, (to - from).distance * .30);
+              final arc = math.sin(math.pi * travel) * math.min(thrown ? 110.0 : 50.0, (to - from).distance * (thrown ? .30 : .15));
               final artSize = math.max(40.0, size.shortestSide * .12);
               final impact = ((value - flight) / (1 - flight)).clamp(0.0, 1.0);
               final targets = tableGift ? [_viewerSeat, _relativeSeat(1), _relativeSeat(2), _relativeSeat(3)].map((s) => _giftAnchor(s, size, context)).toList() : [to];
@@ -2195,9 +2196,9 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
                     left: point.dx - artSize / 2,
                     top: point.dy - artSize / 2 - arc,
                     child: Transform.rotate(
-                      angle: thrown ? travel * math.pi * 4 : math.sin(travel * math.pi) * .3,
+                      angle: thrown ? travel * math.pi * 4 : math.sin(travel * math.pi) * .08,
                       child: Transform.scale(
-                        scale: .7 + .5 * math.sin(travel * math.pi),
+                        scale: thrown ? .7 + .5 * math.sin(travel * math.pi) : .75 + .25 * travel,
                         child: GiftArtIcon(fxId, size: artSize),
                       ),
                     ),
@@ -9392,10 +9393,14 @@ class _GiftFxPainter extends CustomPainter {
       case 'coffee':
       case 'çay':
       case 'türk kahvesi':
-        final land = Curves.easeOutBack.transform((t / .2).clamp(0.0, 1.0));
-        final cup = c + Offset(unit * .7, unit * .15 + (1 - land) * -unit * .4);
-        _emoji(canvas, cup, unit * .8, opacity: a, id: kind == 'çay' ? 'tea' : (kind == 'türk kahvesi' ? 'coffee' : kind));
+        // İkram: fincan tabağıyla yavaşça önüne konur, buharı tüter. Çarpma/yıldız yok.
+        final land = Curves.easeOutCubic.transform((t / .28).clamp(0.0, 1.0));
+        final cup = c + Offset(unit * .7, unit * .25 - (1 - land) * unit * .25);
+        _servedGlow(canvas, cup + Offset(0, unit * .3), a * land);
+        canvas.drawOval(Rect.fromCenter(center: cup + Offset(0, unit * .3), width: unit * .9, height: unit * .22), Paint()..color = const Color(0xFFF4F1EA).withValues(alpha: a * land));
+        _emoji(canvas, cup, unit * .78, opacity: a * land, id: kind == 'çay' ? 'tea' : (kind == 'türk kahvesi' ? 'coffee' : kind));
         _steam(canvas, cup - Offset(0, unit * .38));
+        _afiyet(canvas, cup, a);
       case 'rose':
       case 'gül':
         _emoji(canvas, c + Offset(unit * .75, unit * .1), unit * .7 * Curves.easeOutBack.transform((t / .2).clamp(0.0, 1.0)), opacity: a);
@@ -9528,17 +9533,16 @@ class _GiftFxPainter extends CustomPainter {
       case 'lokum':
       case 'doner':
       case 'ayran': {
-        // İkram: küçük tabak iner, üstünde yiyecek, parıltı (+ döner için buhar)
-        final land = Curves.easeOutBack.transform((t / .25).clamp(0.0, 1.0));
-        final plate = c + Offset(unit * .6, unit * .35 + (1 - land) * -unit * .5);
-        canvas.drawOval(Rect.fromCenter(center: plate + Offset(0, unit * .18), width: unit * .95, height: unit * .26), Paint()..color = const Color(0xFFF4F1EA).withValues(alpha: a));
-        canvas.drawOval(Rect.fromCenter(center: plate + Offset(0, unit * .18), width: unit * .95, height: unit * .26), Paint()..color = const Color(0xFFE0A63A).withValues(alpha: a)..style = PaintingStyle.stroke..strokeWidth = 2);
-        _emoji(canvas, plate - Offset(0, unit * .08), unit * .6, opacity: a);
+        // İkram: tabak oyuncunun önüne yavaşça süzülüp konur (kafaya atılmaz);
+        // sıcak ışık, buhar (döner) ve yükselen küçük kalpler + "Afiyet olsun!".
+        final land = Curves.easeOutCubic.transform((t / .3).clamp(0.0, 1.0));
+        final plate = c + Offset(unit * .6, unit * .45 - (1 - land) * unit * .3);
+        _servedGlow(canvas, plate + Offset(0, unit * .18), a * land);
+        canvas.drawOval(Rect.fromCenter(center: plate + Offset(0, unit * .18), width: unit * .95, height: unit * .26), Paint()..color = const Color(0xFFF4F1EA).withValues(alpha: a * land));
+        canvas.drawOval(Rect.fromCenter(center: plate + Offset(0, unit * .18), width: unit * .95, height: unit * .26), Paint()..color = const Color(0xFFE0A63A).withValues(alpha: a * land)..style = PaintingStyle.stroke..strokeWidth = 2);
+        _emoji(canvas, plate - Offset(0, unit * .08), unit * .6, opacity: a * land);
         if (kind == 'doner') _steam(canvas, plate - Offset(0, unit * .45));
-        for (var i = 0; i < 4; i++) {
-          final ang = t * math.pi * 3 + i * math.pi / 2;
-          _drawSpark(canvas, plate + Offset(math.cos(ang) * unit * .55, math.sin(ang) * unit * .25 - unit * .2), unit * .08, a);
-        }
+        _afiyet(canvas, plate, a);
       }
       default:
         _emoji(canvas, c + Offset(0, -unit * .7 - t * unit * .4), unit * .75 * Curves.easeOutBack.transform((t / .25).clamp(0.0, 1.0)), opacity: a);
@@ -9546,6 +9550,35 @@ class _GiftFxPainter extends CustomPainter {
           final b = _bits[i];
           _drawSpark(canvas, c + Offset(b.dx, b.dy) * unit * (0.4 + t * 1.1), unit * .09 * (1 - t), a);
         }
+    }
+  }
+
+  /// İkramın altında yumuşak, sıcak bir ışık havuzu.
+  void _servedGlow(Canvas canvas, Offset p, double a) {
+    final rect = Rect.fromCenter(center: p, width: unit * 1.6, height: unit * .6);
+    canvas.drawOval(rect, Paint()..shader = RadialGradient(colors: [Color.fromRGBO(255, 214, 140, .45 * a), const Color(0x00FFD68C)]).createShader(rect));
+  }
+
+  /// Yükselen küçük kalpler ve "Afiyet olsun!" yazısı (yiyecek/içecek ikramı).
+  void _afiyet(Canvas canvas, Offset base, double a) {
+    for (var i = 0; i < 3; i++) {
+      final q = ((t - .25 - i * .12) / .55).clamp(0.0, 1.0);
+      if (q <= 0 || q >= 1) continue;
+      final p = base + Offset((i - 1) * unit * .28 + math.sin(q * 6 + i) * unit * .06, -unit * .4 - q * unit * .8);
+      final r = unit * .07 * (1 - q * .3);
+      final heart = Path()
+        ..moveTo(p.dx, p.dy + r * 1.1)
+        ..cubicTo(p.dx - r * 1.6, p.dy - r * .2, p.dx - r * .6, p.dy - r * 1.4, p.dx, p.dy - r * .5)
+        ..cubicTo(p.dx + r * .6, p.dy - r * 1.4, p.dx + r * 1.6, p.dy - r * .2, p.dx, p.dy + r * 1.1);
+      canvas.drawPath(heart, Paint()..color = const Color(0xFFFF6B8E).withValues(alpha: (1 - q) * a));
+    }
+    final lq = ((t - .3) / .25).clamp(0.0, 1.0);
+    if (lq > 0) {
+      final tp = TextPainter(
+        text: TextSpan(text: 'Afiyet olsun!', style: TextStyle(fontSize: unit * .2, fontWeight: FontWeight.w900, color: const Color(0xFFFFE9B0).withValues(alpha: lq * a), shadows: const [Shadow(color: Colors.black87, blurRadius: 4)])),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      _label(canvas, tp, base + Offset(-tp.width / 2, unit * .5));
     }
   }
 
