@@ -22,6 +22,11 @@ def healthz():
         runtime['push'] = {'configured': _s is not None, 'project': getattr(_s, 'project', '') if _s else '', 'reason': '' if _s else _ox.FCM_ERROR, 'env_lengths': _names}
     except Exception as exc:  # pragma: no cover
         runtime['push'] = {'configured': False, 'error': type(exc).__name__}
+    try:
+        from app.services.assistant import ai_status
+        runtime['assistant'] = ai_status()
+    except Exception as exc:  # pragma: no cover
+        runtime['assistant'] = {'error': type(exc).__name__}
     from app.version import build_info
     build = build_info()
     storage_ok = bool(status['loaded']) and not status['error']

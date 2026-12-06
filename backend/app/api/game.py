@@ -2,7 +2,7 @@ from __future__ import annotations
 import asyncio, os, secrets, time, uuid, hashlib, re, json
 from fastapi import APIRouter, HTTPException, Query, WebSocket, WebSocketDisconnect
 from pydantic import BaseModel, Field
-from app.services.game_runtime import ROOMS,new_room
+from app.services.game_runtime import ROOMS,new_room,MATCH_INTRO_SECONDS
 from app.services.account_store import STORE,GIFT_CATALOG,GIFT_COOLDOWN_S
 from app.services.runtime_persistence import save_runtime, load_runtime, RemoteMirror, restore_from_remote, build_runtime_blob, write_runtime_blob
 from app.core.config import settings
@@ -1242,7 +1242,7 @@ def create_room(body:CreateRoomIn):
     r=new_room(
         variant=body.variant,entry_fee=body.entry_fee,assisted=body.assisted,turbo=body.turbo,
         max_rounds=body.rounds,room_name=body.name,waiting=True,turn_seconds=body.turn_seconds,team_mode=body.team_mode,
-        random_starter=True,intro_seconds=5
+        random_starter=True,intro_seconds=MATCH_INTRO_SECONDS
     )
     m=_ensure_meta(r.state.room_id);m['legacy']=False
     password=(body.password or '').strip()
@@ -1322,7 +1322,7 @@ async def quick_room(body:JoinRoomIn):
         # Hızlı maç varsayılan tek el; oyuncu ana ekrandan 2 ya da 3 el seçebilir.
         max_rounds=body.rounds if body.rounds in (1,2,3) else 1,
         assisted=True if body.assisted is None else body.assisted,
-        random_starter=True,intro_seconds=5,
+        random_starter=True,intro_seconds=MATCH_INTRO_SECONDS,
     )
     m=_ensure_meta(r.state.room_id);m['legacy']=False;m['quick_match']=True
     token=_bind_human(r.state.room_id,0,body.player_id,account['name'])
@@ -1347,7 +1347,7 @@ async def practice_room(body:JoinRoomIn):
         variant=body.variant if body.variant in ('fold','non_fold','duz') else 'non_fold',
         team_mode='solo',entry_fee=0,max_rounds=1,
         assisted=True if body.assisted is None else body.assisted,
-        random_starter=True,intro_seconds=3,
+        random_starter=True,intro_seconds=MATCH_INTRO_SECONDS,
     )
     rid=r.state.room_id
     m=_ensure_meta(rid);m['legacy']=False;m['practice']=True
