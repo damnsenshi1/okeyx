@@ -59,12 +59,12 @@ class TileWidget extends StatelessWidget {
   /// Blender ile işlenmiş gerçek taş gövdeleri (assets/tiles). Rakam, nokta,
   /// okey taşı ve sahte okey bu gövdenin ön yüzüne oyma gibi çizilir.
   /// Koyu gövdeli setlerde rakamlar parlak renklerle (siyah → beyaz) çizilir.
-  static bool darkSkin(String skinId) => const {'tiles_neon', 'tiles_midnight', 'tiles_ember', 'tiles_carbon'}.contains(skinId);
+  static bool darkSkin(String skinId) => const {'tiles_neon', 'tiles_midnight', 'tiles_ember', 'tiles_carbon', 'tiles_obsidian'}.contains(skinId);
   static const List<Color> darkNumberColors = [Color(0xFFFF5D6C), Color(0xFF5CC2FF), Color(0xFFF4F1EA), Color(0xFFFFD23F)];
 
   static String bodyAsset(String skinId) {
     final key = skinId.startsWith('tiles_') ? skinId.substring(6) : skinId;
-    const known = {'ivory', 'royal', 'marble', 'midnight', 'ember', 'carbon', 'neon', 'sakura', 'ice', 'bosphorus'};
+    const known = {'ivory', 'royal', 'marble', 'midnight', 'ember', 'carbon', 'neon', 'sakura', 'ice', 'bosphorus', 'jade', 'rosegold', 'lavender', 'obsidian'};
     return 'assets/tiles/blank_${known.contains(key) ? key : 'ivory'}.webp';
   }
 
@@ -320,6 +320,10 @@ _TileSkinStyle _skin(String id) => switch (id) {
       'tiles_marble' => const _TileSkinStyle([Color(0xFFFFFFFF), Color(0xFFF0F1F2), Color(0xFFCDD2D7)], [Color(0xFFB7BEC5), Color(0xFF726D81)], Color(0xFF9CA6AF)),
       'tiles_midnight' => const _TileSkinStyle([Color(0xFFF7FAFF), Color(0xFFE5EAF4), Color(0xFFBBC5D8)], [Color(0xFF8E9BB8), Color(0xFF483873)], Color(0xFF536A9A)),
       'tiles_ember' => const _TileSkinStyle([Color(0xFFFFFCF6), Color(0xFFFFE8CC), Color(0xFFE9B685)], [Color(0xFFD08E58), Color(0xFF8A4A1E)], Color(0xFFD96F32)),
+      'tiles_jade' => const _TileSkinStyle([Color(0xFFEFFFF6), Color(0xFFCDEFDD), Color(0xFF9BD3B6)], [Color(0xFF7DBB9B), Color(0xFF2F6B4E)], Color(0xFF4E9A75)),
+      'tiles_rosegold' => const _TileSkinStyle([Color(0xFFFFF4F0), Color(0xFFF6D6CC), Color(0xFFE2AFA0)], [Color(0xFFD49A8A), Color(0xFF8A4F42)], Color(0xFFC07A68)),
+      'tiles_lavender' => const _TileSkinStyle([Color(0xFFF8F4FF), Color(0xFFE4DAFB), Color(0xFFC3B2EE)], [Color(0xFFA996DA), Color(0xFF5B4A8E)], Color(0xFF8A76C6)),
+      'tiles_obsidian' => const _TileSkinStyle([Color(0xFF3A3350), Color(0xFF2A2440), Color(0xFF1A1630)], [Color(0xFF231E36), Color(0xFF0C0A16)], Color(0xFF4A4068)),
       'tiles_carbon' => const _TileSkinStyle([Color(0xFFF8F8F7), Color(0xFFE5E5E1), Color(0xFFB9BAB6)], [Color(0xFF8D9093), Color(0xFF3E4245)], Color(0xFF575B5F)),
       _ => const _TileSkinStyle([Color(0xFFFFFEF8), Color(0xFFF8F0DC), Color(0xFFECDFBF)], [Color(0xFFD8C599), Color(0xFF7B6640)], Color(0xFFB8A07A)),
     };

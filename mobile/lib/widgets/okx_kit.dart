@@ -210,6 +210,10 @@ ColorFilter? okxFeltFilter(String theme) => switch (theme) {
       'cloth_ice' => const ColorFilter.mode(Color(0xFF5FB4D6), BlendMode.color),
       'cloth_ember' => const ColorFilter.mode(Color(0xFFB8322A), BlendMode.color),
       'cloth_neon' => const ColorFilter.mode(Color(0xFF5EB78C), BlendMode.color),
+      'cloth_emerald' => const ColorFilter.mode(Color(0xFF0E8A55), BlendMode.color),
+      'cloth_wine' => const ColorFilter.mode(Color(0xFF6E1630), BlendMode.color),
+      'cloth_ocean' => const ColorFilter.mode(Color(0xFF0B5E8C), BlendMode.color),
+      'cloth_desert' => const ColorFilter.mode(Color(0xFFB98A4E), BlendMode.color),
       _ => null,
     };
 
@@ -224,6 +228,10 @@ Color okxClothColor(String id) => switch (id) {
       'cloth_ice' => const Color(0xFF5FB4D6),
       'cloth_ember' => const Color(0xFFB8322A),
       'cloth_neon' => const Color(0xFF5EB78C),
+      'cloth_emerald' => const Color(0xFF0E8A55),
+      'cloth_wine' => const Color(0xFF6E1630),
+      'cloth_ocean' => const Color(0xFF0B5E8C),
+      'cloth_desert' => const Color(0xFFB98A4E),
       'bordo' => const Color(0xFF8A2A2A),
       'navy' => const Color(0xFF41268B),
       'anthracite' => const Color(0xFF3A3A3A),

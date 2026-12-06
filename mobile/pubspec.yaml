@@ -51,6 +51,7 @@ flutter:
     - assets/okx/3d/logo/
     - assets/okx/3d/wheel/
     - assets/okx/3d/win/
+    - assets/okx/3d/frames/
     - assets/music/
     - assets/music/kits/
   fonts:

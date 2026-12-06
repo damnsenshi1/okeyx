@@ -61,6 +61,10 @@ _RackSkin _skinFor(String style) => switch (style) {
       'royal' => _RackSkin(_mul(.95, .45, .35, sat: .9), const Color(0xFFF4CB6A), const Color(0xFFA0661E), const Color(0xFF5A0E12)),
       'ice' => _RackSkin(_mul(.85, 1.05, 1.2, add: 30, sat: .25), const Color(0xFFE8F6FF), const Color(0xFF8FB8D6), const Color(0xFF5E86A6)),
       'ember' => _RackSkin(_mul(1.1, .45, .25, sat: .9), const Color(0xFFFF9A4A), const Color(0xFF8A2A0E), const Color(0xFF3E0E04)),
+      'emerald' => _RackSkin(_mul(.45, .95, .6, sat: .8), const Color(0xFF7FE0A8), const Color(0xFF1E6B45), const Color(0xFF0C3A24)),
+      'rosegold' => _RackSkin(_mul(1.15, .78, .7, add: 18, sat: .7), const Color(0xFFFFC9B8), const Color(0xFFB0705E), const Color(0xFF6A3A30)),
+      'ocean' => _RackSkin(_mul(.35, .75, 1.05, sat: .85), const Color(0xFF6FD6F2), const Color(0xFF1A5E86), const Color(0xFF0A2C48)),
+      'cherry' => _RackSkin(_mul(.95, .5, .42, sat: .9), const Color(0xFFD9806A), const Color(0xFF6E2418), const Color(0xFF3A0E08)),
       'marble' => const _RackSkin(null, Color(0xFFF4F2EE), Color(0xFFB9B5AD), Color(0xFF8C887F), texture: false, flat: Color(0xFFE2DED6)),
       'classic' => _RackSkin(_mul(1.05, .82, .58, add: 10), const Color(0xFFF2B866), const Color(0xFFB0661F), const Color(0xFF6A3A12)),
       // Varsayılan: açık bal rengi ahşap (klasik kahvehane ıstakası)
@@ -82,6 +86,10 @@ String realRackStyle({String? equipped, String local = 'walnut'}) {
     'rack_ember': 'ember',
     'rack_marble': 'marble',
     'rack_velvet': 'velvet',
+    'rack_emerald': 'emerald',
+    'rack_rosegold': 'rosegold',
+    'rack_ocean': 'ocean',
+    'rack_cherry': 'cherry',
   };
   final e = (equipped ?? '').trim();
   if (cosmetic.containsKey(e)) return cosmetic[e]!;

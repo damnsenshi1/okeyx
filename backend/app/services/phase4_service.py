@@ -173,6 +173,45 @@ DEFAULT_PHASE4_CONFIG: dict[str, Any] = {
         {"id": "frame_ember", "category": "frame", "name": "Kor Çemberi", "currency": "diamonds", "price": 50, "rarity": "epic"},
         {"id": "frame_dragon", "category": "frame", "name": "Ejderha Halkası", "currency": "diamonds", "price": 85, "rarity": "legendary"},
         {"id": "frame_veteran", "category": "frame", "name": "101 Veteranı", "currency": "coins", "price": 101000, "rarity": "legendary"},
+        # 1.0.2: yeni seçenekler (çerçeveler 3D, temalar, isim renkleri, unvanlar)
+        {"id": "frame_tulip", "category": "frame", "name": "Lale Bahçesi", "currency": "coins", "price": 46000, "rarity": "rare"},
+        {"id": "frame_nazar", "category": "frame", "name": "Nazar Boncuğu", "currency": "coins", "price": 38000, "rarity": "rare"},
+        {"id": "frame_emerald", "category": "frame", "name": "Zümrüt Taç", "currency": "diamonds", "price": 60, "rarity": "epic"},
+        {"id": "frame_ocean", "category": "frame", "name": "Okyanus İncisi", "currency": "coins", "price": 54000, "rarity": "epic"},
+        {"id": "frame_night", "category": "frame", "name": "Yıldızlı Gece", "currency": "coins", "price": 50000, "rarity": "epic"},
+        {"id": "frame_crystal", "category": "frame", "name": "Kristal Saray", "currency": "diamonds", "price": 70, "rarity": "epic"},
+        {"id": "frame_laurel", "category": "frame", "name": "Zafer Defnesi", "currency": "coins", "price": 64000, "rarity": "epic"},
+        {"id": "frame_lightning", "category": "frame", "name": "Şimşek Halkası", "currency": "diamonds", "price": 55, "rarity": "epic"},
+        {"id": "frame_crescent", "category": "frame", "name": "Ay Yıldız", "currency": "coins", "price": 19230, "rarity": "rare"},
+        {"id": "frame_cini", "category": "frame", "name": "İznik Çinisi", "currency": "diamonds", "price": 75, "rarity": "legendary"},
+        {"id": "frame_galaxy", "category": "frame", "name": "Galaksi", "currency": "diamonds", "price": 90, "rarity": "legendary"},
+        {"id": "frame_wings", "category": "frame", "name": "Altın Kanatlar", "currency": "diamonds", "price": 120, "rarity": "legendary"},
+        {"id": "rack_emerald", "category": "rack", "name": "Zümrüt Istaka", "currency": "coins", "price": 56000, "rarity": "rare"},
+        {"id": "rack_rosegold", "category": "rack", "name": "Pembe Altın", "currency": "diamonds", "price": 60, "rarity": "epic"},
+        {"id": "rack_ocean", "category": "rack", "name": "Okyanus Istaka", "currency": "coins", "price": 62000, "rarity": "epic"},
+        {"id": "rack_cherry", "category": "rack", "name": "Vişne Ağacı", "currency": "coins", "price": 38000, "rarity": "common"},
+        {"id": "tiles_jade", "category": "tiles", "name": "Yeşim Taşlar", "currency": "coins", "price": 64000, "rarity": "epic"},
+        {"id": "tiles_rosegold", "category": "tiles", "name": "Pembe Altın Taşlar", "currency": "diamonds", "price": 65, "rarity": "epic"},
+        {"id": "tiles_lavender", "category": "tiles", "name": "Lavanta Taşlar", "currency": "coins", "price": 48000, "rarity": "rare"},
+        {"id": "tiles_obsidian", "category": "tiles", "name": "Obsidyen Taşlar", "currency": "diamonds", "price": 90, "rarity": "legendary"},
+        {"id": "cloth_emerald", "category": "cloth", "name": "Zümrüt Kadife", "currency": "coins", "price": 54000, "rarity": "rare"},
+        {"id": "cloth_wine", "category": "cloth", "name": "Şarap Bordosu", "currency": "coins", "price": 58000, "rarity": "rare"},
+        {"id": "cloth_ocean", "category": "cloth", "name": "Derin Okyanus", "currency": "diamonds", "price": 55, "rarity": "epic"},
+        {"id": "cloth_desert", "category": "cloth", "name": "Çöl Kumu", "currency": "coins", "price": 46000, "rarity": "rare"},
+        {"id": "name_turquoise", "category": "name_color", "name": "Turkuaz", "color": "#2EE6D6", "currency": "coins", "price": 40000, "rarity": "rare"},
+        {"id": "name_orange", "category": "name_color", "name": "Portakal", "color": "#FF9A3C", "currency": "coins", "price": 40000, "rarity": "rare"},
+        {"id": "name_lime", "category": "name_color", "name": "Fıstık Yeşili", "color": "#B6F24A", "currency": "coins", "price": 40000, "rarity": "rare"},
+        {"id": "name_ice", "category": "name_color", "name": "Buz Mavisi", "color": "#A8ECFF", "currency": "coins", "price": 50000, "rarity": "rare"},
+        {"id": "name_lavender", "category": "name_color", "name": "Lavanta", "color": "#C9A7FF", "currency": "coins", "price": 50000, "rarity": "rare"},
+        {"id": "name_coral", "category": "name_color", "name": "Mercan", "color": "#FF7F6E", "currency": "diamonds", "price": 25, "rarity": "epic"},
+        {"id": "title_canak", "category": "title", "name": "Çanak Kırıcı", "currency": "coins", "price": 45000, "rarity": "epic"},
+        {"id": "title_indicator", "category": "title", "name": "Gösterge Avcısı", "currency": "coins", "price": 22000, "rarity": "common"},
+        {"id": "title_kahvehane", "category": "title", "name": "Kahvehane Ağası", "currency": "coins", "price": 36000, "rarity": "rare"},
+        {"id": "title_patient", "category": "title", "name": "Sabırlı Usta", "currency": "coins", "price": 20000, "rarity": "common"},
+        {"id": "title_fast", "category": "title", "name": "Şimşek Eller", "currency": "coins", "price": 30000, "rarity": "rare"},
+        {"id": "title_dove", "category": "title", "name": "Çift Kumrusu", "currency": "coins", "price": 28000, "rarity": "rare"},
+        {"id": "title_king", "category": "title", "name": "Okey Kralı", "currency": "diamonds", "price": 80, "rarity": "legendary"},
+        {"id": "title_sultan", "category": "title", "name": "Masanın Sultanı", "currency": "diamonds", "price": 100, "rarity": "legendary"},
         {"id": "frame_founder", "category": "frame", "name": "Kurucu Çerçevesi", "currency": "diamonds", "price": 9999, "rarity": "legendary", "store_hidden": True},
         {"id": "avatar_fox", "category": "avatar", "name": "Tilki", "currency": "coins", "price": 35000, "rarity": "common"},
         {"id": "avatar_samurai", "category": "avatar", "name": "Samuray", "currency": "diamonds", "price": 40, "rarity": "epic"},
@@ -330,6 +369,13 @@ class Phase4Service:
             for item in DEFAULT_PHASE4_CONFIG.get("cosmetics",[]):
                 if item.get("category")=="music_kit" and str(item.get("id")) not in existing:cfg.setdefault("cosmetics",[]).append(deepcopy(item))
             cfg["kits_schema_version"]=1
+            cfg["version"]=int(cfg.get("version",1))+1
+        if int(cfg.get("cosmetics_v102", 0)) < 1:
+            # 1.0.2 seçenekleri mevcut mağazaya eklenir (mevcut ürünlere ve fiyatlara dokunulmaz).
+            existing={str(x.get("id")) for x in cfg.get("cosmetics",[]) if isinstance(x,dict)}
+            for item in DEFAULT_PHASE4_CONFIG.get("cosmetics",[]):
+                if str(item.get("id")) not in existing:cfg.setdefault("cosmetics",[]).append(deepcopy(item))
+            cfg["cosmetics_v102"]=1
             cfg["version"]=int(cfg.get("version",1))+1
         if int(cfg.get("salon_games_version", 0)) < 1:
             for gid in ("scratch","guess"):

@@ -991,6 +991,13 @@ class OkxRankBadge extends StatelessWidget {
 }
 
 /// Kozmetik çerçeve kimliğinden çerçeve görseli (ortası şeffaf).
+/// 3D olarak üretilmiş çerçeveler (tool/render3d/frames.py).
+const okxFrames3d = <String>{
+  'frame_mint', 'frame_gold', 'frame_bosphorus', 'frame_sakura', 'frame_neon', 'frame_royal', 'frame_ice', 'frame_ember',
+  'frame_dragon', 'frame_veteran', 'frame_founder', 'frame_tulip', 'frame_nazar', 'frame_emerald', 'frame_ocean',
+  'frame_night', 'frame_crystal', 'frame_laurel', 'frame_lightning', 'frame_crescent', 'frame_cini', 'frame_galaxy', 'frame_wings',
+};
+
 /// Mağaza çerçevesinin görünümü: görsel + (gerekirse) renk tonu + ölçek.
 /// Ölçek, görselin ortasındaki boşluk avatarı kapatmayacak şekilde seçilir
 /// (çerçeve avatarın ETRAFINA oturur, yüzün üstüne binmez). Her çerçeve
@@ -998,6 +1005,8 @@ class OkxRankBadge extends StatelessWidget {
 ({String art, Color? tint, double scale})? okxFrameStyle(String? id) {
   final f = (id ?? '').trim();
   if (f.isEmpty || f == 'frame_none') return null;
+  // Kendine özgü 3D çerçeve görseli (boşluk %62 → avatarın 1,61 katı).
+  if (okxFrames3d.contains(f)) return (art: 'assets/okx/3d/frames/$f.webp', tint: null, scale: 1.61);
   Color? tint = switch (f) {
     'frame_mint' => const Color(0xFF62E9C0),
     'frame_bosphorus' => const Color(0xFF69D7EE),
