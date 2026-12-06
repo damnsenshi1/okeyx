@@ -415,6 +415,7 @@ class Room:
             'scores':{str(k):int(v) for k,v in self.state.round_scores.items()},
             'breakdown':{str(k):dict(v) for k,v in self.state.round_breakdown.items()},
             'finish_flags':dict(self.state.round_finish_flags),
+            'multiplier':int(self.state.multiplier or 1),
             'cancelled':bool(cancelled),
         }
         self.state.round_history.append(history_item)

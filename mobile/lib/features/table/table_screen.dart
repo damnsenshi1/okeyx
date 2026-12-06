@@ -3882,8 +3882,11 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     List<Map<String, dynamic>> hand,
     List<String> serverIds,
   ) {
+    // Yeni dağıtım (_dealSequence) da anahtara girer: "EL 1/1" maçta rövanşta
+    // el numarası yine 1 olduğu için yeni el eski el sanılıyor, önceki maçtan
+    // kalan gizleme işaretleri yeni dağıtılan taşları görünmez yapıyordu.
     final handKey =
-        '${_state['room_id']}:${_integer(_state['round_index'])}:$_viewerSeat';
+        '${_state['room_id']}:${_integer(_state['round_index'])}:$_viewerSeat:$_dealSequence:${_integer(_state['match_seq'])}';
     final serverSet = serverIds.toSet();
     final newHand = _rackHandKey != handKey;
     _revealedJokerIds.retainAll(serverSet);
@@ -7689,7 +7692,8 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
         roundIndex: _integer(_state['round_index']),
         maxRounds: _integer(_state['max_rounds']),
         turbo: _state['turbo'] == true,
-        multiplier: _integer(_state['multiplier']).clamp(1, 99).toInt(),
+        // Çok elli turbo maçta ödeme bütün ellerin çarpanlarının toplamıyla yapılır.
+        multiplier: (finished && _integer(settlement['multiplier']) > 0 ? _integer(settlement['multiplier']) : _integer(_state['multiplier'])).clamp(1, 999).toInt(),
         stake: _integer(_state['entry_fee']),
         variant: _state['variant'] == 'fold' ? 'Katlamalı' : 'Katlamasız',
         viewerSeat: viewerSeat,

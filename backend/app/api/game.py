@@ -434,6 +434,8 @@ def _state(room_id:str,viewer:int)->dict:
     # The room owner's selected table cloth is authoritative for every client,
     # so cosmetics render consistently instead of each device choosing locally.
     state['owner_seat']=int(m.get('owner_seat',0) or 0)
+    # Her rövanşta artar: istemci yeni maçın ilk elini önceki maçtan ayırır.
+    state['match_seq']=int(m.get('match_seq',0) or 0)
     state['locked']=bool(m.get('password_hash'))
     state['chat_enabled']=bool(m.get('chat_enabled',True));state['gifts_enabled']=bool(m.get('gifts_enabled',True));state['auto_rematch']=bool(m.get('auto_rematch',False))
     viewer_pid=m.get('player_ids',{}).get(viewer)
@@ -858,6 +860,22 @@ def _table_canak(room_id:str,room,m:dict,flags:dict,winner)->None:
     except Exception:
         pass
 
+def _hand_multipliers(room)->list[int]:
+    """Biten (iptal edilmemiş) her elin turbo çarpanı. Eski kayıtlarda el
+    kaydında çarpan yoksa kırılımdaki değere bakılır."""
+    out=[]
+    for h in list(room.state.round_history or []):
+        if h.get('cancelled'):continue
+        mult=h.get('multiplier')
+        if mult is None:
+            for row in (h.get('breakdown') or {}).values():
+                if isinstance(row,dict) and row.get('multiplier') is not None:
+                    mult=row.get('multiplier');break
+        try:mult=int(mult or 0)
+        except Exception:mult=0
+        if mult>0:out.append(mult)
+    return out
+
 def _settle_if_finished(room_id:str):
     room=ROOMS.get(room_id);m=ROOM_META.get(room_id)
     if not room or not m or m.get('settled') or not room.state.match_finished:return
@@ -868,7 +886,10 @@ def _settle_if_finished(room_id:str):
     scores=room.state.total_scores
     if not scores:return
 
-    x=max(1,int(room.state.multiplier if room.state.turbo else 1))
+    # Turbo çok elli maç (kullanıcı kararı): her elin bittiği andaki çarpanlar
+    # TOPLANIR (×7 + ×4 + ×5 = ×16). 1. ve 2.'nin sabit 2,5 payı maç başına bir kez.
+    hand_multipliers=_hand_multipliers(room) if room.state.turbo else []
+    x=max(1,sum(hand_multipliers) if hand_multipliers else int(room.state.multiplier if room.state.turbo else 1))
     stake=max(0,int(room.state.entry_fee))
 
     def remaining(seat:int)->int:
@@ -1036,7 +1057,7 @@ def _settle_if_finished(room_id:str):
         })
 
     m['settlement']={
-        'stake':stake,'multiplier':x,'mode':'turbo' if room.state.turbo else 'standard',
+        'stake':stake,'multiplier':x,'hand_multipliers':hand_multipliers,'mode':'turbo' if room.state.turbo else 'standard',
         'team_mode':room.state.team_mode,'result_kind':result_kind,'rankings':rankings,
         'winner_seat':ordered[0],'winner_seats':sorted(winning_seats),
         'team_scores':room.team_score_map(scores),
