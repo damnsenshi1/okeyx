@@ -83,8 +83,8 @@ class OkxLobbyActions {
   final VoidCallback? onSearch;
   final VoidCallback? onInvite;
   final VoidCallback? onWheel;
-  /// Şans salonundaki diğer oyunlar (horse, drop, tower, circus, guess).
-  final void Function(String kind)? onGame;
+  /// Oyun Merkezi (Hipodrom, Okey Drop, Kasa Kulesi, Sirk, Taş Tahmin...).
+  final VoidCallback? onGameCenter;
   const OkxLobbyActions({
     required this.onProfile,
     required this.onStore,
@@ -113,7 +113,7 @@ class OkxLobbyActions {
     this.onSearch,
     this.onInvite,
     this.onWheel,
-    this.onGame,
+    this.onGameCenter,
   });
 }
 
@@ -201,15 +201,16 @@ class _ProfileBlock extends StatelessWidget {
                 height: avatar + 6,
                 decoration: const BoxDecoration(shape: BoxShape.circle, gradient: okxGoldRim, boxShadow: OkxShadows.soft),
                 padding: const EdgeInsets.all(3),
-                child: ClipOval(child: OkxAvatar(name: data.name, imageUrl: data.avatarUrl, size: avatar)),
+                child: ClipOval(child: OkxAvatar(name: data.name, imageUrl: data.avatarUrl, size: okxFrameStyle(data.frameId) == null ? avatar : math.min(avatar, (avatar + 6) * 1.6 / okxFrameStyle(data.frameId)!.scale - 6))),
               ),
               // Takılı kozmetik çerçeve (ortası şeffaf görsel)
-              if (okxFrameArt(data.frameId) != null)
+              if (okxFrameStyle(data.frameId) != null)
                 Positioned(
-                  left: -avatar * .2,
-                  top: (height - avatar * 1.46) / 2,
-                  width: avatar * 1.46,
-                  height: avatar * 1.46,
+                  // Çerçeve avatarın merkezine oturur; boşluğu avatarı kapatmaz.
+                  left: -(avatar + 6) * .3,
+                  top: (height - (avatar + 6) * 1.6) / 2,
+                  width: (avatar + 6) * 1.6,
+                  height: (avatar + 6) * 1.6,
                   child: IgnorePointer(child: okxFrameOverlay(data.frameId)),
                 ),
               if (data.vipLevel > 0)
@@ -488,47 +489,24 @@ class _OkxLobbyHomeState extends State<OkxLobbyHome> with TickerProviderStateMix
                 width: rightW,
                 height: bodyH,
                 child: _enter(
-                  LayoutBuilder(builder: (context, c) {
-                    // Dört kart görünür; diğer oyunlar parmakla aşağı kaydırılarak gelir.
-                    final itemH = (c.maxHeight - 3 * 8) / 4;
-                    Widget extra(String title, IconData icon, Color color, String kind) => OkxFeatureCard(
-                          title: title,
-                          art: '',
-                          artPlaceholder: Center(child: Container(
-                            width: itemH * .72,
-                            height: itemH * .72,
-                            decoration: BoxDecoration(shape: BoxShape.circle, gradient: RadialGradient(colors: [color.withValues(alpha: .55), color.withValues(alpha: .08)]), border: Border.all(color: color.withValues(alpha: .7), width: 1.6)),
-                            child: Icon(icon, color: Colors.white, size: itemH * .4),
-                          )),
-                          tone: OkxCardTone.violet,
-                          onTap: a.onGame == null ? null : () => a.onGame!(kind),
-                        );
-                    final cards = <Widget>[
+                  Column(children: [
+                    for (final (i, card) in [
                       OkxFeatureCard(title: 'Slot', art: OkxAssets.cardSlot, artPlaceholder: OkxPlaceholders.slot(), tone: OkxCardTone.violet, onTap: a.onSlot),
                       OkxFeatureCard(title: 'Kazı\nKazan', art: OkxAssets.cardScratch, artPlaceholder: OkxPlaceholders.scratch(), tone: OkxCardTone.violet, onTap: a.onScratch),
                       OkxFeatureCard(title: 'Eğlence\nKöyü', art: OkxAssets.cardVillage, artPlaceholder: OkxPlaceholders.village(), tone: OkxCardTone.teal, onTap: a.onVillage, badge: d.villageBadge),
-                      OkxFeatureCard(title: 'Özel\nMasalar', art: OkxAssets.cardPrivate, artPlaceholder: OkxPlaceholders.privateTables(), tone: OkxCardTone.violet, onTap: a.onPrivateTables),
-                      if (a.onGame != null) ...[
-                        extra('Hipodrom', Icons.sports_score_rounded, const Color(0xFF4FD0A1), 'horse'),
-                        extra('Okey\nDrop', Icons.south_rounded, const Color(0xFF5DD7FF), 'drop'),
-                        extra('Kasa\nKulesi', Icons.account_balance_rounded, const Color(0xFFEAC45B), 'tower'),
-                        extra('Sirk\nIşıkları', Icons.flare_rounded, const Color(0xFFFF6E78), 'circus'),
-                        extra('Taş\nTahmin', Icons.casino_rounded, const Color(0xFFB48CFF), 'guess'),
-                      ],
-                    ];
-                    return ShaderMask(
-                      // Alt kenar hafif söner: aşağıda başka oyun olduğu anlaşılsın.
-                      shaderCallback: (r) => const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.white, Colors.white, Colors.transparent], stops: [0, .9, 1]).createShader(r),
-                      blendMode: BlendMode.dstIn,
-                      child: ListView.separated(
-                        padding: EdgeInsets.zero,
-                        physics: const BouncingScrollPhysics(),
-                        itemCount: cards.length,
-                        separatorBuilder: (_, __) => const SizedBox(height: 8),
-                        itemBuilder: (_, i) => SizedBox(height: itemH, child: cards[i]),
+                      // Diğer şans oyunlarının hepsi tek yerde (kayan liste yerine).
+                      OkxFeatureCard(
+                        title: 'Oyun\nMerkezi',
+                        art: OkxAssets.tileGuess,
+                        artPlaceholder: const Icon(Icons.casino_rounded, color: Color(0xFFFFD45A), size: 44),
+                        tone: OkxCardTone.violet,
+                        onTap: a.onGameCenter ?? a.onPrivateTables,
                       ),
-                    );
-                  }),
+                    ].indexed) ...[
+                      if (i > 0) const SizedBox(height: 8),
+                      Expanded(child: card),
+                    ],
+                  ]),
                   .3,
                   offset: const Offset(.6, 0),
                   bounce: true,

@@ -282,3 +282,19 @@ def test_http_staff_endpoints_enforce_permissions(env):
     assert r.status_code == 403
     r = client.post('/api/staff2/op', json={'actor_id': 'own', 'op': 'complaint_status', 'target': cid, 'status': 'resolved', 'reason': 'tamam'}, headers=tok(s, 'own'))
     assert r.status_code == 200 and r.json()['ok']
+
+
+def test_global_chat_shows_only_last_24h(env):
+    s, c = env
+    Community._rate.clear(); Community._last_text.clear()
+    old = c.global_post('p1', 'dünkü mesaj')['message']
+    # mesajı 25 saat öncesine çek (kayıt silinmez, yalnız görünmez)
+    for m in c._root()['global_chat']:
+        if m['id'] == old['id']:
+            m['at'] = m['at'] - 25 * 3600
+    Community._rate.clear(); Community._last_text.clear()
+    c.global_post('p2', 'yeni mesaj')
+    page = c.global_history('p3', limit=30)
+    texts = [m['text'] for m in page['messages']]
+    assert texts == ['yeni mesaj'] and not page['has_more']
+    assert any(m['id'] == old['id'] for m in c._root()['global_chat'])

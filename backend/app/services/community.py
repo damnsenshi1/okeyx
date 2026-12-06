@@ -123,6 +123,7 @@ DM_KEEP = 400
 DM_PREFS = {'everyone', 'friends', 'nobody'}
 DM_FIRST_CONTACT = 3   # karşı taraf yanıtlamadan arkadaş olmayana en fazla 3 mesaj
 
+GLOBAL_CHAT_WINDOW_S = 24 * 3600
 GLOBAL_CHAT_KEEP = 3000
 CLUB_CHAT_KEEP = 600
 PAGE_MAX = 50
@@ -959,7 +960,7 @@ class Community:
         out['online'] = live_hub.is_online(m.get('player_id', ''))
         return out
 
-    def _page(self, rows: list, viewer: str, before: str = '', limit: int = 30, can_mod: bool = False) -> dict:
+    def _page(self, rows: list, viewer: str, before: str = '', limit: int = 30, can_mod: bool = False, min_at: float = 0) -> dict:
         limit = max(1, min(PAGE_MAX, int(limit or 30)))
         end = len(rows)
         if before:
@@ -969,6 +970,10 @@ class Community:
         out = []
         i = end - 1
         while i >= 0 and len(out) < limit:
+            if min_at and float(rows[i].get('at') or 0) < min_at:
+                # Pencereden eski mesajlar gösterilmez (kayıt silinmez; moderasyon için durur).
+                i = -1
+                break
             v = self._view_msg(rows[i], viewer, can_mod)
             if v is not None:
                 out.append(v)
@@ -977,7 +982,9 @@ class Community:
         return {'messages': out, 'has_more': i >= 0, 'online': live_hub.online_count()}
 
     def global_history(self, viewer: str, before: str = '', limit: int = 30) -> dict:
-        return self._page(self._root()['global_chat'], viewer, before, limit, 'chat.moderate' in self.perms_of(viewer))
+        # Global sohbet canlı kalsın: yalnız son 24 saatin mesajları görünür.
+        return self._page(self._root()['global_chat'], viewer, before, limit, 'chat.moderate' in self.perms_of(viewer),
+                          min_at=_now() - GLOBAL_CHAT_WINDOW_S)
 
     def global_post(self, pid: str, text: str, reply_to: str = '', sticker: str = '') -> dict:
         self.can_chat(pid)

@@ -1308,12 +1308,13 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
         core,
         // Profil çerçevesi (mağaza): lobideki ve profildeki görselin aynısı,
         // avatarın ÜSTÜNE (ortası şeffaf) çizilir; eskiden arkada kalıp görünmüyordu.
-        if (_frameOf(player).isNotEmpty)
+        if (okxFrameStyle(_frameOf(player)) != null)
           Positioned(
-            left: -size * .22,
-            right: -size * .22,
-            top: -size * .22,
-            bottom: -size * .22,
+            // 1,6 kat: çerçeve avatarın dış halkasına oturur, yüzü kapatmaz.
+            left: -size * .3,
+            right: -size * .3,
+            top: -size * .3,
+            bottom: -size * .3,
             child: IgnorePointer(child: RepaintBoundary(child: okxFrameOverlay(_frameOf(player)))),
           ),
         // Hediye izi: avatar dairesinin İÇİNE çizilir (terlik tabanı, is, leke…).
