@@ -243,7 +243,13 @@ jobs:
           LATEST=$(gh release view -R "${{ github.repository }}" --json tagName -q .tagName 2>/dev/null | sed -n 's/.*-b\([0-9]*\)$/\1/p')
           if [ -n "$LATEST" ] && [ "$BUILD" -lt "$LATEST" ]; then echo "Daha yeni sürüm (b$LATEST) zaten yayında; atlanıyor."; exit 0; fi
           cp mobile/build/app/outputs/flutter-apk/app-release.apk okeyx.apk
-          NOTES=mobile/RELEASE_NOTES.md; [ -f "$NOTES" ] || { echo "Yeni sürüm" > /tmp/notes.md; NOTES=/tmp/notes.md; }
+          # Her sürüm yalnız KENDİ notunu gösterir: RELEASE_NOTES.md'nin ilk satırı bu
+          # sürümü ("OKEYX 1.2.3 (build 360)") göstermiyorsa eski not yayınlanmaz.
+          NOTES=mobile/RELEASE_NOTES.md
+          if [ ! -f "$NOTES" ] || ! head -1 "$NOTES" | grep -qF "OKEYX $NAME (build $BUILD)"; then
+            printf 'OKEYX %s (build %s)\n\n• Hata düzeltmeleri ve iyileştirmeler.\n' "$NAME" "$BUILD" > /tmp/notes.md; NOTES=/tmp/notes.md
+            echo "::warning::RELEASE_NOTES.md bu sürüme ait değil; kısa genel not kullanıldı."
+          fi
           if gh release view "$TAG" -R "${{ github.repository }}" >/dev/null 2>&1; then
             gh release upload "$TAG" okeyx.apk --clobber -R "${{ github.repository }}"
             gh release edit "$TAG" --notes-file "$NOTES" --latest -R "${{ github.repository }}"
