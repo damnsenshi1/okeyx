@@ -210,7 +210,7 @@ class _ProfileBlock extends StatelessWidget {
                   top: (height - avatar * 1.46) / 2,
                   width: avatar * 1.46,
                   height: avatar * 1.46,
-                  child: IgnorePointer(child: OkxArt(okxFrameArt(data.frameId)!, placeholder: const SizedBox.shrink())),
+                  child: IgnorePointer(child: okxFrameOverlay(data.frameId)),
                 ),
               if (data.vipLevel > 0)
                 Positioned(
