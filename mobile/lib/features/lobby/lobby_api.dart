@@ -860,7 +860,15 @@ class LobbyApiClient {
   // ───────── OkeyX Asistan ─────────
   Future<Map<String, dynamic>> assistantSend(String text) async {
     await ensureBootstrap();
-    return _post('/api/assistant/message', {'player_id': profile.userId, 'text': text}, headers: _authHeaders);
+    // Sunucu uyanırken ilk istek gecikebilir: bağlantı hatasında bir kez daha dene.
+    try {
+      return await _post('/api/assistant/message', {'player_id': profile.userId, 'text': text}, headers: _authHeaders);
+    } on LobbyApiException {
+      rethrow;
+    } catch (_) {
+      await Future<void>.delayed(const Duration(milliseconds: 600));
+      return _post('/api/assistant/message', {'player_id': profile.userId, 'text': text}, headers: _authHeaders);
+    }
   }
 
   Future<Map<String, dynamic>> assistantHistory() async {
