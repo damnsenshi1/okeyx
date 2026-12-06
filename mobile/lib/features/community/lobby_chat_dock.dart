@@ -7,6 +7,7 @@ import '../../core/live_hub.dart';
 import '../../widgets/chat_feed.dart';
 import '../../widgets/okx_kit.dart';
 import '../lobby/lobby_api.dart';
+import 'player_profile_sheet.dart';
 
 /// Lobideki global sohbet şeridi. Kapalıyken sağ altta küçük bir hap:
 /// son mesaj + okunmamış sayısı. Açılınca sağdan ince bir panel; oyunu ve
@@ -208,6 +209,7 @@ class _LobbyChatDockState extends State<LobbyChatDock> {
                   : _error.isNotEmpty
                       ? Center(child: Text(_error, style: const TextStyle(color: OkeyXColors.muted)))
                       : ChatFeed(
+                            onAvatarTap: (l) => showPlayerProfileSheet(context, api: widget.api, playerId: l.playerId, seed: {'name': l.name, 'avatar_url': l.avatarUrl}),
                           compact: true,
                           window: 40,
                           live: _rows.map(_line).toList(),

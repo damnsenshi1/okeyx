@@ -154,7 +154,7 @@ class LobbyApiClient {
   }
 
   Future<List<Map<String, dynamic>>> rooms() async {
-    final out = await _get('/api/lobby/rooms');
+    final out = await _get('/api/lobby/rooms', query: {'player_id': profile.userId});
     return _list(out['rooms']).map(_map).toList();
   }
 
@@ -440,6 +440,9 @@ class LobbyApiClient {
     await ensureBootstrap();
     return _post('/api/social/invite', {'from_id': profile.userId, 'to_id': targetId, 'room_id': roomId}, headers: _authHeaders);
   }
+
+  /// Herkese açık profil (her yerden açılan oyuncu kartı).
+  Future<Map<String, dynamic>> publicAccount(String playerId) => _get('/api/account/public/$playerId');
 
   Future<Map<String, dynamic>> setBlock(String targetId, bool enabled) async {
     await ensureBootstrap();
@@ -732,7 +735,7 @@ class LobbyApiClient {
     // Always use the authoritative live backend. The previous slot fast-path
     // probed an optional Supabase RPC for up to two seconds before falling back,
     // which made every spin feel delayed when that RPC was not deployed.
-    await ensureBootstrap().timeout(const Duration(milliseconds: 900));
+    await ensureBootstrap().timeout(const Duration(seconds: 4));
     return _post('/api/phase4/side-games/play', {
       'player_id': profile.userId,
       'game': game,
@@ -755,6 +758,8 @@ class LobbyApiClient {
   Future<Map<String,dynamic>> staffSelfTestStatus() async { await ensureBootstrap(); return _get('/api/phase4/staff/${profile.userId}/selftest',headers:_authHeaders); }
   Future<Map<String,dynamic>> staffMarket() async { await ensureBootstrap(); return _get('/api/phase4/staff/${profile.userId}/market',headers:_authHeaders); }
   Future<Map<String,dynamic>> staffPatch(String kind,String target,Map<String,dynamic> patch) async { await ensureBootstrap(); return _post('/api/phase4/staff/$kind',{'actor_id':profile.userId,'target':target,'patch':patch},headers:_authHeaders); }
+  Future<Map<String, dynamic>> staffAssistantFaq() async { await ensureBootstrap(); return _get('/api/phase4/staff/assistant-faq', query: {'actor_id': profile.userId}, headers: _authHeaders); }
+  Future<Map<String, dynamic>> staffAssistantFaqSave(List<Map<String, dynamic>> rows) async { await ensureBootstrap(); return _post('/api/phase4/staff/assistant-faq', {'actor_id': profile.userId, 'rows': rows}, headers: _authHeaders); }
   Future<Map<String,dynamic>> staffRewardConfig(Map<String,dynamic> config) async { await ensureBootstrap(); return _post('/api/phase4/staff/reward-config',{'actor_id':profile.userId,'config':config},headers:_authHeaders); }
   Future<Map<String,dynamic>> staffUpsertEvent({String? id,required String title,String subtitle='',int? startsAt,int? endsAt,bool enabled=true,String kind='seasonal',Map<String,dynamic>? config}) async { await ensureBootstrap(); return _put('/api/phase4/staff/live-events',{'id':id,'title':title,'subtitle':subtitle,'starts_at':startsAt,'ends_at':endsAt,'enabled':enabled,'kind':kind,'config':config ?? <String,dynamic>{}},query:{'actor_id':profile.userId},headers:_authHeaders); }
   Future<Map<String,dynamic>> staffDeleteEvent(String eventId) async { await ensureBootstrap(); return _delete('/api/phase4/staff/live-events/$eventId',query:{'actor_id':profile.userId},headers:_authHeaders); }
@@ -857,7 +862,15 @@ class LobbyApiClient {
   // ───────── OkeyX Asistan ─────────
   Future<Map<String, dynamic>> assistantSend(String text) async {
     await ensureBootstrap();
-    return _post('/api/assistant/message', {'player_id': profile.userId, 'text': text}, headers: _authHeaders);
+    // Sunucu uyanırken ilk istek gecikebilir: bağlantı hatasında bir kez daha dene.
+    try {
+      return await _post('/api/assistant/message', {'player_id': profile.userId, 'text': text}, headers: _authHeaders);
+    } on LobbyApiException {
+      rethrow;
+    } catch (_) {
+      await Future<void>.delayed(const Duration(milliseconds: 600));
+      return _post('/api/assistant/message', {'player_id': profile.userId, 'text': text}, headers: _authHeaders);
+    }
   }
 
   Future<Map<String, dynamic>> assistantHistory() async {

@@ -105,6 +105,9 @@ a 15 shell am force-stop com.google.android.apps.nexuslauncher
 # Android'in sistem izin pencereleri (bildirim vb.) turu kilitlemesin: önceden ver.
 a 10 shell pm grant $APP android.permission.POST_NOTIFICATIONS
 a 10 shell pm grant $APP android.permission.RECORD_AUDIO
+# Teşhis: emülatör kapanırsa son sistem kayıtları elde kalsın (uyarı/hata ve üstü).
+adb logcat -c >/dev/null 2>&1 || true
+( adb logcat -v time '*:W' > "$OUT/logcat.txt" 2>&1 & )
 log "uygulama başlatılıyor"
 # Emülatörün yazılım GPU'sunda Impeller çok yavaş: test için Skia ile aç
 # (yalnız bu turda; telefondaki uygulama varsayılan çiziciyi kullanır).

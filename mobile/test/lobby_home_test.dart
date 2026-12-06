@@ -52,6 +52,8 @@ void main() {
 
   testWidgets('her düğme kendi eylemine bağlı', (tester) async {
     await pump(tester, const Size(1180, 820), assets: <String>{});
+    // Lobi girişi animasyonlu (kartlar kayarak yerine oturur); bitmesini bekle.
+    await tester.pump(const Duration(seconds: 2));
     Future<void> tapLabel(String label) async {
       Finder f = find.text(label);
       if (f.evaluate().isEmpty) f = find.textContaining(label);

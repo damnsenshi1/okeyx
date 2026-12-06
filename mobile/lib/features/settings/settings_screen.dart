@@ -832,6 +832,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
               _switch('Masa davetleri', 'Arkadaşın seni masaya çağırınca', Icons.table_bar_rounded, _pushPref['invite'] ?? true, (v) => _pushPrefs({'invite': v})),
               _switch('Etkinlik ve turnuva', 'Yeni etkinlik, çanak ve turnuvalar', Icons.emoji_events_rounded, _pushPref['event'] ?? true, (v) => _pushPrefs({'event': v})),
               _switch('Günlük ödül', 'Ödülün hazır olunca hatırlat', Icons.card_giftcard_rounded, _pushPref['daily'] ?? true, (v) => _pushPrefs({'daily': v})),
+              _switch('Masada hediye al', 'Kapalıyken kimse sana hediye atamaz', Icons.redeem_rounded, _pushPref['gifts_on'] ?? true, (v) => _pushPrefs({'gifts_on': v})),
+              _switch('Hediyeyi yalnız arkadaşlardan al', 'Tanımadıkların hediye yağdıramaz', Icons.shield_rounded, _pushPref['gift_friends_only'] ?? false, (v) => _pushPrefs({'gift_friends_only': v})),
             ],
           ],
         ),
