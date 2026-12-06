@@ -7,6 +7,21 @@ class DeviceIdentity {
   static const _key = 'okeyx_install_id_v1';
   static String? _cached;
 
+  static bool? _emulator;
+
+  /// Emülatör mü (otomatik ekran turu / test cihazı). Yalnız yönetim panelindeki
+  /// toplu temizlik için sunucuya bildirilir; oyunu hiçbir şekilde etkilemez.
+  static Future<bool> isEmulator() async {
+    final c = _emulator;
+    if (c != null) return c;
+    try {
+      _emulator = await const MethodChannel('com.senshilabs.okeyx_mobile/share').invokeMethod<bool>('isEmulator') ?? false;
+    } catch (_) {
+      _emulator = false;
+    }
+    return _emulator!;
+  }
+
   static Future<String> get() async {
     final cached = _cached;
     if (cached != null && cached.isNotEmpty) return cached;

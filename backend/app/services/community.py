@@ -302,9 +302,12 @@ class Community:
         accounts = self.store._data.get('accounts', {})
         if q in accounts:
             return q
-        bare = q.lstrip('#').strip()
+        def norm(v: str) -> str:
+            v = str(v or '').strip().upper().lstrip('#')
+            return v[3:] if v.startswith('OX-') else v
+        bare = norm(q)
         for pid, a in accounts.items():
-            if bare and str(a.get('public_id') or '').lstrip('#') == bare:
+            if bare and norm(a.get('public_id')) == bare:
                 return pid
         low = q.casefold()
         named = [pid for pid, a in accounts.items() if str(a.get('name') or '').strip().casefold() == low]

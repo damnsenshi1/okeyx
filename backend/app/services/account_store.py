@@ -852,6 +852,14 @@ class AccountStore:
             out.sort(key=lambda r:(not r['shared_device'],-r['one_sided_pct']*r['matches'],-r['flow']))
             return out[:max(1,min(500,int(limit)))]
 
+    def mark_emulator(self,player_id:str)->None:
+        """Emülatörden açılan hesap (otomatik ekran turu / test): yönetim
+        panelinde toplu temizlik için işaretlenir; oyunu etkilemez."""
+        with self._lock:
+            a=self._data['accounts'].get(player_id)
+            if a and not a.get('emulator'):
+                a['emulator']=True;self._save()
+
     def record_integrity(self,player_id:str,verdict:dict)->None:
         """Play Integrity sonucu (yumuşak mod): yalnız kayıt + risk bayrağı."""
         with self._lock:

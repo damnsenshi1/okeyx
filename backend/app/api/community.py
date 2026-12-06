@@ -505,6 +505,94 @@ def staff_search(actor_id: str, q: str, x_account_token: str | None = Header(Non
     return {'players': rows}
 
 
+# ───────────────────────────── toplu oyuncu işlemleri ─────────────────────────────
+def _player_row(st, svc, pid: str, a: dict) -> dict:
+    stats = a.get('stats') or {}
+    return {'id': pid, 'public_id': a.get('public_id'), 'name': a.get('name'), 'level': int(a.get('level', 1) or 1),
+            'coins': int(a.get('chips', 0) or 0), 'is_guest': bool(a.get('is_guest')), 'emulator': bool(a.get('emulator')),
+            'games': int(stats.get('games', 0) or 0), 'created_at': int(a.get('created_at', 0) or 0),
+            'last_seen': int(a.get('last_seen', 0) or 0), 'has_email': bool(a.get('email')),
+            'friends': len(a.get('friends') or []), 'role': svc.role_of(pid), 'online': live_hub.is_online(pid),
+            'searchable': st.searchable(a), 'sanctions': svc.active_sanctions(pid)}
+
+
+def _is_idle_guest(a: dict) -> bool:
+    """Kimliği belirsiz, oynamayan misafir: e-postasız, arkadaşsız, en fazla 2 oyun,
+    satın alması yok ve hesabı açıldıktan sonra 1 saatten kısa kullanılmış."""
+    if not a.get('is_guest') or a.get('email') or (a.get('friends') or []) or (a.get('purchase_history') or []):
+        return False
+    games = int((a.get('stats') or {}).get('games', 0) or 0)
+    used = int(a.get('last_seen', 0) or 0) - int(a.get('created_at', 0) or 0)
+    return games <= 2 and used < 3600
+
+
+@router.get('/staff2/players')
+def staff_players_list(actor_id: str, filter: str = 'all', q: str = '', limit: int = 200, x_account_token: str | None = Header(None)):
+    """Toplu işlem için oyuncu listesi. filter: all | guest_idle | emulator | named_oyuncu."""
+    svc = _staff(actor_id, x_account_token)
+    _run(svc.require, actor_id, 'players.view')
+    st = _store()
+    ql = (q or '').strip().casefold()
+    rows = []
+    with st._lock:
+        for pid, a in st._data.get('accounts', {}).items():
+            if filter == 'guest_idle' and not _is_idle_guest(a):
+                continue
+            if filter == 'emulator' and not a.get('emulator'):
+                continue
+            if filter == 'named_oyuncu' and str(a.get('name') or '').strip() != 'Oyuncu':
+                continue
+            if ql and ql not in str(a.get('name') or '').casefold() and ql not in str(a.get('public_id') or '').casefold():
+                continue
+            rows.append(_player_row(st, svc, pid, a))
+    rows.sort(key=lambda r: -r['created_at'])
+    return {'players': rows[:max(1, min(1000, int(limit)))], 'total': len(rows)}
+
+
+class StaffBulkIn(BaseModel):
+    actor_id: str
+    op: str
+    targets: list[str] = Field(default_factory=list)
+    reason: str = ''
+    minutes: int = 0
+
+
+@router.post('/staff2/bulk')
+def staff_bulk(body: StaffBulkIn, x_account_token: str | None = Header(None)):
+    """Seçili oyunculara tek seferde işlem: delete | ban | unban | mute | unmute.
+    Her hedef ayrı ayrı yetki + rütbe kontrolünden geçer; yetkili hesaplar ve
+    kendin atlanır. Satın alma makbuzları ve denetim kayıtları silinmez."""
+    svc = _staff(body.actor_id, x_account_token)
+    targets = list(dict.fromkeys(t for t in body.targets if t))[:300]
+    if body.op not in ('delete', 'ban', 'unban', 'mute', 'unmute'):
+        raise HTTPException(400, 'invalid_bulk_op')
+    reason = (body.reason or 'Toplu yönetim işlemi').strip()[:160]
+    results = []
+    if body.op == 'delete':
+        from app.services.phase4_service import Phase4Service
+        p4 = Phase4Service(_store())
+        for t in targets:
+            if svc.role_of(t):
+                results.append({'id': t, 'ok': False, 'code': 'cannot_delete_staff'})
+                continue
+            try:
+                out = p4.staff_delete_account(body.actor_id, t, reason)
+                results.append({'id': t, 'ok': bool(out.get('ok')), 'code': out.get('code')})
+            except PermissionError:
+                raise HTTPException(403, 'staff_permission_denied')
+    else:
+        for t in targets:
+            try:
+                svc.sanction(body.actor_id, t, body.op, int(body.minutes or 0), reason)
+                results.append({'id': t, 'ok': True})
+            except CommunityError as e:
+                if e.code == 'staff_permission_denied':
+                    raise HTTPException(403, e.code)
+                results.append({'id': t, 'ok': False, 'code': e.code})
+    done = sum(1 for r in results if r['ok'])
+    return {'ok': True, 'done': done, 'failed': len(results) - done, 'results': results}
+
+
 # ───────────────────────────── sesli sohbet sinyali ─────────────────────────────
 # WebRTC teklif/yanıt/ICE mesajları kendi canlı hattımızdan iletilir (Supabase
 # Realtime aboneliği bazı cihazlarda kurulamıyor, ses hiç bağlanmıyordu).

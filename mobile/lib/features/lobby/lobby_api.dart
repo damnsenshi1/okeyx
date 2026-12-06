@@ -103,7 +103,7 @@ class LobbyApiClient {
       if (session == null) throw const LobbyApiException('supabase_session_missing');
       out = await _post(
         '/api/account/bootstrap-supabase',
-        {'name': profile.displayName, 'avatar_url': profile.avatarUrl, 'device_id': deviceId, 'is_guest': profile.isGuest},
+        {'name': profile.displayName, 'avatar_url': profile.avatarUrl, 'device_id': deviceId, 'is_guest': profile.isGuest, 'emulator': await DeviceIdentity.isEmulator()},
         headers: {'Authorization': 'Bearer ${session.accessToken}'},
       );
     }
@@ -1028,6 +1028,16 @@ class LobbyApiClient {
   Future<Map<String, dynamic>> staff2Get(String path, [Map<String, String> query = const {}]) async {
     await ensureBootstrap();
     return _get('/api/staff2/$path', query: {'actor_id': profile.userId, ...query}, headers: _authHeaders);
+  }
+
+  Future<Map<String, dynamic>> staff2Players(String filter, {String q = ''}) async {
+    await ensureBootstrap();
+    return _get('/api/staff2/players', query: {'actor_id': profile.userId, 'filter': filter, if (q.isNotEmpty) 'q': q, 'limit': '500'}, headers: _authHeaders);
+  }
+
+  Future<Map<String, dynamic>> staff2Bulk(String op, List<String> targets, {String reason = '', int minutes = 0}) async {
+    await ensureBootstrap();
+    return _post('/api/staff2/bulk', {'actor_id': profile.userId, 'op': op, 'targets': targets, 'reason': reason, 'minutes': minutes}, headers: _authHeaders);
   }
 
   Future<Map<String, dynamic>> staff2Op(String op, {String target = '', String value = '', String status = '', String reason = '', int minutes = 0, int amount = 0, String currency = '', int rank = 0, List<String> perms = const []}) async {

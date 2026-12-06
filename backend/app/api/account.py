@@ -20,6 +20,7 @@ class GoogleBootstrapIn(BaseModel):
     avatar_url:str|None=None
     device_id:str|None=None
     is_guest:bool=False
+    emulator:bool=False
 
 class LocalBootstrapIn(BaseModel):
     player_id:str
@@ -293,6 +294,7 @@ async def bootstrap_supabase(body:GoogleBootstrapIn,authorization:str|None=Heade
     if not STORE.ready:raise HTTPException(503,'storage_unavailable')
     """Bootstrap both anonymous and permanent Supabase-authenticated players."""
     account=STORE.ensure(user['id'],body.name,user.get('email'),body.avatar_url,is_guest=body.is_guest)
+    if body.emulator:STORE.mark_emulator(user['id'])
     if body.device_id:
         STORE.track_device(user['id'],body.device_id)
         account=STORE.apply_welcome_policy(user['id'],body.device_id) or account
