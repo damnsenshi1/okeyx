@@ -580,12 +580,20 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
                 child: _tallButton('SERİ', 'DİZ', Icons.view_week_rounded, started ? () => _sortRackLocal(true) : null, f),
               ),
               // Hazır mesajlar: küçük bir düğme, açılınca 5 kısa söz (ekranı kaplamaz).
-              if (_state['chat_enabled'] != false && started)
+              if (_state['chat_enabled'] != false && started) ...[
                 Positioned(
                   right: f.x(6) + f.x(86) + 6,
                   top: f.y(296),
-                  child: _quickPhrases(f),
+                  child: _quickToggle(),
                 ),
+                // Liste düğmenin ÜSTÜNE doğru açılır: ekranın altından taşmaz.
+                if (_quickOpen)
+                  Positioned(
+                    right: f.x(6) + f.x(86) + 6,
+                    bottom: f.y(450 - 296) + 4,
+                    child: _quickList(),
+                  ),
+              ],
               ..._chatBubbleWidgets(f),
             ],
           );
@@ -594,31 +602,30 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
 
   static const _quickLines = ['Hadi 🙂', 'Güzel hamle 👏', 'Şanslıydın 🍀', 'Bol şans!', 'İyi oyun 🤝'];
 
-  Widget _quickPhrases(_Frame f) {
-    Widget pill(String text, VoidCallback onTap, {bool main = false}) => GestureDetector(
-          onTap: onTap,
-          child: Container(
-            margin: const EdgeInsets.only(bottom: 4),
-            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-            decoration: BoxDecoration(
-              color: main ? const Color(0xE6241747) : const Color(0xF0150E28),
-              borderRadius: BorderRadius.circular(999),
-              border: Border.all(color: main && _quickOpen ? OkeyXColors.gold : const Color(0x55FFE3A0)),
-              boxShadow: const [BoxShadow(color: Color(0x66000000), blurRadius: 6, offset: Offset(0, 2))],
-            ),
-            child: Text(text, style: TextStyle(fontSize: main ? 11 : 10.5, fontWeight: FontWeight.w800, color: OkeyXColors.cream)),
+  Widget _quickPill(String text, VoidCallback onTap, {bool main = false}) => GestureDetector(
+        onTap: onTap,
+        child: Container(
+          margin: const EdgeInsets.only(top: 4),
+          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+          decoration: BoxDecoration(
+            color: main ? const Color(0xE6241747) : const Color(0xF0150E28),
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(color: main && _quickOpen ? OkeyXColors.gold : const Color(0x55FFE3A0)),
+            boxShadow: const [BoxShadow(color: Color(0x66000000), blurRadius: 6, offset: Offset(0, 2))],
           ),
-        );
-    return Column(crossAxisAlignment: CrossAxisAlignment.end, mainAxisSize: MainAxisSize.min, children: [
-      pill(_quickOpen ? '✕' : '💬', () => setState(() => _quickOpen = !_quickOpen), main: true),
-      if (_quickOpen)
+          child: Text(text, style: TextStyle(fontSize: main ? 11 : 10.5, fontWeight: FontWeight.w800, color: OkeyXColors.cream)),
+        ),
+      );
+
+  Widget _quickToggle() => _quickPill(_quickOpen ? '✕' : '💬', () => setState(() => _quickOpen = !_quickOpen), main: true);
+
+  Widget _quickList() => Column(crossAxisAlignment: CrossAxisAlignment.end, mainAxisSize: MainAxisSize.min, children: [
         for (final line in _quickLines)
-          pill(line, () {
+          _quickPill(line, () {
             setState(() => _quickOpen = false);
             unawaited(_sendChat('quick', line));
           }),
-    ]);
-  }
+      ]);
 
   static const _hudText = TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: .4, color: OkeyXColors.cream);
 
