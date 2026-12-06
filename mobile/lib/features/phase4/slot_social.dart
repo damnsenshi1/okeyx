@@ -76,7 +76,9 @@ class SlotRoomController extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     _timer?.cancel();
-    unawaited(api.slotRoomLeave());
+    try {
+      unawaited(api.slotRoomLeave().catchError((_) {}));
+    } catch (_) {}
     super.dispose();
   }
 }
