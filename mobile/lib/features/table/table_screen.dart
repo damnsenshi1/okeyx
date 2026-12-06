@@ -3886,6 +3886,13 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
 
     if (newHand) {
       _rackHandKey = handKey;
+      // Taş kimlikleri her elde yeniden kullanılır: önceki elden kalan
+      // gizleme/çevirme/kayma işaretleri yeni eldeki taşları görünmez yapmasın.
+      _flyHidden.clear();
+      _flyHiddenAt.clear();
+      _flipInIds.clear();
+      _rackFlip = const <String, Offset>{};
+      _okeyGlowId = null;
       _rackGroupStarts.clear();
       _rackManuallyEdited = false;
       for (var i = 0; i < _rackSlotCount; i++) {
@@ -4797,6 +4804,10 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       // İnince taş doğrudan yığında görünür; uçan kopya kaybolur.
       fl.onLand = () {
         if (!mounted || !_flyHidden.contains(id)) return;
+        // Taş yere indi: gizleme işareti kalkar. Aksi halde aynı kimlikli taş
+        // sonraki elde ıstakaya gelince görünmez kalıyordu.
+        _flyHidden.remove(id);
+        _flyHiddenAt.remove(id);
         setState(() => _myOptimisticDiscard = tileJson);
         Future<void>.delayed(const Duration(milliseconds: 3000), () {
           if (mounted && '${_myOptimisticDiscard?['id']}' == id) setState(() => _myOptimisticDiscard = null);
