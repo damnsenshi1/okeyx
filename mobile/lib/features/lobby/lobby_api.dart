@@ -42,7 +42,24 @@ class GameSession {
 class LobbyApiClient {
   final PlayerProfile profile;
   HttpClient? _http;
-  String? accountToken;
+
+  /// Hesap oturumu uygulama genelinde TEKTİR. Her yeni istemci örneği (masa, profil,
+  /// şikâyet…) kendi başına bootstrap yaparsa sunucu oturumu döndürür ve diğer
+  /// örneklerin oturumu "başka cihazda açıldı" diye kapanırdı.
+  static final Map<String, String> _sharedTokens = {};
+  String? get accountToken => _sharedTokens[profile.userId];
+  set accountToken(String? value) {
+    if (value == null || value.isEmpty) {
+      _sharedTokens.remove(profile.userId);
+    } else {
+      _sharedTokens[profile.userId] = value;
+    }
+  }
+
+  static Future<Map<String, dynamic>>? _bootstrapping;
+
+  /// Çıkışta paylaşılan oturumları unut (aynı hesaba tekrar girişte eski jeton kullanılmasın).
+  static void clearSessions() => _sharedTokens.clear();
 
   LobbyApiClient(this.profile) {
     _http = HttpClient()..connectionTimeout = const Duration(seconds: 3);
@@ -102,7 +119,17 @@ class LobbyApiClient {
   }
 
   Future<Map<String, dynamic>> ensureBootstrap() async {
-    if ((accountToken ?? '').isEmpty) return bootstrap();
+    if ((accountToken ?? '').isEmpty) {
+      final running = _bootstrapping;
+      if (running != null) return running;
+      final f = bootstrap();
+      _bootstrapping = f;
+      try {
+        return await f;
+      } finally {
+        _bootstrapping = null;
+      }
+    }
     try {
       return await account();
     } on LobbyApiException catch (error) {

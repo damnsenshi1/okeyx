@@ -1,12 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Açılış: beyaz zemin, ortada SenshiLabs stüdyo logosu (Flutter aynı logoyla devam eder) -->
+<!-- Açılış: koyu gece zemini, görsel yok (Flutter'daki 3D SenshiLabs açılışı aynı renkten başlar) -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item>
         <shape android:shape="rectangle">
-            <solid android:color="#FFFFFFFF" />
+            <solid android:color="#FF04050F" />
         </shape>
-    </item>
-    <item>
-        <bitmap android:gravity="center" android:src="@drawable/senshilabs_splash" />
     </item>
 </layer-list>

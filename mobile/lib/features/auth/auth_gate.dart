@@ -38,6 +38,17 @@ class _AuthGateState extends State<AuthGate> {
   String _status = 'Mobil oyun motoru başlatılıyor...';
   String _error = '';
   bool _booting = true;
+  // 3D SenshiLabs açılışı yarıda kesilmesin: ilk açılışta en az bu kadar beklenir.
+  static const _introMs = 5200;
+  final DateTime _bootAt = DateTime.now();
+  static bool _introDone = false;
+
+  Future<void> _awaitIntro() async {
+    if (_introDone) return;
+    final left = _introMs - DateTime.now().difference(_bootAt).inMilliseconds;
+    if (left > 0) await Future<void>.delayed(Duration(milliseconds: left));
+    _introDone = true;
+  }
 
   @override
   void initState() {
@@ -108,6 +119,7 @@ class _AuthGateState extends State<AuthGate> {
       await _loadPlayer();
     } else {
       _setLoading(.94, 'Giriş ekranı hazırlanıyor...');
+      await _awaitIntro();
       if (!mounted) return;
       setState(() {
         _progress = 1;
@@ -155,6 +167,7 @@ class _AuthGateState extends State<AuthGate> {
         _progress = 1;
         _status = 'Hazır. Masadaki yerin ayrıldı.';
       });
+      await _awaitIntro();
       if (!mounted) return;
       setState(() {
         _booting = false;

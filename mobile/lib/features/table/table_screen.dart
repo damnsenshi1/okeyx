@@ -33,6 +33,7 @@ import 'table_fx.dart';
 import 'match_intro.dart';
 import '../../widgets/okx_ds.dart';
 import '../../design/okx_assets.dart';
+import '../../widgets/okx_3d.dart';
 
 class TableScreen extends StatefulWidget {
   final PlayerProfile profile;
@@ -1624,15 +1625,16 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
         SizedBox(
           width: tw + 12,
           height: th + 12,
+          // Yalnız en son atılan taş görünür (altında yığın görüntüsü yok).
           child: Stack(clipBehavior: Clip.none, children: [
-            for (var i = 0; i < count; i++)
+            for (var i = count - 1; i < count; i++)
               Positioned(
-                left: 6.0 - (count - 1 - i) * 3,
-                top: 6.0 - (count - 1 - i) * 3,
+                left: 6.0,
+                top: 6.0,
                 width: tw,
                 height: th,
                 child: Opacity(
-                  opacity: i == count - 1 ? 1 : .55,
+                  opacity: 1,
                   child: DecoratedBox(
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(tw * .16),
@@ -4276,17 +4278,9 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
                   boxShadow: [BoxShadow(color: const Color(0xFFFFC24A).withValues(alpha: .22), blurRadius: 10)],
                 )
               : null,
+          // Boş yuvalar görünmez (ıstaka sade); yalnız taş üstünde gezdirilirken hedef parlar.
           child: json == null
-              ? AnimatedContainer(
-                  duration: const Duration(milliseconds: 140),
-                  width: tileWidth * .86,
-                  height: tileHeight * .86,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(tileWidth * .16),
-                    color: Colors.black.withValues(alpha: _draggingRackId != null ? .16 : .09),
-                    border: Border.all(color: Colors.white.withValues(alpha: _draggingRackId != null ? .16 : .05)),
-                  ),
-                )
+              ? const SizedBox.shrink()
               : AnimatedSlide(
                   duration: const Duration(milliseconds: 95),
                   curve: Curves.easeOutCubic,
@@ -8032,11 +8026,7 @@ class _RoundResultDialogState extends State<_RoundResultDialog> {
                             ]),
                           ],
                           SizedBox(height: compact ? 10 : 16),
-                          OkxLeather(
-                            radius: 18,
-                            padding: const EdgeInsets.fromLTRB(8, 6, 8, 6),
-                            child: Column(children: [for (final row in widget.rows) _resultRow(row, compact)]),
-                          ),
+                          Column(children: [for (final row in widget.rows) _resultRow(row, compact)]),
                           if (widget.matchFinished && widget.viewerCommission > 0) ...[
                             const SizedBox(height: 6),
                             Text('Masa ${_fmt(widget.stake)} • komisyon ${_fmt(widget.viewerCommission)}', style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: OkeyXColors.muted)),
@@ -8082,6 +8072,7 @@ class _RoundResultDialogState extends State<_RoundResultDialog> {
                     ]),
                   ),
                 ),
+              if (won && widget.matchFinished) const Positioned.fill(child: IgnorePointer(child: OkxCoinRain(count: 30, duration: Duration(milliseconds: 2800)))),
               if (won)
                 for (var i = 0; i < 42; i++)
                   TweenAnimationBuilder<double>(
@@ -8164,7 +8155,7 @@ class _RoundResultDialogState extends State<_RoundResultDialog> {
       Expanded(flex: 6, child: Padding(
         padding: const EdgeInsets.fromLTRB(0, 8, 10, 8),
         child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-          OkxLeather(radius: 16, padding: const EdgeInsets.fromLTRB(8, 6, 8, 6), child: Column(children: [for (final row in widget.rows) _resultRow(row, compact)])),
+          Column(children: [for (final row in widget.rows) _resultRow(row, compact)]),
           if (widget.matchFinished && widget.viewerCommission > 0) ...[
             const SizedBox(height: 7),
             Text('Masa ${_fmt(widget.stake)} • komisyon ${_fmt(widget.viewerCommission)}', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: OkeyXColors.muted)),
@@ -8187,6 +8178,13 @@ class _RoundResultDialogState extends State<_RoundResultDialog> {
     return lower.isEmpty ? s : lower.substring(0, 1).toUpperCase() + lower.substring(1);
   }
 
+  static const _medals = <int, List<Color>>{
+    1: [Color(0xFFFFF1A8), Color(0xFFFFC531), Color(0xFFB27412)],
+    2: [Color(0xFFF4F6FA), Color(0xFFBFC6D3), Color(0xFF7D8696)],
+    3: [Color(0xFFFFD2A6), Color(0xFFD08A4E), Color(0xFF8A4F22)],
+  };
+
+  /// Sıralama satırı: madalyalı kart, sırayla sağdan kayarak gelir; birinci parlar.
   Widget _resultRow(Map<String, dynamic> row, bool compact) {
     final rank = _i(row['rank']);
     final delta = _i(row['delta']);
@@ -8194,44 +8192,66 @@ class _RoundResultDialogState extends State<_RoundResultDialog> {
     final name = '${row['name'] ?? 'Oyuncu'}';
     final round = _i(row['round_score']);
     final total = _i(row['total']);
+    final medal = _medals[rank];
     final valueColor = widget.matchFinished
         ? (delta >= 0 ? OkeyXColors.mint : OkeyXColors.danger)
         : (round <= 0 ? OkeyXColors.mint : (round > 150 ? OkeyXColors.danger : OkeyXColors.cream));
-    return Container(
-      margin: const EdgeInsets.symmetric(vertical: 2),
-      padding: EdgeInsets.symmetric(horizontal: 10, vertical: compact ? 4 : 6),
+    final order = (rank - 1).clamp(0, 3);
+    final card = Container(
+      margin: EdgeInsets.symmetric(vertical: compact ? 2.5 : 3.5),
+      padding: const EdgeInsets.all(1.6),
       decoration: BoxDecoration(
-        color: mine ? const Color(0x24FFD278) : Colors.transparent,
-        borderRadius: BorderRadius.circular(12),
-        border: Border(bottom: BorderSide(color: mine ? Colors.transparent : const Color(0x14FFECBE))),
+        borderRadius: BorderRadius.circular(16),
+        gradient: rank == 1 ? okxGoldRim : null,
+        color: rank == 1 ? null : (mine ? const Color(0x66FFD278) : const Color(0x22FFFFFF)),
+        boxShadow: [if (rank == 1) const BoxShadow(color: Color(0x66FFC24A), blurRadius: 16), const BoxShadow(color: Color(0x55000000), blurRadius: 6, offset: Offset(0, 3))],
       ),
-      child: Row(children: [
-        SizedBox(width: 24, child: Text('$rank', style: TextStyle(fontFamily: OkeyXFonts.number, fontSize: 14, color: rank == 1 ? OkeyXColors.gold : OkeyXColors.muted))),
-        Padding(padding: const EdgeInsets.all(4), child: OkxAvatar(name: name, size: compact ? 24 : 30)),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('$name${mine ? ' (sen)' : ''}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: OkeyXColors.cream)),
-            Text(
-              _scoreReason(row),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: OkeyXColors.muted),
+      child: Container(
+        padding: EdgeInsets.symmetric(horizontal: 10, vertical: compact ? 4 : 7),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(14.4),
+          gradient: LinearGradient(colors: rank == 1 ? const [Color(0xFF4A2A10), Color(0xFF2A1660)] : mine ? const [Color(0xFF3A2A60), Color(0xFF221448)] : const [Color(0xFF2A1A55), Color(0xFF170C38)]),
+        ),
+        child: Row(children: [
+          // Madalya
+          Container(
+            width: compact ? 28 : 32,
+            height: compact ? 28 : 32,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: medal == null ? null : LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: medal),
+              color: medal == null ? const Color(0x33FFFFFF) : null,
+              boxShadow: medal == null ? null : [BoxShadow(color: medal[1].withValues(alpha: .5), blurRadius: 8)],
             ),
-          ]),
-        ),
-        const SizedBox(width: 8),
-        Text('El $round', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: OkeyXColors.muted)),
-        const SizedBox(width: 14),
-        SizedBox(
-          width: 78,
-          child: Text(
-            widget.matchFinished ? _delta(delta) : '$total',
-            textAlign: TextAlign.right,
-            style: TextStyle(fontFamily: OkeyXFonts.number, fontSize: 14, color: valueColor),
+            child: Text('$rank', style: TextStyle(fontFamily: OkeyXFonts.number, fontSize: compact ? 14 : 16, color: medal == null ? Colors.white70 : const Color(0xFF2A1A05))),
           ),
-        ),
-      ]),
+          const SizedBox(width: 8),
+          OkxAvatar(name: name, size: compact ? 28 : 34, highlight: rank == 1),
+          const SizedBox(width: 9),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                Flexible(child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: compact ? 13 : 14, fontWeight: FontWeight.w900, color: rank == 1 ? const Color(0xFFFFE9B0) : OkeyXColors.cream))),
+                if (mine) Container(margin: const EdgeInsets.only(left: 6), padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1), decoration: BoxDecoration(borderRadius: BorderRadius.circular(99), color: OkeyXColors.gold), child: const Text('SEN', style: TextStyle(fontSize: 9, fontWeight: FontWeight.w900, color: Color(0xFF2A1A05)))),
+              ]),
+              Text(_scoreReason(row), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: OkeyXColors.muted)),
+            ]),
+          ),
+          const SizedBox(width: 8),
+          Column(crossAxisAlignment: CrossAxisAlignment.end, mainAxisSize: MainAxisSize.min, children: [
+            Text(widget.matchFinished ? _delta(delta) : '$total', style: TextStyle(fontFamily: OkeyXFonts.number, fontSize: compact ? 15 : 17, color: valueColor)),
+            Text('El $round', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: OkeyXColors.muted)),
+          ]),
+        ]),
+      ),
+    );
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: Duration(milliseconds: 520 + order * 160),
+      curve: Interval(order * 160 / (520 + order * 160), 1, curve: Curves.easeOutBack),
+      builder: (context, v, child) => Opacity(opacity: v.clamp(0.0, 1.0), child: Transform.translate(offset: Offset(80 * (1 - v), 0), child: child)),
+      child: card,
     );
   }
 }

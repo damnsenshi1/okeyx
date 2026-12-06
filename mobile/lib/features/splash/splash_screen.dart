@@ -34,7 +34,7 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
   // SenshiLabs stüdyo açılışı: uygulama başına bir kez, yükleme arkada sürerken
   // (ekstra bekleme yok). Beyaz zemin Android açılış ekranıyla aynı.
   static bool _studioShown = false;
-  late final AnimationController _studio = AnimationController(vsync: this, duration: const Duration(milliseconds: 3300));
+  late final AnimationController _studio = AnimationController(vsync: this, duration: const Duration(milliseconds: 5000));
   bool _tingPlayed = false;
 
   static const _floating = [
@@ -54,7 +54,7 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
       _studioShown = true;
       GameAudio.sfx('logo_whoosh', volume: .55);
       _studio.addListener(() {
-        if (!_tingPlayed && _studio.value > .5) {
+        if (!_tingPlayed && _studio.value > .44) {
           _tingPlayed = true;
           GameAudio.sfx('logo_ting', volume: .6);
         }
@@ -221,11 +221,12 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
           if (t >= 1) return const SizedBox.shrink();
           // SenshiLabs 3D açılışı: beyaz (Android açılışı) → gece; 3D amblem dönerek gelir,
           // yörünge halkası çizilir, yıldız parlar; yazı ışıkla süpürülerek belirir.
-          final white = (1 - t / .10).clamp(0.0, 1.0);
-          final fade = t < .82 ? 1.0 : (1 - (t - .82) / .18).clamp(0.0, 1.0);
-          final emblem = Curves.easeOut.transform(((t - .04) / .52).clamp(0.0, 1.0));
-          final word = Curves.easeOutCubic.transform(((t - .42) / .22).clamp(0.0, 1.0));
-          final sweep = ((t - .5) / .25).clamp(0.0, 1.0);
+          // 5 sn: amblem dönerek gelir (0-2,3 sn), yazı süzülür ve ışık geçer, sonra
+          // bir süre ekranda kalır ve yumuşakça kaybolur. Başta beyaz ekran yok.
+          final fade = t < .88 ? 1.0 : (1 - (t - .88) / .12).clamp(0.0, 1.0);
+          final emblem = Curves.easeOut.transform(((t - .02) / .45).clamp(0.0, 1.0));
+          final word = Curves.easeOutCubic.transform(((t - .38) / .18).clamp(0.0, 1.0));
+          final sweep = ((t - .5) / .2).clamp(0.0, 1.0);
           final size = MediaQuery.sizeOf(context);
           final e = math.min(size.height * .52, 260.0);
           return GestureDetector(
@@ -258,7 +259,6 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
                     ),
                   ]),
                 ),
-                if (white > 0) IgnorePointer(child: ColoredBox(color: Colors.white.withValues(alpha: white))),
               ]),
             ),
           );

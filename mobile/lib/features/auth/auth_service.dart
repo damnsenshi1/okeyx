@@ -3,6 +3,7 @@ import 'package:google_sign_in/google_sign_in.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/config.dart';
+import '../lobby/lobby_api.dart';
 
 class AuthService {
   static const mobileAuthCallback = 'okeyx://auth/callback';
@@ -142,6 +143,7 @@ class AuthService {
 
   Future<void> signOut() async {
     userSignedOut = true;
+    LobbyApiClient.clearSessions();
     if (AppConfig.hasSupabase) await _client.auth.signOut();
   }
 
@@ -152,6 +154,7 @@ class AuthService {
       throw StateError('account_delete_failed_${response.status}');
     }
     userSignedOut = true;
+    LobbyApiClient.clearSessions();
     await _client.auth.signOut(scope: SignOutScope.local);
   }
 
