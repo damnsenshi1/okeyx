@@ -991,11 +991,22 @@ class OkxRankBadge extends StatelessWidget {
 }
 
 /// Kozmetik çerçeve kimliğinden çerçeve görseli (ortası şeffaf).
-/// Mağaza çerçevesinin görünümü: görsel + (gerekirse) renk tonu. Her çerçeve
+/// 3D olarak üretilmiş çerçeveler (tool/render3d/frames.py).
+const okxFrames3d = <String>{
+  'frame_mint', 'frame_gold', 'frame_bosphorus', 'frame_sakura', 'frame_neon', 'frame_royal', 'frame_ice', 'frame_ember',
+  'frame_dragon', 'frame_veteran', 'frame_founder', 'frame_tulip', 'frame_nazar', 'frame_emerald', 'frame_ocean',
+  'frame_night', 'frame_crystal', 'frame_laurel', 'frame_lightning', 'frame_crescent', 'frame_cini', 'frame_galaxy', 'frame_wings',
+};
+
+/// Mağaza çerçevesinin görünümü: görsel + (gerekirse) renk tonu + ölçek.
+/// Ölçek, görselin ortasındaki boşluk avatarı kapatmayacak şekilde seçilir
+/// (çerçeve avatarın ETRAFINA oturur, yüzün üstüne binmez). Her çerçeve
 /// kendine özgü görünür; "Çerçevesiz" hiçbir şey çizmez.
-({String art, Color? tint})? okxFrameStyle(String? id) {
+({String art, Color? tint, double scale})? okxFrameStyle(String? id) {
   final f = (id ?? '').trim();
   if (f.isEmpty || f == 'frame_none') return null;
+  // Kendine özgü 3D çerçeve görseli (boşluk %62 → avatarın 1,61 katı).
+  if (okxFrames3d.contains(f)) return (art: 'assets/okx/3d/frames/$f.webp', tint: null, scale: 1.61);
   Color? tint = switch (f) {
     'frame_mint' => const Color(0xFF62E9C0),
     'frame_bosphorus' => const Color(0xFF69D7EE),
@@ -1004,11 +1015,11 @@ class OkxRankBadge extends StatelessWidget {
     'frame_ice' => const Color(0xFFA5F0FF),
     _ => null,
   };
-  if (tint != null) return (art: OkxAssets.frameSilver, tint: tint);
-  if (f.contains('dragon') || f.contains('ember') || f.contains('fire') || f.contains('flame') || f.contains('ruby')) return (art: OkxAssets.frameFire, tint: null);
-  if (f.contains('silver') || f.contains('steel')) return (art: OkxAssets.frameSilver, tint: null);
-  if (f.contains('veteran') || f.contains('vip') || f.contains('elite') || f.contains('purple') || f.contains('royal') || f.contains('diamond')) return (art: OkxAssets.framePurple, tint: null);
-  return (art: OkxAssets.frameGold, tint: null);
+  if (tint != null) return (art: OkxAssets.frameSilver, tint: tint, scale: 1.74);
+  if (f.contains('dragon') || f.contains('ember') || f.contains('fire') || f.contains('flame') || f.contains('ruby')) return (art: OkxAssets.frameFire, tint: null, scale: 2.05);
+  if (f.contains('silver') || f.contains('steel')) return (art: OkxAssets.frameSilver, tint: null, scale: 1.74);
+  if (f.contains('veteran') || f.contains('vip') || f.contains('elite') || f.contains('purple') || f.contains('royal') || f.contains('diamond')) return (art: OkxAssets.framePurple, tint: null, scale: 1.76);
+  return (art: OkxAssets.frameGold, tint: null, scale: 1.84);
 }
 
 String? okxFrameArt(String? id) => okxFrameStyle(id)?.art;
@@ -1033,14 +1044,24 @@ class OkxFramedAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final avatar = OkxAvatar(name: name, imageUrl: imageUrl, size: size, online: online);
-    if (okxFrameStyle(frameId) == null) return avatar;
+    final st = okxFrameStyle(frameId);
+    if (st == null) return OkxAvatar(name: name, imageUrl: imageUrl, size: size, online: online);
+    // Çerçeve [size]'ın en fazla 1,6 katı yer kaplar; avatar, çerçevenin
+    // ortasındaki boşluğa sığacak kadar küçülür (yüz kapanmaz, yan öğelere taşmaz).
+    final footprint = size * 1.6;
+    final inner = math.min(size, footprint / st.scale);
     return SizedBox(
       width: size,
       height: size,
-      child: Stack(clipBehavior: Clip.none, children: [
-        avatar,
-        Positioned(left: -size * .22, top: -size * .22, width: size * 1.44, height: size * 1.44, child: IgnorePointer(child: okxFrameOverlay(frameId))),
+      child: Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
+        OkxAvatar(name: name, imageUrl: imageUrl, size: inner, online: online),
+        Positioned(
+          left: -(footprint - size) / 2,
+          top: -(footprint - size) / 2,
+          width: footprint,
+          height: footprint,
+          child: IgnorePointer(child: okxFrameOverlay(frameId)),
+        ),
       ]),
     );
   }

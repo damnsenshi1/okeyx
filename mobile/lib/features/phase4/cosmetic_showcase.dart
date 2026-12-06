@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/app_theme.dart';
+import '../../widgets/chat_feed.dart' show chatName;
+import '../../widgets/okx_ds.dart' show OkxFramedAvatar, okxFrameStyle;
 import '../../widgets/okx_kit.dart';
 import '../../widgets/real_rack.dart';
 import '../../widgets/tile_widget.dart';
@@ -249,7 +251,20 @@ class CosmeticPreview extends StatelessWidget {
           ),
         );
       case 'frame':
-        content = Center(child: FrameRing(color: accent, legendary: '${item['rarity']}' == 'legendary', size: 64, child: const Icon(Icons.person_rounded, color: Colors.white70, size: 32)));
+        // Gerçek çerçeve görseli (masada ve lobide görünenle aynı).
+        content = Center(child: okxFrameStyle(id) == null
+            ? FrameRing(color: accent, legendary: '${item['rarity']}' == 'legendary', size: 64, child: const Icon(Icons.person_rounded, color: Colors.white70, size: 32))
+            : OkxFramedAvatar(name: 'Sen', frameId: id, size: (height * .5).clamp(30.0, 64.0)));
+      case 'name_color':
+        content = Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
+          chatName('OkeyX Oyuncu', '${item['color'] ?? ''}'.isEmpty ? null : '${item['color']}', size: 17, fallback: Colors.white),
+          const SizedBox(height: 4),
+          const Text('sohbette ve masada', style: TextStyle(fontSize: 9.5, color: Colors.white38, fontWeight: FontWeight.w700)),
+        ]));
+      case 'title':
+        content = Center(child: Text('«${item['name']}»', textAlign: TextAlign.center, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: accent, shadows: const [Shadow(color: Colors.black54, blurRadius: 6)])));
+      case 'badge':
+        content = Center(child: Text('${item['emoji'] ?? '🏅'}', style: const TextStyle(fontSize: 40)));
       default:
         content = Center(child: Icon(_iconFor(category, id), size: 46, color: accent));
     }

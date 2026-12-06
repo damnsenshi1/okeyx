@@ -135,7 +135,12 @@ class _LobbyChatDockState extends State<LobbyChatDock> {
   }
 
   Widget _pill() {
-    final last = _rows.isEmpty ? null : _rows.last;
+    // Kutuda yalnız taze mesaj: son 10 dakikada yazılan yoksa "Global sohbet" yazar
+    // (eskiden saatler önceki mesaj hep orada duruyordu).
+    final nowSec = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+    final candidate = _rows.isEmpty ? null : _rows.last;
+    final at = (candidate?['at'] as num?)?.toInt() ?? 0;
+    final last = candidate != null && at > 0 && nowSec - at <= 600 ? candidate : null;
     return Align(
       key: const ValueKey('pill'),
       alignment: Alignment.bottomRight,

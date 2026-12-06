@@ -35,7 +35,10 @@ void main() {
     expect(okxFrameArt('frame_fire'), OkxAssets.frameFire);
     expect(okxFrameArt('frame_vip'), OkxAssets.framePurple);
     expect(okxFrameArt('frame_silver'), OkxAssets.frameSilver);
-    expect(okxFrameArt('frame_gold'), OkxAssets.frameGold);
+    // Mağaza çerçeveleri kendi 3D görselini kullanır; bilinmeyen kimlik altın çerçeveye düşer.
+    expect(okxFrameArt('frame_gold'), 'assets/okx/3d/frames/frame_gold.webp');
+    expect(okxFrameArt('frame_bilinmeyen'), OkxAssets.frameGold);
+    expect(okxFrameArt('frame_none'), isNull);
   });
 
   for (final size in [phone, tablet]) {

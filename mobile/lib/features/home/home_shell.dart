@@ -1130,7 +1130,10 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         onPlay101: () => _openModeSheet(false),
         onPlayKlasik: () => _openModeSheet(true),
         onSlot: () => _openChanceGame('slot'),
-        onGame: (kind) => unawaited(_openChanceGame(kind)),
+        onGameCenter: () {
+          unawaited(GameAudio.sfx('ui_tap', enabled: _preferences.soundEnabled, volume: .65));
+          setState(() => _selected = 5);
+        },
         onScratch: () => _openChanceGame('scratch'),
         onVillage: _openFunVillage,
         onPrivateTables: () {

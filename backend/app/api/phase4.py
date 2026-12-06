@@ -389,6 +389,24 @@ def staff_cosmetic(body:StaffPatchIn,x_account_token:str|None=Header(None)):
     try:return _svc().staff_update_cosmetic(body.actor_id,body.target,body.patch)
     except PermissionError:raise HTTPException(403,"staff_permission_denied")
 
+@router.get("/phase4/staff/{player_id}/cosmetics")
+def staff_cosmetics(player_id:str,x_account_token:str|None=Header(None)):
+    _require(player_id,x_account_token)
+    try:return _svc().staff_cosmetics(player_id)
+    except PermissionError:raise HTTPException(403,"staff_permission_denied")
+
+class StaffGrantIn(BaseModel):
+    actor_id: str
+    player_id: str
+    item_id: str
+    reason: str = ""
+
+@router.post("/phase4/staff/grant-cosmetic")
+def staff_grant_cosmetic(body:StaffGrantIn,x_account_token:str|None=Header(None)):
+    _require(body.actor_id,x_account_token)
+    try:return _svc().staff_grant_cosmetic(body.actor_id,body.player_id,body.item_id,body.reason)
+    except PermissionError:raise HTTPException(403,"staff_permission_denied")
+
 @router.post("/phase4/staff/product")
 def staff_product(body:StaffPatchIn,x_account_token:str|None=Header(None)):
     _require(body.actor_id,x_account_token)
