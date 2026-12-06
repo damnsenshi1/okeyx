@@ -1557,6 +1557,10 @@ async def _execute_action(room_id:str,body:ActionIn):
 
     # API katmanında host kimliği doğrulandıktan sonra motorun legacy seat-0
     # kilidini atla. Böylece oda sahibi ilk koltukta olmak zorunda kalmaz.
+    # Rövanşta ilk "bekleme odası"na dönen oyuncu odayı sıfırlar; sonra gelenlerin
+    # rematch isteği HAZIRIM diyenleri tekrar sıfırlamamalı (arkadaşın hazırı
+    # sürekli düşüyordu).
+    already_waiting=bool(body.kind=='rematch' and r.state.phase=='waiting' and not r.state.started)
     result=r.start_match(0) if body.kind=='start_match' else r.action(body.seat,body.kind,body.payload)
     if result.ok and body.kind=='start_match':
         task=QUICK_FILL_TASKS.pop(room_id,None)
@@ -1569,7 +1573,7 @@ async def _execute_action(room_id:str,body:ActionIn):
             bonus=max(100,int(r.state.entry_fee or 0)//10)*(2 if r.state.turbo else 1)
             STORE.credit(pid,bonus,'Klasik Okey • gösterge',notify=False)
             result.payload=dict(result.payload or {},bonus=bonus)
-    if result.ok and body.kind=='rematch':
+    if result.ok and body.kind=='rematch' and not already_waiting:
         # Same room, fresh match: allow a new settlement/stat cycle.
         m['match_seq']=int(m.get('match_seq',0) or 0)+1
         m['settled']=False

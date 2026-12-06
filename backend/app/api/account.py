@@ -345,6 +345,19 @@ def _valid_activity(rows:list,now:float|None=None)->list:
         out.append(row)
     return out
 
+class VoiceIceIn(BaseModel):
+    player_id:str
+    account_token:str|None=None
+
+
+@router.post('/voice/ice')
+def voice_ice(body:VoiceIceIn):
+    """Sesli sohbet TURN bilgisi (kısa ömürlü). Yalnız giriş yapmış oyuncuya."""
+    _require(body.player_id,body.account_token)
+    from app.services import turn_service
+    return {'ok':True,'ice_servers':turn_service.ice_servers()}
+
+
 @router.get('/live/activity')
 def live_activity(limit:int=18):
     return {'activity':_valid_activity(STORE.activity_feed(40))[:max(1,min(int(limit),40))]}

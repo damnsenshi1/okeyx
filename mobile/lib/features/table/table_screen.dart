@@ -105,6 +105,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
   String? _rackDropPulseId;
   // Desteden okey çekilince ıstakadaki taşın etrafında altın ışık.
   String? _okeyGlowId;
+  bool _okeyGlowGold = true;
   String? _lastRackTapId;
   int _lastRackTapMs = 0;
   final ValueNotifier<int> _nowMsNotifier =
@@ -342,7 +343,24 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
 
   late final LobbyApiClient _voiceApi = LobbyApiClient(widget.profile);
 
-  VoiceChatService _ensureVoice(String roomId) => _voiceChat ??= VoiceChatService(
+  VoiceChatService _ensureVoice(String roomId) {
+    final existing = _voiceChat;
+    if (existing != null) return existing;
+    final created = _createVoice(roomId);
+    _voiceChat = created;
+    // TURN bilgisini hemen iste: eşler kurulmadan önce hazır olsun.
+    unawaited(() async {
+      try {
+        final ice = await _voiceApi.voiceIce().timeout(const Duration(seconds: 6));
+        created.setIceServers(ice);
+      } catch (_) {
+        created.setIceServers(const []);
+      }
+    }());
+    return created;
+  }
+
+  VoiceChatService _createVoice(String roomId) => VoiceChatService(
         client: Supabase.instance.client,
         sendSignal: (to, data) async {
           await _voiceApi.voiceSignal(roomId, to: to, data: data);
@@ -387,6 +405,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     setState(() => _voiceBusy = true);
     try {
       final voice = _ensureVoice(roomId);
+      await voice.waitForIce();
       if (!voice.joined) {
         // Bağlantı takılırsa düğme sonsuza dek kilitli kalmasın.
         await voice.join(_voicePeerIds()).timeout(const Duration(seconds: 10));
@@ -1224,7 +1243,6 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
                 if (opened) ...[const SizedBox(width: 5), _openTag(player)],
                 if (streak >= 2) ...[const SizedBox(width: 4), _streakPill(streak)],
                 if (nearFinish) ...[const SizedBox(width: 4), _seatTag('SON TAŞ', danger: true)],
-                if (_integer(player['penalty']) > 0) ...[const SizedBox(width: 4), PenaltyBadge(amount: _integer(player['penalty']))],
               ]))
             : Column(
           mainAxisSize: MainAxisSize.min,
@@ -1245,12 +1263,11 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
             const SizedBox(height: 4),
             SizedBox(
               height: 17,
-              child: (opened || nearFinish || streak >= 2 || _integer(player['penalty']) > 0)
+              child: (opened || nearFinish || streak >= 2)
                   ? FittedBox(fit: BoxFit.scaleDown, alignment: side == 1 ? Alignment.centerRight : Alignment.centerLeft, child: Row(mainAxisSize: MainAxisSize.min, children: [
                       if (opened) _openTag(player),
                       if (streak >= 2) ...[const SizedBox(width: 4), _streakPill(streak)],
                       if (nearFinish) ...[const SizedBox(width: 4), _seatTag('SON TAŞ', danger: true)],
-                      if (_integer(player['penalty']) > 0) ...[const SizedBox(width: 4), PenaltyBadge(amount: _integer(player['penalty']))],
                     ]))
                   : const SizedBox.shrink(),
             ),
@@ -1449,6 +1466,13 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
             child: IgnorePointer(child: RepaintBoundary(child: okxFrameOverlay(_frameOf(player)))),
           ),
         if (timerLayer != null) timerLayer,
+        // Elde biriken ceza: avatarın sağ üst köşesinde, tam boy ve okunaklı.
+        if (_integer(player['penalty']) > 0)
+          Positioned(
+            right: -size * .34,
+            top: -size * .16,
+            child: IgnorePointer(child: PenaltyBadge(amount: _integer(player['penalty']), fontSize: (size * .24).clamp(10.0, 14.0).toDouble())),
+          ),
         // Hediye izi: avatar dairesinin İÇİNE çizilir (terlik tabanı, is, leke…).
         if (marks.$1.isNotEmpty)
           Positioned.fill(child: IgnorePointer(child: RepaintBoundary(child: CustomPaint(painter: GiftTracePainter(marks.$1))))),
@@ -1579,16 +1603,9 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
           Text(_formatNumber(coins), style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: OkeyXColors.cream, shadows: [Shadow(color: Colors.black87, blurRadius: 4)])),
         ]),
       ),
-      if (_viewer['opened'] == true || _integer(_viewer['penalty']) > 0) ...[
+      if (_viewer['opened'] == true) ...[
         const SizedBox(height: 3),
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Row(mainAxisSize: MainAxisSize.min, children: [
-            if (_viewer['opened'] == true) _openTag(_viewer),
-            if (_viewer['opened'] == true && _integer(_viewer['penalty']) > 0) const SizedBox(width: 4),
-            if (_integer(_viewer['penalty']) > 0) PenaltyBadge(amount: _integer(_viewer['penalty']), fontSize: 10.5),
-          ]),
-        ),
+        FittedBox(fit: BoxFit.scaleDown, child: _openTag(_viewer)),
       ],
     ]);
   }
@@ -1613,10 +1630,6 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
             if (_viewer['opened'] == true) ...[
               const SizedBox(width: 5),
               _openTag(_viewer),
-            ],
-            if (_integer(_viewer['penalty']) > 0) ...[
-              const SizedBox(width: 5),
-              PenaltyBadge(amount: _integer(_viewer['penalty'])),
             ],
           ])),
         ]),
@@ -2713,7 +2726,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     } catch (_) {
       if (mounted) setState(() => _radioEnabled = false);
       _notifyTablePreferences();
-      _tableNotice('Radyo bağlantısı açılamadı.');
+      _tableNotice('${station.title} şu an yayında değil. Başka bir radyo seçebilirsin.');
     }
   }
 
@@ -4036,22 +4049,18 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
                 if (_canOpenFlash != null)
                   Positioned.fill(
                     child: IgnorePointer(
-                      child: Center(
+                      child: Align(
+                        alignment: const Alignment(0, -.15),
                         child: TweenAnimationBuilder<double>(
                           key: ValueKey(_canOpenFlash),
                           tween: Tween(begin: 0, end: 1),
-                          duration: const Duration(milliseconds: 420),
-                          curve: Curves.easeOutBack,
-                          builder: (context, v, child) => Transform.scale(scale: .6 + .4 * v, child: Opacity(opacity: v.clamp(0.0, 1.0), child: child)),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
-                            decoration: BoxDecoration(
-                              color: const Color(0xE6101E14),
-                              borderRadius: BorderRadius.circular(18),
-                              border: Border.all(color: OkeyXColors.mint, width: 2),
-                              boxShadow: const [BoxShadow(color: Color(0x8834E7A0), blurRadius: 24)],
-                            ),
-                            child: Text(_canOpenFlash!, style: const TextStyle(fontFamily: OkeyXFonts.number, fontSize: 24, letterSpacing: 1.5, color: OkeyXColors.mint)),
+                          duration: const Duration(milliseconds: 320),
+                          curve: Curves.easeOut,
+                          builder: (context, v, child) => Opacity(opacity: v, child: Transform.translate(offset: Offset(0, 6 * (1 - v)), child: child)),
+                          child: FeelCaption(
+                            title: _canOpenFlash!.split('  ').first,
+                            subtitle: _canOpenFlash!.contains('  ') ? _canOpenFlash!.split('  ').last : '',
+                            accent: OkeyXColors.mint,
                           ),
                         ),
                       ),
@@ -4088,7 +4097,9 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
                         final roomId = '${_state['room_id'] ?? _api.roomId ?? ''}'.trim();
                         setState(() => _voiceInvite = null);
                         try {
-                          await _ensureVoice(roomId).join(_voicePeerIds());
+                          final v = _ensureVoice(roomId);
+                          await v.waitForIce();
+                          await v.join(_voicePeerIds());
                           if (mounted) setState(() => _voiceEnabled = true);
                           _tableNotice('Masayı dinliyorsun. Konuşmak için mikrofona dokun ya da basılı tut.');
                         } catch (_) {}
@@ -4640,19 +4651,9 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     }
     tile = AnimatedScale(duration: const Duration(milliseconds: 120), curve: Curves.easeOutBack, scale: dropPulse ? 1.055 : 1.0, child: tile);
     if (_okeyGlowId == id) {
-      tile = TweenAnimationBuilder<double>(
-        key: ValueKey('okeyglow-$id'),
-        tween: Tween(begin: 0, end: 1),
-        duration: const Duration(milliseconds: 1300),
-        builder: (context, v, child) => DecoratedBox(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(8),
-            boxShadow: [BoxShadow(color: const Color(0xFFFFD23A).withValues(alpha: .9 * math.sin(v * math.pi)), blurRadius: 18, spreadRadius: 3)],
-          ),
-          child: child,
-        ),
-        child: tile,
-      );
+      // Yeni gelen özel taş: ince çerçeve iki kez nefes alıp söner, üstünde
+      // küçük bir işaret bir kez iner. Kaba parlama yok.
+      tile = NewTileMarker(key: ValueKey('newtile-$id'), color: _okeyGlowGold ? const Color(0xFFFFD23A) : OkeyXColors.mint, reduced: _reducedFx, child: tile);
     }
     if (_flipInIds.contains(id)) {
       // Desteden gelen taş yuvasına inerken kendi ekseninde dönüp açılır.
@@ -5441,6 +5442,8 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     _placeExternalTileAtSlot(id, fl != null ? landSlot : targetSlot, insertAfter: insertAfter);
     final drawn = _serverHand.firstWhere((t) => '${t['id']}' == id, orElse: () => const <String, dynamic>{});
     final hot = drawn.isNotEmpty && _isExcitingDraw(drawn, beforeHand, beforeScore, beforePairs);
+    // Hissetme anı oynadıysa taş ıstakaya inince zarif bir işaretle belirtilir.
+    var marked = drawn['joker'] == true;
     void reveal() {
       if (!mounted) return;
       setState(() {
@@ -5449,10 +5452,13 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
         _flipInIds.add(id);
         Future<void>.delayed(const Duration(milliseconds: 500), () => _flipInIds.remove(id));
         if (hot) _rackDropPulseId = id;
-        if (drawn['joker'] == true) _okeyGlowId = id;
+        if (marked) {
+          _okeyGlowId = id;
+          _okeyGlowGold = drawn['joker'] == true;
+        }
       });
-      if (drawn['joker'] == true) {
-        Future<void>.delayed(const Duration(milliseconds: 1400), () { if (mounted && _okeyGlowId == id) setState(() => _okeyGlowId = null); });
+      if (marked) {
+        Future<void>.delayed(const Duration(milliseconds: 2000), () { if (mounted && _okeyGlowId == id) setState(() => _okeyGlowId = null); });
       }
       unawaited(GameAudio.sfx(hot ? 'hot_draw' : 'tile_drop', enabled: _soundEnabled, volume: hot ? .55 : .7));
       if (hot) {
@@ -5463,6 +5469,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     // Desteden okey ya da açılış eşiğini geçiren taş: elle hissetme anı.
     final crossing = drawn.isEmpty ? null : _openingCrossing(beforeScore, beforePairs);
     final isOkey = drawn['joker'] == true;
+    if (crossing != null) marked = true;
     if (!widget.preferences.reducedMotionEnabled && drawn.isNotEmpty && (isOkey || crossing != null)) {
       setState(() {
         _flyHidden.add(id);

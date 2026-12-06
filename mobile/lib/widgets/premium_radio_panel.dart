@@ -40,7 +40,7 @@ class _PremiumRadioPanelState extends State<PremiumRadioPanel> {
   static const _pageSize = 6;
   static const _favoriteKey = 'okeyx_radio_favorites_v1';
   static const _tabs = ['Popüler', 'Favoriler', 'Kategoriler'];
-  static const _categories = ['Tümü', 'Pop', 'Arabesk', 'Yabancı'];
+  static const _categories = ['Tümü', 'Pop', 'Türkü & Fasıl', 'Klasik', 'Lo-fi & Caz', 'Yabancı'];
 
   String _tab = _tabs.first;
   String _category = _categories.first;
@@ -69,8 +69,9 @@ class _PremiumRadioPanelState extends State<PremiumRadioPanel> {
   }
 
   String _stationCategory(OkeyXRadioStation station) {
+    if (station.category.isNotEmpty) return station.category;
     final id = station.id.toLowerCase();
-    if (id == 'kral_fm') return 'Arabesk';
+    if (id == 'kral_fm') return 'Türkü & Fasıl';
     if (id == 'power_fm' || id == 'metro_fm') return 'Yabancı';
     return 'Pop';
   }
@@ -235,7 +236,8 @@ class _PremiumRadioPanelState extends State<PremiumRadioPanel> {
                         borderRadius: BorderRadius.circular(10),
                         border: Border.all(color: _category == category ? OkeyXColors.gold.withValues(alpha: .45) : Colors.white10),
                       ),
-                      child: Text(category, style: TextStyle(fontSize: 8.8, fontWeight: FontWeight.w900, color: _category == category ? OkeyXColors.gold : Colors.white54)),
+                      padding: const EdgeInsets.symmetric(horizontal: 3),
+                      child: FittedBox(fit: BoxFit.scaleDown, child: Text(category, maxLines: 1, style: TextStyle(fontSize: 8.8, fontWeight: FontWeight.w900, color: _category == category ? OkeyXColors.gold : Colors.white54))),
                     ),
                   ),
                 ),

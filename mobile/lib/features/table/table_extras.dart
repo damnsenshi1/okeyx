@@ -555,13 +555,13 @@ class _DrawFeelOverlayState extends State<DrawFeelOverlay> with SingleTickerProv
                       ]),
                     ),
                     const SizedBox(height: 12),
+                    // Şık ve sakin: yalnız yumuşak belirme + birkaç piksel yükselme.
                     Opacity(
-                      opacity: reveal,
-                      child: Column(children: [
-                        Text(widget.title, style: TextStyle(fontFamily: OkeyXFonts.number, fontSize: 30, letterSpacing: 2, color: accent, shadows: const [Shadow(color: Colors.black87, blurRadius: 8, offset: Offset(0, 3))])),
-                        if (widget.subtitle.isNotEmpty)
-                          Text(widget.subtitle, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: Colors.white, shadows: [Shadow(color: Colors.black87, blurRadius: 6)])),
-                      ]),
+                      opacity: Curves.easeOut.transform(_seg(t, .70, .84)),
+                      child: Transform.translate(
+                        offset: Offset(0, 6 * (1 - Curves.easeOut.transform(_seg(t, .70, .84)))),
+                        child: FeelCaption(title: widget.title, subtitle: widget.subtitle, accent: accent),
+                      ),
                     ),
                   ]),
                 ),
@@ -604,4 +604,105 @@ class _FeelArcPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _FeelArcPainter old) => old.t != t || old.color != color;
+}
+
+
+/// Hissetme anının altındaki yazı: ince altın çizgiler arasında aralıklı küçük
+/// başlık, altında sade rakamlar. Bağırmaz, zıplamaz.
+class FeelCaption extends StatelessWidget {
+  const FeelCaption({super.key, required this.title, required this.subtitle, required this.accent});
+  final String title;
+  final String subtitle;
+  final Color accent;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget rule() => Container(
+          width: 34,
+          height: 1,
+          decoration: BoxDecoration(gradient: LinearGradient(colors: [accent.withValues(alpha: 0), accent.withValues(alpha: .9)])),
+        );
+    final clean = title.replaceAll('!', '');
+    return Container(
+      padding: const EdgeInsets.fromLTRB(18, 9, 18, 10),
+      decoration: BoxDecoration(
+        color: const Color(0xCC0B0717),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: accent.withValues(alpha: .35)),
+      ),
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        Row(mainAxisSize: MainAxisSize.min, children: [
+          rule(),
+          const SizedBox(width: 10),
+          Text(clean, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, letterSpacing: 3.2, color: accent)),
+          const SizedBox(width: 10),
+          Transform.flip(flipX: true, child: rule()),
+        ]),
+        if (subtitle.isNotEmpty) ...[
+          const SizedBox(height: 4),
+          Text(subtitle, style: const TextStyle(fontFamily: OkeyXFonts.number, fontSize: 18, letterSpacing: 1, color: Color(0xFFF6EBD3))),
+        ],
+      ]),
+    );
+  }
+}
+
+/// Hissetme anından sonra ıstakaya inen taşı belirten zarif işaret.
+class NewTileMarker extends StatefulWidget {
+  const NewTileMarker({super.key, required this.child, required this.color, this.reduced = false});
+  final Widget child;
+  final Color color;
+  final bool reduced;
+
+  @override
+  State<NewTileMarker> createState() => _NewTileMarkerState();
+}
+
+class _NewTileMarkerState extends State<NewTileMarker> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1800))..forward();
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+        animation: _c,
+        child: widget.child,
+        builder: (context, child) {
+          final t = widget.reduced ? .5 : _c.value;
+          // İki yumuşak nefes, sonra sönüş.
+          final breath = math.sin(t * math.pi * 2).abs() * (1 - Curves.easeIn.transform(((t - .6) / .4).clamp(0.0, 1.0)));
+          final drop = Curves.easeOutCubic.transform((t / .35).clamp(0.0, 1.0));
+          final markerFade = 1 - ((t - .55) / .3).clamp(0.0, 1.0);
+          return Stack(clipBehavior: Clip.none, children: [
+            child!,
+            Positioned.fill(
+              child: IgnorePointer(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(7),
+                    border: Border.all(color: widget.color.withValues(alpha: .25 + .65 * breath), width: 1.6),
+                    boxShadow: [BoxShadow(color: widget.color.withValues(alpha: .28 * breath), blurRadius: 8)],
+                  ),
+                ),
+              ),
+            ),
+            // Taşın üstünde küçük işaret: bir kez iner, sonra kaybolur.
+            Positioned(
+              left: 0,
+              right: 0,
+              top: -14 + 4 * drop,
+              child: IgnorePointer(
+                child: Opacity(
+                  opacity: (drop * markerFade).clamp(0.0, 1.0),
+                  child: Center(child: Icon(Icons.keyboard_arrow_down_rounded, size: 16, color: widget.color)),
+                ),
+              ),
+            ),
+          ]);
+        },
+      );
 }
