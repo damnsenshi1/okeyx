@@ -356,14 +356,13 @@ class Assistant:
                 if score <= 1 and s.get('last_intent') and self._is_followup(text):
                     intent = s['last_intent']
                 if faq is not None and faq_score >= max(5, score + 1):
-                    # Yöneticinin onayladığı hazır cevap önceliklidir.
-                    s['unknown'] = 0
-                    answer = faq['a']
-                    intent = None
-                    s['last_intent'] = None
-                    if faq.get('cat') == 'destek':
-                        actions.append({'type': 'open_ticket', 'category': self.guess_ticket_category(text), 'label': 'Destek talebi aç'})
                     faq_hit = faq
+                if intent is None and faq_hit is not None:
+                    # Konu bulunamadı ama yöneticinin onayladığı hazır cevap var.
+                    s['unknown'] = 0
+                    answer = faq_hit['a']
+                    if faq_hit.get('cat') == 'destek':
+                        actions.append({'type': 'open_ticket', 'category': self.guess_ticket_category(text), 'label': 'Destek talebi aç'})
                 elif intent is None:
                     s['unknown'] = int(s.get('unknown', 0)) + 1
                     if s['unknown'] >= 2:
@@ -385,7 +384,11 @@ class Assistant:
                     if nav:
                         actions.append({'type': 'open', 'target': nav[0], 'label': nav[1]})
                     s['last_intent'] = intent
-            source = 'kb'
+                    if faq_hit is not None:
+                        # Onaylı hazır cevap bilgi tabanı cevabından önceliklidir (konu ve
+                        # yönlendirme düğmeleri korunur).
+                        answer = faq_hit['a']
+            source = 'faq' if faq_hit is not None and not safety else 'kb'
             history = [dict(x) for x in s['turns'][-8:]]
         ai = None
         if not safety and intent is not None and faq_hit is None:
@@ -401,7 +404,7 @@ class Assistant:
             s['at'] = time.time()
             self.store._save()
         it = INTENT_BY_ID.get(intent or '')
-        if faq_hit is not None:
+        if faq_hit is not None and intent is None:
             return {'reply': answer, 'intent': 'faq', 'topic': 'Sık sorulan', 'actions': actions, 'source': 'faq', 'suggest': self.faq_chips()}
         return {'reply': answer, 'intent': intent, 'topic': (it or {}).get('label'), 'actions': actions, 'source': source,
                 'suggest': list((it or INTENT_BY_ID['greeting']).get('suggest') or [])[:4]}
