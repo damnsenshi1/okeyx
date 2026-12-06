@@ -295,8 +295,28 @@ class Community:
         rows = [x for x in self._root()['audit'] if not action or x.get('action') == action]
         return deepcopy(list(reversed(rows[-max(1, min(1000, limit)):])))
 
+    def resolve_player(self, q: str) -> str:
+        """Yetkili ekranında yazılan kimliği hesaba çevirir: iç kimlik, oyuncunun
+        gördüğü 6 haneli ID (# ile ya da #'siz) veya tam isim (tek eşleşmeyse)."""
+        q = (q or '').strip()
+        accounts = self.store._data.get('accounts', {})
+        if q in accounts:
+            return q
+        bare = q.lstrip('#').strip()
+        for pid, a in accounts.items():
+            if bare and str(a.get('public_id') or '').lstrip('#') == bare:
+                return pid
+        low = q.casefold()
+        named = [pid for pid, a in accounts.items() if str(a.get('name') or '').strip().casefold() == low]
+        if len(named) == 1:
+            return named[0]
+        if len(named) > 1:
+            raise CommunityError('name_ambiguous_use_id', 409)
+        return q
+
     def set_role(self, actor: str, pid: str, role: str | None) -> dict:
         self.require(actor, 'roles.manage')
+        pid = self.resolve_player(pid)
         if pid == actor:
             raise CommunityError('cannot_change_own_role', 403)
         if pid not in self.store._data.get('accounts', {}):
@@ -410,6 +430,7 @@ class Community:
         if base not in SANCTION_TYPES:
             raise CommunityError('invalid_sanction')
         self.require(actor, _SANCTION_PERM[base])
+        pid = self.resolve_player(pid)
         if pid == actor:
             raise CommunityError('cannot_sanction_self', 403)
         if pid not in self.store._data.get('accounts', {}):

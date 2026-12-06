@@ -860,7 +860,7 @@ class _OwnerCenterScreenState extends State<OwnerCenterScreen> {
   }
 
   Future<void> _grantRole(List<Map<String, dynamic>> roles) async {
-    final id = await _ask('Oyuncu ID (hesap kimliği)', hint: 'player id');
+    final id = await _ask('Oyuncu ID (ör. #123456) ya da tam isim', hint: '#123456 veya isim');
     if (id == null || !mounted) return;
     await _changeRole(id, id, roles);
   }
