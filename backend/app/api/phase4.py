@@ -207,6 +207,75 @@ def phase4_side_play(body: SideGameIn, x_account_token: str | None = Header(None
     return _svc().play_side_game(body.player_id,body.game,body.choice,body.wager,body.use_voucher,body.action,body.challenge_id,body.active_lines)
 
 
+class SlotRoomIn(BaseModel):
+    player_id: str
+    text: str = ""
+
+
+@router.post("/phase4/slot/room/join")
+def slot_room_join(body: SlotRoomIn, x_account_token: str | None = Header(None)):
+    """Sosyal slot salonu: boş yeri olan odaya oturur (yoksa yeni oda)."""
+    _require_active(body.player_id, x_account_token)
+    from app.services import slot_rooms
+    svc = _svc()
+    with svc.store._lock:
+        a = svc._ensure_account(body.player_id)
+        svc._salon_ensure(a)
+        out = slot_rooms.join(body.player_id, a)
+        out["ranking"] = slot_rooms.ranking(svc._global(), body.player_id)
+    return out
+
+
+@router.get("/phase4/slot/room")
+def slot_room_state(player_id: str, x_account_token: str | None = Header(None)):
+    _require(player_id, x_account_token)
+    from app.services import slot_rooms
+    svc = _svc()
+    out = slot_rooms.snapshot(player_id)
+    out["ranking"] = slot_rooms.ranking(svc._global(), player_id)
+    return out
+
+
+@router.post("/phase4/slot/room/leave")
+def slot_room_leave(body: SlotRoomIn, x_account_token: str | None = Header(None)):
+    _require(body.player_id, x_account_token)
+    from app.services import slot_rooms
+    slot_rooms.leave(body.player_id)
+    return {"ok": True}
+
+
+@router.post("/phase4/slot/room/chat")
+def slot_room_chat(body: SlotRoomIn, x_account_token: str | None = Header(None)):
+    _require_active(body.player_id, x_account_token)
+    from app.services import slot_rooms
+    from app.services.phase4_service import Phase4Service
+    san = Phase4Service(STORE).active_sanctions(body.player_id)
+    if san.get("muted") or san.get("chat_locked"):
+        return {"ok": False, "code": "account_muted"}
+    text = body.text
+    try:
+        from app.api.game import _moderate_chat_text
+        text = _moderate_chat_text(text)
+    except Exception as e:  # moderasyon reddi
+        code = getattr(e, "detail", None) or "message_rejected"
+        return {"ok": False, "code": str(code)}
+    return slot_rooms.chat(body.player_id, text)
+
+
+@router.post("/phase4/slot/rank/claim")
+def slot_rank_claim(body: SlotRoomIn, x_account_token: str | None = Header(None)):
+    _require_active(body.player_id, x_account_token)
+    from app.services import slot_rooms
+    svc = _svc()
+    with svc.store._lock:
+        a = svc._ensure_account(body.player_id)
+        svc._salon_ensure(a)
+        out = slot_rooms.claim_rank_prize(svc._global(), body.player_id, a)
+        if out.get("ok"):
+            svc.store._save()
+    return out
+
+
 @router.post("/phase4/salon/claim/{player_id}")
 def phase4_salon_claim(player_id: str, x_account_token: str | None = Header(None)):
     _require(player_id, x_account_token)

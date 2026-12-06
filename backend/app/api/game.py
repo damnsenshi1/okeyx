@@ -1,6 +1,6 @@
 from __future__ import annotations
 import asyncio, os, secrets, time, uuid, hashlib, re, json
-from fastapi import APIRouter, HTTPException, Query, WebSocket, WebSocketDisconnect
+from fastapi import APIRouter, HTTPException, Header, Query, WebSocket, WebSocketDisconnect
 from pydantic import BaseModel, Field
 from app.services.game_runtime import ROOMS,new_room,MATCH_INTRO_SECONDS
 from app.services.account_store import STORE,GIFT_CATALOG,GIFT_COOLDOWN_S
@@ -1434,7 +1434,9 @@ def game_new(
     return _state(r.state.room_id,0)
 
 @router.get('/game/{room_id}')
-async def game_state(room_id:str,seat:int=0,reconnect_token:str|None=None):
+async def game_state(room_id:str,seat:int=0,reconnect_token:str|None=None,x_seat_token:str|None=Header(None)):
+    # Yeni istemci anahtarı başlıkta yollar (loglara düşmez); eski istemci adreste.
+    reconnect_token=x_seat_token or reconnect_token
     if room_id not in ROOMS:raise HTTPException(404,'room_not_found')
     m=_ensure_meta(room_id,legacy=True)
     if not m.get('legacy'):_auth(room_id,seat,reconnect_token)
@@ -1954,6 +1956,7 @@ async def table_chat(room_id:str,body:ChatIn):
 
 @router.websocket('/game/{room_id}/spectate/ws')
 async def spectator_socket(ws:WebSocket,room_id:str,player_id:str='',token:str=''):
+    token=ws.headers.get('x-account-token') or token
     """İzleyici canlı akışı: yalnız seyirci görünümü (gizli el asla gönderilmez).
     İzleyici hamle yapamaz; bu soket yalnız durum yayını ve ping alır."""
     r=ROOMS.get(room_id)
@@ -1981,7 +1984,8 @@ async def spectator_socket(ws:WebSocket,room_id:str,player_id:str='',token:str='
         if rows and ws in rows:rows.remove(ws)
 
 @router.get('/game/{room_id}/chat/history')
-def table_chat_history(room_id:str,seat:int,reconnect_token:str,before:str='',limit:int=30,channel:str='table'):
+def table_chat_history(room_id:str,seat:int,reconnect_token:str|None=None,before:str='',limit:int=30,channel:str='table',x_seat_token:str|None=Header(None)):
+    reconnect_token=x_seat_token or reconnect_token
     """Masa sohbetinin sayfalı geçmişi. Ekrandaki görünüm son mesajlarla
     sınırlıdır; eski mesajlar buradan sayfa sayfa yüklenir (kayıt silinmez)."""
     if not ROOMS.get(room_id):raise HTTPException(404,'room_not_found')
@@ -2005,6 +2009,7 @@ def table_chat_history(room_id:str,seat:int,reconnect_token:str,before:str='',li
 
 @router.websocket('/game/{room_id}/ws')
 async def game_ws(ws:WebSocket,room_id:str,seat:int=0,reconnect_token:str|None=None):
+    reconnect_token=ws.headers.get('x-seat-token') or reconnect_token
     r=ROOMS.get(room_id)
     if not r:
         await ws.close(code=4404);return

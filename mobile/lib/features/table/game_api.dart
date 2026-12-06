@@ -486,9 +486,10 @@ class GameApiClient {
       final uri = base.replace(
         scheme: base.scheme == 'https' ? 'wss' : 'ws',
         path: '/api/game/$roomId/ws',
-        queryParameters: {'seat': '$seat', 'reconnect_token': reconnectToken!},
+        queryParameters: {'seat': '$seat'},
       );
-      final socket = await WebSocket.connect(uri.toString())
+      // Anahtar başlıkta gider: sunucu loglarına adresle birlikte yazılmaz.
+      final socket = await WebSocket.connect(uri.toString(), headers: {'x-seat-token': reconnectToken!})
           .timeout(const Duration(seconds: 6));
       if (_disposed) {
         await socket.close();
@@ -602,8 +603,13 @@ class GameApiClient {
     Map<String, String> query,
   ) async {
     final base = Uri.parse(ApiEndpoint.baseUrl);
-    final uri = base.replace(path: path, queryParameters: query);
+    // Masa anahtarı adreste değil başlıkta: loglara düşmez, hız sınırı kişiye göre sayılır.
+    final q = Map<String, String>.from(query);
+    final seatToken = q.remove('reconnect_token');
+    final uri = base.replace(path: path, queryParameters: q);
     final request = await (_http ?? HttpClient()).getUrl(uri);
+    final t = seatToken ?? reconnectToken;
+    if (t != null && t.isNotEmpty) request.headers.set('x-seat-token', t);
     return _finish(request);
   }
 
@@ -617,6 +623,8 @@ class GameApiClient {
       base.replace(path: path),
     );
     request.headers.contentType = ContentType.json;
+    final seatToken = '${body['reconnect_token'] ?? reconnectToken ?? ''}';
+    if (seatToken.isNotEmpty && seatToken != 'null') request.headers.set('x-seat-token', seatToken);
     headers?.forEach((name, value) => request.headers.set(name, value));
     request.write(jsonEncode(body));
     return _finish(request);

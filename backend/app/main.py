@@ -12,6 +12,8 @@ from app.api.account import router as account_router
 from app.api.phase4 import router as phase4_router
 from app.api.legal import router as legal_router
 from app.core.ratelimit import rate_limit_middleware
+from app.core import log_redact
+log_redact.install()
 from app.core.observability import observability_middleware
 
 app=FastAPI(title=settings.app_name,version='16.0.0')

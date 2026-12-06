@@ -9,6 +9,7 @@ import '../../widgets/okx_3d.dart';
 import '../../core/app_theme.dart';
 import '../../core/game_audio.dart';
 import '../lobby/lobby_api.dart';
+import 'slot_social.dart';
 import '../../design/okx_assets.dart';
 import '../../widgets/okx_ds.dart';
 import '../../widgets/okx_kit.dart';
@@ -305,6 +306,42 @@ class _SlotDialogState extends State<SlotDialog> with TickerProviderStateMixin {
     _poolMini = _int(pools['mini']);
     _log = _list(pools['log']).map(_map).toList();
     _poolRules = pools.isNotEmpty ? pools : _map(widget.config['pool_rules']);
+    _room = SlotRoomController(widget.api)..addListener(_onRoom);
+    unawaited(_room.start());
+  }
+
+  // Sosyal salon: odadaki oyuncular, sohbet, büyük kazanç şeridi, günlük sıralama.
+  late final SlotRoomController _room;
+  int _seenChat = 0;
+  bool _chatOpen = false;
+  bool _roomPrimed = false;
+  void _onRoom() {
+    if (!mounted) return;
+    if (_chatOpen || !_roomPrimed) _seenChat = _room.chat.length;
+    if (_room.state.isNotEmpty) _roomPrimed = true;
+    setState(() {});
+  }
+
+  int get _unread => math.max(0, _room.chat.length - _seenChat);
+
+  Future<void> _openRoom(int tab) async {
+    _chatOpen = true;
+    _seenChat = _room.chat.length;
+    setState(() {});
+    await showSlotRoomSheet(context, _room, initialTab: tab, onMessage: widget.onMessage, onClaimed: () => unawaited(widget.onRefresh()));
+    _chatOpen = false;
+    _seenChat = _room.chat.length;
+    if (mounted) setState(() {});
+  }
+
+  Widget _seatColumn(List<Map<String, dynamic>?> seats, double h) {
+    final size = (h / 2 - 50).clamp(30.0, 48.0);
+    return SizedBox(
+      width: size + 34,
+      child: Column(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
+        for (final p in seats) FittedBox(fit: BoxFit.scaleDown, child: SlotSeat(player: p, size: size)),
+      ]),
+    );
   }
 
   bool _precached = false;
@@ -329,6 +366,8 @@ class _SlotDialogState extends State<SlotDialog> with TickerProviderStateMixin {
   @override
   void dispose() {
     _auto = false;
+    _room.removeListener(_onRoom);
+    _room.dispose();
     _glow.dispose();
     _lever.dispose();
     _big.dispose();
@@ -619,7 +658,29 @@ class _SlotDialogState extends State<SlotDialog> with TickerProviderStateMixin {
             child: Column(children: [
               SizedBox(height: 62, child: _topBar()),
               Expanded(
-                child: LayoutBuilder(builder: (context, c) {
+                child: LayoutBuilder(builder: (context, outer) {
+                  final others = _room.others;
+                  List<Map<String, dynamic>?> side(int a) => [for (var i = a; i < a + 2; i++) i < others.length ? others[i] : null];
+                  return Stack(clipBehavior: Clip.none, children: [
+                    Row(children: [
+                      _seatColumn(side(0), outer.maxHeight),
+                      Expanded(child: _machineArea(winCells, winLines)),
+                      _seatColumn(side(2), outer.maxHeight),
+                    ]),
+                    Positioned(top: 0, left: 90, right: 90, child: IgnorePointer(child: Center(child: SlotTicker(rows: _room.ticker)))),
+                  ]);
+                }),
+              ),
+              SizedBox(height: 66, child: _bottomBar()),
+            ]),
+          ),
+        ),
+        if (_bigKind.isNotEmpty) Positioned.fill(child: _bigOverlay()),
+      ]),
+    );
+  }
+
+  Widget _machineArea(Set<String> winCells, Set<int> winLines) => LayoutBuilder(builder: (context, c) {
                   // Makine + kol tek parça: kol makinenin yan gövdesine bitişik (üst üste biner),
                   // makine olabildiğince büyük.
                   final leverW = math.min(74.0, c.maxHeight * .30);
@@ -638,16 +699,7 @@ class _SlotDialogState extends State<SlotDialog> with TickerProviderStateMixin {
                       ]),
                     ),
                   );
-                }),
-              ),
-              SizedBox(height: 66, child: _bottomBar()),
-            ]),
-          ),
-        ),
-        if (_bigKind.isNotEmpty) Positioned.fill(child: _bigOverlay()),
-      ]),
-    );
-  }
+                });
 
   Widget _topBar() => Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
         _roundBtn(Icons.close_rounded, () {
@@ -672,6 +724,22 @@ class _SlotDialogState extends State<SlotDialog> with TickerProviderStateMixin {
         const SizedBox(width: 8),
         Expanded(flex: 6, child: _poolSign('SÜPER HAVUZ', _poolSuper, () => unawaited(_showInfo(1)))),
         const SizedBox(width: 8),
+        Stack(clipBehavior: Clip.none, children: [
+          _roundBtn(Icons.forum_rounded, () => unawaited(_openRoom(0))),
+          if (_unread > 0)
+            Positioned(
+              right: -2,
+              top: -2,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                decoration: BoxDecoration(color: const Color(0xFFE5484D), borderRadius: BorderRadius.circular(99)),
+                child: Text(_unread > 9 ? '9+' : '$_unread', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w900, color: Colors.white)),
+              ),
+            ),
+        ]),
+        const SizedBox(width: 6),
+        _roundBtn(Icons.leaderboard_rounded, () => unawaited(_openRoom(1))),
+        const SizedBox(width: 6),
         _roundBtn(Icons.emoji_events_rounded, () => unawaited(_showInfo(3))),
         const SizedBox(width: 6),
         _roundBtn(Icons.info_outline_rounded, () => unawaited(_showInfo(0))),
