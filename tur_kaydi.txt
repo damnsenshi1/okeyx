@@ -1,0 +1,211 @@
+[17:18:42] emülatör açılışı bekleniyor
+[17:18:47] uygulama başlatılıyor
+[17:19:25] ekran: 01_acilis_splash_1.png (0 bayt)
+[17:19:25] ekran: 02_acilis_splash_2.png (0 bayt)
+[17:19:25] ekran: 03_acilis_splash_3.png (0 bayt)
+[17:19:25] UYARI: ekran dökümü alınamadı
+[17:19:25] UYARI: uygulama süreci yok
+[17:19:35] UYARI: ekran dökümü alınamadı
+[17:19:35] UYARI: ekran dökümü alınamadı
+[17:19:35] UYARI: ekran dökümü alınamadı
+[17:19:38] UYARI: ekran dökümü alınamadı
+[17:19:41] UYARI: ekran dökümü alınamadı
+[17:19:44] UYARI: ekran dökümü alınamadı
+[17:19:47] BULUNAMADI: MİSAFİR OYNA MISAFIR Misafir
+[17:19:47] UYARI: ekran dökümü alınamadı
+[17:19:47] dokun (yer): MİSAFİR OYNA → 1830 605
+[17:20:12] UYARI: ekran dökümü alınamadı
+[17:20:15] UYARI: ekran dökümü alınamadı
+[17:20:15] ekran: 04_ana_lobi.png (0 bayt)
+[17:20:15] UYARI: ekran dökümü alınamadı
+[17:20:21] ekran: 05_lobi_tablet_4x3.png (0 bayt)
+[17:20:27] UYARI: ekran dökümü alınamadı
+[17:20:27] UYARI: ekran dökümü alınamadı
+[17:20:31] UYARI: ekran dökümü alınamadı
+[17:20:34] UYARI: ekran dökümü alınamadı
+[17:20:37] UYARI: ekran dökümü alınamadı
+[17:20:40] BULUNAMADI: Oda Kur
+[17:20:40] UYARI: ekran dökümü alınamadı
+[17:20:43] UYARI: ekran dökümü alınamadı
+[17:20:46] UYARI: ekran dökümü alınamadı
+[17:20:49] UYARI: ekran dökümü alınamadı
+[17:20:52] BULUNAMADI: Oda Bul
+[17:20:52] UYARI: ekran dökümü alınamadı
+[17:20:55] UYARI: ekran dökümü alınamadı
+[17:20:58] UYARI: ekran dökümü alınamadı
+[17:21:01] UYARI: ekran dökümü alınamadı
+[17:21:04] BULUNAMADI: Ana Sayfa
+[17:21:07] UYARI: ekran dökümü alınamadı
+[17:21:10] UYARI: ekran dökümü alınamadı
+[17:21:13] UYARI: ekran dökümü alınamadı
+[17:21:16] UYARI: ekran dökümü alınamadı
+[17:21:20] BULUNAMADI: Profilim
+[17:21:20] UYARI: ekran dökümü alınamadı
+[17:21:23] UYARI: ekran dökümü alınamadı
+[17:21:26] UYARI: ekran dökümü alınamadı
+[17:21:29] UYARI: ekran dökümü alınamadı
+[17:21:32] BULUNAMADI: ŞANS SALONU Şanslı Taşlar
+[17:21:32] UYARI: ekran dökümü alınamadı
+[17:21:35] UYARI: ekran dökümü alınamadı
+[17:21:38] UYARI: ekran dökümü alınamadı
+[17:21:41] UYARI: ekran dökümü alınamadı
+[17:21:44] BULUNAMADI: Ana Sayfa
+[17:21:48] UYARI: ekran dökümü alınamadı
+[17:21:48] UYARI: ekran dökümü alınamadı
+[17:21:51] UYARI: ekran dökümü alınamadı
+[17:21:54] UYARI: ekran dökümü alınamadı
+[17:21:57] UYARI: ekran dökümü alınamadı
+[17:22:00] BULUNAMADI: Eğlence KÖY
+[17:22:00] UYARI: ekran dökümü alınamadı
+[17:22:03] UYARI: ekran dökümü alınamadı
+[17:22:06] UYARI: ekran dökümü alınamadı
+[17:22:10] UYARI: ekran dökümü alınamadı
+[17:22:13] BULUNAMADI: VIP
+[17:22:13] UYARI: ekran dökümü alınamadı
+[17:22:16] UYARI: ekran dökümü alınamadı
+[17:22:19] UYARI: ekran dökümü alınamadı
+[17:22:22] UYARI: ekran dökümü alınamadı
+[17:22:25] BULUNAMADI: Market
+[17:22:25] UYARI: ekran dökümü alınamadı
+[17:22:28] UYARI: ekran dökümü alınamadı
+[17:22:31] UYARI: ekran dökümü alınamadı
+[17:22:34] UYARI: ekran dökümü alınamadı
+[17:22:37] BULUNAMADI: ENVANTER
+[17:22:37] UYARI: ekran dökümü alınamadı
+[17:22:40] UYARI: ekran dökümü alınamadı
+[17:22:43] UYARI: ekran dökümü alınamadı
+[17:22:46] UYARI: ekran dökümü alınamadı
+[17:22:49] BULUNAMADI: Arkadaşlar
+[17:22:49] UYARI: ekran dökümü alınamadı
+[17:22:52] UYARI: ekran dökümü alınamadı
+[17:22:56] UYARI: ekran dökümü alınamadı
+[17:22:59] UYARI: ekran dökümü alınamadı
+[17:23:02] BULUNAMADI: ENGELLENENLER
+[17:23:02] UYARI: ekran dökümü alınamadı
+[17:23:05] UYARI: ekran dökümü alınamadı
+[17:23:08] UYARI: ekran dökümü alınamadı
+[17:23:11] UYARI: ekran dökümü alınamadı
+[17:23:14] BULUNAMADI: MESAJLAR Mesaj
+[17:23:14] UYARI: ekran dökümü alınamadı
+[17:23:17] UYARI: ekran dökümü alınamadı
+[17:23:20] UYARI: ekran dökümü alınamadı
+[17:23:23] UYARI: ekran dökümü alınamadı
+[17:23:26] BULUNAMADI: Ana Sayfa
+[17:23:29] UYARI: ekran dökümü alınamadı
+[17:23:32] UYARI: ekran dökümü alınamadı
+[17:23:35] UYARI: ekran dökümü alınamadı
+[17:23:38] UYARI: ekran dökümü alınamadı
+[17:23:41] BULUNAMADI: Kulüp
+[17:23:41] UYARI: ekran dökümü alınamadı
+[17:23:44] UYARI: ekran dökümü alınamadı
+[17:23:48] UYARI: ekran dökümü alınamadı
+[17:23:51] UYARI: ekran dökümü alınamadı
+[17:23:54] BULUNAMADI: Ana Sayfa
+[17:23:57] UYARI: ekran dökümü alınamadı
+[17:24:00] UYARI: ekran dökümü alınamadı
+[17:24:03] UYARI: ekran dökümü alınamadı
+[17:24:06] UYARI: ekran dökümü alınamadı
+[17:24:09] BULUNAMADI: Görevler
+[17:24:09] UYARI: ekran dökümü alınamadı
+[17:24:12] UYARI: ekran dökümü alınamadı
+[17:24:15] UYARI: ekran dökümü alınamadı
+[17:24:18] UYARI: ekran dökümü alınamadı
+[17:24:21] BULUNAMADI: Ana Sayfa
+[17:24:24] UYARI: ekran dökümü alınamadı
+[17:24:27] UYARI: ekran dökümü alınamadı
+[17:24:30] UYARI: ekran dökümü alınamadı
+[17:24:33] UYARI: ekran dökümü alınamadı
+[17:24:36] BULUNAMADI: Etkinlik
+[17:24:36] UYARI: ekran dökümü alınamadı
+[17:24:40] UYARI: ekran dökümü alınamadı
+[17:24:43] UYARI: ekran dökümü alınamadı
+[17:24:46] UYARI: ekran dökümü alınamadı
+[17:24:49] BULUNAMADI: Ana Sayfa
+[17:24:52] UYARI: ekran dökümü alınamadı
+[17:24:55] UYARI: ekran dökümü alınamadı
+[17:24:58] UYARI: ekran dökümü alınamadı
+[17:25:01] UYARI: ekran dökümü alınamadı
+[17:25:04] BULUNAMADI: Bildirimler
+[17:25:04] UYARI: ekran dökümü alınamadı
+[17:25:07] UYARI: ekran dökümü alınamadı
+[17:25:10] UYARI: ekran dökümü alınamadı
+[17:25:13] UYARI: ekran dökümü alınamadı
+[17:25:16] BULUNAMADI: Ayarlar
+[17:25:16] UYARI: ekran dökümü alınamadı
+[17:25:16] UYARI: ekran dökümü alınamadı
+[17:25:19] UYARI: ekran dökümü alınamadı
+[17:25:22] UYARI: ekran dökümü alınamadı
+[17:25:25] UYARI: ekran dökümü alınamadı
+[17:25:29] BULUNAMADI: Klasik Okey oyna
+[17:25:29] UYARI: ekran dökümü alınamadı
+[17:25:32] UYARI: ekran dökümü alınamadı
+[17:25:35] UYARI: ekran dökümü alınamadı
+[17:25:38] UYARI: ekran dökümü alınamadı
+[17:25:41] BULUNAMADI: Ana Sayfa
+[17:25:47] UYARI: ekran dökümü alınamadı
+[17:25:50] UYARI: ekran dökümü alınamadı
+[17:25:53] UYARI: ekran dökümü alınamadı
+[17:25:56] UYARI: ekran dökümü alınamadı
+[17:25:59] BULUNAMADI: Oda Kur
+[17:25:59] UYARI: ekran dökümü alınamadı
+[17:26:02] UYARI: ekran dökümü alınamadı
+[17:26:05] UYARI: ekran dökümü alınamadı
+[17:26:08] UYARI: ekran dökümü alınamadı
+[17:26:11] BULUNAMADI: Oda Bul
+[17:26:14] UYARI: ekran dökümü alınamadı
+[17:26:17] UYARI: ekran dökümü alınamadı
+[17:26:20] UYARI: ekran dökümü alınamadı
+[17:26:24] UYARI: ekran dökümü alınamadı
+[17:26:27] BULUNAMADI: HIZLI OYNA OYNA
+[17:26:27] UYARI: ekran dökümü alınamadı
+[17:26:27] ekran: 06_masa_101.png (0 bayt)
+[17:26:33] UYARI: ekran dökümü alınamadı
+[17:26:33] ekran: 07_masa_101_1.png (0 bayt)
+[17:26:39] UYARI: ekran dökümü alınamadı
+[17:26:39] ekran: 08_masa_101_2.png (0 bayt)
+[17:26:45] UYARI: ekran dökümü alınamadı
+[17:26:45] ekran: 09_masa_101_3.png (0 bayt)
+[17:26:45] UYARI: ekran dökümü alınamadı
+[17:26:48] UYARI: ekran dökümü alınamadı
+[17:26:51] UYARI: ekran dökümü alınamadı
+[17:26:54] UYARI: ekran dökümü alınamadı
+[17:26:57] BULUNAMADI: Oyun menüsü Menü
+[17:27:05] ekran: 10_masa_101_4.png (0 bayt)
+[17:27:13] ekran: 11_masa_101_5.png (0 bayt)
+[17:27:21] ekran: 12_masa_101_6.png (0 bayt)
+[17:28:04] ekran: 13_son.png (0 bayt)
+YOK  acilis_splash
+YOK  giris
+YOK  ana_lobi
+YOK  masa_kur
+YOK  oda_bul
+YOK  oda_bekleme
+YOK  hazir_durumu
+VAR  masa_101
+YOK  klasik_masa
+YOK  slot_ana
+YOK  slot_oynanis
+YOK  slot_kazanc
+YOK  kazi_kazan
+YOK  tas_tahmin
+YOK  eglence_koyu
+YOK  profil
+YOK  vip_elite
+YOK  market
+YOK  envanter
+YOK  arkadaslar
+YOK  mesajlar
+YOK  kulup
+YOK  gorevler
+YOK  etkinlikler
+YOK  ayarlar
+YOK  bildirimler
+YOK  sikayet_destek
+boot: OK
+ekran_goruntusu: 0/13 (en az 6)
+ana_sayfa: 0
+oyun_masasi: 0
+uygulama_sonda_acik: 0
+cokme_anr: 0
+flutter_yakalanmamis_hata: 0 (bilgi)
+[17:28:05] tur bitti: KAPI KALDI

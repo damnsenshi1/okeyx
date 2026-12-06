@@ -1,0 +1,59 @@
+00:00 +0: loading /home/runner/work/okeyx/okeyx/mobile/test/royal_night_test.dart
+00:00 +0: /home/runner/work/okeyx/okeyx/mobile/test/app_config_test.dart: varsayılan sürüm bilgisi pubspec ile aynı
+00:00 +1: /home/runner/work/okeyx/okeyx/mobile/test/royal_night_test.dart: rütbe seviyeden doğru hesaplanır, çerçeve kimliği görsele eşlenir
+00:00 +2: /home/runner/work/okeyx/okeyx/mobile/test/royal_night_test.dart: panel, kurdele ve düğmeler 915x412 taşmaz
+00:00 +3: /home/runner/work/okeyx/okeyx/mobile/test/royal_night_test.dart: panel, kurdele ve düğmeler 1180x820 taşmaz
+00:00 +4: /home/runner/work/okeyx/okeyx/mobile/test/royal_night_test.dart: OkxAlert ve okxConfirm: onay true, vazgeç false döner
+00:00 +5: /home/runner/work/okeyx/okeyx/mobile/test/royal_night_test.dart: sistem ekranı: maintenance telefonda taşmaz
+00:01 +6: /home/runner/work/okeyx/okeyx/mobile/test/royal_night_test.dart: sistem ekranı: update telefonda taşmaz
+00:01 +7: /home/runner/work/okeyx/okeyx/mobile/test/royal_night_test.dart: sistem ekranı: offline telefonda taşmaz
+00:01 +8: /home/runner/work/okeyx/okeyx/mobile/test/royal_night_test.dart: sistem ekranı: sessionExpired telefonda taşmaz
+00:01 +9: /home/runner/work/okeyx/okeyx/mobile/test/royal_night_test.dart: sistem ekranı: reconnecting telefonda taşmaz
+00:01 +10: /home/runner/work/okeyx/okeyx/mobile/test/chance_hall_layout_test.dart: Şans Salonu kartları ve oyun geçişleri 640×360 ölçüsünde çalışır
+00:03 +11: /home/runner/work/okeyx/okeyx/mobile/test/tutorial_screen_test.dart: öğretici adımlar ilerler ve soru cevaplanmadan geçilmez
+00:03 +12: /home/runner/work/okeyx/okeyx/mobile/test/chance_hall_layout_test.dart: Şans Salonu kartları ve oyun geçişleri 1280×800 ölçüsünde çalışır
+00:03 +13: /home/runner/work/okeyx/okeyx/mobile/test/series_score_test.dart: tam dizilim 120
+00:03 +14: /home/runner/work/okeyx/okeyx/mobile/test/series_score_test.dart: per bozulunca puan hemen düşer (120 → 94)
+00:03 +15: /home/runner/work/okeyx/okeyx/mobile/test/series_score_test.dart: per bozup 100'ün altına inince 100/101 değil gerçek değer
+00:03 +16: /home/runner/work/okeyx/okeyx/mobile/test/series_score_test.dart: taş eklenince puan artar, geri alınınca düşer
+00:04 +17: /home/runner/work/okeyx/okeyx/mobile/test/series_score_test.dart: elden çıkan (atılan / işlenen) taş sayılmaz
+00:04 +18: /home/runner/work/okeyx/okeyx/mobile/test/series_score_test.dart: geçersiz gruplar sayılmaz
+00:04 +19: /home/runner/work/okeyx/okeyx/mobile/test/series_score_test.dart: okey boşluğu doldurur ve en yüksek değeri alır (sunucuyla aynı)
+00:04 +20: /home/runner/work/okeyx/okeyx/mobile/test/series_score_test.dart: oyuncunun grup sınırı per böler
+00:04 +21: /home/runner/work/okeyx/okeyx/mobile/test/series_score_test.dart: sunucu ipucu grubu ıstakada bitişik değilse göstergeye karışmaz
+00:04 +22: /home/runner/work/okeyx/okeyx/mobile/test/series_score_test.dart: her çağrı sıfırdan hesaplanır (önceki değer tutulmaz)
+00:04 +23: /home/runner/work/okeyx/okeyx/mobile/test/series_score_test.dart: SERİ AÇ yalnız geçerli perleri gönderir, dağınık taşlar elde kalır
+00:04 +24: /home/runner/work/okeyx/okeyx/mobile/test/lobby_home_test.dart: lobi telefon 19.5:9: taşma yok, bütün bölümler görünür
+00:05 +25: /home/runner/work/okeyx/okeyx/mobile/test/game_mode_picker_layout_test.dart: Oyun türü ve masa kuralı seçimleri 640×360 ölçüsünde taşmaz ve seçimleri iletir
+00:05 +26: /home/runner/work/okeyx/okeyx/mobile/test/lobby_home_test.dart: lobi telefon 20:9: taşma yok, bütün bölümler görünür
+00:05 +27: /home/runner/work/okeyx/okeyx/mobile/test/lobby_home_test.dart: lobi telefon 20:9: taşma yok, bütün bölümler görünür
+00:05 +28: /home/runner/work/okeyx/okeyx/mobile/test/lobby_home_test.dart: lobi tablet 4:3: taşma yok, bütün bölümler görünür
+00:05 +29: /home/runner/work/okeyx/okeyx/mobile/test/lobby_home_test.dart: lobi tablet 16:10: taşma yok, bütün bölümler görünür
+00:05 +30: /home/runner/work/okeyx/okeyx/mobile/test/lobby_home_test.dart: her düğme kendi eylemine bağlı
+00:06 +31: /home/runner/work/okeyx/okeyx/mobile/test/rack_golden_test.dart: ıstaka kaplamaları görsel
+00:06 +32: /home/runner/work/okeyx/okeyx/mobile/test/rack_golden_test.dart: ıstaka kaplamaları görsel
+00:06 +33: /home/runner/work/okeyx/okeyx/mobile/test/real_rack_test.dart: rack row fits narrow widths including leading inset and group gaps
+00:06 +34: /home/runner/work/okeyx/okeyx/mobile/test/real_rack_test.dart: rack row scale remains finite at zero and tiny constraints
+00:06 +35: /home/runner/work/okeyx/okeyx/mobile/test/real_rack_test.dart: kozmetik ve yerel tercih doğru ıstaka stiline eşlenir
+00:06 +36: /home/runner/work/okeyx/okeyx/mobile/test/real_rack_test.dart: taş gövdesi varlık yolu bilinen kaplamalara eşlenir
+00:06 +37: /home/runner/work/okeyx/okeyx/mobile/test/real_rack_test.dart: ıstaka iki sırayı katmanlar arasında çizer, taşma yok
+00:07 +38: /home/runner/work/okeyx/okeyx/mobile/test/design_system_test.dart: bileşenler telefon ekranında taşmadan çizilir (görsel yok → yer tutucu)
+00:07 +39: /home/runner/work/okeyx/okeyx/mobile/test/design_system_test.dart: bileşenler telefon ekranında taşmadan çizilir (görsel yok → yer tutucu)
+00:07 +40: /home/runner/work/okeyx/okeyx/mobile/test/design_system_test.dart: bileşenler tablet ekranında taşmadan çizilir (görsel yok → yer tutucu)
+00:08 +41: /home/runner/work/okeyx/okeyx/mobile/test/tile_widget_test.dart: taş sayısı görünür ve taşma olmaz
+00:08 +42: /home/runner/work/okeyx/okeyx/mobile/test/tile_widget_test.dart: taş sayısı görünür ve taşma olmaz
+00:08 +43: /home/runner/work/okeyx/okeyx/mobile/test/tile_widget_test.dart: taş sayısı görünür ve taşma olmaz
+00:08 +44: /home/runner/work/okeyx/okeyx/mobile/test/tile_widget_test.dart: taş sayısı görünür ve taşma olmaz
+00:08 +45: /home/runner/work/okeyx/okeyx/mobile/test/tile_widget_test.dart: çok küçük alanda da hata vermez
+00:08 +46: /home/runner/work/okeyx/okeyx/mobile/test/tile_widget_test.dart: copyWith yüzü değiştirir, kimliği korur
+00:09 +47: /home/runner/work/okeyx/okeyx/mobile/test/fun_village_layout_test.dart: Eğlence Köyü dost ve çiftlik sekmeleri 640×360 ölçüsünde taşmaz
+00:09 +48: /home/runner/work/okeyx/okeyx/mobile/test/fun_village_layout_test.dart: Eğlence Köyü dost ve çiftlik sekmeleri 640×360 ölçüsünde taşmaz
+00:10 +49: /home/runner/work/okeyx/okeyx/mobile/test/social_chat_test.dart: zengin balonlar telefon boyutunda taşmadan çizilir
+00:10 +50: /home/runner/work/okeyx/okeyx/mobile/test/fun_village_layout_test.dart: Eğlence Köyü dost ve çiftlik sekmeleri 1280×800 ölçüsünde taşmaz
+00:10 +51: All tests passed!
+
+::group::✅ Passing tests
+✅ ıstaka kaplamaları görsel
+::endgroup::
+
+🎉 1 test passed.
