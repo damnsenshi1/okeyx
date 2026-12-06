@@ -406,7 +406,7 @@ def test_assistant_rate_limit_and_ai_fallback(env, monkeypatch):
     monkeypatch.setattr(httpx, 'post', boom)
     a = Assistant(s)
     r = a.reply('p1', 'masa nasıl kurarım')
-    assert r['source'] == 'kb' and 'Oda Kur' in r['reply']            # model hatasında bilgi tabanı
+    assert r['source'] in ('kb', 'faq') and 'Oda Kur' in r['reply']   # model hatasında bilgi tabanı / onaylı hazır cevap
 
     class Ok:
         status_code = 200

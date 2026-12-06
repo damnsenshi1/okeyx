@@ -320,6 +320,29 @@ def staff_reward_config(body:StaffRewardConfigIn,x_account_token:str|None=Header
     try:return _svc().staff_reward_config(body.actor_id,body.config)
     except PermissionError as e:raise HTTPException(403,str(e))
 
+class StaffFaqIn(BaseModel):
+    actor_id:str
+    rows:list[dict]=[]
+
+@router.get("/phase4/staff/assistant-faq")
+def staff_assistant_faq(actor_id:str,x_account_token:str|None=Header(None)):
+    """Asistan hazır soru-cevapları (taslaklar dahil) — yönetim paneli için."""
+    _require(actor_id,x_account_token)
+    try:_svc().require_staff(actor_id,"staff")
+    except PermissionError as e:raise HTTPException(403,str(e))
+    from app.services.assistant import Assistant
+    return {"ok":True,"rows":Assistant(STORE).faq()}
+
+@router.post("/phase4/staff/assistant-faq")
+def staff_assistant_faq_save(body:StaffFaqIn,x_account_token:str|None=Header(None)):
+    _require(body.actor_id,x_account_token)
+    try:_svc().require_staff(body.actor_id,"staff")
+    except PermissionError as e:raise HTTPException(403,str(e))
+    from app.services.assistant import Assistant
+    rows=Assistant(STORE).set_faq(body.rows)
+    _svc()._global()["admin_audit"].append({"actor":body.actor_id,"action":"assistant_faq_update","count":len(rows),"created_at":int(__import__('time').time())})
+    return {"ok":True,"rows":rows}
+
 @router.post("/phase4/staff/elite")
 def staff_elite(body:StaffRewardConfigIn,x_account_token:str|None=Header(None)):
     """OkeyX Elite: puan oranı (1 TL başına) ve 30 seviye eşiği."""

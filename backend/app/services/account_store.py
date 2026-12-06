@@ -627,6 +627,11 @@ class AccountStore:
             'league':deepcopy(a.get('league',{})),'mode_leagues':deepcopy(a.get('mode_leagues',{})),'club_id':a.get('club_id'),'last_seen':float(a.get('last_seen',0) or 0),
             'gifts_received':deepcopy([x for x in a.get('gifts_received',[]) if bool(x.get('persistent',False))][:12]),
             'gift_badges':gift_badges(a),
+            # Her yerden açılan profil kartı için (masa kartıyla aynı bilgiler).
+            'chips':int(a.get('chips',0) or 0),'vip_level':int((a.get('vip') or {}).get('level',0) or 0),
+            'name_color':str((a.get('vip') or {}).get('name_color') or ''),'elite':bool(a.get('elite')),
+            'profile_frame':str((a.get('equipped') or {}).get('frame') or ''),'loadout':dict(a.get('equipped') or {}),
+            'online':_now()-float(PRESENCE.get(player_id,0) or 0)<90,
         }
 
     def touch_presence(self,player_id:str)->None:
@@ -692,6 +697,13 @@ class AccountStore:
             a=self._data['accounts'][player_id];cur=a.setdefault('notification_prefs',{})
             for k in ('push','friend','invite','daily','event'):
                 if k in prefs:cur[k]=bool(prefs[k])
+            if str(prefs.get('gift_shield') or '') in ('all','friends','off'):cur['gift_shield']=str(prefs['gift_shield'])
+            # İstemci iki anahtarla da ayarlayabilir: hediye al (aç/kapa) ve yalnız arkadaşlardan.
+            if 'gifts_on' in prefs or 'gift_friends_only' in prefs:
+                on=bool(prefs.get('gifts_on',cur.get('gift_shield','all')!='off'))
+                fo=bool(prefs.get('gift_friends_only',cur.get('gift_shield')=='friends'))
+                cur['gift_shield']='off' if not on else ('friends' if fo else 'all')
+                cur['gifts_on']=on;cur['gift_friends_only']=fo
             self._save();return dict(cur)
 
     def mark_notifications_read(self,player_id:str)->int:
@@ -1133,6 +1145,7 @@ class AccountStore:
         if not w.get('segments'):w['segments']=[{'reward':x,'weight':1} for x in WHEEL_REWARDS]
         c=cfg.setdefault('chest',{});c.setdefault('daily_limit',5)
         if not c.get('rewards'):c['rewards']=[{'reward':x,'weight':1} for x in CHEST_REWARDS]
+        cfg['daily']={'rewards':list(DAILY_REWARDS)}  # günlük giriş takvimi (istemci gösterir)
         return cfg
 
     _ECONOMY_DEFAULTS={'commission_percent':15,'canak_percent':10,'welcome_chips':1_000_000}

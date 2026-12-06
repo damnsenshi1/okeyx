@@ -129,6 +129,8 @@ def test_daily_reminder_once_per_day(monkeypatch):
     STORE.register_push(pid, 'tok-' + pid)
     STORE._data.setdefault('telemetry', {}).pop('daily_reminder_day', None)
     noon_tr = (int(time.time()) // 86400) * 86400 + 10 * 3600  # 13:00 TR
+    # Yeni kural: son 4 saatte oynamış oyuncuya çağrı gitmez; oyuncu 10 saattir yok.
+    STORE._data['accounts'][pid]['last_seen'] = noon_tr - 10 * 3600
     first = OX.send_daily_reminders(noon_tr)
     assert first >= 1 and ('tok-' + pid) in sent
     assert OX.send_daily_reminders(noon_tr + 60) == 0

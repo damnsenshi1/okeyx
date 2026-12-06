@@ -165,6 +165,57 @@ class Assistant:
     def __init__(self, store):
         self.store = store
 
+    # ───────────── hazır soru-cevaplar (SSS) ─────────────
+    def faq(self) -> list[dict]:
+        rows = self.store._data.get('assistant_faq')
+        if isinstance(rows, list) and rows:
+            return rows
+        from app.services.assistant_faq import DEFAULT_FAQ
+        return DEFAULT_FAQ
+
+    def set_faq(self, rows: list[dict]) -> list[dict]:
+        clean = []
+        for i, r in enumerate(rows or []):
+            q = str(r.get('q') or '').strip()[:160]
+            a = str(r.get('a') or '').strip()[:900]
+            if not q or not a:
+                continue
+            clean.append({'id': str(r.get('id') or f'faq{i}')[:40], 'cat': str(r.get('cat') or 'genel')[:20], 'q': q, 'a': a,
+                          'tags': [str(t)[:40] for t in (r.get('tags') or [])][:12], 'approved': bool(r.get('approved')), 'chip': bool(r.get('chip'))})
+        with self.store._lock:
+            self.store._data['assistant_faq'] = clean[:200]
+            self.store._save()
+        return clean
+
+    def faq_chips(self) -> list[str]:
+        chips = [r['q'] for r in self.faq() if r.get('approved') and r.get('chip')]
+        return chips[:4] or ['101 nasıl açılır?', 'Masa nasıl kurarım?', 'Altın nasıl kazanırım?', 'Destek talebi aç']
+
+    def match_faq(self, text: str) -> tuple[dict | None, int]:
+        t = norm(text)
+        words = {w for w in t.split() if len(w) >= 3}
+        best, best_score = None, 0
+        for r in self.faq():
+            if not r.get('approved'):
+                continue
+            qn = norm(r.get('q', ''))
+            if qn and qn == t:
+                return r, 99
+            qw = {w for w in qn.split() if len(w) >= 3}
+            score = 2 * len(words & qw)
+            for tag in r.get('tags') or []:
+                tn = norm(tag)
+                if not tn:
+                    continue
+                if ' ' in tn:
+                    if tn in t:
+                        score += 4
+                elif tn in t.split() or (len(tn) >= 4 and any(w.startswith(tn) for w in t.split())):
+                    score += 3
+            if score > best_score:
+                best, best_score = r, score
+        return best, best_score
+
     # ───────────── oturum ─────────────
     def _sessions(self) -> dict:
         return self.store._data.setdefault('assistant_sessions', {})
@@ -179,7 +230,7 @@ class Assistant:
     def history(self, pid: str) -> dict:
         with self.store._lock:
             s = self._session(pid)
-            return {'turns': deepcopy(s['turns']), 'suggest': ['101 nasıl açılır?', 'Masa nasıl kurarım?', 'Altın nasıl kazanırım?', 'Destek talebi aç']}
+            return {'turns': deepcopy(s['turns']), 'suggest': self.faq_chips()}
 
     def reset(self, pid: str) -> dict:
         with self.store._lock:
@@ -294,15 +345,25 @@ class Assistant:
             actions: list[dict] = []
             safety = self._safety(text)
             intent = None
+            faq_hit = None
             if safety:
                 answer = safety
             else:
                 intent, score = self.classify(text)
+                faq, faq_score = self.match_faq(text)
                 # Kısa devam sorusu ("peki nasıl?") yalnız yeni bir konu bulunamadıysa
                 # önceki konuya bağlanır; "masa nasıl kurarım" gibi net konular bağlanmaz.
                 if score <= 1 and s.get('last_intent') and self._is_followup(text):
                     intent = s['last_intent']
-                if intent is None:
+                if faq is not None and faq_score >= max(5, score + 1):
+                    faq_hit = faq
+                if intent is None and faq_hit is not None:
+                    # Konu bulunamadı ama yöneticinin onayladığı hazır cevap var.
+                    s['unknown'] = 0
+                    answer = faq_hit['a']
+                    if faq_hit.get('cat') == 'destek':
+                        actions.append({'type': 'open_ticket', 'category': self.guess_ticket_category(text), 'label': 'Destek talebi aç'})
+                elif intent is None:
                     s['unknown'] = int(s.get('unknown', 0)) + 1
                     if s['unknown'] >= 2:
                         answer = 'Tam anlayamadım, kusura bakma. Bu konuyu bir yetkiliye iletmek ister misin? Ya da aşağıdaki konulardan birini seç.'
@@ -323,10 +384,14 @@ class Assistant:
                     if nav:
                         actions.append({'type': 'open', 'target': nav[0], 'label': nav[1]})
                     s['last_intent'] = intent
-            source = 'kb'
+                    if faq_hit is not None:
+                        # Onaylı hazır cevap bilgi tabanı cevabından önceliklidir (konu ve
+                        # yönlendirme düğmeleri korunur).
+                        answer = faq_hit['a']
+            source = 'faq' if faq_hit is not None and not safety else 'kb'
             history = [dict(x) for x in s['turns'][-8:]]
         ai = None
-        if not safety and intent is not None:
+        if not safety and intent is not None and faq_hit is None:
             ai = self._ai_answer(text, history, ctx, INTENT_BY_ID.get(intent), answer)
         if ai:
             answer, source = ai, 'ai'
@@ -339,6 +404,8 @@ class Assistant:
             s['at'] = time.time()
             self.store._save()
         it = INTENT_BY_ID.get(intent or '')
+        if faq_hit is not None and intent is None:
+            return {'reply': answer, 'intent': 'faq', 'topic': 'Sık sorulan', 'actions': actions, 'source': 'faq', 'suggest': self.faq_chips()}
         return {'reply': answer, 'intent': intent, 'topic': (it or {}).get('label'), 'actions': actions, 'source': source,
                 'suggest': list((it or INTENT_BY_ID['greeting']).get('suggest') or [])[:4]}
 
@@ -354,6 +421,7 @@ class Assistant:
         try:
             import httpx
             facts = '\n'.join(f"- {x['label']}: {x['answers'][0]}" for x in INTENTS if x.get('topic'))
+            facts += '\n' + '\n'.join(f"- S: {r['q']} C: {r['a']}" for r in self.faq() if r.get('approved'))
             system = ("Sen OkeyX adlı Türkçe okey oyununun destek asistanısın. Yalnız Türkçe, kısa (en fazla 5 cümle), sıcak ve net yaz. "
                       "Yalnız aşağıdaki BİLGİLERE ve OYUNCU DURUMUNA dayan; bilmediğin şeyi uydurma, emin değilsen destek talebi açmasını öner. "
                       "Şifre, kart, kimlik bilgisi isteme; hile/bedava altın konusunda yardım etme; başka oyunları önerme; kural değişikliği vaat etme. "
