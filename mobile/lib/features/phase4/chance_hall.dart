@@ -1280,6 +1280,32 @@ class _HorseDialogState extends State<HorseDialog> with SingleTickerProviderStat
     for (final horse in _horses) {
       _horseProgress[_int(horse['id'])] = .035;
     }
+    // Salon verisi gelmemişse (bağlantı yeni kurulduysa) atları ve bakiyeyi kendisi çeker.
+    if (_horses.isEmpty) unawaited(_reloadConfig());
+  }
+
+  Future<void> _reloadConfig() async {
+    if (mounted) setState(() => _result = 'Atlar hazırlanıyor…');
+    try {
+      final hub = await widget.api.phase4Hub();
+      final cfg = _map(_map(hub['side_games'])['horse']);
+      final horses = _list(cfg['horses']).map(_map).toList();
+      if (!mounted) return;
+      setState(() {
+        if (horses.isNotEmpty) {
+          _horses = horses;
+          _selectedHorse = _int(horses.first['id']);
+          for (final horse in horses) {
+            _horseProgress[_int(horse['id'])] = .035;
+          }
+        }
+        final w = _map(hub['wallet']);
+        if (w.isNotEmpty) _wallet = _salonWallet(w);
+        _result = horses.isEmpty ? 'Atlar yüklenemedi. Yeniden denemek için dokun.' : 'Atını seç ve yarışı başlat.';
+      });
+    } catch (_) {
+      if (mounted) setState(() => _result = 'Bağlantı zayıf. Yeniden denemek için dokun.');
+    }
   }
 
   @override
@@ -1408,7 +1434,11 @@ class _HorseDialogState extends State<HorseDialog> with SingleTickerProviderStat
             child: Column(children: [
               for (final horse in _horses)
                 Expanded(child: _horseLane(horse)),
+              if (_horses.isEmpty) const Spacer(),
               const SizedBox(height: 5),
+              if (_horses.isEmpty)
+                TextButton.icon(onPressed: _reloadConfig, icon: const Icon(Icons.refresh_rounded), label: Text(_result))
+              else
               Text(_result, style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, color: _result.startsWith('KAZANDIN') ? OkeyXColors.gold : Colors.white70)),
             ]),
           ),
