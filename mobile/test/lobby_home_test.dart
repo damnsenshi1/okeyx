@@ -13,7 +13,7 @@ void main() {
     return OkxLobbyActions(
       onProfile: c('profile'), onStore: c('store'), onGift: c('gift'), onNotifications: c('bell'), onRadio: c('radio'), onSettings: c('settings'),
       onRanking: c('ranking'), onVip: c('vip'), onTasks: c('tasks'), onEvents: c('events'), onClub: c('club'),
-      onPlay101: c('101'), onPlayKlasik: c('klasik'), onSlot: c('slot'), onScratch: c('scratch'), onVillage: c('village'), onPrivateTables: c('private'),
+      onPlay101: c('101'), onPlayKlasik: c('klasik'), onSlot: c('slot'), onScratch: c('scratch'), onVillage: c('village'), onPrivateTables: c('private'), onGameCenter: c('games'),
       onCreateRoom: c('create'), onFindRoom: c('find'), onHome: c('home'), onFriends: c('friends'), onMessages: c('messages'), onChat: c('chat'),
     );
   }
@@ -69,10 +69,10 @@ void main() {
       await tester.tap(find.text('Oyna').at(i), warnIfMissed: false);
       await tester.pump(const Duration(milliseconds: 120));
     }
-    for (final l in ['Slot', 'Kazı', 'Eğlence', 'Özel', 'Oda Kur', 'Oda Bul', 'Arkadaşlar', 'Mesaj', 'Market', 'Sıralama', 'VIP', 'Görevler', 'Etkinlik', 'Kulüp', 'FurkanKaya', 'Bildirimler', 'Ayarlar', 'Hediye', '101 odası açıldı']) {
+    for (final l in ['Slot', 'Kazı', 'Eğlence', 'Oyun', 'Oda Kur', 'Oda Bul', 'Arkadaşlar', 'Mesaj', 'Market', 'Sıralama', 'VIP', 'Görevler', 'Etkinlik', 'Kulüp', 'FurkanKaya', 'Bildirimler', 'Ayarlar', 'Hediye', '101 odası açıldı']) {
       await tapLabel(l);
     }
-    for (final c in ['101', 'klasik', 'slot', 'scratch', 'village', 'private', 'create', 'find', 'friends', 'messages', 'store', 'ranking', 'vip', 'tasks', 'events', 'club', 'profile', 'bell', 'settings', 'gift', 'chat']) {
+    for (final c in ['101', 'klasik', 'slot', 'scratch', 'village', 'games', 'create', 'find', 'friends', 'messages', 'store', 'ranking', 'vip', 'tasks', 'events', 'club', 'profile', 'bell', 'settings', 'gift', 'chat']) {
       expect(calls, contains(c), reason: c);
     }
   });
