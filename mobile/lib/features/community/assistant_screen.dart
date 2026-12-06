@@ -10,9 +10,9 @@ import '../lobby/lobby_api.dart';
 import 'social_sheets.dart';
 import 'support_screen.dart';
 
-/// OkeyX Asistan (20.11.24): oyun, masa, hesap, VIP, mağaza ve destek
-/// sorularına sunucudaki asistan cevap verir; konuşma geçmişi sunucuda tutulur.
-/// Çözemediği durumda destek talebini doğru kategoriyle açtırır.
+/// OkeyX Asistan: oyuncu yalnız asistanın bildiği soruları seçer (konu
+/// başlıkları + arama). Serbest yazı yok; cevaplar hazır ve onaylı. Aradığı
+/// yoksa destek talebi açar.
 class AssistantScreen extends StatefulWidget {
   const AssistantScreen({super.key, required this.api});
   final LobbyApiClient api;
@@ -28,6 +28,9 @@ class _AssistantScreenState extends State<AssistantScreen> {
   final List<Map<String, dynamic>> _turns = [];
   List<String> _suggest = const ['101 nasıl açılır?', 'Masa nasıl kurarım?', 'Altın nasıl kazanırım?', 'Destek talebi aç'];
   final _input = TextEditingController();
+  List<Map<String, dynamic>> _catalog = const [];
+  int _cat = 0;
+  String _query = '';
   final _scroll = ScrollController();
   bool _thinking = false;
   bool _loading = true;
@@ -54,6 +57,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
           ..clear()
           ..addAll((out['turns'] is List ? out['turns'] as List : const []).map((e) => Map<String, dynamic>.from(e as Map)));
         if (out['suggest'] is List) _suggest = (out['suggest'] as List).map((e) => '$e').toList();
+        if (out['catalog'] is List) _catalog = (out['catalog'] as List).whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
         _loading = false;
       });
     } catch (_) {
@@ -69,7 +73,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
   }
 
   Future<void> _send([String? preset]) async {
-    final text = (preset ?? _input.text).trim();
+    final text = (preset ?? '').trim();
     if (text.isEmpty || _thinking) return;
     if (text == 'Destek talebi aç') {
       _openTicket('other');
@@ -78,7 +82,8 @@ class _AssistantScreenState extends State<AssistantScreen> {
     setState(() {
       _thinking = true;
       _turns.add({'role': 'user', 'text': text});
-      if (preset == null) _input.clear();
+      _input.clear();
+      _query = '';
     });
     _toBottom();
     try {
@@ -136,7 +141,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
             child: Column(children: [
               OkxScreenHeader(
                 title: 'OkeyX Asistan',
-                subtitle: 'Kurallar, masa, hesap, VIP, mağaza ve sorunlar için sor',
+                subtitle: 'Bir soru seç, cevabı hemen gelsin',
                 icon: OkxIcon.support,
                 onBack: () => Navigator.of(context).maybePop(),
                 actions: [
@@ -153,7 +158,20 @@ class _AssistantScreenState extends State<AssistantScreen> {
                 ],
               ),
               Expanded(
-                child: Container(
+                child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  Expanded(flex: 11, child: _conversation()),
+                  const SizedBox(width: 10),
+                  Expanded(flex: 9, child: _questionPanel()),
+                ]),
+              ),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _conversation() => Container(
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(color: const Color(0xCC130832), borderRadius: BorderRadius.circular(16), border: Border.all(color: OkeyXColors.gold.withValues(alpha: .22))),
                   child: _loading
@@ -162,7 +180,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
                           controller: _scroll,
                           children: [
                             if (_turns.isEmpty)
-                              _bubble({'role': 'assistant', 'text': 'Selam! Ben OkeyX Asistan 👋 Oyun kuralları, masa kurma, hesap, VIP, mağaza ya da yaşadığın bir sorun hakkında yazabilirsin.'}),
+                              _bubble({'role': 'assistant', 'text': 'Selam! Ben OkeyX Asistan 👋 Sağdan bir konu seç ya da soru ara; dokunduğun sorunun cevabını hemen yazarım.'}),
                             for (final t in _turns) _bubble(t),
                             if (_thinking)
                               const Padding(
@@ -175,40 +193,102 @@ class _AssistantScreenState extends State<AssistantScreen> {
                               ),
                           ],
                         ),
-                ),
-              ),
-              const SizedBox(height: 6),
-              SizedBox(
-                height: 34,
-                child: ListView(scrollDirection: Axis.horizontal, children: [
-                  for (final s in _suggest) Padding(padding: const EdgeInsets.only(right: 6), child: OkxChip(label: s, onTap: _thinking ? null : () => unawaited(_send(s)))),
-                ]),
-              ),
-              const SizedBox(height: 6),
-              Row(children: [
-                Expanded(
-                  child: TextField(
-                    controller: _input,
-                    maxLength: 500,
-                    textInputAction: TextInputAction.send,
-                    onSubmitted: (_) => unawaited(_send()),
-                    decoration: InputDecoration(
-                      counterText: '',
-                      isDense: true,
-                      filled: true,
-                      fillColor: const Color(0xCC1A0B43),
-                      hintText: 'Sorunu ya da merak ettiğini yaz…',
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+                );
+
+  static String _n(String v) => v
+      .replaceAll('İ', 'i').replaceAll('I', 'ı').toLowerCase()
+      .replaceAll('ı', 'i').replaceAll('ş', 's').replaceAll('ğ', 'g').replaceAll('ü', 'u').replaceAll('ö', 'o').replaceAll('ç', 'c').replaceAll('â', 'a');
+
+  List<Map<String, dynamic>> get _cats => _catalog.isNotEmpty
+      ? _catalog
+      : [{'id': 'genel', 'label': 'Sık sorulanlar', 'questions': _suggest.where((x) => x != 'Destek talebi aç').toList()}];
+
+  Widget _questionPanel() {
+    final cats = _cats;
+    final cat = _cat.clamp(0, cats.length - 1);
+    final q = _n(_query.trim());
+    final List<String> list;
+    if (q.isEmpty) {
+      list = ((cats[cat]['questions'] as List?) ?? const []).map((e) => '$e').toList();
+    } else {
+      final words = q.split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
+      list = [
+        for (final c in cats)
+          for (final x in ((c['questions'] as List?) ?? const []).map((e) => '$e'))
+            if (words.every((w) => _n(x).contains(w))) x,
+      ];
+    }
+    return Container(
+      padding: const EdgeInsets.all(8),
+      decoration: BoxDecoration(color: const Color(0xCC130832), borderRadius: BorderRadius.circular(16), border: Border.all(color: OkeyXColors.gold.withValues(alpha: .22))),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        TextField(
+          controller: _input,
+          maxLength: 60,
+          onChanged: (v) => setState(() => _query = v),
+          style: const TextStyle(fontSize: 13),
+          decoration: InputDecoration(
+            counterText: '',
+            isDense: true,
+            filled: true,
+            fillColor: const Color(0xCC1A0B43),
+            prefixIcon: const Icon(Icons.search_rounded, size: 18, color: OkeyXColors.gold),
+            suffixIcon: _query.isEmpty ? null : IconButton(icon: const Icon(Icons.close_rounded, size: 16), onPressed: () => setState(() { _input.clear(); _query = ''; })),
+            hintText: 'Soru ara… (ör. çift, altın, VIP)',
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+          ),
+        ),
+        const SizedBox(height: 6),
+        if (q.isEmpty)
+          SizedBox(
+            height: 30,
+            child: ListView(scrollDirection: Axis.horizontal, children: [
+              for (var i = 0; i < cats.length; i++)
+                Padding(
+                  padding: const EdgeInsets.only(right: 5),
+                  child: GestureDetector(
+                    onTap: () => setState(() => _cat = i),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 11),
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(99),
+                        color: i == cat ? OkeyXColors.gold.withValues(alpha: .22) : Colors.white.withValues(alpha: .06),
+                        border: Border.all(color: i == cat ? OkeyXColors.gold : Colors.white24),
+                      ),
+                      child: Text('${cats[i]['label'] ?? ''}', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: i == cat ? OkeyXColors.gold : Colors.white70)),
                     ),
                   ),
                 ),
-                const SizedBox(width: 8),
-                OkxButton.green(label: 'SOR', icon: Icons.send_rounded, height: 40, fontSize: 11.5, onTap: _thinking ? null : () => unawaited(_send())),
-              ]),
             ]),
           ),
+        const SizedBox(height: 6),
+        Expanded(
+          child: list.isEmpty
+              ? Center(
+                  child: Column(mainAxisSize: MainAxisSize.min, children: [
+                    const Text('Bu konuda hazır cevabım yok.', textAlign: TextAlign.center, style: OkxText.subtitle),
+                    const SizedBox(height: 8),
+                    OkxButton(label: 'DESTEK TALEBİ AÇ', height: 34, fontSize: 11, onTap: () => _openTicket('other')),
+                  ]),
+                )
+              : ListView.separated(
+                  itemCount: list.length,
+                  separatorBuilder: (_, __) => const SizedBox(height: 5),
+                  itemBuilder: (_, i) => GestureDetector(
+                    onTap: _thinking ? null : () => unawaited(_send(list[i])),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+                      decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), color: Colors.white.withValues(alpha: .06), border: Border.all(color: Colors.white12)),
+                      child: Row(children: [
+                        Expanded(child: Text(list[i], style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: OkeyXColors.cream))),
+                        const Icon(Icons.chevron_right_rounded, size: 18, color: OkeyXColors.gold),
+                      ]),
+                    ),
+                  ),
+                ),
         ),
-      ),
+      ]),
     );
   }
 

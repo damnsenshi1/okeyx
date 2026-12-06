@@ -991,12 +991,35 @@ class OkxRankBadge extends StatelessWidget {
 }
 
 /// Kozmetik çerçeve kimliğinden çerçeve görseli (ortası şeffaf).
-String? okxFrameArt(String? id) {
-  if (id == null || id.isEmpty) return null;
-  if (id.contains('fire') || id.contains('flame') || id.contains('ruby')) return OkxAssets.frameFire;
-  if (id.contains('silver') || id.contains('steel')) return OkxAssets.frameSilver;
-  if (id.contains('vip') || id.contains('elite') || id.contains('purple') || id.contains('royal') || id.contains('diamond')) return OkxAssets.framePurple;
-  return OkxAssets.frameGold;
+/// Mağaza çerçevesinin görünümü: görsel + (gerekirse) renk tonu. Her çerçeve
+/// kendine özgü görünür; "Çerçevesiz" hiçbir şey çizmez.
+({String art, Color? tint})? okxFrameStyle(String? id) {
+  final f = (id ?? '').trim();
+  if (f.isEmpty || f == 'frame_none') return null;
+  Color? tint = switch (f) {
+    'frame_mint' => const Color(0xFF62E9C0),
+    'frame_bosphorus' => const Color(0xFF69D7EE),
+    'frame_sakura' => const Color(0xFFFF9FBE),
+    'frame_neon' => const Color(0xFF5AF2D7),
+    'frame_ice' => const Color(0xFFA5F0FF),
+    _ => null,
+  };
+  if (tint != null) return (art: OkxAssets.frameSilver, tint: tint);
+  if (f.contains('dragon') || f.contains('ember') || f.contains('fire') || f.contains('flame') || f.contains('ruby')) return (art: OkxAssets.frameFire, tint: null);
+  if (f.contains('silver') || f.contains('steel')) return (art: OkxAssets.frameSilver, tint: null);
+  if (f.contains('veteran') || f.contains('vip') || f.contains('elite') || f.contains('purple') || f.contains('royal') || f.contains('diamond')) return (art: OkxAssets.framePurple, tint: null);
+  return (art: OkxAssets.frameGold, tint: null);
+}
+
+String? okxFrameArt(String? id) => okxFrameStyle(id)?.art;
+
+/// Çerçeve görseli (ortası şeffaf); tonlu çerçeveler renklendirilir.
+Widget okxFrameOverlay(String? id) {
+  final st = okxFrameStyle(id);
+  if (st == null) return const SizedBox.shrink();
+  final art = OkxArt(st.art, placeholder: const SizedBox.shrink());
+  if (st.tint == null) return art;
+  return ColorFiltered(colorFilter: ColorFilter.mode(st.tint!, BlendMode.modulate), child: art);
 }
 
 /// Avatar + kozmetik çerçeve. Çerçeve yoksa standart avatar.
@@ -1010,15 +1033,14 @@ class OkxFramedAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final art = okxFrameArt(frameId);
     final avatar = OkxAvatar(name: name, imageUrl: imageUrl, size: size, online: online);
-    if (art == null) return avatar;
+    if (okxFrameStyle(frameId) == null) return avatar;
     return SizedBox(
       width: size,
       height: size,
       child: Stack(clipBehavior: Clip.none, children: [
         avatar,
-        Positioned(left: -size * .22, top: -size * .22, width: size * 1.44, height: size * 1.44, child: IgnorePointer(child: OkxArt(art, placeholder: const SizedBox.shrink()))),
+        Positioned(left: -size * .22, top: -size * .22, width: size * 1.44, height: size * 1.44, child: IgnorePointer(child: okxFrameOverlay(frameId))),
       ]),
     );
   }

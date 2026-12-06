@@ -629,13 +629,16 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
             tween: Tween(begin: 0, end: 1),
             duration: Duration(milliseconds: talking ? 700 : 1600),
             onEnd: () { if (mounted && _voiceMicOn) setState(() => _micPulse++); },
-            builder: (context, v, _) {
-              return Container(
-              width: f.s(44) * (1 + .25 * v),
-              height: f.s(44) * (1 + .25 * v),
-              decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: OkeyXColors.mint.withValues(alpha: (1 - v) * .8), width: 2)),
-            );
-            },
+            // Nabız halkası yer kaplamaz (Positioned + ölçek): büyürken yandaki
+            // düğmeleri itmez; eskiden mikrofon açılınca sağ sütun kayıyordu.
+            builder: (context, v, _) => Positioned.fill(
+              child: IgnorePointer(
+                child: Transform.scale(
+                  scale: 1 + .25 * v,
+                  child: DecoratedBox(decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: OkeyXColors.mint.withValues(alpha: (1 - v) * .8), width: 2))),
+                ),
+              ),
+            ),
           ),
         _squareButton(
           _voiceMicOn ? Icons.mic_rounded : Icons.mic_off_rounded,
@@ -1286,16 +1289,17 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
             bottom: -size * .35,
             child: CosmeticFx(key: ValueKey('spawn-$seat-$_lastIntroUntilMs'), kind: 'spawn', id: '${_map(player['loadout'])['spawn_fx']}', duration: const Duration(milliseconds: 2000)),
           ),
-        // Profil çerçevesi (mağaza): avatarın etrafında kalıcı halka.
+        core,
+        // Profil çerçevesi (mağaza): lobideki ve profildeki görselin aynısı,
+        // avatarın ÜSTÜNE (ortası şeffaf) çizilir; eskiden arkada kalıp görünmüyordu.
         if (_frameOf(player).isNotEmpty)
           Positioned(
-            left: -size * .09,
-            right: -size * .09,
-            top: -size * .09,
-            bottom: -size * .09,
-            child: IgnorePointer(child: RepaintBoundary(child: CustomPaint(painter: _FrameRingPainter(_cosmeticAccent(_frameOf(player), 0), _frameOf(player))))),
+            left: -size * .22,
+            right: -size * .22,
+            top: -size * .22,
+            bottom: -size * .22,
+            child: IgnorePointer(child: RepaintBoundary(child: okxFrameOverlay(_frameOf(player)))),
           ),
-        core,
         // Hediye izi: avatar dairesinin İÇİNE çizilir (terlik tabanı, is, leke…).
         if (marks.$1.isNotEmpty)
           Positioned.fill(child: IgnorePointer(child: RepaintBoundary(child: CustomPaint(painter: GiftTracePainter(marks.$1))))),
@@ -2027,14 +2031,28 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       playerId: pid,
       seed: player,
       social: !mine && pid.isNotEmpty,
+      // Hediye listesi profilin içinde: dokunulan hediye doğrudan bu oyuncuya gider.
+      gifts: !mine && giftsOn && seat >= 0 ? _profileGifts() : const [],
+      onGift: !mine && giftsOn && seat >= 0 ? (id) => unawaited(_sendGift(id, seat)) : null,
       actions: [
-        if (!mine && giftsOn) ProfileAction('Hediye At', Icons.card_giftcard_rounded, () => unawaited(_openGiftPicker(targetSeat: seat)), primary: true),
         if (!mine && pid.isNotEmpty) ProfileAction(_mutedIds.contains(pid) ? 'Sesini Aç' : 'Sessize Al', Icons.volume_off_rounded, () => unawaited(_toggleTableMute(pid, name))),
         if (!mine && pid.isNotEmpty) ProfileAction('Altın Gönder', Icons.paid_rounded, () => unawaited(_sendCoinsAtTable(pid, name))),
         if (!mine && isHost && waiting && seat >= 0) ProfileAction('Masadan At', Icons.logout_rounded, () => unawaited(_confirmKickPlayer(seat, name)), danger: true),
       ],
     );
   }
+
+  static const _treatGiftIds = {'tea', 'coffee', 'simit', 'lokum', 'doner', 'ayran'};
+
+  List<ProfileGift> _profileGifts() => [
+        for (final g in _kGifts)
+          ProfileGift(
+            g.id,
+            g.name,
+            g.style == 'stick' ? 'Şaka' : _treatGiftIds.contains(g.id) ? 'İkram' : g.style == 'float' ? 'Sevgi' : 'Gösteri',
+            GiftArtIcon(g.id, size: 38),
+          ),
+      ];
 
   Future<void> _legacyPlayerCard(Map<String, dynamic> player) async {
     final seat = _integer(player['seat']);
@@ -7074,7 +7092,8 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     String scaled(double divisor, String suffix, int digits) {
       var text = (abs / divisor).toStringAsFixed(digits);
       text = text.replaceFirst(RegExp(r'\.0+$'), '');
-      text = text.replaceFirst(RegExp(r'(\.\d*[1-9])0+$'), r'$1');
+      // Dart'ta replaceFirst grup referansı desteklemez (ekrana "483 dolar-1 M" gibi bozuk yazıyordu).
+      text = text.replaceFirstMapped(RegExp(r'(\.\d*[1-9])0+$'), (m) => m[1]!);
       return '${negative ? '-' : ''}$text$suffix';
     }
     if (abs >= 1000000000) return scaled(1000000000.0, 'B', 2);
@@ -7926,6 +7945,11 @@ class _RoundResultDialogState extends State<_RoundResultDialog> {
         // Android dışındaki yerel testlerde paylaşım özelliği build'i bloklamasın.
         // Platforma özel paylaşım kanalı eklendiğinde aynı kart kullanılabilir.
         debugPrint('OkeyX share card hazır: $shareText (${bytes.length} bytes)');
+      }
+    }catch(e){
+      debugPrint('OKEYX_SHARE_FAIL $e');
+      if(mounted){
+        ScaffoldMessenger.maybeOf(context)?.showSnackBar(const SnackBar(content: Text('Paylaşım açılamadı, tekrar dene.')));
       }
     }finally{if(mounted)setState(()=>_sharing=false);}
   }

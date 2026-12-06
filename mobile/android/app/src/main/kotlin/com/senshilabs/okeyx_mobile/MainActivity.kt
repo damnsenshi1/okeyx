@@ -181,14 +181,20 @@ class MainActivity : FlutterActivity() {
             try {
                 val path = call.argument<String>("path")
                 if (path.isNullOrBlank()) {
-                    result.error("missing_path", "PaylaÅŸÄ±lacak dosya yolu boÅŸ.", null)
+                    result.error("missing_path", "Paylaşılacak dosya yolu boş.", null)
                     return@setMethodCallHandler
                 }
-                val file = File(path)
-                if (!file.exists()) {
-                    result.error("missing_file", "PaylaÅŸÄ±m gÃ¶rseli bulunamadÄ±.", null)
+                val src = File(path)
+                if (!src.exists()) {
+                    result.error("missing_file", "Paylaşım görseli bulunamadı.", null)
                     return@setMethodCallHandler
                 }
+                // Dart'ın geçici klasörü (code_cache) FileProvider'da tanımlı değil:
+                // görsel paylaşılabilir cache/share klasörüne kopyalanır.
+                val dir = File(cacheDir, "share").apply { mkdirs() }
+                dir.listFiles()?.forEach { if (System.currentTimeMillis() - it.lastModified() > 3600_000L) it.delete() }
+                val file = File(dir, src.name)
+                src.copyTo(file, overwrite = true)
                 val uri = FileProvider.getUriForFile(this, "$packageName.fileprovider", file)
                 val sendIntent = Intent(Intent.ACTION_SEND).apply {
                     type = "image/png"
@@ -196,11 +202,11 @@ class MainActivity : FlutterActivity() {
                     putExtra(Intent.EXTRA_TEXT, call.argument<String>("text") ?: "OkeyX 101")
                     addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 }
-                val chooserTitle = call.argument<String>("chooserTitle") ?: "OkeyX ile paylaÅŸ"
+                val chooserTitle = call.argument<String>("chooserTitle") ?: "OkeyX ile paylaş"
                 startActivity(Intent.createChooser(sendIntent, chooserTitle))
                 result.success(true)
             } catch (e: Exception) {
-                result.error("share_failed", e.message ?: "PaylaÅŸÄ±m baÅŸlatÄ±lamadÄ±.", null)
+                result.error("share_failed", e.message ?: "Paylaşım başlatılamadı.", null)
             }
         }
     }

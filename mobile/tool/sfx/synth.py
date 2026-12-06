@@ -158,6 +158,47 @@ S['daily_claim'] = claim
 S['ui_pop'] = lambda: sweep(400, 900, .08) * env(int(SR * .08), .002, .05, 5)
 S['lobby_whoosh'] = lambda: bp(noise(.6), 300, 3000) * np.hanning(int(SR * .6)) * .6
 
+# --- Slot makinesi (v1.0): mekanik makara tıkırtısı + sıcak motor uğultusu + parıltı ---
+def reel_click(f=2600, d=.018, v=1.0):
+    n = int(SR * d)
+    return (bp(noise(d), f * .6, f * 1.6) * env(n, .0003, .006, 6) + .5 * sine(f * .35, d) * env(n, .0005, .008, 6)) * v
+def slot_loop():
+    d = 2.3; n = int(SR * d); b = np.zeros(n)
+    # makara dişlisi: hızlanan, sonra sabit seyreden tık-tık-tık
+    at, rate = 0.0, 14.0
+    while at < d - .03:
+        place(b, reel_click(2400 + rng.integers(-200, 200), .018, rng.uniform(.55, .8)), at)
+        rate = min(26.0, rate + 1.6)
+        at += 1.0 / rate
+    hum = (sine(55, d) * .5 + sine(110, d) * .3 + sine(165, d) * .12) * (0.85 + .15 * sine(7, d))
+    whirr = bp(noise(d), 300, 1400) * .35
+    body = (hum * .35 + whirr) * np.concatenate([np.linspace(0, 1, int(SR * .25)), np.ones(n - int(SR * .25))])
+    # hafif parıltı: arka planda yükselen arcade notaları
+    notes = [659.25, 783.99, 987.77, 1174.66, 1318.51, 1567.98]
+    for i in range(9):
+        place(b, bell(notes[i % len(notes)], .22, .6) * .12, .12 + i * .23)
+    out = b + body * .55
+    k = int(SR * .45); out[-k:] *= np.linspace(1, 0, k) ** 1.5  # son makara dururken söner
+    return out
+def slot_stop():
+    d = .32; n = int(SR * d)
+    thunk = sine(95, d) * env(n, .001, .07, 6) + .6 * sine(190, d) * env(n, .001, .04, 6)
+    latch = bp(noise(d), 900, 4200) * env(n, .0005, .02, 6) * .7
+    ding = bell(1760, d, .4) * .18
+    return mix(thunk, latch, place(np.zeros(n), ding, .02))
+def slot_lever_pull():
+    d = .9; n = int(SR * d); b = np.zeros(n)
+    for k in range(9):  # kolu çekerken cırcır
+        place(b, reel_click(1800 + 90 * k, .02, .6), .03 + k * .045)
+    place(b, sine(70, .35) * env(int(SR * .35), .001, .12, 6) * 1.1, .45)     # aşağıda "ka"
+    place(b, bp(noise(.2), 700, 3000) * env(int(SR * .2), .0005, .03, 6) * .8, .45)
+    place(b, sweep(300, 900, .22) * env(int(SR * .22), .002, .12, 4) * .25, .55)  # yayın dönüşü
+    place(b, sine(120, .25) * env(int(SR * .25), .001, .08, 6) * .6, .78)     # yukarıda "çunk"
+    return b
+S['slot_reel_loop'] = slot_loop
+S['slot_reel_stop'] = slot_stop
+S['slot_lever'] = slot_lever_pull
+
 if __name__ == '__main__':
     only = set(sys.argv[1:])
     for k, f in S.items():

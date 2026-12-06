@@ -46,10 +46,10 @@ class _PrizeWheelDialogState extends State<PrizeWheelDialog> with TickerProvider
     final segment = 1 / rewards.length;
     // Dilimin ortasında değil, hafif rastgele bir yerinde dursun (daha gerçekçi).
     final jitter = (math.Random().nextDouble() - .5) * segment * .6;
-    final target = 7.0 - ((_index + .5) * segment) + jitter;
-    // 6,5 sn: hızlı başlar, uzun ve yumuşak yavaşlar; son dilimlerde "tık… tık…" gerilimi.
-    _spin = AnimationController(vsync: this, duration: widget.reducedMotion ? const Duration(milliseconds: 500) : const Duration(milliseconds: 6500));
-    _turns = CurvedAnimation(parent: _spin, curve: const Cubic(.10, .62, .10, 1)).drive(Tween(begin: 0.0, end: target));
+    final target = 5.0 - ((_index + .5) * segment) + jitter;
+    // 9 sn, 5 tur: yumuşak başlar, çok uzun ve yavaş süzülür; son dilimlerde "tık… tık…" gerilimi.
+    _spin = AnimationController(vsync: this, duration: widget.reducedMotion ? const Duration(milliseconds: 500) : const Duration(milliseconds: 9000));
+    _turns = CurvedAnimation(parent: _spin, curve: const Cubic(.22, .52, .14, 1)).drive(Tween(begin: 0.0, end: target));
     _turns.addListener(_tick);
     GameAudio.sfx('wheel_spin', enabled: widget.sound, volume: .7);
     _spin.forward().whenComplete(() async {

@@ -161,7 +161,8 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       Future<void>.delayed(const Duration(milliseconds: 420), () {
         if (mounted) unawaited(_maybeOnboard());
       });
-      Future<void>.delayed(const Duration(seconds: 3), () {
+      // Güncelleme sorusu günlük ödül ekranıyla üst üste binmesin.
+      Future<void>.delayed(const Duration(seconds: 9), () {
         if (mounted) unawaited(AppUpdater.checkAndPrompt(context));
       });
     });
@@ -299,19 +300,26 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   Future<void> _maybeOnboard() async {
     // Karşılama yalnız gerçekten yeni oyuncuya: daha önce oynamış hesapta
     // (telefon değişse ya da uygulama yeniden kurulsa da) tekrar çıkmaz.
+    // Bu an hesap sunucudan henüz gelmemiş olabilir: telefondaki sayı 0 diye
+    // eski oyuncuya karşılama gösterilmesin, günlük ödül de atlanmasın diye
+    // hesabın gelmesi kısa süre beklenir.
+    for (var i = 0; i < 8 && !_walletSynced && mounted; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 250));
+    }
+    if (!mounted) return;
     final games = _integer(_map(_account['stats'])['games'], fallback: _profile.gamesPlayed);
     if (games > 0) {
       await OkxOnboarding.markDone(_profile.userId);
-      // Lobi girişi bitince günlük ödül (günde ilk açılışta bir kez).
-      await Future<void>.delayed(const Duration(milliseconds: 1700));
-      if (mounted) unawaited(_maybeDailySplash());
+    } else if (await OkxOnboarding.shouldShow(_profile.userId) && mounted) {
+      final next = await OkxOnboarding.show(context, userId: _profile.userId, name: _profile.displayName, sound: _preferences.soundEnabled);
+      if (!mounted) return;
+      if (next == 'practice') unawaited(_practicePlay());
+      if (next == 'tutorial') _openTutorial();
       return;
     }
-    if (!await OkxOnboarding.shouldShow(_profile.userId) || !mounted) return;
-    final next = await OkxOnboarding.show(context, userId: _profile.userId, name: _profile.displayName, sound: _preferences.soundEnabled);
-    if (!mounted) return;
-    if (next == 'practice') unawaited(_practicePlay());
-    if (next == 'tutorial') _openTutorial();
+    // Lobi girişi bitince günlük ödül (günde ilk açılışta bir kez).
+    await Future<void>.delayed(const Duration(milliseconds: 1500));
+    if (mounted) unawaited(_maybeDailySplash());
   }
 
   Future<void> _maybeDailySplash() async {
@@ -708,7 +716,9 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     // Render the lobby immediately from the cached Supabase profile. Network
     // bootstrap is background work and must never hold the whole UI hostage.
     try {
-      final account = await _api.bootstrap().timeout(const Duration(seconds: 12));
+      // Oturum zaten varsa yenilenmez (her yenilemede anahtar dönerse açık istekler
+      // geçersiz kalıp "başka cihazda açıldı" hatası veriyordu).
+      final account = await _api.ensureBootstrap().timeout(const Duration(seconds: 12));
       final roomsFuture = _safe(_api.rooms(), <Map<String,dynamic>>[], 'rooms');
       final reconnectFuture = _safe<GameSession?>(_api.reconnect(), null, 'reconnect');
       final critical = await Future.wait<dynamic>([roomsFuture, reconnectFuture]);
@@ -1120,6 +1130,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         onPlay101: () => _openModeSheet(false),
         onPlayKlasik: () => _openModeSheet(true),
         onSlot: () => _openChanceGame('slot'),
+        onGame: (kind) => unawaited(_openChanceGame(kind)),
         onScratch: () => _openChanceGame('scratch'),
         onVillage: _openFunVillage,
         onPrivateTables: () {

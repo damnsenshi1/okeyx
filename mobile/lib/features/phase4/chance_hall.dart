@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../widgets/gift_art.dart';
 import '../../widgets/okx_3d.dart';
 import '../../core/app_theme.dart';
 import '../../core/game_audio.dart';
@@ -188,6 +189,10 @@ class ChanceHall extends StatelessWidget {
       'slot' => SlotDialog(api: api, config: _map(cfg), wallet: wallet, onRefresh: onRefresh, onMessage: onMessage, onOpenStore: onOpenStore, onWalletChanged: onWalletChanged, soundEnabled: soundEnabled, vibrationEnabled: vibrationEnabled),
       'scratch' => ScratchDialog(api: api, config: _map(cfg), wallet: wallet, onRefresh: onRefresh, onOpenStore: onOpenStore, onWalletChanged: onWalletChanged, soundEnabled: soundEnabled),
       'guess' => GuessDialog(api: api, config: _map(cfg), wallet: wallet, onRefresh: onRefresh, onOpenStore: onOpenStore, onWalletChanged: onWalletChanged, soundEnabled: soundEnabled),
+      'horse' => HorseDialog(api: api, config: _map(cfg), wallet: wallet, onRefresh: onRefresh, onMessage: onMessage, onOpenStore: onOpenStore, onWalletChanged: onWalletChanged, soundEnabled: soundEnabled, vibrationEnabled: vibrationEnabled),
+      'circus' => CircusDialog(api: api, config: _map(cfg), wallet: wallet, onRefresh: onRefresh, onMessage: onMessage, onOpenStore: onOpenStore, onWalletChanged: onWalletChanged, soundEnabled: soundEnabled, vibrationEnabled: vibrationEnabled),
+      'drop' => DropDialog(api: api, config: _map(cfg), wallet: wallet, onRefresh: onRefresh, onOpenStore: onOpenStore, onWalletChanged: onWalletChanged, soundEnabled: soundEnabled, vibrationEnabled: vibrationEnabled),
+      'tower' => TowerDialog(api: api, config: _map(cfg), wallet: wallet, onRefresh: onRefresh, onOpenStore: onOpenStore, onWalletChanged: onWalletChanged, soundEnabled: soundEnabled, vibrationEnabled: vibrationEnabled),
       _ => const SizedBox.shrink(),
     };
     if (page is SizedBox) return false;
@@ -2219,6 +2224,8 @@ String _errorText(String code) => switch (code) {
       'slot_voucher_unavailable' => 'Bu tutarda oyun biletin yok.',
       'circus_challenge_expired' => 'Turun süresi doldu.',
       'guess_pick_invalid' || 'guess_mode_invalid' => 'Geçersiz tahmin.',
+      'network' => 'Bağlantı kurulamadı, tekrar dene.',
+      'account_session_replaced' => 'Oturum yenilenmeli: uygulamayı kapatıp aç.',
       _ => 'Oyun şu anda tamamlanamadı.',
     };
 
@@ -2417,7 +2424,7 @@ class _ScratchDialogState extends State<ScratchDialog> with SingleTickerProvider
                                         border: Border.all(color: hit ? const Color(0xFFE2B24A) : const Color(0x33000000), width: hit ? 2.4 : 1),
                                         boxShadow: [if (hit) BoxShadow(color: const Color(0xFFFFD86A).withValues(alpha: .7), blurRadius: 14)],
                                       ),
-                                      child: CustomPaint(painter: _ScratchSymbolPainter(i < cells.length ? cells[i] : '')),
+                                      child: _scratchSymbol(i < cells.length ? cells[i] : ''),
                                     ),
                                   );
                                 },
@@ -2507,6 +2514,27 @@ class _ScratchCoverPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _ScratchCoverPainter old) => old.points.length != points.length || old.hasCard != hasCard;
+}
+
+/// Kazı kazan simgesi: oyunun gerçek görselleri (hediye çizimleri ve slot simgeleri).
+Widget _scratchSymbol(String sym) {
+  if (sym.isEmpty) return const SizedBox.shrink();
+  Widget img(String path) => Image.asset(path, fit: BoxFit.contain, errorBuilder: (_, __, ___) => CustomPaint(painter: _ScratchSymbolPainter(sym)));
+  final Widget art = switch (sym) {
+    'nazar' => const GiftArtIcon('nazar', size: 64),
+    'cay' => const GiftArtIcon('tea', size: 64),
+    'simit' => const GiftArtIcon('simit', size: 64),
+    'okey' => img('assets/slot/sym_okey.webp'),
+    'tac' => img(OkxAssets.crown),
+    _ => img(OkxAssets.diamond),
+  };
+  return Padding(
+    padding: const EdgeInsets.all(6),
+    child: Column(children: [
+      Expanded(child: FittedBox(fit: BoxFit.contain, child: SizedBox(width: 64, height: 64, child: art))),
+      Text(_symName(sym).toUpperCase(), maxLines: 1, style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: .6, color: Color(0xFF5A3A12))),
+    ]),
+  );
 }
 
 class _ScratchSymbolPainter extends CustomPainter {

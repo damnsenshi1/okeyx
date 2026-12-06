@@ -762,17 +762,30 @@ class LobbyApiClient {
     // Always use the authoritative live backend. The previous slot fast-path
     // probed an optional Supabase RPC for up to two seconds before falling back,
     // which made every spin feel delayed when that RPC was not deployed.
-    await ensureBootstrap().timeout(const Duration(seconds: 4));
-    return _post('/api/phase4/side-games/play', {
-      'player_id': profile.userId,
-      'game': game,
-      'choice': choice,
-      'wager': wager,
-      'use_voucher': useVoucher,
-      'action': action,
-      'challenge_id': challengeId,
-      'active_lines': activeLines,
-    }, headers: _authHeaders);
+    try {
+      await ensureBootstrap().timeout(const Duration(seconds: 4));
+    } on LobbyApiException catch (e) {
+      // Oyun ekranı "hazırlanıyor"da takılı kalmasın: hata olarak döner.
+      return {'ok': false, 'code': e.code};
+    } catch (_) {
+      return {'ok': false, 'code': 'network'};
+    }
+    try {
+      return await _post('/api/phase4/side-games/play', {
+        'player_id': profile.userId,
+        'game': game,
+        'choice': choice,
+        'wager': wager,
+        'use_voucher': useVoucher,
+        'action': action,
+        'challenge_id': challengeId,
+        'active_lines': activeLines,
+      }, headers: _authHeaders);
+    } on LobbyApiException catch (e) {
+      return {'ok': false, 'code': e.code};
+    } catch (_) {
+      return {'ok': false, 'code': 'network'};
+    }
   }
 
   Future<Map<String,dynamic>> staffSnapshot() async { await ensureBootstrap(); return _get('/api/phase4/staff/${profile.userId}/snapshot',headers:_authHeaders); }
