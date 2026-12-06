@@ -63,7 +63,7 @@ def ai_status() -> dict:
         model = (getattr(settings, 'assistant_gemini_model', '') if prov == 'gemini' else getattr(settings, 'assistant_model', '')) or ''
     except Exception:
         key, prov, model = '', '', ''
-    return {'configured': bool(key), 'key_len': len(key), 'provider': prov, 'model': model, **_AI_STATUS}
+    return {'enabled': bool(getattr(settings, 'assistant_ai_enabled', False)) if key else False, 'configured': bool(key), 'key_len': len(key), 'provider': prov, 'model': model, **_AI_STATUS}
 
 
 def gemini_payload(system: str, msgs: list[dict]) -> dict:
@@ -216,6 +216,40 @@ UNSAFE_CREDENTIAL = ('sifremi', 'sifren', 'kart numara', 'kredi kart', 'cvv', 'i
 UNSAFE_CHEAT = ('hile programi', 'hack', 'bedava altin', 'altin hilesi', 'mod apk', 'sinirsiz altin', 'bug ile altin', 'apk hile', 'cheat')
 
 
+# Oyuncunun seçebildiği hazır sorular (serbest yazı yok). Her soru kesin bir
+# konuya bağlıdır; sınıflandırıcıya bırakılmaz.
+CATALOG_CATS: list[tuple[str, str]] = [
+    ('kural', 'Kurallar'), ('masa', 'Masa'), ('hesap', 'Hesap'), ('vip', 'VIP ve Mağaza'),
+    ('ekonomi', 'Altın ve Ödül'), ('sans', 'Şans ve Köy'), ('destek', 'Destek'),
+]
+CATALOG_QUESTIONS: list[tuple[str, str, str]] = [  # (kategori, soru, konu)
+    ('kural', '101 nasıl açılır?', 'rules_open'),
+    ('kural', 'Çift nasıl açılır?', 'rules_pairs'),
+    ('kural', 'Puanlar nasıl hesaplanır?', 'rules_score'),
+    ('kural', 'Elden bitme nedir?', 'rules_score'),
+    ('kural', 'Okey nedir?', 'rules_okey'),
+    ('kural', 'Klasik okey nasıl oynanır?', 'rules_klasik'),
+    ('masa', 'Masa nasıl kurarım?', 'table'),
+    ('masa', 'Hızlı oyna nasıl çalışır?', 'table'),
+    ('masa', 'Bağlantım koptu ne olur?', 'reconnect'),
+    ('hesap', 'Hesabımla ilgili yardım', 'account'),
+    ('vip', 'VIP nedir?', 'vip'),
+    ('vip', 'Market nasıl çalışır?', 'store'),
+    ('vip', 'Ödemem hesaba geçmedi', 'store'),
+    ('ekonomi', 'Altın nasıl kazanırım?', 'economy'),
+    ('ekonomi', 'Altın nasıl gönderilir?', 'economy'),
+    ('ekonomi', 'Altınım eksik görünüyor', 'support'),
+    ('sans', 'Şans oyunları nelerdir?', 'chance'),
+    ('sans', 'Eğlence Köyü nedir?', 'village'),
+    ('destek', 'Neden ceza aldım?', 'moderation'),
+    ('destek', 'Cezaya nasıl itiraz ederim?', 'moderation'),
+    ('destek', 'Oyuncuyu nasıl şikâyet ederim?', 'report'),
+    ('destek', 'Arkadaş ekleme ve engelleme', 'social'),
+    ('destek', 'Destek talebi aç', 'support'),
+]
+CATALOG_INTENT = {norm(q): it for _, q, it in CATALOG_QUESTIONS}
+
+
 class AssistantError(Exception):
     def __init__(self, code: str, status: int = 400):
         super().__init__(code)
@@ -292,7 +326,22 @@ class Assistant:
     def history(self, pid: str) -> dict:
         with self.store._lock:
             s = self._session(pid)
-            return {'turns': deepcopy(s['turns']), 'suggest': self.faq_chips()}
+            return {'turns': deepcopy(s['turns']), 'suggest': self.faq_chips(), 'catalog': self.catalog()}
+
+    def catalog(self) -> list[dict]:
+        """Oyuncunun seçebileceği sorular: konu başlıkları altında hazır sorular
+        ve yöneticinin onayladığı SSS soruları (taslaklar görünmez)."""
+        seen: set[str] = set()
+        groups: dict[str, list[str]] = {c: [] for c, _ in CATALOG_CATS}
+        for r in self.faq():
+            cat = str(r.get('cat') or '')
+            q = str(r.get('q') or '').strip()
+            if r.get('approved') and q and cat in groups and norm(q) not in seen:
+                seen.add(norm(q)); groups[cat].append(q)
+        for cat, q, _ in CATALOG_QUESTIONS:
+            if norm(q) not in seen:
+                seen.add(norm(q)); groups[cat].append(q)
+        return [{'id': c, 'label': label, 'questions': groups[c]} for c, label in CATALOG_CATS if groups[c]]
 
     def reset(self, pid: str) -> dict:
         with self.store._lock:
@@ -412,6 +461,9 @@ class Assistant:
                 answer = safety
             else:
                 intent, score = self.classify(text)
+                if norm(text) in CATALOG_INTENT:
+                    # Menüden seçilen hazır soru: konusu kesin (onaylı SSS birebir eşleşirse o kazanır).
+                    intent, score = CATALOG_INTENT[norm(text)], 50
                 faq, faq_score = self.match_faq(text)
                 # Kısa devam sorusu ("peki nasıl?") yalnız yeni bir konu bulunamadıysa
                 # önceki konuya bağlanır; "masa nasıl kurarım" gibi net konular bağlanmaz.
@@ -480,7 +532,7 @@ class Assistant:
         except Exception:
             return None
         key = (getattr(settings, 'assistant_api_key', '') or '').strip()
-        if not key:
+        if not key or not getattr(settings, 'assistant_ai_enabled', False):
             return None
         try:
             import httpx

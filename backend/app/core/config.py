@@ -38,6 +38,8 @@ class Settings(BaseSettings):
     # Yapay zekâ asistanı (isteğe bağlı). Anahtar yoksa asistan yerleşik bilgi
     # tabanıyla çalışır; varsa cevaplar aynı bilgi tabanına dayanarak üretilir.
     assistant_api_key:str=''
+    # Yapay zekâ cevapları kapalı: asistan yalnız hazır cevaplarla çalışır.
+    assistant_ai_enabled:bool=False
     assistant_model:str='claude-haiku-5-5'
     # anthropic | gemini. Boşsa anahtarın biçiminden anlaşılır (AIza… → gemini).
     assistant_provider:str=''

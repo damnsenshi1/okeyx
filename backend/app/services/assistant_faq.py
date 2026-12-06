@@ -15,10 +15,11 @@ DEFAULT_FAQ = [
      'q': '101 nasıl açılır?',
      'tags': ['acmak', 'acilis', '101 puan', 'seri ac'],
      'a': 'Elini açmak için ıstakandaki geçerli perlerin toplamı en az 101 olmalı. Per; aynı renkte ardışık en az 3 taş ya da aynı sayıda farklı renkte 3-4 taştır. Istakadaki gösterge 101\'i geçince SERİ AÇ\'a bas.'},
-    {'id': 'r101_99', 'cat': 'kural', 'approved': False, 'chip': False,
+    {'id': 'r101_99', 'cat': 'kural', 'approved': True,  # sahip onayı: "99 ile el açamaz ama elden bitebilir"
+     'chip': False,
      'q': '99 ya da 100 puanla açabilir miyim?',
      'tags': ['99', '100', 'eksik puan', 'acamiyorum'],
-     'a': 'Hayır. Seri açmak için toplam en az 101 olmalı; 99 ya da 100 ile açılmaz. Bir taş daha bekleyebilir ya da 5 çift varsa çift açabilirsin.'},
+     'a': 'Hayır, 99 ya da 100 ile el açılmaz; açmak için en az 101 gerekir. Ama elden bitebilirsin.'},
     {'id': 'r101_elden', 'cat': 'kural', 'approved': False, 'chip': True,
      'q': 'Elden bitme nedir?',
      'tags': ['elden', 'elden bit', 'tek seferde', 'elden bitebilir'],
