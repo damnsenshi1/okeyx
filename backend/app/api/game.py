@@ -1850,7 +1850,9 @@ async def table_chat(room_id:str,body:ChatIn):
         allowed={
             'İyi oyun!','Bol şans!','Güzel el.','Hadi bakalım 😄','Tebrikler!','Biraz hızlı 😅',
             'Okey sende mi?','Çift gidiyorum 😄','Eline sağlık.','Şans bugün benden yana 🍀',
-            'Son taş!','Vay be!','Devam devam 🔥','Kusura bakma 😅'
+            'Son taş!','Vay be!','Devam devam 🔥','Kusura bakma 😅',
+            # 1.0.5 masa içi hazır mesaj düğmesi
+            'Hadi 🙂','Güzel hamle 👏','Şanslıydın 🍀','İyi oyun 🤝'
         }
         if value not in allowed:raise HTTPException(400,'quick_message_not_allowed')
         _chat_rate_limit(m,body.reconnect_token,body.kind)

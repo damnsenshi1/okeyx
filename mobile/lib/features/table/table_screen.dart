@@ -378,11 +378,12 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     try {
       final voice = _ensureVoice(roomId);
       if (!voice.joined) {
-        await voice.join(_voicePeerIds());
+        // Bağlantı takılırsa düğme sonsuza dek kilitli kalmasın.
+        await voice.join(_voicePeerIds()).timeout(const Duration(seconds: 10));
         _voiceEnabled = true;
       }
       final next = talk ?? !_voiceMicOn;
-      await voice.setMic(next);
+      await voice.setMic(next).timeout(const Duration(seconds: 6));
       if (!mounted) return;
       setState(() => _voiceMicOn = next);
       try { await LobbyApiClient(widget.profile).setVoice(enabled: next); } catch (_) {}
@@ -704,16 +705,16 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       onLongPressEnd: _voiceBusy ? null : (_) => unawaited(_toggleVoice(talk: false)),
       child: Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
         if (_voiceMicOn)
-          TweenAnimationBuilder<double>(
-            key: ValueKey('mic-pulse-$_micPulse'),
-            tween: Tween(begin: 0, end: 1),
-            duration: Duration(milliseconds: talking ? 700 : 1600),
-            onEnd: () { if (mounted && _voiceMicOn) setState(() => _micPulse++); },
-            // Nabız halkası yer kaplamaz (Positioned + ölçek): büyürken yandaki
-            // düğmeleri itmez; eskiden mikrofon açılınca sağ sütun kayıyordu.
-            builder: (context, v, _) => Positioned.fill(
-              child: IgnorePointer(
-                child: Transform.scale(
+          // Nabız halkası yer kaplamaz (Positioned + ölçek): büyürken yandaki
+          // düğmeleri itmez. Positioned doğrudan Stack'in çocuğu olmalı.
+          Positioned.fill(
+            child: IgnorePointer(
+              child: TweenAnimationBuilder<double>(
+                key: ValueKey('mic-pulse-$_micPulse'),
+                tween: Tween(begin: 0, end: 1),
+                duration: Duration(milliseconds: talking ? 700 : 1600),
+                onEnd: () { if (mounted && _voiceMicOn) setState(() => _micPulse++); },
+                builder: (context, v, _) => Transform.scale(
                   scale: 1 + .25 * v,
                   child: DecoratedBox(decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: OkeyXColors.mint.withValues(alpha: (1 - v) * .8), width: 2))),
                 ),
@@ -3202,7 +3203,11 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     if (_giftPlaying || _giftQueue.isEmpty || !mounted) return;
     final next = _giftQueue.removeAt(0);
     _giftPlaying = true;
-    _handleChatEvent(next);
+    try {
+      _handleChatEvent(next);
+    } catch (e) {
+      debugPrint('OKEYX_GIFT_ERROR: $e');
+    }
     final def = _giftByIdOrName('${next['gift_id'] ?? ''}', '${next['value'] ?? ''}');
     final wait = def?.style == 'big' ? 2900 : 850;
     Future<void>.delayed(Duration(milliseconds: _reducedFx ? 200 : wait), () {
@@ -4005,7 +4010,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
                   Positioned.fill(
                     child: RoundEndBurst(
                       key: ValueKey('burst-${_roundBurst!.$1['seat']}-${_state['round_index']}'),
-                      avatar: _seatAvatar(_roundBurst!.$1, 84),
+                      avatar: _playerAvatar(_roundBurst!.$1, radius: 42),
                       title: 'EL BİTTİ',
                       subtitle: _roundBurst!.$2,
                     ),
@@ -5258,6 +5263,10 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
         fl.onLand = () {
           if (mounted && _incomingDiscard[seat] == id) setState(() => _incomingDiscard.remove(seat));
         };
+        // Güvenlik: uçuş herhangi bir nedenle inmezse atılan taş gizli kalmasın.
+        Future<void>.delayed(const Duration(milliseconds: 1200), () {
+          if (mounted && _incomingDiscard[seat] == id) setState(() => _incomingDiscard.remove(seat));
+        });
       });
     }
     // Açma / işleme: elimizden çıkan taşlar

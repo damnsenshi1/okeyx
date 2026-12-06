@@ -50,20 +50,20 @@ class _NeonFrameState extends State<NeonFrame> with SingleTickerProviderStateMix
   @override
   Widget build(BuildContext context) {
     if (!widget.active) return const SizedBox.shrink();
-    return IgnorePointer(
-      child: RepaintBoundary(
-        child: AnimatedBuilder(
-          animation: _c,
-          builder: (context, _) => CustomPaint(
-            painter: _NeonPainter(
-              t: widget.reduced ? .7 : Curves.easeInOut.transform(_c.value),
-              radius: widget.radius,
-              color: widget.color,
-              thickness: widget.thickness,
-            ),
-          ),
-        ),
+    // Işık bir kez çizilir (önbellekte kalır); nefes alma yalnız saydamlıkla
+    // yapılır. Her karede bulanıklık hesaplanmaz, telefon ısınmaz.
+    final glow = RepaintBoundary(
+      child: CustomPaint(
+        painter: _NeonPainter(t: 1, radius: widget.radius, color: widget.color, thickness: widget.thickness),
       ),
+    );
+    return IgnorePointer(
+      child: widget.reduced
+          ? Opacity(opacity: .85, child: glow)
+          : FadeTransition(
+              opacity: Tween<double>(begin: .55, end: 1).animate(CurvedAnimation(parent: _c, curve: Curves.easeInOut)),
+              child: glow,
+            ),
     );
   }
 }
