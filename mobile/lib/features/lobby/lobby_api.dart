@@ -1061,6 +1061,12 @@ class LobbyApiClient {
     await _post('/api/live/voice', {'player_id': profile.userId, 'room_id': roomId, 'to': to, 'data': data}, headers: _authHeaders);
   }
 
+  /// Sesli sohbet tanı kaydı (bağlantı kuruldu/koptu, doğrudan mı aracı mı).
+  Future<void> voiceDiag(String roomId, Map<String, dynamic> diag) async {
+    if ((accountToken ?? '').isEmpty) return;
+    await _post('/api/live/voice/diag', {'player_id': profile.userId, 'room_id': roomId, 'data': diag}, headers: _authHeaders);
+  }
+
   Future<Map<String, dynamic>> spectatorChat(String roomId, String text) => spectate(roomId, action: 'chat', value: text);
 
     Future<Map<String, dynamic>> setVoice({bool? enabled, String? mutePlayerId, bool? muted}) async {

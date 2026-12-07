@@ -1,6 +1,6 @@
-OKEYX 1.1.2 (build 356)
+OKEYX 1.1.3 (build 357)
 
-• Yönetim Merkezi › Oyuncular: hazır listeler (Tümü, Hareketsiz misafir, "Oyuncu" adlı, Emülatör/test), onay kutularıyla çoklu seçim ve toplu SİL / BANLA / SUSTUR.
-• Rol verme kolaylaştı: oyuncuyu listeden seçip ROL VER'e basman yeterli; elle yazarken OX-123456 ya da tam isim de kabul edilir ("user_not_found" hatası giderildi).
-• Masada açtığında "SERİ 114" / çift etiketi artık altın miktarının yanında görünür; ÇİFT DİZ düğmesinin altında kalmaz.
-• Emülatörden açılan test hesapları otomatik işaretlenir; yönetimden tek seferde temizlenebilir.
+• 101: Maçta kimse el açmazsa herkes masa giriş ücretini geri alır; sonuç ekranında "KİMSE AÇMADI • ÜCRETLER İADE" yazar.
+• Yüksek masalar: 250K, 500K, 1M ve 5M giriş seçenekleri eklendi (turbo'da masa ücretinin 10 katı bakiye gerekir). Düşük masalar aynen duruyor.
+• Sesli sohbet: biri mikrofonunu açınca masadakiler artık otomatik dinler (eskiden "DİNLE"ye basmak gerekiyordu).
+• Sesli sohbet: mobil veride bağlantı bilgileri sırayla işlenir, aracı sunucu (TURN) adayları kaybolmaz; bağlantı kurulamazsa yeniden denenir.

@@ -1271,7 +1271,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         _variant = _lastRuleVariant;
       }
     });
-    const fees = [1000, 5000, 10000, 25000, 100000];
+    const fees = [1000, 5000, 10000, 25000, 100000, 250000, 500000, 1000000, 5000000];
     final action = await showDialog<String>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(builder: (context, localSet) {
@@ -1493,7 +1493,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       );
 
   Widget _heroCard(bool compact) {
-    final fees = const [1000, 5000, 10000, 25000, 100000];
+    final fees = const [1000, 5000, 10000, 25000, 100000, 250000, 500000, 1000000, 5000000];
     final heroH = compact ? 250.0 : 284.0;
     final classic = _variant == 'duz';
     // Her modun kendi canlı rengi: 101 Okey zümrüt-turkuaz, Klasik Okey mor-pembe.

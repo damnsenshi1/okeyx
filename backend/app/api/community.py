@@ -3,6 +3,8 @@ destek merkezi, roller. Her uç oyuncu oturum anahtarıyla doğrulanır; yetkile
 sunucudaki topluluk merkezinde kontrol edilir (istemciye güvenilmez)."""
 from __future__ import annotations
 
+import time
+
 import asyncio
 from typing import Any
 
@@ -617,3 +619,20 @@ def voice_signal(body: VoiceSignalIn, x_account_token: str | None = Header(None)
     targets = [t for t in targets if t in seated and t != body.player_id]
     sent = live_hub.publish(targets, {'type': 'voice_signal', 'room_id': body.room_id, 'from': body.player_id, 'to': body.to, 'data': body.data})
     return {'ok': True, 'delivered': sent}
+
+
+@router.post('/live/voice/diag')
+def voice_diag(body: VoiceSignalIn, x_account_token: str | None = Header(None)):
+    """Sesli sohbet tanı kaydı: gerçek cihazlarda bağlantının kurulup kurulmadığı
+    ve hangi yoldan (doğrudan / aracı TURN) geçtiği. Son 300 kayıt tutulur."""
+    _auth(body.player_id, x_account_token)
+    st = _store()
+    allowed = ('state', 'peer', 'local', 'remote', 'proto', 'relay_cands', 'srflx_cands', 'host_cands', 'turn_servers', 'mic')
+    row = {k: body.data.get(k) for k in allowed if k in body.data}
+    row.update({'at': int(time.time()), 'player': body.player_id[:8], 'room': body.room_id[:12]})
+    with st._lock:
+        rows = st._data.setdefault('voice_diag', [])
+        rows.append(row)
+        del rows[:-300]
+        st._save()
+    return {'ok': True}
