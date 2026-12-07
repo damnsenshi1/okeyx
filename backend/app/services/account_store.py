@@ -1570,7 +1570,9 @@ class AccountStore:
                     mo=a.get('monthly') or {}
                     pts=int(mo.get('points',0)) if mo.get('month')==_month_key() else 0
                     if pts<=0 and pid!=viewer_id:continue
-                rows.append({'id':pid,'name':a['name'],'avatar_url':a.get('avatar_url'),'level':a['level'],'points':pts,'tier':a['league'].get('tier','Bronz'),'city':a['league'].get('city','Denizli')})
+                eq=a.get('equipped') or {}
+                rows.append({'id':pid,'name':a['name'],'avatar_url':a.get('avatar_url'),'level':a['level'],'points':pts,'tier':a['league'].get('tier','Bronz'),'city':a['league'].get('city','Denizli'),
+                             'loadout':{k:eq.get(k) for k in ('name_color','badge','title','frame') if eq.get(k)}})
             rows.sort(key=lambda x:(-x['points'],-x['level'],x['name'].lower()))
             for i,row in enumerate(rows,1):row['rank']=i
             return {'scope':scope,'week':_week_key(),'month':_month_key(),'rows':deepcopy(rows[:limit]),'viewer':next((x for x in rows if x['id']==viewer_id),None)}

@@ -1,10 +1,13 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/app_theme.dart';
-import '../../widgets/chat_feed.dart' show chatName;
+import '../../core/game_audio.dart';
+import '../../widgets/cosmetic_fx.dart' show CosmeticFx;
+import '../../widgets/chat_feed.dart' show chatName, chatFxDecoration, chatFxEmoji;
 import '../../widgets/okx_ds.dart' show OkxFramedAvatar, okxFrameStyle;
 import '../../widgets/okx_kit.dart';
 import '../../widgets/real_rack.dart';
@@ -259,12 +262,52 @@ class CosmeticPreview extends StatelessWidget {
         content = Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
           chatName('OkeyX Oyuncu', '${item['color'] ?? ''}'.isEmpty ? null : '${item['color']}', size: 17, fallback: Colors.white),
           const SizedBox(height: 4),
-          const Text('sohbette ve masada', style: TextStyle(fontSize: 9.5, color: Colors.white38, fontWeight: FontWeight.w700)),
+          const Text('masada, lobide ve sohbette', style: TextStyle(fontSize: 9.5, color: Colors.white38, fontWeight: FontWeight.w700)),
         ]));
       case 'title':
-        content = Center(child: Text('«${item['name']}»', textAlign: TextAlign.center, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: accent, shadows: const [Shadow(color: Colors.black54, blurRadius: 6)])));
+        // Profil kartındaki gibi: isim + altında unvan.
+        content = Center(child: Row(mainAxisSize: MainAxisSize.min, children: [
+          const CircleAvatar(radius: 16, backgroundColor: Color(0x33FFFFFF), child: Icon(Icons.person_rounded, color: Colors.white70, size: 20)),
+          const SizedBox(width: 8),
+          Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Text('OkeyX Oyuncu', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: Colors.white)),
+            Text('«${item['name']}»', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w900, color: accent, shadows: const [Shadow(color: Colors.black54, blurRadius: 6)])),
+          ]),
+        ]));
       case 'badge':
-        content = Center(child: Text('${item['emoji'] ?? '🏅'}', style: const TextStyle(fontSize: 40)));
+        // İsmin yanında, masada ve sohbette göründüğü gibi.
+        content = Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Text('${item['emoji'] ?? '🏅'}', style: const TextStyle(fontSize: 34)),
+          const SizedBox(height: 2),
+          Row(mainAxisSize: MainAxisSize.min, children: [
+            const Text('OkeyX Oyuncu', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: Colors.white)),
+            const SizedBox(width: 3),
+            Text('${item['emoji'] ?? ''}', style: const TextStyle(fontSize: 12)),
+          ]),
+        ]));
+      case 'chat_fx':
+        // Örnek sohbet balonu, efektiyle.
+        content = Center(child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+          decoration: chatFxDecoration(id, false),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            const Text('OkeyX Oyuncu: ', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: OkeyXColors.gold)),
+            const Text('İyi oyunlar!', style: TextStyle(fontSize: 12, color: Colors.white)),
+            if (chatFxEmoji(id).isNotEmpty) ...[const SizedBox(width: 4), Text(chatFxEmoji(id), style: const TextStyle(fontSize: 13))],
+          ]),
+        ));
+      case 'sound_pack':
+        content = Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Icon(Icons.graphic_eq_rounded, size: 34, color: accent),
+          const SizedBox(height: 2),
+          const Text('DİNLE ile taş seslerini duy', style: TextStyle(fontSize: 9.5, color: Colors.white54, fontWeight: FontWeight.w700)),
+        ]));
+      case 'music_kit':
+        content = Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Icon(Icons.album_rounded, size: 34, color: accent),
+          const SizedBox(height: 2),
+          const Text('Lobi müziği + zafer müziği • DİNLE', style: TextStyle(fontSize: 9.5, color: Colors.white54, fontWeight: FontWeight.w700)),
+        ]));
       default:
         content = Center(child: Icon(_iconFor(category, id), size: 46, color: accent));
     }
@@ -375,7 +418,11 @@ class CosmeticCard3D extends StatelessWidget {
     final price = (item['price'] as num?)?.toInt() ?? 0;
     final original = (item['original_price'] as num?)?.toInt() ?? price;
     final discount = (item['discount_percent'] as num?)?.toInt() ?? 0;
-    final tryable = const {'rack', 'tiles', 'cloth', 'frame'}.contains('${item['category']}');
+    final cat = '${item['category']}';
+    final tryable = const {'rack', 'tiles', 'cloth', 'frame'}.contains(cat);
+    // Satın almadan önce dinle / izle: müzik, ses paketi, zafer ve giriş efekti.
+    final listenable = cat == 'music_kit' || cat == 'sound_pack';
+    final watchable = cat == 'victory_fx' || cat == 'spawn_fx';
     final card = Container(
       width: width,
       padding: const EdgeInsets.fromLTRB(9, 9, 9, 9),
@@ -418,6 +465,51 @@ class CosmeticCard3D extends StatelessWidget {
               ),
             ),
           if (tryable) const SizedBox(width: 6),
+          if (listenable || watchable) ...[
+            SizedBox(
+              width: 34,
+              height: 32,
+              child: IconButton.filledTonal(
+                tooltip: listenable ? 'Dinle' : 'Önizle',
+                padding: EdgeInsets.zero,
+                onPressed: () {
+                  HapticFeedback.selectionClick();
+                  final id = '${item['id']}';
+                  if (cat == 'music_kit') {
+                    unawaited(GameAudio.playMusicKit(GameAudio.musicKitAsset(id)));
+                  } else if (cat == 'sound_pack') {
+                    unawaited(GameAudio.previewSoundPack(id));
+                  } else {
+                    var run = 0;
+                    unawaited(showDialog<void>(
+                      context: context,
+                      builder: (d) => StatefulBuilder(builder: (d, set) => AlertDialog(
+                        backgroundColor: const Color(0xFF130D25),
+                        title: Text('${item['name']}', style: const TextStyle(color: Colors.white)),
+                        content: SizedBox(
+                          width: 420,
+                          height: 220,
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(16),
+                            child: Container(
+                              decoration: const BoxDecoration(gradient: RadialGradient(colors: [Color(0xFF341C75), Color(0xFF140B2E)])),
+                              child: CosmeticFx(key: ValueKey(run), kind: cat == 'spawn_fx' ? 'spawn' : 'victory', id: id),
+                            ),
+                          ),
+                        ),
+                        actions: [
+                          TextButton(onPressed: () => set(() => run++), child: const Text('TEKRAR')),
+                          TextButton(onPressed: () => Navigator.pop(d), child: const Text('KAPAT')),
+                        ],
+                      )),
+                    ));
+                  }
+                },
+                icon: Icon(listenable ? Icons.play_arrow_rounded : Icons.visibility_rounded, size: 16),
+              ),
+            ),
+            const SizedBox(width: 6),
+          ],
           Expanded(
             child: SizedBox(
               height: 32,

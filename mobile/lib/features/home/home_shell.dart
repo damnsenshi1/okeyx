@@ -16,6 +16,7 @@ import '../../core/remote_config.dart';
 import '../../core/telemetry.dart';
 import '../../widgets/game_mode_picker.dart';
 import '../../widgets/okx_kit.dart';
+import '../../core/cosmetic_catalog.dart';
 import '../../widgets/fee_picker.dart';
 import '../../widgets/okx_ds.dart';
 import '../../design/okx_assets.dart';
@@ -3379,7 +3380,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         for (final row in rows.take(12))
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 3),
-            child: Row(children: [SizedBox(width: 28, child: Text('#${_integer(row['rank'])}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 10.5))), Expanded(child: Text('${row['name']} • ${row['tier']}', style: const TextStyle(fontSize: 10.5))), Text('${_integer(row['points'])} puan', style: const TextStyle(fontSize: 10.5, color: Colors.white54))]),
+            child: Row(children: [SizedBox(width: 28, child: Text('#${_integer(row['rank'])}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 10.5))), Expanded(child: Row(children: [Flexible(child: cosmeticName('${row['name']}', _map(row['loadout']), size: 10.5, fallback: OkeyXColors.cream)), Text(' • ${row['tier']}', style: const TextStyle(fontSize: 10.5))])), Text('${_integer(row['points'])} puan', style: const TextStyle(fontSize: 10.5, color: Colors.white54))]),
           ),
       ]),
     );
@@ -3734,7 +3735,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         const SizedBox(width: 14),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: OkeyXColors.cream)),
+            cosmeticName(name, _map(p['loadout']), size: 14, fallback: OkeyXColors.cream),
             const SizedBox(height: 2),
             Text('$status • LV ${_integer(p['level'])}${'${p['public_id'] ?? ''}'.isEmpty ? '' : ' • ${p['public_id']}'}', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: color)),
           ]),
