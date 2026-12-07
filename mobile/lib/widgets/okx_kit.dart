@@ -931,10 +931,19 @@ String okxFormat(int n) {
   return neg ? '-$b' : b.toString();
 }
 
-/// Kısa gösterim: 1.12M, 48K.
+/// Oyunun TEK kısa sayı biçimi (Türkçe): milyona kadar tam yazılır (12.500),
+/// sonra 2,5 Mn • 459,7 Mn • 500 Mr • 1,2 Tn • 3 Ktr • 1 Kn. Tüm ekranlar bunu kullanır.
 String okxShort(int n) {
   final a = n.abs();
-  if (a >= 1000000) return '${(n / 1000000).toStringAsFixed(a >= 10000000 ? 1 : 2).replaceAll(RegExp(r'\.?0+$'), '')}M';
-  if (a >= 10000) return '${(n / 1000).round()}K';
+  if (a < 1000000) return okxFormat(n);
+  const units = [(1000000000000000000, 'Kn'), (1000000000000000, 'Ktr'), (1000000000000, 'Tn'), (1000000000, 'Mr'), (1000000, 'Mn')];
+  for (final (div, suffix) in units) {
+    if (a >= div) {
+      final whole = a ~/ div;
+      final tenth = (a % div) ~/ (div ~/ 10); // aşağı yuvarla: bakiye olduğundan büyük görünmesin
+      final digits = whole >= 100 || tenth == 0 ? '$whole' : '$whole,$tenth';
+      return '${n < 0 ? '-' : ''}$digits $suffix';
+    }
+  }
   return okxFormat(n);
 }

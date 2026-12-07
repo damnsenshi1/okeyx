@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+
+import '../../widgets/okx_kit.dart';
 import '../../widgets/okx_ds.dart';
 import '../../design/okx_assets.dart';
 import 'package:flutter/services.dart';
@@ -37,11 +39,7 @@ List<dynamic> _l(dynamic v) => v is List ? v : const [];
 int _i(dynamic v, {int fallback = 0}) => v is int ? v : v is num ? v.toInt() : int.tryParse('$v') ?? fallback;
 double _d(dynamic v) => v is num ? v.toDouble() : double.tryParse('$v') ?? 0;
 
-String _money(int v) {
-  if (v >= 1000000) return '${(v / 1000000).toStringAsFixed(v % 1000000 == 0 ? 0 : 1)}M';
-  if (v >= 1000) return '${(v / 1000).toStringAsFixed(v % 1000 == 0 ? 0 : 1)}K';
-  return '$v';
-}
+String _money(int v) => okxShort(v);
 
 String _dur(int s) {
   if (s <= 0) return 'HAZIR';

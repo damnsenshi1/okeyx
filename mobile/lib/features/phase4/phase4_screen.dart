@@ -1134,22 +1134,7 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
   }
 
   String _categoryName(String category) => switch (category) { 'rack' => 'Istaka', 'tiles' => 'Taş tasarımı', 'cloth' => 'Masa örtüsü', 'frame' => 'Profil çerçevesi', 'avatar' => 'Avatar', 'emoji_pack' => 'Emoji paketi', 'sound_pack' => 'Ses paketi', 'music_kit' => 'Müzik kiti', 'victory_fx' => 'Bitiş efekti', 'spawn_fx' => 'Masa giriş efekti', 'title' => 'Unvan', 'name_color' => 'İsim rengi', 'badge' => 'Rozet', 'chat_fx' => 'Sohbet efekti', _ => category };
-  String _compact(int value) {
-    final negative = value < 0;
-    final abs = value.abs();
-    String scaled(num divisor, String suffix) {
-      var text = (abs / divisor).toStringAsFixed(2);
-      while (text.contains('.') && text.endsWith('0')) {
-        text = text.substring(0, text.length - 1);
-      }
-      if (text.endsWith('.')) text = text.substring(0, text.length - 1);
-      return '${negative ? '-' : ''}$text$suffix';
-    }
-    if (abs >= 1000000000) return scaled(1000000000, 'B');
-    if (abs >= 1000000) return scaled(1000000, 'M');
-    if (abs >= 1000) return scaled(1000, 'K');
-    return '$value';
-  }
+  String _compact(int value) => okxShort(value);
 
   String _moneyMinor(int v) => v <= 0 ? '—' : '₺${(v / 100).toStringAsFixed(2).replaceAll('.', ',')}';
   static int _int(dynamic v) => v is num ? v.toInt() : int.tryParse('$v') ?? 0;

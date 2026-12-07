@@ -147,6 +147,9 @@ def _now()->int:return int(time.time())
 # inemez; böylece kaybeden maç ortasında altınını boşaltıp hesaplaşmadan
 # kaçamaz. Kilit hesaplaşmada kalkar; oda kaybolursa süresi dolunca düşer.
 MATCH_LOCK_TTL_S=3*3600
+# Güvenli bakiye tavanı: 1 katrilyon. Hata/hileyle sayının taşıp bozulmasını önler
+# (64 bit sınırı ~9,2 kentilyon); oyunda kimse bu seviyeye yaklaşmaz.
+CHIPS_CAP=1_000_000_000_000_000
 
 def locked_chips(a:dict,now:int|None=None)->int:
     locks=a.get('match_locks') or {}
@@ -907,6 +910,8 @@ class AccountStore:
         amount=max(0,int(amount))
         with self._lock:
             a=self._data['accounts'][player_id]
+            room=max(0,CHIPS_CAP-int(a.get('chips',0) or 0))
+            amount=min(amount,room)
             a['chips']+=amount;a['stats']['chips_won']+=amount
             self._save()
 
@@ -944,6 +949,7 @@ class AccountStore:
             if len(burst)>=TRANSFER_BURST[0]:return {'ok':False,'code':'transfer_too_frequent','retry_after':int(TRANSFER_BURST[1]-(now_t-float(burst[0])))+1}
             if int(sender.get('chips',0) or 0)<amount:return {'ok':False,'code':'insufficient_balance'}
             if spendable_chips(sender)<amount:return {'ok':False,'code':'chips_locked_in_match','spendable':spendable_chips(sender)}
+            if int(receiver.get('chips',0) or 0)+amount>CHIPS_CAP:return {'ok':False,'code':'receiver_balance_cap'}
             burst.append(now_t);st['recent_sends']=burst[-TRANSFER_BURST[0]:]
             sender['chips']=int(sender.get('chips',0))-amount
             receiver['chips']=int(receiver.get('chips',0))+amount

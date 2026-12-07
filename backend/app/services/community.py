@@ -287,13 +287,38 @@ class Community:
     def staff_history(self, actor: str, pid: str, limit: int = 100) -> list[dict]:
         if not ({'roles.manage', 'audit.view'} & self.perms_of(actor)):
             raise CommunityError('staff_permission_denied', 403)
-        rows = [deepcopy(x) for x in self._root()['audit'] if x.get('actor') == pid]
-        return list(reversed(rows[-max(1, min(500, limit)):]))
+        rows = [x for x in self._all_audit() if x.get('actor') == pid]
+        return self._decorate(rows[-max(1, min(500, limit)):])
 
     def audit_log(self, actor: str, limit: int = 200, action: str = '') -> list[dict]:
         self.require(actor, 'audit.view')
-        rows = [x for x in self._root()['audit'] if not action or x.get('action') == action]
-        return deepcopy(list(reversed(rows[-max(1, min(1000, limit)):])))
+        rows = [x for x in self._all_audit() if not action or x.get('action') == action]
+        return self._decorate(rows[-max(1, min(1000, limit)):])
+
+    def _all_audit(self) -> list[dict]:
+        """Topluluk denetimi + yönetim paneli (mağaza, ekonomi, cüzdan, hesap silme)
+        denetimi tek zaman çizelgesinde: bir yetkilinin TÜM işlemleri görünsün."""
+        own = [dict(x, source='community') for x in self._root().get('audit', [])]
+        ids = {x.get('id') for x in own if x.get('id')}
+        # Topluluk kayıtları yönetim kaydına da kopyalanır (aynı id): ikinci kez sayma.
+        p4 = [dict(x, source='admin') for x in ((self.store._data.get('phase4') or {}).get('admin_audit') or [])
+              if isinstance(x, dict) and not (x.get('id') and x.get('id') in ids)]
+        return sorted(own + p4, key=lambda x: int(x.get('created_at', 0) or 0))
+
+    def _decorate(self, rows: list[dict]) -> list[dict]:
+        """İstemci okunur göstersin diye yetkili ve hedef adlarını ekler (en yeni üstte)."""
+        accounts = self.store._data.get('accounts', {})
+        def name(pid):
+            return (accounts.get(pid) or {}).get('name') if pid else None
+        out = []
+        for x in reversed(rows):
+            r = deepcopy(x)
+            r['actor_name'] = name(r.get('actor')) or ('Sistem' if r.get('actor') == 'system' else None)
+            tgt = r.get('target') or r.get('player_id') or r.get('target_id') or r.get('pid')
+            if tgt and name(tgt):
+                r['target_name'] = name(tgt)
+            out.append(r)
+        return out
 
     def resolve_player(self, q: str) -> str:
         """Yetkili ekranında yazılan kimliği hesaba çevirir: iç kimlik, oyuncunun

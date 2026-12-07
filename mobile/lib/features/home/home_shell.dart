@@ -4950,6 +4950,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
           'transfer_daily_limit'=>'Bugünkü arkadaş transfer hakkın doldu.',
           'transfer_same_device'=>'Aynı cihazdaki hesaplar arasında altın gönderilemez.',
           'chips_locked_in_match'=>'Maç sürerken masa ücreti kadar altının kilitli; maç bitince gönderebilirsin.',
+          'receiver_balance_cap'=>'Alıcının bakiyesi üst sınıra ulaştı.',
           'transfer_too_frequent'=>'Kısa sürede çok fazla transfer yaptın; birkaç dakika sonra tekrar dene.',
           _=>'Altın gönderilemedi • $code',
         };
@@ -5302,14 +5303,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
 
   Widget _miniPill(String text, Color color) => Container(padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6), decoration: BoxDecoration(color: color.withValues(alpha: .08), borderRadius: BorderRadius.circular(12), border: Border.all(color: Colors.white12)), child: Text(text, style: TextStyle(fontSize: 10.5, color: color, fontWeight: FontWeight.w900)));
 
-  String _compactNumber(int value) {
-    final negative=value<0;final abs=value.abs();
-    String scaled(num d,String suffix){var t=(abs/d).toStringAsFixed(2);while(t.contains('.') && t.endsWith('0')){t=t.substring(0,t.length-1);}if(t.endsWith('.')){t=t.substring(0,t.length-1);}return '${negative?'-':''}$t$suffix';}
-    if(abs>=1000000000)return scaled(1000000000,'B');
-    if(abs>=1000000)return scaled(1000000,'M');
-    if(abs>=1000)return scaled(1000,'K');
-    return '$value';
-  }
+  String _compactNumber(int value) => okxShort(value);
 
   Color _seedColor(String? seed) => switch (seed) {
         'gold' => const Color(0xFF9C7108),
@@ -5377,14 +5371,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   static int _integer(dynamic value, {int fallback = 0}) => value is num ? value.toInt() : int.tryParse('$value') ?? fallback;
   static Map<String, dynamic> _map(dynamic value) => value is Map ? Map<String, dynamic>.from(value) : <String, dynamic>{};
   static List<dynamic> _list(dynamic value) => value is List ? value : const [];
-  static String _format(int value) {
-    final negative=value<0;final abs=value.abs();
-    String scaled(num d,String suffix){var t=(abs/d).toStringAsFixed(2);while(t.contains('.') && t.endsWith('0')){t=t.substring(0,t.length-1);}if(t.endsWith('.')){t=t.substring(0,t.length-1);}return '${negative?'-':''}$t$suffix';}
-    if(abs>=1000000000)return scaled(1000000000,'B');
-    if(abs>=1000000)return scaled(1000000,'M');
-    if(abs>=1000)return scaled(1000,'K');
-    return '$value';
-  }
+  static String _format(int value) => okxShort(value);
 }
 
 

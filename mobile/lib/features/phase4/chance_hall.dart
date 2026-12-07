@@ -2299,23 +2299,7 @@ String _errorText(String code) => switch (code) {
 
 String _horseName(int id) => switch (id) {1 => 'Şimşek', 2 => 'Rüzgâr', 3 => 'Kuzgun', 4 => 'Yıldırım', _ => 'Rakip'};
 String _decimal(dynamic value) { final n = value is num ? value.toDouble() : double.tryParse('$value') ?? 0; return n.toStringAsFixed(n % 1 == 0 ? 0 : 2); }
-String _compact(int value) {
-  final negative = value < 0, abs = value.abs();
-  String scale(double n, String suffix) {
-    var t = n.toStringAsFixed(2);
-    while (t.contains('.') && t.endsWith('0')) {
-      t = t.substring(0, t.length - 1);
-    }
-    if (t.endsWith('.')) {
-      t = t.substring(0, t.length - 1);
-    }
-    return '${negative ? '-' : ''}$t$suffix';
-  }
-  if (abs >= 1000000000) return scale(abs / 1000000000, 'B');
-  if (abs >= 1000000) return scale(abs / 1000000, 'M');
-  if (abs >= 1000) return scale(abs / 1000, 'K');
-  return '$value';
-}
+String _compact(int value) => okxShort(value);
 int _int(dynamic value) => value is num ? value.toInt() : int.tryParse('$value') ?? 0;
 /// Şans Salonu yalnız KAZANILMIŞ bakiyeyle oynanır. Diyaloglar 'coins' alanını
 /// salon bakiyesi olarak görür; gerçek (satın alınmış olabilen) altın 'real_coins'te saklanır.
