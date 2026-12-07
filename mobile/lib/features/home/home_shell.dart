@@ -16,6 +16,7 @@ import '../../core/remote_config.dart';
 import '../../core/telemetry.dart';
 import '../../widgets/game_mode_picker.dart';
 import '../../widgets/okx_kit.dart';
+import '../../widgets/fee_picker.dart';
 import '../../widgets/okx_ds.dart';
 import '../../design/okx_assets.dart';
 import 'lobby_home.dart';
@@ -1271,7 +1272,6 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         _variant = _lastRuleVariant;
       }
     });
-    const fees = [1000, 5000, 10000, 25000, 100000, 250000, 500000, 1000000, 5000000];
     final action = await showDialog<String>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(builder: (context, localSet) {
@@ -1326,12 +1326,13 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                   const SizedBox(width: 6),
                 ],
               ])),
-              row('GİRİŞ', Row(children: [
-                for (final f in fees) ...[
-                  OkxChip(label: okxShort(f), selected: _entryFee == f, leading: _entryFee == f ? const OkxIconView(OkxIcon.coin, size: 14) : null, onTap: () => update(() => _entryFee = f)),
-                  const SizedBox(width: 6),
-                ],
-              ])),
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: Row(children: [
+                  SizedBox(width: 92, child: Text('GİRİŞ', style: OkxText.label.copyWith(color: const Color(0xFFFFE08A)))),
+                  SizedBox(width: 220, child: OkxFeePicker(value: _entryFee, turbo: _turbo && !classic, balance: _chips, onChanged: (f) => update(() => _entryFee = f))),
+                ]),
+              ),
               Text(
                 _turbo && !classic ? 'Turbo: giriş x10 • ödül x10 • $_rounds el • ${okxShort(_entryFee * 10)} giriş' : '4 oyuncu • $_rounds el • ${okxShort(_entryFee)} giriş • ${_rooms.length} açık masa',
                 style: OkxText.subtitle,
@@ -1493,7 +1494,6 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       );
 
   Widget _heroCard(bool compact) {
-    final fees = const [1000, 5000, 10000, 25000, 100000, 250000, 500000, 1000000, 5000000];
     final heroH = compact ? 250.0 : 284.0;
     final classic = _variant == 'duz';
     // Her modun kendi canlı rengi: 101 Okey zümrüt-turkuaz, Klasik Okey mor-pembe.
@@ -1647,23 +1647,11 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                       ]),
                     ),
                     const SizedBox(height: 10),
-                    SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: Row(children: [
-                        const Text('GİRİŞ', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: 1.5, color: Colors.white)),
-                        const SizedBox(width: 8),
-                        for (final f in fees) ...[
-                          OkxChip(
-                            label: okxShort(f),
-                            onFelt: true,
-                            selected: _entryFee == f,
-                            leading: _entryFee == f ? const OkxCoin(size: 13) : null,
-                            onTap: () => setState(() => _entryFee = f),
-                          ),
-                          const SizedBox(width: 6),
-                        ],
-                      ]),
-                    ),
+                    Row(children: [
+                      const Text('GİRİŞ', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: 1.5, color: Colors.white)),
+                      const SizedBox(width: 8),
+                      SizedBox(width: compact ? 170 : 210, child: OkxFeePicker(value: _entryFee, turbo: _turbo, balance: _chips, height: compact ? 32 : 36, onChanged: (f) => setState(() => _entryFee = f))),
+                    ]),
                   ],
                 ),
               ),
@@ -4474,7 +4462,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                                     const SizedBox(width: 14),
                                     Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                                       label('GİRİŞ'),
-                                      seg<int>(const [(1000, '1K'), (5000, '5K'), (10000, '10K'), (25000, '25K'), (100000, '100K')], entryFee, (v) => entryFee = v),
+                                      OkxFeePicker(value: entryFee, turbo: turbo && variant != 'duz', balance: _chips, onChanged: (v) => localSet(() => entryFee = v)),
                                       const SizedBox(height: 6),
                                       label('EL SAYISI'),
                                       seg<int>(const [(1, '1 El'), (2, '2 El'), (3, '3 El')], rounds, (v) => rounds = v),

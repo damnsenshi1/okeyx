@@ -627,7 +627,8 @@ def voice_diag(body: VoiceSignalIn, x_account_token: str | None = Header(None)):
     ve hangi yoldan (doğrudan / aracı TURN) geçtiği. Son 300 kayıt tutulur."""
     _auth(body.player_id, x_account_token)
     st = _store()
-    allowed = ('state', 'peer', 'local', 'remote', 'proto', 'relay_cands', 'srflx_cands', 'host_cands', 'turn_servers', 'mic')
+    allowed = ('state', 'peer', 'local', 'remote', 'proto', 'relay_cands', 'srflx_cands', 'host_cands', 'turn_servers', 'mic',
+               'in_tracks', 'out_tracks', 'bytes_in', 'packets_in', 'lost_in', 'level_in', 'bytes_out', 'remote_tracks', 'remote_enabled')
     row = {k: body.data.get(k) for k in allowed if k in body.data}
     row.update({'at': int(time.time()), 'player': body.player_id[:8], 'room': body.room_id[:12]})
     with st._lock:
