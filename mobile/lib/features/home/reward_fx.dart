@@ -204,7 +204,7 @@ class WheelFacePainter extends CustomPainter {
       canvas.translate(c.dx + math.cos(angle) * r * .64, c.dy + math.sin(angle) * r * .64);
       canvas.rotate(angle + math.pi / 2);
       final v = rewards[i];
-      final text = v >= 1000000 ? '${(v / 1000000).toStringAsFixed(v % 1000000 == 0 ? 0 : 1)}M' : v >= 1000 ? '${v ~/ 1000}K' : '$v';
+      final text = v >= 1000000 ? okxShort(v) : v >= 1000 ? '${v ~/ 1000} Bin' : '$v';
       final tp = TextPainter(
         text: TextSpan(text: text, style: TextStyle(color: Colors.white, fontSize: r * .15, fontWeight: FontWeight.w900, shadows: const [Shadow(color: Colors.black87, blurRadius: 4, offset: Offset(0, 1))])),
         textDirection: TextDirection.ltr,

@@ -63,3 +63,19 @@ def test_high_table_fees_allowed():
     for fee in (250_000, 500_000, 1_000_000, 5_000_000):
         assert fee in G.ALLOWED_ENTRY_FEES
     assert G._required_balance(5_000_000, True) == 50_000_000
+
+
+def test_balance_cap_one_quadrillion(store):
+    from app.services.account_store import CHIPS_CAP
+    store._data['accounts']['a']['chips'] = CHIPS_CAP - 10
+    store.credit('a', 1_000_000)
+    assert store.get('a')['chips'] == CHIPS_CAP
+
+
+def test_staff_history_includes_admin_panel_actions(store):
+    from app.services.community import Community
+    c = Community(store)
+    store._data.setdefault('phase4', {}).setdefault('staff_roles', {})['a'] = 'owner'
+    store._data['phase4'].setdefault('admin_audit', []).append({'actor': 'b', 'action': 'wallet_adjust', 'player_id': 'c', 'amount': 5, 'created_at': 1})
+    rows = c.staff_history('a', 'b')
+    assert rows and rows[0]['action'] == 'wallet_adjust' and rows[0]['target_name'] == 'c'

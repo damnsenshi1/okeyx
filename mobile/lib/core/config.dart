@@ -3,8 +3,8 @@ class AppConfig {
   /// Önizleme derlemesi (yalnız önizleme APK'sında true): Ayarlar'da sistem
   /// ekranlarını açan test menüsü görünür. Yayın derlemesinde kapalıdır.
   static const preview = bool.fromEnvironment('OKEYX_PREVIEW');
-  static const versionName = String.fromEnvironment('OKEYX_VERSION', defaultValue: '1.1.4');
-  static const buildNumber = int.fromEnvironment('OKEYX_BUILD', defaultValue: 358);
+  static const versionName = String.fromEnvironment('OKEYX_VERSION', defaultValue: '1.1.5');
+  static const buildNumber = int.fromEnvironment('OKEYX_BUILD', defaultValue: 359);
   static const supabaseUrl = String.fromEnvironment('SUPABASE_URL');
   static const supabaseAnonKey = String.fromEnvironment('SUPABASE_ANON_KEY');
   /// Google Cloud'daki "Web application" OAuth istemci kimliği (gizli değil).

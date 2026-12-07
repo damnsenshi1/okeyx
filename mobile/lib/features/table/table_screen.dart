@@ -7870,21 +7870,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
 
   String _formatNumber(int value) => _compactMoney(value);
 
-  String _compactMoney(int value) {
-    final negative = value < 0;
-    final abs = value.abs();
-    String scaled(double divisor, String suffix, int digits) {
-      var text = (abs / divisor).toStringAsFixed(digits);
-      text = text.replaceFirst(RegExp(r'\.0+$'), '');
-      // Dart'ta replaceFirst grup referansı desteklemez (ekrana "483 dolar-1 M" gibi bozuk yazıyordu).
-      text = text.replaceFirstMapped(RegExp(r'(\.\d*[1-9])0+$'), (m) => m[1]!);
-      return '${negative ? '-' : ''}$text$suffix';
-    }
-    if (abs >= 1000000000) return scaled(1000000000.0, 'B', 2);
-    if (abs >= 1000000) return scaled(1000000.0, 'M', 2);
-    if (abs >= 1000) return scaled(1000.0, 'K', abs >= 100000 ? 1 : 2);
-    return '$value';
-  }
+  String _compactMoney(int value) => okxShort(value);
   String _money(int value) => '${value.toString().replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => '.')} altın';
   String _signedMoney(int value) => '${value >= 0 ? '+' : '-'}${_money(value.abs())}';
 
@@ -8738,14 +8724,7 @@ class _RoundResultDialogState extends State<_RoundResultDialog> {
   }
 
   static int _i(dynamic value) => value is num ? value.toInt() : int.tryParse('$value') ?? 0;
-  static String _fmt(int value) {
-    final negative=value<0;final abs=value.abs();
-    String scaled(num d,String s){var t=(abs/d).toStringAsFixed(2);while(t.contains('.') && t.endsWith('0')){t=t.substring(0,t.length-1);}if(t.endsWith('.')){t=t.substring(0,t.length-1);}return '${negative?'-':''}$t$s';}
-    if(abs>=1000000000)return scaled(1000000000,'B');
-    if(abs>=1000000)return scaled(1000000,'M');
-    if(abs>=1000)return scaled(1000,'K');
-    return '$value';
-  }
+  static String _fmt(int value) => okxShort(value);
   static String _delta(int value) => '${value >= 0 ? '+' : '-'}${_fmt(value.abs())}';
 
   Future<void> _shareResult() async {

@@ -10,12 +10,7 @@ Map<String, dynamic> _m(Object? v) => v is Map ? Map<String, dynamic>.from(v) : 
 List<dynamic> _l(Object? v) => v is List ? v : const [];
 int _i(Object? v) => v is num ? v.toInt() : int.tryParse('$v') ?? 0;
 
-String slotCompact(int v) {
-  if (v >= 1000000000) return '${(v / 1000000000).toStringAsFixed(v % 1000000000 == 0 ? 0 : 1)}B';
-  if (v >= 1000000) return '${(v / 1000000).toStringAsFixed(v % 1000000 == 0 ? 0 : 1)}M';
-  if (v >= 1000) return '${(v / 1000).toStringAsFixed(v % 1000 == 0 ? 0 : 1)}K';
-  return '$v';
-}
+String slotCompact(int v) => okxShort(v);
 
 /// Salon odasının canlı durumu: 3 sn'de bir yenilenir; odaya girince oturur,
 /// çıkınca kalkar. Ağ hatası oyunu durdurmaz, yalnız sosyal kısım bekler.

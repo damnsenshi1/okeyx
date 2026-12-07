@@ -93,6 +93,17 @@ class _OwnerCenterScreenState extends State<OwnerCenterScreen> {
   Future<void> _refresh({bool keepDetail = false}) async {
     try {
       final summary = await widget.api.staff2Get('summary');
+      // Açık sekme bu yetkilinin yetkisinde değilse ilk izinli sekmeye geç.
+      final perms = {...(summary['me'] is Map ? ((summary['me'] as Map)['permissions'] as List? ?? const []) : const []).map((e) => '$e')};
+      bool can(String id) => (_tabPerm[id] ?? const []).any(perms.contains);
+      if (!can(_tab)) {
+        final first = _tabPerm.keys.where(can).toList();
+        if (first.isEmpty) {
+          if (mounted) setState(() { _summary = summary; _loading = false; _error = 'Yönetim Merkezi\'nde açabileceğin bir bölüm yok. Yöneticinle iletişime geç.'; });
+          return;
+        }
+        _tab = first.first;
+      }
       Map<String, dynamic> list = const {};
       final q = <String, String>{if (_status.isNotEmpty) 'status': _status, if (_assignee.isNotEmpty) 'assignee': _assignee};
       if (_tab == 'complaints') list = await widget.api.staff2Get('complaints', q);
@@ -111,7 +122,7 @@ class _OwnerCenterScreenState extends State<OwnerCenterScreen> {
       });
       if (keepDetail && _detail != null) await _open('${_detail!['id']}');
     } catch (e) {
-      if (mounted) setState(() { _loading = false; _error = '$e'.contains('permission') ? 'Bu bölüm için yetkin yok.' : 'Veriler alınamadı.'; });
+      if (mounted) setState(() { _loading = false; _error = _isPermErr(e) ? _noPermText : 'Veriler alınamadı.'; });
     }
   }
 
@@ -122,7 +133,27 @@ class _OwnerCenterScreenState extends State<OwnerCenterScreen> {
     } catch (_) {}
   }
 
-  void _toast(String m) => ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(m), behavior: SnackBarBehavior.floating));
+  static const _noPermText = 'Bu işlem için yetkin yeterli değil. Yöneticinle iletişime geç.';
+  static bool _isPermErr(Object e) {
+    final t = '$e';
+    return t.contains('permission') || t.contains('403') || t.contains('not_staff') || t.contains('rank_too_low');
+  }
+
+  /// Her yetki hatası aynı, anlaşılır mesajla gösterilir (ham hata kodu yerine).
+  void _toast(String m) => ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(_isPermErr(m) && !m.contains('Kendinde') ? _noPermText : m), behavior: SnackBarBehavior.floating));
+
+  // Sekme → gereken yetki. Yetkisi olmayan sekmeyi hiç görmez.
+  static const _tabPerm = <String, List<String>>{
+    'players': ['players.view'],
+    'complaints': ['complaints.view', 'complaints.manage'],
+    'appeals': ['appeals.manage'],
+    'tickets': ['tickets.view', 'tickets.manage'],
+    'roles': ['roles.manage'],
+    'store': ['store.manage', 'economy.manage'],
+    'audit': ['audit.view'],
+    'risk': ['players.view'],
+  };
+  bool _canTab(String id) => (_tabPerm[id] ?? const []).any(_perms.contains);
 
   Future<void> _op(String op, {String target = '', String value = '', String status = '', String reason = '', int minutes = 0, int amount = 0, String currency = '', String ok = 'Kaydedildi'}) async {
     try {
@@ -229,6 +260,7 @@ class _OwnerCenterScreenState extends State<OwnerCenterScreen> {
   }
 
   Widget _tabBtn(String id, String label, int badge) {
+    if (_summary.isNotEmpty && !_canTab(id)) return const SizedBox.shrink();
     final on = _tab == id;
     return Padding(
       padding: const EdgeInsets.only(left: 6),
@@ -1043,7 +1075,13 @@ class _OwnerCenterScreenState extends State<OwnerCenterScreen> {
         builder: (d) => OkxAlert(
           backgroundColor: const Color(0xFF14241C),
           title: Text('$name • işlem geçmişi'),
-          content: SizedBox(width: 520, height: 360, child: ListView(children: [for (final r in rows) _auditRow(r)])),
+          content: SizedBox(
+            width: 520,
+            height: 360,
+            child: rows.isEmpty
+                ? Center(child: Text('$name henüz hiçbir yönetim işlemi yapmadı.\nYaptığı her işlem (ceza, rol, şikâyet, bakiye, ayar) burada görünecek.', textAlign: TextAlign.center, style: const TextStyle(color: OkeyXColors.muted, height: 1.4)))
+                : ListView(children: [for (final r in rows) _auditRow(r)]),
+          ),
           actions: [TextButton(onPressed: () => Navigator.pop(d), child: const Text('KAPAT'))],
         ),
       );
@@ -1083,17 +1121,53 @@ class _OwnerCenterScreenState extends State<OwnerCenterScreen> {
 
   Widget _auditView() {
     final rows = (_list['rows'] as List? ?? const []).map((e) => Map<String, dynamic>.from(e as Map)).toList();
-    return _box(rows.isEmpty ? const Center(child: Text('Kayıt yok.', style: TextStyle(color: OkeyXColors.muted))) : ListView(children: [for (final r in rows) _auditRow(r)]));
+    return _box(rows.isEmpty
+        ? const Center(child: Text('Henüz kayıtlı bir yönetim işlemi yok.', style: TextStyle(color: OkeyXColors.muted)))
+        : ListView(children: [for (final r in rows) _auditRow(r, showActor: true)]));
   }
 
-  Widget _auditRow(Map<String, dynamic> r) {
-    final extra = Map<String, dynamic>.from(r)..removeWhere((k, _) => const {'id', 'actor', 'action', 'created_at'}.contains(k));
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 3),
+  static const _actionNames = <String, String>{
+    'role_change': 'Rol değiştirdi', 'role_define': 'Rol tanımladı', 'role_delete': 'Rol sildi',
+    'warn': 'Uyarı verdi', 'mute': 'Susturdu', 'unmute': 'Susturmayı kaldırdı', 'ban': 'Banladı', 'unban': 'Banı kaldırdı',
+    'chat_lock': 'Sohbeti kilitledi', 'unchat_lock': 'Sohbet kilidini açtı', 'gift_lock': 'Hediyeyi kilitledi', 'ungift_lock': 'Hediye kilidini açtı',
+    'invite_lock': 'Daveti kilitledi', 'uninvite_lock': 'Davet kilidini açtı', 'table_ban': 'Masa banı verdi', 'untable_ban': 'Masa banını kaldırdı',
+    'chat_delete': 'Mesaj sildi', 'appeal_accept': 'İtirazı kabul etti', 'appeal_reject': 'İtirazı reddetti',
+    'complaint_assign': 'Şikâyeti üstlendi', 'complaint_status': 'Şikâyet durumunu değiştirdi', 'complaint_note': 'Şikâyete not ekledi',
+    'ticket_status': 'Destek kaydını güncelledi', 'ticket_reply': 'Destek kaydını yanıtladı', 'ticket_assign': 'Destek kaydını üstlendi',
+    'ticket_tx_review': 'Altın transferini inceledi', 'ticket_wallet_adjust': 'Destekten bakiye düzeltti',
+    'transfer_review': 'Yüksek transfer incelemeye alındı', 'wallet_adjust': 'Bakiye değiştirdi',
+    'config_update': 'Oyun ayarlarını değiştirdi', 'reward_config_update': 'Ödül ayarlarını değiştirdi', 'rtp_update': 'Kazanma oranını (RTP) değiştirdi',
+    'live_event_upsert': 'Etkinlik kaydetti', 'live_event_delete': 'Etkinlik sildi', 'account_delete': 'Hesap sildi', 'staff_delete_account': 'Hesap sildi',
+  };
+
+  Widget _auditRow(Map<String, dynamic> r, {bool showActor = false}) {
+    final action = '${r['action'] ?? ''}';
+    final label = _actionNames[action] ?? action.replaceAll('_', ' ');
+    final who = '${r['actor_name'] ?? (r['actor'] == 'system' ? 'Sistem' : 'Yetkili')}';
+    final target = r['target_name'] ?? r['player_id'] ?? r['target_id'];
+    final details = <String>[
+      if (target != null) 'Oyuncu: $target',
+      if (r['amount'] != null) 'Tutar: ${_int(r['amount']) > 0 ? '+' : ''}${_int(r['amount'])}',
+      if (r['before'] != null || r['after'] != null) '${r['before'] ?? '—'} → ${r['after'] ?? '—'}',
+      if (r['minutes'] != null && _int(r['minutes']) > 0) '${_int(r['minutes'])} dk',
+      if ((r['reason'] ?? '').toString().isNotEmpty) 'Sebep: ${r['reason']}',
+      if (r['status'] != null) 'Durum: ${r['status']}',
+      if (r['game'] != null) 'Oyun: ${r['game']}',
+      if (r['keys'] is List) 'Ayarlar: ${(r['keys'] as List).join(', ')}',
+      if (r['name'] != null && action.startsWith('role_')) 'Rol: ${r['name']}',
+    ];
+    return Container(
+      margin: const EdgeInsets.symmetric(vertical: 3),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+      decoration: BoxDecoration(color: Colors.white.withValues(alpha: .04), borderRadius: BorderRadius.circular(10)),
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        SizedBox(width: 70, child: Text(_ago(_int(r['created_at'])), style: const TextStyle(fontSize: 10.5, color: OkeyXColors.dim))),
-        SizedBox(width: 150, child: Text('${r['action']}', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: OkeyXColors.gold))),
-        Expanded(child: Text('${r['actor']} • ${extra.entries.where((e) => e.value != null).map((e) => '${e.key}: ${e.value}').join(' • ')}', style: const TextStyle(fontSize: 11, color: OkeyXColors.muted))),
+        SizedBox(width: 74, child: Text(_ago(_int(r['created_at'])), style: const TextStyle(fontSize: 10.5, color: OkeyXColors.dim))),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(showActor ? '$who • $label' : label, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: OkeyXColors.gold)),
+            if (details.isNotEmpty) Text(details.join(' • '), style: const TextStyle(fontSize: 11, color: OkeyXColors.muted)),
+          ]),
+        ),
       ]),
     );
   }

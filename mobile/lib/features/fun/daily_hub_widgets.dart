@@ -3,6 +3,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../widgets/okx_kit.dart';
+
 import '../../core/app_theme.dart';
 import '../../core/game_audio.dart';
 import '../lobby/lobby_api.dart';
@@ -11,7 +13,7 @@ import '../../widgets/animated_frame.dart';
 Map<String, dynamic> _m(dynamic v) => v is Map ? Map<String, dynamic>.from(v) : <String, dynamic>{};
 List<dynamic> _l(dynamic v) => v is List ? v : const [];
 int _i(dynamic v) => v is int ? v : v is num ? v.toInt() : int.tryParse('$v') ?? 0;
-String _money(int v) => v >= 1000000 ? '${(v / 1000000).toStringAsFixed(1)}M' : v >= 1000 ? '${(v / 1000).toStringAsFixed(v % 1000 == 0 ? 0 : 1)}K' : '$v';
+String _money(int v) => okxShort(v);
 
 /// Günlük Sandık: günün bütün görevleri bitince açılır. Hazırken sallanır ve
 /// parlar; açılınca kapak kalkar, altın saçılır.

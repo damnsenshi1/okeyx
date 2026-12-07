@@ -407,7 +407,8 @@ def staff_ticket(tid: str, actor_id: str, x_account_token: str | None = Header(N
 @router.get('/staff2/risk')
 def staff_risk(actor_id: str, x_account_token: str | None = Header(None)):
     """Hile/kötüye kullanma şüphesi: tek yönlü altın akan ikililer ve çok hesaplı cihazlar."""
-    _staff(actor_id, x_account_token)
+    svc = _staff(actor_id, x_account_token)
+    _run(svc.require, actor_id, 'players.view')
     from app.services.account_store import STORE
     return {'pairs': STORE.suspicious_pairs(100), 'devices': STORE.multi_account_devices(100), 'integrity': STORE.integrity_flagged(100)}
 
