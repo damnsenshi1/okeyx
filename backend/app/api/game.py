@@ -715,7 +715,7 @@ def _release_match_locks(room_id:str,pid:str|None=None)->None:
 
 
 DISCONNECT_GRACE_SECONDS=45
-ALLOWED_ENTRY_FEES=(500,1000,2000,5000,10000,20000,25000,50000,100000)
+ALLOWED_ENTRY_FEES=(500,1000,2000,5000,10000,20000,25000,50000,100000,250000,500000,1000000,5000000)
 QUICK_BOT_FILL_SECONDS=15
 BOT_NAMES={'easy':'Kolay Bot','medium':'Normal Bot','hard':'Zor Bot'}
 
@@ -912,6 +912,20 @@ def _hand_multipliers(room)->list[int]:
         if mult>0:out.append(mult)
     return out
 
+def _nobody_opened(room)->bool:
+    """101'de maçın oynanan hiçbir elinde kimse açmadı mı (Klasik Okey hariç)."""
+    if getattr(room.state,'variant','')=='duz':return False
+    hands=[h for h in (room.state.round_history or []) if not h.get('cancelled')]
+    if not hands:return False
+    for h in hands:
+        # Yalnız deste bitişiyle kapanan ve 4 oyuncunun da "açmadı" olarak
+        # kaydedildiği eller sayılır; biri bitirdiyse ya da kayıt eksikse iade yok.
+        if h.get('reason')!='stock_empty' or h.get('winner_seat') is not None:return False
+        rows=list((h.get('breakdown') or {}).values())
+        if len(rows)<4 or any(('opened' not in b) or b.get('opened') for b in rows):return False
+    return True
+
+
 def _settle_if_finished(room_id:str):
     try:
         _settle_match(room_id)
@@ -983,6 +997,14 @@ def _settle_match(room_id:str):
         winning_seats={ordered[0],ordered[1]} if room.state.turbo else {ordered[0]}
         winner_ids=[pid for seat,pid in m['player_ids'].items() if seat in winning_seats]
         result_kind='solo'
+
+    # 101 kuralı (kullanıcı kararı): maçta kimse el açmadıysa herkes masa giriş
+    # ücretini geri alır — kimse altın kaybetmez, kimse kazanmaz.
+    if _nobody_opened(room):
+        deltas={seat:0 for seat in range(4)}
+        winner_ids=[]
+        winning_seats=set()
+        result_kind='refund_nobody_opened'
 
     commission_rate=max(0,min(30,int(STORE.economy().get('commission_percent',15))))/100.0
     gross_deltas={seat:int(v) for seat,v in deltas.items()}
@@ -1111,7 +1133,7 @@ def _settle_match(room_id:str):
     m['settlement']={
         'stake':stake,'multiplier':x,'hand_multipliers':hand_multipliers,'mode':'turbo' if room.state.turbo else 'standard',
         'team_mode':room.state.team_mode,'result_kind':result_kind,'rankings':rankings,
-        'winner_seat':ordered[0],'winner_seats':sorted(winning_seats),
+        'winner_seat':(None if result_kind=='refund_nobody_opened' else ordered[0]),'winner_seats':sorted(winning_seats),
         'team_scores':room.team_score_map(scores),
         'commission_rate':commission_rate,'house_fee':house_fee,
         'gross_ledger_total':gross_total,'net_ledger_total':net_total,

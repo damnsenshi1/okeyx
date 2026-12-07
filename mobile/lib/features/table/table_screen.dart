@@ -378,10 +378,31 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
         onRemoteMic: (from) {
           if (!mounted || _voiceEnabled) return;
           final p = _list(_state['players']).map(_map).firstWhere((x) => '${x['player_id']}' == from, orElse: () => const <String, dynamic>{});
-          setState(() => _voiceInvite = '${p['name'] ?? 'Bir oyuncu'}');
-          Future<void>.delayed(const Duration(seconds: 8), () { if (mounted) setState(() => _voiceInvite = null); });
+          // Biri mikrofonu açınca masa OTOMATİK dinlenir (mikrofon izni gerekmez).
+          // Eskiden yalnız 8 sn'lik "DİNLE" daveti çıkıyordu; basmayan hiç duymuyordu.
+          unawaited(_autoListen(roomId, '${p['name'] ?? 'Bir oyuncu'}'));
+        },
+        reportDiag: (diag) async {
+          try { await _voiceApi.voiceDiag(roomId, diag); } catch (_) {}
         },
       );
+
+  Future<void> _autoListen(String roomId, String who) async {
+    if (_voiceEnabled || _voiceBusy) return;
+    _voiceBusy = true;
+    try {
+      final voice = _ensureVoice(roomId);
+      await voice.waitForIce();
+      await voice.join(_voicePeerIds()).timeout(const Duration(seconds: 10));
+      _voiceEnabled = true;
+      if (mounted) _tableNotice('$who konuşuyor • masa sesi açıldı');
+    } catch (_) {
+      if (mounted) setState(() => _voiceInvite = who);
+    } finally {
+      _voiceBusy = false;
+      if (mounted) setState(() {});
+    }
+  }
 
   /// Dinlemeden önce yalnızca kanalı izle: biri mikrofon açarsa "dinle" daveti çıkar.
   Future<void> _autoJoinVoice() async {
@@ -7682,8 +7703,10 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     }
     final viewerRank = _integer(viewerSettlement['rank'], fallback: 99);
     final winningSeats = _list(settlement['winner_seats']).map((e) => _integer(e)).toSet();
-    final viewerWon = finished && (winningSeats.isNotEmpty ? winningSeats.contains(viewerSeat) : viewerRank <= 2);
-    if (finished) {
+    // 101: maçta kimse açmadıysa masa ücretleri iade edilir (kazanan/kaybeden yok).
+    final refunded = finished && '${settlement['result_kind']}' == 'refund_nobody_opened';
+    final viewerWon = finished && !refunded && (winningSeats.isNotEmpty ? winningSeats.contains(viewerSeat) : viewerRank <= 2);
+    if (finished && !refunded) {
       unawaited(GameAudio.sfx(viewerWon ? 'win' : 'lose', enabled: _soundEnabled, volume: .70));
       if (viewerWon && viewerDelta > 0) {
         Future<void>.delayed(const Duration(milliseconds: 650), () => unawaited(GameAudio.sfx('coin_shower', enabled: _soundEnabled, volume: .7)));
@@ -7747,7 +7770,9 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     final winner = players.firstWhere((p) => _integer(p['seat']) == winnerSeat, orElse: () => const <String, dynamic>{});
     final title = _state['round_end_reason'] == 'four_pairs_cancelled'
         ? 'EL İPTAL EDİLDİ'
-        : finished
+        : refunded
+            ? 'KİMSE AÇMADI • ÜCRETLER İADE'
+            : finished
             ? (viewerWon ? 'KAZANDIN!' : 'KAYBETTİN')
             : winner.isNotEmpty
                 ? (winnerSeat == viewerSeat ? 'ELİ KAZANDIN!' : '${winner['name']} ELİ KAZANDI')

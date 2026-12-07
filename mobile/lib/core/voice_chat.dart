@@ -25,7 +25,12 @@ class VoiceChatService {
     required this.onError,
     this.onRemoteMic,
     required this.sendSignal,
+    this.reportDiag,
   });
+
+  /// Tanı kaydı (sunucuya): bağlantı kuruldu/koptu, hangi yol (doğrudan/aracı).
+  /// Gerçek cihazda sesin neden gitmediğini görebilmek için.
+  final Future<void> Function(Map<String, dynamic> diag)? reportDiag;
 
   /// Sinyali sunucunun canlı hattına gönderir (to boşsa masadaki herkese).
   final Future<void> Function(String to, Map<String, dynamic> data) sendSignal;
@@ -246,16 +251,42 @@ class VoiceChatService {
 
   StreamSubscription<Map<String, dynamic>>? _liveSub;
 
+  // Sinyaller eş başına SIRAYLA işlenir: aday (candidate) teklif işlenmeden önce
+  // gelirse kaybolmasın diye. Mobil veride aracı (TURN) adayları tam da bu
+  // yüzden düşüyor, bağlantı hiç kurulamıyordu.
+  final Map<String, Future<void>> _signalChain = {};
+  final Map<String, List<RTCIceCandidate>> _pendingCandidates = {};
+
+  void _enqueueSignal(Map<String, dynamic> payload) {
+    final from = '${payload['from'] ?? ''}';
+    final prev = _signalChain[from] ?? Future<void>.value();
+    _signalChain[from] = prev.then((_) => _handleSignal(payload)).catchError((Object e) {
+      debugPrint('OKEYX_VOICE_QUEUE $e');
+    });
+  }
+
+  Future<void> _flushCandidates(String remoteId, RTCPeerConnection pc) async {
+    final list = _pendingCandidates.remove(remoteId);
+    if (list == null) return;
+    for (final c in list) {
+      try {
+        await pc.addCandidate(c);
+      } catch (e) {
+        debugPrint('OKEYX_VOICE_CAND $e');
+      }
+    }
+  }
+
   Future<void> _subscribe() async {
     if (_liveSub != null) return;
     _liveSub = LiveHub.instance.events.listen((ev) {
       if ('${ev['type']}' != 'voice_signal' || '${ev['room_id']}' != roomId) return;
-      unawaited(_handleSignal(Map<String, dynamic>.from(ev)));
+      _enqueueSignal(Map<String, dynamic>.from(ev));
     });
     // Eski sürüm uyumluluğu için Supabase kanalını da DİNLE (göndermeyiz).
     try {
       final channel = client.channel('okeyx_voice_$roomId');
-      channel.onBroadcast(event: 'signal', callback: (payload) => unawaited(_handleSignal(Map<String, dynamic>.from(payload))));
+      channel.onBroadcast(event: 'signal', callback: (payload) => _enqueueSignal(Map<String, dynamic>.from(payload)));
       channel.subscribe();
       _channel = channel;
     } catch (_) {}
@@ -265,6 +296,10 @@ class VoiceChatService {
     final pc = await createPeerConnection({
       'iceServers': _iceServers,
       'sdpSemantics': 'unified-plan',
+      'iceTransportPolicy': 'all',
+      'iceCandidatePoolSize': 2,
+      'bundlePolicy': 'max-bundle',
+      'continualGatheringPolicy': 'gather_continually',
     }, {
       'mandatory': {},
       'optional': [
@@ -295,6 +330,10 @@ class VoiceChatService {
       unawaited(_applyRemoteMute(track, _muted.contains(remoteId)));
     };
     pc.onConnectionState = (state) {
+      if (state == RTCPeerConnectionState.RTCPeerConnectionStateConnected ||
+          state == RTCPeerConnectionState.RTCPeerConnectionStateFailed) {
+        unawaited(_diag(remoteId, pc, state == RTCPeerConnectionState.RTCPeerConnectionStateConnected ? 'connected' : 'failed'));
+      }
       if (state == RTCPeerConnectionState.RTCPeerConnectionStateFailed) {
         // Bağlantı koptu: kısa süre sonra yeniden dene.
         Future<void>.delayed(const Duration(seconds: 2), () async {
@@ -375,21 +414,26 @@ class VoiceChatService {
           await pc.setLocalDescription(RTCSessionDescription('', 'rollback'));
         }
         await pc.setRemoteDescription(RTCSessionDescription('${data['sdp'] ?? ''}', 'offer'));
+        await _flushCandidates(from, pc);
         final answer = await pc.createAnswer({'offerToReceiveAudio': 1});
         await pc.setLocalDescription(answer);
         await _sendTo(from, {'type': 'answer', 'sdp': answer.sdp});
       } else if (type == 'answer') {
         if (pc.signalingState == RTCSignalingState.RTCSignalingStateHaveLocalOffer) {
           await pc.setRemoteDescription(RTCSessionDescription('${data['sdp'] ?? ''}', 'answer'));
+          await _flushCandidates(from, pc);
         }
       } else if (type == 'candidate') {
         final candidate = '${data['candidate'] ?? ''}';
         if (candidate.isNotEmpty) {
-          await pc.addCandidate(RTCIceCandidate(
-            candidate,
-            data['sdpMid'] as String?,
-            (data['sdpMLineIndex'] as num?)?.toInt(),
-          ));
+          final c = RTCIceCandidate(candidate, data['sdpMid'] as String?, (data['sdpMLineIndex'] as num?)?.toInt());
+          final remote = await pc.getRemoteDescription();
+          if (remote == null) {
+            // Teklif/yanıt henüz işlenmedi: adayı beklet, kaybetme.
+            _pendingCandidates.putIfAbsent(from, () => <RTCIceCandidate>[]).add(c);
+          } else {
+            await pc.addCandidate(c);
+          }
         }
       }
     } catch (e) {
@@ -407,6 +451,50 @@ class VoiceChatService {
     } catch (e) {
       debugPrint('OKEYX_VOICE_SIGNAL $e');
     }
+  }
+
+  final Set<String> _diagSent = {};
+
+  Future<void> _diag(String remoteId, RTCPeerConnection pc, String state) async {
+    final report = reportDiag;
+    if (report == null || _disposed) return;
+    final key = '$remoteId:$state';
+    if (!_diagSent.add(key)) return;
+    String local = '', remote = '', proto = '';
+    var relayCands = 0, srflxCands = 0, hostCands = 0;
+    try {
+      final stats = await pc.getStats();
+      final byId = {for (final r in stats) r.id: r.values};
+      for (final r in stats) {
+        final v = r.values;
+        if (r.type == 'local-candidate') {
+          final t = '${v['candidateType'] ?? ''}';
+          if (t == 'relay') relayCands++;
+          if (t == 'srflx') srflxCands++;
+          if (t == 'host') hostCands++;
+        }
+        if (r.type == 'candidate-pair' && (v['state'] == 'succeeded' && (v['nominated'] == true || '${v['nominated']}' == 'true'))) {
+          local = '${byId[v['localCandidateId']]?['candidateType'] ?? ''}';
+          remote = '${byId[v['remoteCandidateId']]?['candidateType'] ?? ''}';
+          proto = '${byId[v['localCandidateId']]?['protocol'] ?? ''}';
+        }
+      }
+    } catch (_) {}
+    final turnCount = _iceServers.where((e) => '${e['urls']}'.contains('turn')).length;
+    try {
+      await report({
+        'state': state,
+        'peer': remoteId.length > 8 ? remoteId.substring(0, 8) : remoteId,
+        'local': local,
+        'remote': remote,
+        'proto': proto,
+        'relay_cands': relayCands,
+        'srflx_cands': srflxCands,
+        'host_cands': hostCands,
+        'turn_servers': turnCount,
+        'mic': _micOn,
+      });
+    } catch (_) {}
   }
 
   void _startLevelMeter() {
