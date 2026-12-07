@@ -4475,6 +4475,9 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                                     Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                                       label('GİRİŞ'),
                                       seg<int>(const [(1000, '1K'), (5000, '5K'), (10000, '10K'), (25000, '25K'), (100000, '100K')], entryFee, (v) => entryFee = v),
+                                      const SizedBox(height: 4),
+                                      // Yüksek masalar (1.1.3): turbo'da masa ücretinin 10 katı bakiye gerekir.
+                                      seg<int>(const [(250000, '250K'), (500000, '500K'), (1000000, '1M'), (5000000, '5M')], entryFee, (v) => entryFee = v),
                                       const SizedBox(height: 6),
                                       label('EL SAYISI'),
                                       seg<int>(const [(1, '1 El'), (2, '2 El'), (3, '3 El')], rounds, (v) => rounds = v),
