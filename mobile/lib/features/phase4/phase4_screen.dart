@@ -536,12 +536,14 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
                   const SizedBox(height: 6),
                   Text('${item['name']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w900)),
                   Text(item['equipped'] == true ? 'Kullanılıyor' : 'Dokun, kullan', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: item['equipped'] == true ? OkeyXColors.mint : Colors.white54)),
-                  if ('${item['category']}' == 'music_kit' || '${item['category']}' == 'victory_fx' || '${item['category']}' == 'spawn_fx' || (item['equipped'] == true && item['default'] != true))
+                  if ('${item['category']}' == 'music_kit' || '${item['category']}' == 'sound_pack' || '${item['category']}' == 'victory_fx' || '${item['category']}' == 'spawn_fx' || (item['equipped'] == true && item['default'] != true))
                     Padding(
                       padding: const EdgeInsets.only(top: 6),
                       child: Wrap(spacing: 6, runSpacing: 4, children: [
                         if ('${item['category']}' == 'music_kit')
-                          _miniAction(Icons.play_arrow_rounded, 'DİNLE', () => unawaited(GameAudio.playMusicKit('${item['id']}.ogg', enabled: true))),
+                          _miniAction(Icons.play_arrow_rounded, 'DİNLE', () => unawaited(GameAudio.playMusicKit(GameAudio.musicKitAsset('${item['id']}'), enabled: true))),
+                        if ('${item['category']}' == 'sound_pack')
+                          _miniAction(Icons.play_arrow_rounded, 'DİNLE', () => unawaited(GameAudio.previewSoundPack('${item['id']}'))),
                         if ('${item['category']}' == 'victory_fx' || '${item['category']}' == 'spawn_fx')
                           _miniAction(Icons.visibility_rounded, 'ÖNİZLE', () => _previewFx(item)),
                         if (item['equipped'] == true && item['default'] != true)

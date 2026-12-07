@@ -20,6 +20,7 @@ import '../../widgets/chat_feed.dart';
 import '../../widgets/cosmetic_fx.dart';
 import '../../widgets/gift_art.dart';
 import '../../widgets/okx_kit.dart';
+import '../../core/cosmetic_catalog.dart';
 import '../../widgets/tile_widget.dart';
 import '../../widgets/premium_radio_panel.dart';
 import '../../widgets/real_rack.dart';
@@ -1253,7 +1254,8 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
                 // İsim her zaman görünür: önce isim, sonra küçük etiketler (LV üstte yok, yer açmak için).
                 ConstrainedBox(
                   constraints: const BoxConstraints(minWidth: 40, maxWidth: 110),
-                  child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: vip > 0 ? const Color(0xFFFFE3A0) : OkeyXColors.cream)),
+                  // Mağazadan alınan isim rengi + rozet masada da görünür.
+                  child: cosmeticName(name, _map(player['loadout']), size: 12, fallback: vip > 0 ? const Color(0xFFFFE3A0) : OkeyXColors.cream),
                 ),
                 if (vip > 0) ...[const SizedBox(width: 3), const Icon(Icons.workspace_premium_rounded, size: 11, color: OkeyXColors.gold)],
                 if (_state['team_mode'] == 'paired') ...[const SizedBox(width: 5), _seatTag('EŞİN', mint: true)],
@@ -1270,7 +1272,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
           crossAxisAlignment: side == 1 ? CrossAxisAlignment.end : CrossAxisAlignment.start,
           children: [
             Row(mainAxisSize: MainAxisSize.min, children: [
-              Flexible(child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: vip > 0 ? const Color(0xFFFFE3A0) : OkeyXColors.cream))),
+              Flexible(child: cosmeticName(name, _map(player['loadout']), size: 12.5, fallback: vip > 0 ? const Color(0xFFFFE3A0) : OkeyXColors.cream)),
               if (vip > 0) ...[const SizedBox(width: 4), const Icon(Icons.workspace_premium_rounded, size: 12, color: OkeyXColors.gold)],
             ]),
             const SizedBox(height: 4),

@@ -1,6 +1,7 @@
-OKEYX 1.1.5 (build 359)
+OKEYX 1.1.6 (build 360)
 
-• Türkçe sayılar: tutarlar milyona kadar tam yazılır (250.000), sonra 2,5 Mn • 500 Mr • 1,2 Tn • Ktr • Kn. Artık hiçbir ekranda "5000M" gibi garip gösterim yok; her yer aynı biçimi kullanır.
-• Yönetim Merkezi › işlem geçmişi: yetkilinin tüm işlemleri (ceza, rol, şikâyet, destek, bakiye, ayar, etkinlik) tek listede, Türkçe ve okunur. İşlem yoksa "henüz işlem yapmadı" yazar.
-• Yetki: yetkilinin açamayacağı sekmeler artık görünmez; yetkinin yetmediği bir işlemde "Bu işlem için yetkin yeterli değil. Yöneticinle iletişime geç." yazar.
-• Güvenlik: bakiyeye 1 katrilyonluk güvenli üst sınır konuldu (sayı taşmasını önler).
+• İsim rengi ve rozet artık her yerde: masadaki rakip adlarında, lobideki arkadaş listesinde ve sıralamada da görünür (önceden yalnız sohbette görünüyordu).
+• Mağaza önizlemeleri: unvan profil kartı gibi, rozet ismin yanında, sohbet efekti örnek mesaj balonuyla gösterilir.
+• Satın almadan önce dinle/izle: müzik kitleri ve ses paketleri DİNLE, zafer ve giriş efektleri ÖNİZLE ile denenebilir. Klasik müzik kiti de artık çalar.
+• Sakura, Buz ve Boğaz taşları masada kendi renk tonlarıyla görünür.
+• Mağazada satılan her ürün için otomatik kontrol: önizlemesi ya da oyunda karşılığı olmayan ürün bir daha satışa çıkamaz.

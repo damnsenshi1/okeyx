@@ -325,6 +325,9 @@ _TileSkinStyle _skin(String id) => switch (id) {
       'tiles_lavender' => const _TileSkinStyle([Color(0xFFF8F4FF), Color(0xFFE4DAFB), Color(0xFFC3B2EE)], [Color(0xFFA996DA), Color(0xFF5B4A8E)], Color(0xFF8A76C6)),
       'tiles_obsidian' => const _TileSkinStyle([Color(0xFF3A3350), Color(0xFF2A2440), Color(0xFF1A1630)], [Color(0xFF231E36), Color(0xFF0C0A16)], Color(0xFF4A4068)),
       'tiles_carbon' => const _TileSkinStyle([Color(0xFFF8F8F7), Color(0xFFE5E5E1), Color(0xFFB9BAB6)], [Color(0xFF8D9093), Color(0xFF3E4245)], Color(0xFF575B5F)),
+      'tiles_sakura' => const _TileSkinStyle([Color(0xFFFFF6FA), Color(0xFFFBDDEA), Color(0xFFEFB6CF)], [Color(0xFFDE9BB8), Color(0xFF8E4A68)], Color(0xFFD07AA0)),
+      'tiles_ice' => const _TileSkinStyle([Color(0xFFF6FDFF), Color(0xFFDDF3FB), Color(0xFFB4E0F0)], [Color(0xFF93C8DD), Color(0xFF3F7389)], Color(0xFF6FB2CC)),
+      'tiles_bosphorus' => const _TileSkinStyle([Color(0xFFF4F8FF), Color(0xFFD9E6F8), Color(0xFFAFC6E8)], [Color(0xFF8AA7D2), Color(0xFF2E4D7C)], Color(0xFF5B80B5)),
       _ => const _TileSkinStyle([Color(0xFFFFFEF8), Color(0xFFF8F0DC), Color(0xFFECDFBF)], [Color(0xFFD8C599), Color(0xFF7B6640)], Color(0xFFB8A07A)),
     };
 

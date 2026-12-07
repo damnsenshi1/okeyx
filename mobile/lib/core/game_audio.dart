@@ -208,6 +208,19 @@ class GameAudio {
     try{if(_bgRadio&&_radioPlaying)unawaited(_radio.play());}catch(_){}
     try{if(_bgAmbience&&_ambiencePlaying)await _ambience.resume();}catch(_){}
   }
+  /// Mağaza önizlemesi: ses paketinin taş seslerini sırayla çalar (taş al, koy, at).
+  static Future<void> previewSoundPack(String id,{bool enabled=true}) async {
+    if(!enabled)return;
+    final suffix=switch(id){'sound_wood'=>'_wood','sound_retro'=>'_retro','sound_soft'=>'_soft',_=>''};
+    for(final n in const ['tile_pick','tile_drop','discard']){
+      try{final p=AudioPlayer();await p.setAudioContext(_ctx);await p.setVolume(_sfxVolume.clamp(.4,1).toDouble());await p.play(AssetSource('sfx/$n$suffix.ogg'));unawaited(Future<void>.delayed(const Duration(seconds:2),p.dispose));}catch(e){debugPrint('OKEYX_SOUNDPACK $e');}
+      await Future<void>.delayed(const Duration(milliseconds:420));
+    }
+  }
+
+  /// Müzik kiti dosyası (klasik kitin ayrı dosyası yok: yumuşak zafer melodisi).
+  static String musicKitAsset(String id)=>id.startsWith('music_kit_')&&id!='music_kit_classic'?'$id.ogg':'victory_soft.ogg';
+
   static Future<void> playMusicKit(String asset,{bool enabled=true,Duration maxDuration=const Duration(seconds:8)}) async {
     if(!enabled||asset.isEmpty)return;final r=_radioPlaying,m=_musicPlaying;try{if(r)await _radio.setVolume(_radioVolume*.12);if(m)await _music.setVolume(_musicVolume*.10);await _victory.stop();await _victory.setAudioContext(_musicCtx);await _victory.setReleaseMode(ReleaseMode.stop);await _victory.setVolume((_musicVolume*1.5).clamp(.25,.9).toDouble());await _victory.play(AssetSource('sfx/$asset'));await Future.any([_victory.onPlayerComplete.first,Future.delayed(maxDuration)]);}catch(e){debugPrint('OKEYX_KIT $e');}finally{final f=_voiceDucked ? .24 : 1.0;if(r&&_radioPlaying)await _radio.setVolume(_radioVolume*f);if(m&&_musicPlaying)await _music.setVolume(_musicVolume*f);}}
 }
