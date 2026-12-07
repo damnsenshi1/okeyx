@@ -16,4 +16,16 @@ void main() {
     expect(okxShort(1000000000000000000), '1 Kn');
     expect(okxShort(-2500000), '-2,5 Mn');
   });
+
+  test('Kısa tutar girişi: 5m, 2,5mn, 500bin, 1mr, 250k', () {
+    expect(okxParseAmount('5m'), 5000000);
+    expect(okxParseAmount('2,5 mn'), 2500000);
+    expect(okxParseAmount('2.5M'), 2500000);
+    expect(okxParseAmount('500bin'), 500000);
+    expect(okxParseAmount('250k'), 250000);
+    expect(okxParseAmount('1mr'), 1000000000);
+    expect(okxParseAmount('1 milyar'), 1000000000);
+    expect(okxParseAmount('1.250.000'), 1250000);
+    expect(okxParseAmount('abc'), 0);
+  });
 }

@@ -1132,6 +1132,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     return OkxLobbyData(
       name: _profile.displayName,
       avatarUrl: _profile.avatarUrl,
+      loadout: {for (final c in _list(_phase4Hub['cosmetics']).map(_map).where((c) => c['equipped'] == true)) '${c['category']}': '${c['id']}'},
       level: _level,
       xpProgress: progress.toDouble(),
       xpText: nextXp > levelStart ? '${okxFormat(xp - levelStart)} / ${okxFormat(nextXp - levelStart)}' : '${okxFormat(xp)} XP',
@@ -4893,26 +4894,15 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     try { final rows = await _api.searchPlayers(query.trim()); if (mounted) setState(() => _searchResults = rows); } catch (e) { _flash(_friendly(e)); }
   }
 
-  int _parseCoinTransferAmount(String raw) {
-    var text=raw.trim().toLowerCase().replaceAll(RegExp(r'\s+'), '');
-    if(text.isEmpty)return 0;
-    var multiplier=1;
-    final hasSuffix=text.endsWith('k')||text.endsWith('m')||text.endsWith('b');
-    if(text.endsWith('k')){multiplier=1000;text=text.substring(0,text.length-1);}
-    else if(text.endsWith('m')){multiplier=1000000;text=text.substring(0,text.length-1);}
-    else if(text.endsWith('b')){multiplier=1000000000;text=text.substring(0,text.length-1);}
-    if(!hasSuffix)text=text.replaceAll('.', '').replaceAll(',', '');
-    final value=double.tryParse(text.replaceAll(',', '.'));
-    if(value==null||value<=0)return 0;
-    return (value*multiplier).round();
-  }
+  int _parseCoinTransferAmount(String raw) => okxParseAmount(raw);
+
 
   Future<void> _showCoinTransfer(Map<String,dynamic> friend) async {
     if(_busy)return;
     final targetId='${friend['id']??''}'.trim();
     if(targetId.isEmpty)return;
     final name='${friend['name']??'Arkadaş'}';
-    final controller=TextEditingController(text:'100K');
+    final controller=TextEditingController(text:'100bin');
     var selected=100000;
     final amount=await showDialog<int>(context:context,builder:(dialogContext)=>StatefulBuilder(builder:(dialogContext,setLocal){
       final parsed=_parseCoinTransferAmount(controller.text);
@@ -4923,9 +4913,9 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         content:SizedBox(width:430,child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[
           Text('Bakiyen ${_format(_chips)} altın • Transferler kayıt altındadır; aynı cihazdaki hesaplar arasında yapılamaz.',style:const TextStyle(fontSize:11,color:Colors.white54)),
           const SizedBox(height:10),
-          Wrap(spacing:6,runSpacing:6,children:[for(final q in const [10000,100000,500000,1000000,5000000,10000000]) ChoiceChip(label:Text(_format(q)),selected:selected==q,onSelected:(_){selected=q;controller.text=q>=1000000?'${q~/1000000}M':'${q~/1000}K';setLocal((){});})]),
+          Wrap(spacing:6,runSpacing:6,children:[for(final q in const [10000,100000,500000,1000000,5000000,10000000]) ChoiceChip(label:Text(_format(q)),selected:selected==q,onSelected:(_){selected=q;controller.text=q>=1000000?'${q~/1000000}m':'${q~/1000}bin';setLocal((){});})]),
           const SizedBox(height:10),
-          TextField(controller:controller,keyboardType:const TextInputType.numberWithOptions(decimal:true),onChanged:(_)=>setLocal((){selected=0;}),decoration:const InputDecoration(labelText:'Miktar',hintText:'100K • 1M • 2000000',prefixIcon:Icon(Icons.monetization_on_rounded))),
+          TextField(controller:controller,keyboardType:TextInputType.text,onChanged:(_)=>setLocal((){selected=0;}),decoration:const InputDecoration(labelText:'Miktar',hintText:'5m • 2,5mn • 500bin • 1mr',prefixIcon:Icon(Icons.monetization_on_rounded))),
           const SizedBox(height:7),
           Text(parsed<1?'Miktarı yaz.':parsed>_chips?'Bakiyen yetersiz.':'Gönderilecek: ${_format(parsed)} altın',style:TextStyle(fontSize:11.5,fontWeight:FontWeight.w800,color:enough?OkeyXColors.mint:OkeyXColors.danger)),
         ])),

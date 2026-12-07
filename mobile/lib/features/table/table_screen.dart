@@ -1646,7 +1646,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
         padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
         shadows: const [BoxShadow(color: Color(0x66000000), blurRadius: 10, offset: Offset(0, 4))],
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Text(widget.profile.displayName, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: OkeyXColors.cream)),
+          cosmeticName(widget.profile.displayName, _map(_playerAtSeat(_viewerSeat)['loadout']), size: 12, fallback: OkeyXColors.cream),
           FittedBox(fit: BoxFit.scaleDown, child: Row(mainAxisSize: MainAxisSize.min, children: [
             const OkxCoin(size: 11),
             const SizedBox(width: 4),
@@ -4172,19 +4172,8 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
   String _tileSkinForSeat(int seat){for(final raw in _list(_state['players'])){final p=_map(raw);if(_integer(p['seat'])==seat){final v='${_map(p['loadout'])['tiles']??'tiles_ivory'}';return v.isEmpty?'tiles_ivory':v;}}return 'tiles_ivory';}
   String get _viewerTileSkin=>_tileSkinForSeat(_viewerSeat);
 
-  int _parseTableTransferAmount(String raw) {
-    var text=raw.trim().toLowerCase().replaceAll(' ', '');
-    if(text.isEmpty)return 0;
-    var multiplier=1;
-    final hasSuffix=text.endsWith('k')||text.endsWith('m')||text.endsWith('b');
-    if(text.endsWith('k')){multiplier=1000;text=text.substring(0,text.length-1);}
-    else if(text.endsWith('m')){multiplier=1000000;text=text.substring(0,text.length-1);}
-    else if(text.endsWith('b')){multiplier=1000000000;text=text.substring(0,text.length-1);}
-    if(!hasSuffix)text=text.replaceAll('.', '').replaceAll(',', '');
-    final value=double.tryParse(text.replaceAll(',', '.'));
-    if(value==null||value<=0)return 0;
-    return (value*multiplier).round();
-  }
+  int _parseTableTransferAmount(String raw) => okxParseAmount(raw);
+
 
   Future<void> _sendCoinsAtTable(String targetId, String name) async {
     if (_busy || targetId.isEmpty || targetId == widget.profile.userId) return;
@@ -4210,11 +4199,12 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
                 TextField(
                   controller: controller,
                   autofocus: true,
-                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  // Harf yazılabilsin diye metin klavyesi: "5m", "500 bin", "1mr".
+                  keyboardType: TextInputType.text,
                   onChanged: (_) => setLocal(() {}),
                   decoration: const InputDecoration(
                     labelText: 'Gönderilecek altın',
-                    hintText: 'Örn. 1250000 veya 1.25M',
+                    hintText: 'Örn. 5m • 2,5mn • 500bin • 1mr',
                     prefixIcon: Icon(Icons.monetization_on_rounded),
                   ),
                 ),
@@ -6125,6 +6115,12 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       at: _integer(e['created_at']),
       avatarUrl: p.isEmpty ? (e['avatar_url'] == null ? null : '${e['avatar_url']}') : _avatarUrlOf(p),
       mine: seat == _viewerSeat,
+      // Mağaza kozmetikleri masa sohbetinde de: isim rengi, rozet, unvan, sohbet efekti, çerçeve.
+      nameColor: kNameColors['${_map(p['loadout'])['name_color'] ?? ''}'],
+      badgeEmoji: kBadgeEmojis['${_map(p['loadout'])['badge'] ?? ''}'],
+      title: cosmeticTitle(_map(p['loadout'])),
+      chatFx: (() { final fx = '${_map(p['loadout'])['chat_fx'] ?? ''}'; return fx.isEmpty || fx == 'chat_fx_none' ? null : fx; })(),
+      frameId: (() { final f = '${_map(p['loadout'])['frame'] ?? ''}'; return f.isEmpty || f == 'frame_none' ? null : f; })(),
     );
   }
 

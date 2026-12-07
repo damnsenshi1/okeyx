@@ -1007,6 +1007,13 @@ class Community:
             return {**{k: m[k] for k in ('id', 'at')}, 'deleted': True, 'text': '', 'player_id': m.get('player_id'), 'name': m.get('name')}
         out = deepcopy(m)
         out['online'] = live_hub.is_online(m.get('player_id', ''))
+        # Kozmetikler OKUNURKEN güncel: sonradan takılan isim rengi/efekt eski
+        # mesajlarda da görünür (eskiden yazıldığı anki hali kalıyordu).
+        if m.get('player_id'):
+            try:
+                out['cosmetics'] = self.cosmetics_of(m['player_id'])
+            except Exception:
+                pass
         return out
 
     def _page(self, rows: list, viewer: str, before: str = '', limit: int = 30, can_mod: bool = False, min_at: float = 0) -> dict:

@@ -931,6 +931,31 @@ String okxFormat(int n) {
   return neg ? '-$b' : b.toString();
 }
 
+/// Kısa tutar girişi: "5m", "2,5 mn", "500 bin", "1mr", "250k", "1.250.000".
+/// Türkçe: k/b/bin = bin • m/mn/milyon = milyon • mr/milyar = milyar • tn/trilyon = trilyon.
+int okxParseAmount(String raw) {
+  var t = raw.trim().toLowerCase().replaceAll(RegExp(r'\s+'), '');
+  if (t.isEmpty) return 0;
+  const suffixes = [('trilyon', 1000000000000), ('milyar', 1000000000), ('milyon', 1000000), ('tn', 1000000000000), ('mr', 1000000000), ('mn', 1000000), ('bin', 1000), ('m', 1000000), ('k', 1000), ('b', 1000)];
+  var mult = 1;
+  for (final (suf, m) in suffixes) {
+    if (t.endsWith(suf)) {
+      mult = m;
+      t = t.substring(0, t.length - suf.length);
+      break;
+    }
+  }
+  if (mult == 1) {
+    t = t.replaceAll('.', '').replaceAll(',', '');
+  } else {
+    // "2,5m" ve "2.5m" ikisi de 2,5 milyon.
+    t = t.replaceAll(',', '.');
+  }
+  final v = double.tryParse(t);
+  if (v == null || v <= 0) return 0;
+  return (v * mult).round();
+}
+
 /// Oyunun TEK kısa sayı biçimi (Türkçe): milyona kadar tam yazılır (12.500),
 /// sonra 2,5 Mn • 459,7 Mn • 500 Mr • 1,2 Tn • 3 Ktr • 1 Kn. Tüm ekranlar bunu kullanır.
 String okxShort(int n) {

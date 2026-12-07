@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../core/app_theme.dart';
+import '../../core/cosmetic_catalog.dart';
 import '../../core/game_audio.dart';
 import '../../core/okx_perf.dart';
 import '../../design/okx_assets.dart';
@@ -31,6 +32,8 @@ class OkxLobbyData {
   final int dmUnread;
   /// Takılı avatar çerçevesi (kozmetik kimliği) ve günlük çark hazır mı.
   final String? frameId;
+  /// Kuşanılmış kozmetikler (isim rengi, rozet): lobide kendi adın da renkli.
+  final Map<String, dynamic> loadout;
   final bool wheelReady;
   const OkxLobbyData({
     required this.name,
@@ -50,6 +53,7 @@ class OkxLobbyData {
     this.chatPreview,
     this.dmUnread = 0,
     this.frameId,
+    this.loadout = const {},
     this.wheelReady = false,
   });
 }
@@ -233,7 +237,9 @@ class _ProfileBlock extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Row(mainAxisSize: MainAxisSize.min, children: [
-                Flexible(child: Text(data.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: OkxText.title.copyWith(fontSize: narrow ? 14 : 16, fontStyle: FontStyle.italic))),
+                Flexible(child: (kNameColors[data.loadout['name_color']] != null || kBadgeEmojis[data.loadout['badge']] != null)
+                    ? cosmeticName(data.name, data.loadout, size: narrow ? 14 : 16, fallback: Colors.white)
+                    : Text(data.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: OkxText.title.copyWith(fontSize: narrow ? 14 : 16, fontStyle: FontStyle.italic))),
                 const SizedBox(width: 6),
                 OkxLevelBadge(level: data.level, size: height * .5),
                 const SizedBox(width: 2),

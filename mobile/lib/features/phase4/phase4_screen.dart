@@ -943,7 +943,12 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
 
   Future<void> _buyCosmetic(String id) => _run(() async {
         final out = await widget.api.buyCosmetic(id);
-        _toast(out['ok'] == true ? 'Eşya envantere eklendi.' : '${out['code'] ?? 'Satın alınamadı.'}');
+        // Alınan ürün hemen takılır: "aldım ama görünmüyor" olmasın.
+        var equipped = false;
+        if (out['ok'] == true) {
+          try { equipped = (await widget.api.equipCosmetic(id))['ok'] == true; } catch (_) {}
+        }
+        _toast(out['ok'] == true ? (equipped ? 'Satın alındı ve kullanılıyor.' : 'Eşya envantere eklendi.') : '${out['code'] ?? 'Satın alınamadı.'}');
         if (out['ok'] == true) unawaited(GameAudio.sfx('reward', enabled: widget.soundEnabled, volume: .76));
         await _load(); widget.onWalletChanged?.call();
       });
