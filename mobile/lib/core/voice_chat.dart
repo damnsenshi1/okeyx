@@ -111,6 +111,12 @@ class VoiceChatService {
     if (_disposed) return;
     if (!_joined) {
       _joined = true;
+      // Sesli sohbet sesini oyun sesleriyle AYNI medya hattından çal: oyun
+      // sesleri (efekt/müzik) Android ses modunu "normal"e çektiği için
+      // görüşme modunda kalan karşı taraf sesi kulaklığa/sessize düşebiliyordu.
+      try {
+        await Helper.setAndroidAudioConfiguration(AndroidAudioConfiguration.media);
+      } catch (_) {}
       try {
         await Helper.setSpeakerphoneOn(true);
       } catch (_) {}
@@ -328,11 +334,17 @@ class VoiceChatService {
       if (track.kind != 'audio') return;
       _remoteTracks.putIfAbsent(remoteId, () => <MediaStreamTrack>[]).add(track);
       unawaited(_applyRemoteMute(track, _muted.contains(remoteId)));
+      // Karşı taraf sesi gelince hoparlörü yeniden zorla (bazı cihazlar ahizeye alıyor).
+      unawaited(Helper.setSpeakerphoneOn(true).catchError((_) {}));
     };
     pc.onConnectionState = (state) {
       if (state == RTCPeerConnectionState.RTCPeerConnectionStateConnected ||
           state == RTCPeerConnectionState.RTCPeerConnectionStateFailed) {
         unawaited(_diag(remoteId, pc, state == RTCPeerConnectionState.RTCPeerConnectionStateConnected ? 'connected' : 'failed'));
+      }
+      if (state == RTCPeerConnectionState.RTCPeerConnectionStateConnected) {
+        // 8 sn sonra gerçekten ses paketleri akıyor mu, ölç ve kaydet.
+        Future<void>.delayed(const Duration(seconds: 8), () => _diag(remoteId, pc, 'media'));
       }
       if (state == RTCPeerConnectionState.RTCPeerConnectionStateFailed) {
         // Bağlantı koptu: kısa süre sonra yeniden dene.
@@ -459,9 +471,11 @@ class VoiceChatService {
     final report = reportDiag;
     if (report == null || _disposed) return;
     final key = '$remoteId:$state';
-    if (!_diagSent.add(key)) return;
+    if (state != 'media' && !_diagSent.add(key)) return;
     String local = '', remote = '', proto = '';
     var relayCands = 0, srflxCands = 0, hostCands = 0;
+    num bytesIn = 0, packetsIn = 0, bytesOut = 0, levelIn = 0, lostIn = 0;
+    var inboundTracks = 0, outboundTracks = 0;
     try {
       final stats = await pc.getStats();
       final byId = {for (final r in stats) r.id: r.values};
@@ -472,6 +486,18 @@ class VoiceChatService {
           if (t == 'relay') relayCands++;
           if (t == 'srflx') srflxCands++;
           if (t == 'host') hostCands++;
+        }
+        if (r.type == 'inbound-rtp' && '${v['kind'] ?? v['mediaType'] ?? ''}' == 'audio') {
+          inboundTracks++;
+          bytesIn += (v['bytesReceived'] as num?) ?? 0;
+          packetsIn += (v['packetsReceived'] as num?) ?? 0;
+          lostIn += (v['packetsLost'] as num?) ?? 0;
+          final lv = v['audioLevel'];
+          if (lv is num && lv > levelIn) levelIn = lv;
+        }
+        if (r.type == 'outbound-rtp' && '${v['kind'] ?? v['mediaType'] ?? ''}' == 'audio') {
+          outboundTracks++;
+          bytesOut += (v['bytesSent'] as num?) ?? 0;
         }
         if (r.type == 'candidate-pair' && (v['state'] == 'succeeded' && (v['nominated'] == true || '${v['nominated']}' == 'true'))) {
           local = '${byId[v['localCandidateId']]?['candidateType'] ?? ''}';
@@ -493,6 +519,15 @@ class VoiceChatService {
         'host_cands': hostCands,
         'turn_servers': turnCount,
         'mic': _micOn,
+        'in_tracks': inboundTracks,
+        'out_tracks': outboundTracks,
+        'bytes_in': bytesIn,
+        'packets_in': packetsIn,
+        'lost_in': lostIn,
+        'level_in': levelIn,
+        'bytes_out': bytesOut,
+        'remote_tracks': (_remoteTracks[remoteId] ?? const []).length,
+        'remote_enabled': (_remoteTracks[remoteId] ?? const []).where((t) => t.enabled).length,
       });
     } catch (_) {}
   }
