@@ -1009,8 +1009,13 @@ class Community:
         out['online'] = live_hub.is_online(m.get('player_id', ''))
         return out
 
-    def _page(self, rows: list, viewer: str, before: str = '', limit: int = 30, can_mod: bool = False, min_at: float = 0) -> dict:
+    def _page(self, rows: list, viewer: str, before: str = '', limit: int = 30, can_mod: bool = False, min_at: float = 0, after_id: str = '') -> dict:
         limit = max(1, min(PAGE_MAX, int(limit or 30)))
+        start = 0
+        if after_id:
+            marker = next((i for i, m in enumerate(rows) if m.get('id') == after_id), None)
+            if marker is not None:
+                start = marker + 1
         end = len(rows)
         if before:
             idx = next((i for i, m in enumerate(rows) if m['id'] == before), None)
@@ -1018,22 +1023,42 @@ class Community:
                 end = idx
         out = []
         i = end - 1
-        while i >= 0 and len(out) < limit:
+        while i >= start and len(out) < limit:
             if min_at and float(rows[i].get('at') or 0) < min_at:
                 # Pencereden eski mesajlar gösterilmez (kayıt silinmez; moderasyon için durur).
-                i = -1
+                i = start - 1
                 break
             v = self._view_msg(rows[i], viewer, can_mod)
             if v is not None:
                 out.append(v)
             i -= 1
         out.reverse()
-        return {'messages': out, 'has_more': i >= 0, 'online': live_hub.online_count()}
+        return {'messages': out, 'has_more': i >= start, 'online': live_hub.online_count()}
 
     def global_history(self, viewer: str, before: str = '', limit: int = 30) -> dict:
         # Global sohbet canlı kalsın: yalnız son 24 saatin mesajları görünür.
+        clears = (self.store._data['accounts'].get(viewer) or {}).get('chat_clear_through') or {}
         return self._page(self._root()['global_chat'], viewer, before, limit, 'chat.moderate' in self.perms_of(viewer),
-                          min_at=_now() - GLOBAL_CHAT_WINDOW_S)
+                          min_at=_now() - GLOBAL_CHAT_WINDOW_S, after_id=str(clears.get('global') or ''))
+
+    def clear_chat(self, pid: str, channel: str) -> dict:
+        if channel == 'global':
+            rows = self._root()['global_chat']
+            key = 'global'
+        elif channel == 'club':
+            club = self._club_of(pid)
+            rows = club.setdefault('chat', [])
+            key = f"club:{club.get('id', '')}"
+        else:
+            raise CommunityError('invalid_channel')
+        marker = str(rows[-1].get('id') or '') if rows else ''
+        if marker:
+            account = self.store._data['accounts'].get(pid)
+            if account is None:
+                raise CommunityError('account_not_found', 404)
+            account.setdefault('chat_clear_through', {})[key] = marker
+            self.store._save()
+        return {'ok': True, 'cleared_through': marker}
 
     def global_post(self, pid: str, text: str, reply_to: str = '', sticker: str = '') -> dict:
         self.can_chat(pid)
@@ -1064,7 +1089,8 @@ class Community:
     def club_history(self, pid: str, before: str = '', limit: int = 30) -> dict:
         club = self._club_of(pid)
         can_mod = self.club_role(club, pid) in ('owner', 'officer') or 'chat.moderate' in self.perms_of(pid)
-        out = self._page(club.setdefault('chat', []), pid, before, limit, can_mod)
+        clears = (self.store._data['accounts'].get(pid) or {}).get('chat_clear_through') or {}
+        out = self._page(club.setdefault('chat', []), pid, before, limit, can_mod, after_id=str(clears.get(f"club:{club.get('id', '')}") or ''))
         for m in out['messages']:
             m['club_role'] = self.club_role(club, m.get('player_id', ''))
         out['my_role'] = self.club_role(club, pid)
@@ -1146,6 +1172,33 @@ class Community:
         ev = {'type': 'chat_delete', 'channel': channel, 'message_id': message_id}
         live_hub.broadcast(ev) if targets is None else live_hub.publish(targets, ev)
         return {'ok': True}
+
+    def delete_messages(self, actor: str, channel: str, message_ids: list[str]) -> dict:
+        ids = list(dict.fromkeys(str(x) for x in message_ids if str(x)))
+        if not ids or len(ids) > 50:
+            raise CommunityError('invalid_message_selection')
+        if channel == 'global':
+            rows = self._root()['global_chat']
+            targets = None
+        elif channel == 'club':
+            club = self._club_of(actor)
+            rows = club.setdefault('chat', [])
+            targets = club.get('members', [])
+        else:
+            raise CommunityError('invalid_channel')
+        selected = [next((m for m in rows if m.get('id') == mid), None) for mid in ids]
+        if any(m is None for m in selected):
+            raise CommunityError('message_not_found', 404)
+        if any(m.get('player_id') != actor for m in selected):
+            raise CommunityError('not_your_message', 403)
+        now = _now()
+        for message in selected:
+            message.update({'deleted': True, 'deleted_by': actor, 'deleted_at': now, 'delete_reason': 'author'})
+        self.store._save()
+        for mid in ids:
+            event = {'type': 'chat_delete', 'channel': channel, 'message_id': mid}
+            live_hub.broadcast(event) if targets is None else live_hub.publish(targets, event)
+        return {'ok': True, 'deleted': len(ids)}
 
     def report_message(self, reporter: str, channel: str, message_id: str, category: str = 'chat', text: str = '') -> dict:
         if channel == 'global':
@@ -1253,14 +1306,24 @@ class Community:
                 continue
             if int((conv.get('hidden') or {}).get(pid, 0) or 0) >= int(conv.get('updated_at', 0) or 0):
                 continue
+            visible = self._dm_visible_messages(conv, pid)
             seen = int((conv.get('read') or {}).get(pid, 0) or 0)
-            unread = sum(1 for m in conv['messages'] if m.get('from') != pid and int(m.get('at', 0)) > seen and not m.get('deleted'))
+            unread = sum(1 for m in visible if m.get('from') != pid and int(m.get('at', 0)) > seen and not m.get('deleted'))
             unread_total += unread
-            last = conv['messages'][-1] if conv['messages'] else None
+            last = visible[-1] if visible else None
             rows.append({'conversation_id': conv['id'], 'player': {**(self._brief(other) or {'id': other}), 'cosmetics': self.cosmetics_of(other)},
                          'last': self._dm_view(last, pid) if last else None, 'unread': unread, 'updated_at': int(conv.get('updated_at', 0) or 0)})
         rows.sort(key=lambda r: -r['updated_at'])
         return {'conversations': rows[:100], 'unread_total': unread_total, 'dm_pref': self.dm_pref(pid)}
+
+    @staticmethod
+    def _dm_visible_messages(conv: dict, viewer: str) -> list:
+        messages = conv.get('messages', [])
+        marker_id = (conv.get('cleared_through') or {}).get(viewer)
+        if not marker_id:
+            return messages
+        marker = next((i for i, message in enumerate(messages) if message.get('id') == marker_id), None)
+        return messages[marker + 1:] if marker is not None else messages
 
     def dm_history(self, pid: str, other: str, before: str = '', limit: int = 40) -> dict:
         cid = self._conv_id(pid, other)
@@ -1269,20 +1332,31 @@ class Community:
             return {'conversation_id': cid, 'messages': [], 'has_more': False, 'player': self._brief(other),
                     'can_send': other in self.store._data['accounts']}
         limit = max(1, min(PAGE_MAX, int(limit or 40)))
-        msgs = conv['messages']
+        msgs = self._dm_visible_messages(conv, pid)
         end = len(msgs)
         if before:
             idx = next((i for i, m in enumerate(msgs) if m['id'] == before), None)
             if idx is not None:
                 end = idx
-        page = msgs[max(0, end - limit):end]
+        start = max(0, end - limit)
+        page = msgs[start:end]
         if not before and msgs:
             conv.setdefault('read', {})[pid] = int(msgs[-1]['at'])
             self.store._save()
             live_hub.publish(other, {'type': 'dm_read', 'conversation_id': cid, 'by': pid, 'at': int(msgs[-1]['at'])})
-        return {'conversation_id': cid, 'messages': [self._dm_view(m, pid) for m in page], 'has_more': end - limit > 0,
+        return {'conversation_id': cid, 'messages': [self._dm_view(m, pid) for m in page], 'has_more': start > 0,
                 'player': {**(self._brief(other) or {'id': other}), 'cosmetics': self.cosmetics_of(other)},
                 'their_read_at': int((conv.get('read') or {}).get(other, 0) or 0)}
+
+    def dm_clear(self, pid: str, other: str) -> dict:
+        conv = self._root()['dms'].get(self._conv_id(pid, other))
+        if not conv:
+            return {'ok': True, 'cleared_through': ''}
+        marker = str((conv.get('messages') or [{}])[-1].get('id') or '')
+        if marker:
+            conv.setdefault('cleared_through', {})[pid] = marker
+            self.store._save()
+        return {'ok': True, 'cleared_through': marker}
 
     def dm_delete(self, pid: str, other: str, message_id: str) -> dict:
         conv = self._root()['dms'].get(self._conv_id(pid, other))
@@ -1296,6 +1370,26 @@ class Community:
         self.store._save()
         live_hub.publish(conv['members'], {'type': 'dm_delete', 'conversation_id': conv['id'], 'message_id': message_id})
         return {'ok': True}
+
+    def dm_delete_many(self, pid: str, other: str, message_ids: list[str]) -> dict:
+        conv = self._root()['dms'].get(self._conv_id(pid, other))
+        ids = list(dict.fromkeys(str(x) for x in message_ids if str(x)))
+        if not ids or len(ids) > 50:
+            raise CommunityError('invalid_message_selection')
+        if not conv:
+            raise CommunityError('message_not_found', 404)
+        selected = [next((m for m in conv.get('messages', []) if m.get('id') == mid), None) for mid in ids]
+        if any(m is None for m in selected):
+            raise CommunityError('message_not_found', 404)
+        if any(m.get('from') != pid for m in selected):
+            raise CommunityError('not_your_message', 403)
+        now = _now()
+        for message in selected:
+            message.update({'deleted': True, 'deleted_at': now})
+        self.store._save()
+        for mid in ids:
+            live_hub.publish(conv['members'], {'type': 'dm_delete', 'conversation_id': conv['id'], 'message_id': mid})
+        return {'ok': True, 'deleted': len(ids)}
 
     def dm_hide(self, pid: str, other: str) -> dict:
         """Sohbeti listeden kaldırır (yalnız kendisi için; yeni mesaj gelince geri döner)."""

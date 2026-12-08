@@ -109,6 +109,17 @@ class ChatDeleteIn(BaseModel):
     reason: str = Field('', max_length=200)
 
 
+class ChatClearIn(BaseModel):
+    player_id: str = Field(..., max_length=80)
+    channel: str = Field(..., pattern='^(global|club)$')
+
+
+class ChatDeleteManyIn(BaseModel):
+    player_id: str = Field(..., max_length=80)
+    channel: str = Field(..., pattern='^(global|club)$')
+    message_ids: list[str] = Field(..., min_length=1, max_length=50)
+
+
 class ChatReportIn(BaseModel):
     player_id: str = Field(..., max_length=80)
     channel: str = Field(..., pattern='^(global|club|dm)$')
@@ -157,6 +168,18 @@ def club_officer(body: ClubOfficerIn, x_account_token: str | None = Header(None)
 def chat_delete(body: ChatDeleteIn, x_account_token: str | None = Header(None)):
     svc = _active(body.player_id, x_account_token)
     return _run(svc.delete_message, body.player_id, body.channel, body.message_id, body.reason)
+
+
+@router.post('/chat/delete-many')
+def chat_delete_many(body: ChatDeleteManyIn, x_account_token: str | None = Header(None)):
+    svc = _active(body.player_id, x_account_token)
+    return _run(svc.delete_messages, body.player_id, body.channel, body.message_ids)
+
+
+@router.post('/chat/clear')
+def chat_clear(body: ChatClearIn, x_account_token: str | None = Header(None)):
+    svc = _active(body.player_id, x_account_token)
+    return _run(svc.clear_chat, body.player_id, body.channel)
 
 
 @router.post('/chat/report')
@@ -222,6 +245,12 @@ class DmTargetIn(BaseModel):
     message_id: str = Field('', max_length=40)
 
 
+class DmDeleteManyIn(BaseModel):
+    player_id: str = Field(..., max_length=80)
+    other_id: str = Field(..., max_length=80)
+    message_ids: list[str] = Field(..., min_length=1, max_length=50)
+
+
 class DmPrefIn(BaseModel):
     player_id: str = Field(..., max_length=80)
     pref: str = Field(..., pattern='^(everyone|friends|nobody)$')
@@ -249,6 +278,18 @@ def dm_send(body: DmSendIn, x_account_token: str | None = Header(None)):
 def dm_delete(body: DmTargetIn, x_account_token: str | None = Header(None)):
     svc = _active(body.player_id, x_account_token)
     return _run(svc.dm_delete, body.player_id, body.other_id, body.message_id)
+
+
+@router.post('/dm/delete-many')
+def dm_delete_many(body: DmDeleteManyIn, x_account_token: str | None = Header(None)):
+    svc = _active(body.player_id, x_account_token)
+    return _run(svc.dm_delete_many, body.player_id, body.other_id, body.message_ids)
+
+
+@router.post('/dm/clear')
+def dm_clear(body: DmTargetIn, x_account_token: str | None = Header(None)):
+    svc = _active(body.player_id, x_account_token)
+    return _run(svc.dm_clear, body.player_id, body.other_id)
 
 
 @router.post('/dm/hide')

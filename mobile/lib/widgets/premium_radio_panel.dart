@@ -10,8 +10,8 @@ import '../core/live_features.dart';
 /// Fixed-height radio showcase used in both lobby and table.
 ///
 /// The station catalogue is paged in groups of six. It deliberately contains
-/// no vertical scroll view so even short landscape phones keep the player,
-/// tabs, station grid and transport controls visible at the same time.
+/// scroll is limited to the station grid so short landscape layouts keep the
+/// player, tabs and transport controls visible.
 class PremiumRadioPanel extends StatefulWidget {
   final List<OkeyXRadioStation> stations;
   final String activeStationId;
@@ -187,11 +187,15 @@ class _PremiumRadioPanelState extends State<PremiumRadioPanel> {
               ),
               const SizedBox(width: 11),
               Expanded(child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Row(children: [
-                  Text(widget.playing ? 'ŞU AN ÇALIYOR' : 'SEÇİLİ İSTASYON', style: TextStyle(fontSize: 8.6, color: widget.playing ? OkeyXColors.gold : Colors.white54, fontWeight: FontWeight.w900, letterSpacing: .8)),
-                  const SizedBox(width: 6),
-                  if (widget.playing) const _RadioLiveDot(),
-                ]),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    Text(widget.playing ? 'ŞU AN ÇALIYOR' : 'SEÇİLİ İSTASYON', style: TextStyle(fontSize: 8.6, color: widget.playing ? OkeyXColors.gold : Colors.white54, fontWeight: FontWeight.w900, letterSpacing: .8)),
+                    const SizedBox(width: 6),
+                    if (widget.playing) const _RadioLiveDot(),
+                  ]),
+                ),
                 const SizedBox(height: 2),
                 Text(active.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: short ? 12 : 15, fontWeight: FontWeight.w900)),
                 Text(nowPlaying, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 7.2, color: Colors.white60, fontWeight: FontWeight.w700)),
@@ -250,14 +254,14 @@ class _PremiumRadioPanelState extends State<PremiumRadioPanel> {
             child: pageRows.isEmpty
                 ? _RadioEmptyFavorites(onShowPopular: () => _selectTab('Popüler'))
                 : GridView.builder(
-                    physics: const NeverScrollableScrollPhysics(),
+                    physics: short ? const BouncingScrollPhysics() : const NeverScrollableScrollPhysics(),
                     padding: EdgeInsets.zero,
                     itemCount: pageRows.length,
                     gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                       crossAxisCount: 2,
                       crossAxisSpacing: short ? 6 : 8,
                       mainAxisSpacing: short ? 5 : 7,
-                      childAspectRatio: short ? 4.3 : 4.6,
+                      childAspectRatio: 4.0,
                     ),
                     itemBuilder: (context, index) {
                       final station = pageRows[index];
@@ -345,7 +349,7 @@ class _RadioStationCard extends StatelessWidget {
           borderRadius: BorderRadius.circular(15),
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 180),
-            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(15),
               gradient: LinearGradient(colors: [color.withValues(alpha: selected ? .17 : .08), Colors.white.withValues(alpha: .025)]),
@@ -359,7 +363,7 @@ class _RadioStationCard extends StatelessWidget {
                 decoration: BoxDecoration(shape: BoxShape.circle, color: color.withValues(alpha: .13), border: Border.all(color: color.withValues(alpha: .35))),
                 child: Icon(selected ? Icons.graphic_eq_rounded : icon, color: color, size: 16),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 6),
               Expanded(child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(station.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w900)),
                 Text(selected ? 'ÇALIYOR • CANLI' : '$category • CANLI', maxLines: 1, style: TextStyle(fontSize: 7.8, color: selected ? color : Colors.white38, fontWeight: FontWeight.w900, letterSpacing: .25)),
@@ -367,11 +371,11 @@ class _RadioStationCard extends StatelessWidget {
               IconButton(
                 visualDensity: VisualDensity.compact,
                 padding: EdgeInsets.zero,
-                constraints: const BoxConstraints.tightFor(width: 28, height: 28),
+                constraints: const BoxConstraints.tightFor(width: 24, height: 24),
                 onPressed: onFavorite,
                 icon: Icon(favorite ? Icons.star_rounded : Icons.star_border_rounded, color: favorite ? OkeyXColors.gold : Colors.white30, size: 17),
               ),
-              Icon(selected ? Icons.graphic_eq_rounded : Icons.play_circle_fill_rounded, color: selected ? color : Colors.white54, size: 21),
+              Icon(selected ? Icons.graphic_eq_rounded : Icons.play_circle_fill_rounded, color: selected ? color : Colors.white54, size: 18),
             ]),
           ),
         ),

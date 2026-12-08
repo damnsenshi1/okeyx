@@ -25,7 +25,7 @@ from .account_store import _day_key, _week_key
 PET_KINDS = {"cat": "Kedi", "dog": "Köpek"}
 PET_ACTIONS = {
     # eylem: (açlık değişimi, keyif değişimi, xp, bekleme sn)
-    "feed": (35, 4, 10, 20 * 60),
+    "feed": (35, 4, 10, 0),
     "pet": (0, 18, 5, 5 * 60),
     "play": (-10, 30, 15, 30 * 60),
     "bath": (-5, 12, 12, 2 * 3600),
@@ -186,7 +186,7 @@ class FunWorld:
     def _pet_reward(self, a: dict, p: dict) -> int:
         lvl = self._pet_level(int(p.get("xp", 0)))
         mood = (float(p.get("hunger", 0)) + float(p.get("joy", 0))) / 200.0
-        base = (2_000 + lvl * 500) * max(0.3, min(1.0, mood))
+        base = (2_500 + lvl * 625) * max(0.3, min(1.0, mood))
         if self.elite_active(a):
             base *= ELITE_PET_BONUS
         return int(base)

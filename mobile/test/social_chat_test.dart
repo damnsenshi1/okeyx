@@ -68,4 +68,23 @@ void main() {
     expect(find.text('ELITE'), findsWidgets);
     expect(find.byIcon(Icons.done_all_rounded), findsOneWidget);
   });
+
+  testWidgets('seçili sohbet mesajları görsel olarak işaretlenir ve dokunmayı iletir', (tester) async {
+    final own = ChatLine.fromMessage({...rich, 'player_id': 'p2'}, myId: 'p2');
+    String? tapped;
+    await tester.pumpWidget(MaterialApp(
+      theme: buildOkeyXTheme(),
+      home: Scaffold(
+        body: ChatFeed(
+          live: [own],
+          selectedIds: const {'m1'},
+          onTap: (line) => tapped = line.id,
+        ),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Geliyorum'));
+    expect(tapped, 'm1');
+    expect(tester.takeException(), isNull);
+  });
 }

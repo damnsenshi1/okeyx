@@ -47,9 +47,9 @@ class _PrizeWheelDialogState extends State<PrizeWheelDialog> with TickerProvider
     // Dilimin ortasında değil, hafif rastgele bir yerinde dursun (daha gerçekçi).
     final jitter = (math.Random().nextDouble() - .5) * segment * .6;
     final target = 5.0 - ((_index + .5) * segment) + jitter;
-    // 9 sn, 5 tur: yumuşak başlar, çok uzun ve yavaş süzülür; son dilimlerde "tık… tık…" gerilimi.
-    _spin = AnimationController(vsync: this, duration: widget.reducedMotion ? const Duration(milliseconds: 500) : const Duration(milliseconds: 9000));
-    _turns = CurvedAnimation(parent: _spin, curve: const Cubic(.22, .52, .14, 1)).drive(Tween(begin: 0.0, end: target));
+    // Keep the dramatic ease-out, but avoid the previous nine-second wait.
+    _spin = AnimationController(vsync: this, duration: widget.reducedMotion ? const Duration(milliseconds: 500) : const Duration(milliseconds: 7200));
+    _turns = CurvedAnimation(parent: _spin, curve: const Cubic(.22, .52, .14, 1)).drive(Tween(begin: 0.0, end: target + 1));
     _turns.addListener(_tick);
     GameAudio.sfx('wheel_spin', enabled: widget.sound, volume: .7);
     _spin.forward().whenComplete(() async {
@@ -92,7 +92,7 @@ class _PrizeWheelDialogState extends State<PrizeWheelDialog> with TickerProvider
   @override
   Widget build(BuildContext context) {
     final size = MediaQuery.sizeOf(context);
-    final h = math.min(size.height * .80, 470.0);
+    final h = math.min(math.min(size.height * .9, 520.0), size.width * 1.25);
     final k = h / Okx3D.wheelCanvas.height;
     final w = Okx3D.wheelCanvas.width * k;
     final r = Okx3D.wheelFaceR * k;

@@ -14,7 +14,7 @@ abstract final class GiftArt {
     'tea', 'coffee', 'simit', 'lokum', 'doner', 'ayran', 'rose', 'heart', 'kiss', 'nazar', 'balloon', 'ghost', 'fire', 'applause',
     'crown', 'trophy', 'diamond_ring', 'money_rain', 'gold_rain', 'confetti', 'fireworks', 'cake', 'rocket', 'sports_car', 'unicorn',
     'lightning', 'dragon',
-    'rolling_pin', 'pan', 'watermelon', 'cabbage', 'snowball', 'pillow', 'rubber_duck', 'smelly_sock', 'onion', 'mud',
+    'rolling_pin', 'pan', 'watermelon', 'cabbage', 'snowball', 'pillow', 'rubber_duck', 'smelly_sock', 'onion', 'mud', 'disco_ball', 'party_popper',
   };
 
   /// [id] çizimini [center] merkezli, [size] boyutlu kutuya çizer.
@@ -568,6 +568,39 @@ abstract final class GiftArt {
         smoke(c, t);
       case 'spark':
         c.drawPath(star(8, 30, 10), _f(const Color(0xFFFFE08A)));
+      case 'disco_ball':
+        final ball = Path()..addOval(Rect.fromCircle(center: Offset.zero, radius: 34));
+        c.drawCircle(Offset.zero, 34, _rg(const Offset(-12, -16), 48, const [Color(0xFFF8FCFF), Color(0xFF9BAAC1), Color(0xFF35425B)]));
+        c.save();
+        c.clipPath(ball);
+        for (var i = -3; i <= 3; i++) {
+          c.drawLine(Offset(i * 12.0, -38), Offset(i * 12.0, 38), _s(const Color(0xAAFFFFFF), 2));
+          c.drawLine(Offset(-38, i * 12.0), Offset(38, i * 12.0), _s(const Color(0x99FFFFFF), 2));
+        }
+        c.restore();
+        c.drawCircle(Offset.zero, 34, _s(const Color(0xFF53627A), 2));
+        _shine(c, const Offset(-14, -17), 9, 15, .75);
+        c.drawLine(const Offset(0, -34), const Offset(0, -47), _s(const Color(0xFFFFD45A), 3));
+      case 'party_popper':
+        final cone = Path()
+          ..moveTo(-28, 35)
+          ..lineTo(17, -30)
+          ..lineTo(31, -18)
+          ..lineTo(-12, 42)
+          ..close();
+        c.drawPath(cone.shift(const Offset(2, 3)), _f(const Color(0x44000000)));
+        c.drawPath(cone, _g(const Rect.fromLTWH(-28, -30, 60, 75), const [Color(0xFF57D9FF), Color(0xFF4F4CE8), Color(0xFFB343E8)]));
+        c.drawPath(cone, _s(const Color(0xFFFFD45A), 2.5));
+        for (var i = 0; i < 10; i++) {
+          final angle = -math.pi * .78 + i * .17;
+          final radius = 30 + (i % 3) * 7.0;
+          final at = Offset(8 + math.cos(angle) * radius, -24 + math.sin(angle) * radius);
+          c.save();
+          c.translate(at.dx, at.dy);
+          c.rotate(angle + t * 2);
+          c.drawRect(const Rect.fromLTWH(-3, -5, 6, 10), _f([const Color(0xFFFFD45A), const Color(0xFFFF5A7A), const Color(0xFF7CFF8A), const Color(0xFF6CE5FF)][i % 4]));
+          c.restore();
+        }
       default:
         // Bilinmeyen hediye: altın kurdeleli paket.
         final box = RRect.fromRectAndRadius(const Rect.fromLTWH(-34, -18, 68, 54), const Radius.circular(6));

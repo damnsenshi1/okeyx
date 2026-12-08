@@ -174,6 +174,46 @@ class GiftShowPainter extends CustomPainter {
         canvas.drawPath(path, Paint()..color = Colors.white.withValues(alpha: flash)..style = PaintingStyle.stroke..strokeWidth = 2);
         _emoji(canvas, id, Offset(w / 2, h * .45), 130 * (.6 + .4 * _ease(t / .2)));
       }
+      case 'disco_ball': {
+        const beams = [Color(0xFFFF5A7A), Color(0xFF6CE5FF), Color(0xFFFFD45A), Color(0xFF8CFF7A), Color(0xFFC08BFF)];
+        final center = Offset(w * .5, h * .42);
+        final extent = math.max(w, h).toDouble();
+        for (var i = 0; i < beams.length; i++) {
+          final angle = t * math.pi * 2 + i * math.pi * 2 / beams.length;
+          final edge = center + Offset(math.cos(angle), math.sin(angle)) * extent;
+          final path = Path()
+            ..moveTo(center.dx, center.dy)
+            ..lineTo(edge.dx - math.sin(angle) * 42, edge.dy + math.cos(angle) * 42)
+            ..lineTo(edge.dx + math.sin(angle) * 42, edge.dy - math.cos(angle) * 42)
+            ..close();
+          canvas.drawPath(path, Paint()..color = beams[i].withValues(alpha: .09 + .05 * math.sin(t * math.pi * 4 + i)));
+        }
+        for (var i = 0; i < 8; i++) {
+          final angle = t * math.pi * 2 + i * math.pi / 4;
+          final pos = center + Offset(math.cos(angle) * (120 + 20 * math.sin(t * 8 + i)), math.sin(angle) * 95);
+          _emoji(canvas, 'spark', pos, 20 + 8 * math.sin(t * 9 + i).abs(), alpha: .8);
+        }
+        _emoji(canvas, id, center, 170, angle: t * math.pi * .2);
+      }
+      case 'party_popper': {
+        const colorsA = [Color(0xFFFFD45A), Color(0xFFFF5A7A), Color(0xFF6CE5FF), Color(0xFF8CFF7A), Color(0xFFC08BFF)];
+        for (var i = 0; i < 72; i++) {
+          final origin = i.isEven ? Offset(w * .18, h * .76) : Offset(w * .82, h * .76);
+          final angle = (i.isEven ? -.78 : -2.35) + (rnd.nextDouble() - .5) * 1.15;
+          final delay = (i % 12) / 30;
+          final p = ((t - delay) / .86).clamp(0.0, 1.0);
+          if (p <= 0) continue;
+          final distance = p * (110 + (i % 6) * 20);
+          final pos = origin + Offset(math.cos(angle) * distance, math.sin(angle) * distance + p * p * 90);
+          canvas.save();
+          canvas.translate(pos.dx, pos.dy);
+          canvas.rotate(t * 8 + i);
+          canvas.drawRect(const Rect.fromLTWH(-4, -2, 8, 4), Paint()..color = colorsA[i % colorsA.length].withValues(alpha: 1 - p * .3));
+          canvas.restore();
+        }
+        _emoji(canvas, id, Offset(w * .18, h * .76), 92, angle: -.72);
+        _emoji(canvas, id, Offset(w * .82, h * .76), 92, angle: -math.pi + .72, flipX: true);
+      }
       default: {
         // Diğer büyük hediyeler: zıplayarak büyür, etrafında yıldızlar döner.
         final appear = Curves.elasticOut.transform((t / .4).clamp(0.0, 1.0));

@@ -38,6 +38,8 @@ class _CommunityChatScreenState extends State<CommunityChatScreen> {
   final _input = TextEditingController();
   bool _sending = false;
   ChatLine? _replyTo;
+  final Set<String> _selectedIds = <String>{};
+  int _feedGeneration = 0;
   StreamSubscription<Map<String, dynamic>>? _sub;
 
   @override
@@ -168,6 +170,17 @@ class _CommunityChatScreenState extends State<CommunityChatScreen> {
 
   bool get _canModerate => widget.staff || (_channel == 'club' && (_clubRole == 'owner' || _clubRole == 'officer'));
 
+  void _toggleSelection(ChatLine line) {
+    if (!line.mine) return;
+    if (!_selectedIds.contains(line.id) && _selectedIds.length >= 50) {
+      _toast('Bir seferde en fazla 50 mesaj seçebilirsin.');
+      return;
+    }
+    setState(() {
+      if (!_selectedIds.remove(line.id)) _selectedIds.add(line.id);
+    });
+  }
+
   Future<void> _actions(ChatLine l) async {
     final choice = await showModalBottomSheet<String>(
       context: context,
@@ -175,6 +188,7 @@ class _CommunityChatScreenState extends State<CommunityChatScreen> {
         child: SingleChildScrollView(
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             ListTile(title: Text(l.name, style: const TextStyle(fontWeight: FontWeight.w900)), subtitle: Text(l.text.isEmpty ? (l.stickerLabel ?? '') : l.text, maxLines: 2)),
+            if (l.mine && !l.deleted) ListTile(leading: const Icon(Icons.checklist_rounded, color: OkeyXColors.neon), title: const Text('Mesajı seç'), onTap: () => Navigator.pop(c, 'select')),
             ListTile(leading: const Icon(Icons.reply_rounded, color: OkeyXColors.gold), title: const Text('Yanıtla'), onTap: () => Navigator.pop(c, 'reply')),
             if (!l.mine) ListTile(leading: const Icon(Icons.mail_rounded, color: OkeyXColors.gold), title: const Text('Özel mesaj gönder'), onTap: () => Navigator.pop(c, 'dm')),
             if (!l.mine) ListTile(leading: const Icon(Icons.flag_rounded, color: OkeyXColors.amber), title: const Text('Mesajı şikâyet et'), onTap: () => Navigator.pop(c, 'report')),
@@ -189,6 +203,8 @@ class _CommunityChatScreenState extends State<CommunityChatScreen> {
     try {
       if (choice == 'reply') {
         setState(() => _replyTo = l);
+      } else if (choice == 'select') {
+        _toggleSelection(l);
       } else if (choice == 'dm') {
         await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => DmThreadScreen(api: widget.api, otherId: l.playerId, otherName: l.name)));
       } else if (choice == 'report') {
@@ -204,11 +220,71 @@ class _CommunityChatScreenState extends State<CommunityChatScreen> {
           for (var i = 0; i < rows.length; i++) {
             if ('${rows[i]['id']}' == l.id) rows[i] = {...rows[i], 'deleted': true, 'text': ''};
           }
+          _feedGeneration++;
         });
+        await _load(_channel);
       }
     } catch (e) {
       _toast(_friendly('$e'));
     }
+  }
+
+  Future<void> _deleteSelected() async {
+    final ids = _selectedIds.toList(growable: false);
+    if (ids.isEmpty) return;
+    try {
+      await widget.api.chatDeleteMany(_channel, ids);
+      if (!mounted) return;
+      setState(() {
+        final rows = _live[_channel]!;
+        for (var i = 0; i < rows.length; i++) {
+          if (ids.contains('${rows[i]['id']}')) rows[i] = {...rows[i], 'deleted': true, 'text': ''};
+        }
+        _selectedIds.clear();
+        _feedGeneration++;
+      });
+      await _load(_channel);
+    } catch (e) {
+      _toast(_friendly('$e'));
+    }
+  }
+
+  Future<void> _clearChat() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('Sohbeti temizle?'),
+        content: const Text('Bu işlem yalnızca senin sohbet geçmişini gizler; diğer oyuncuların mesajları silinmez.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Vazgeç')),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Temizle')),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    try {
+      await widget.api.chatClear(_channel);
+      if (!mounted) return;
+      setState(() {
+        _live[_channel]!.clear();
+        _selectedIds.clear();
+        _feedGeneration++;
+      });
+    } catch (e) {
+      _toast(_friendly('$e'));
+    }
+  }
+
+  Future<void> _chatMenu() async {
+    final choice = await showModalBottomSheet<String>(
+      context: context,
+      builder: (c) => SafeArea(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          ListTile(leading: const Icon(Icons.cleaning_services_rounded, color: OkeyXColors.amber), title: const Text('Sohbeti temizle'), onTap: () => Navigator.pop(c, 'clear')),
+        ]),
+      ),
+    );
+    if (choice == 'clear' && mounted) await _clearChat();
   }
 
   @override
@@ -230,6 +306,12 @@ class _CommunityChatScreenState extends State<CommunityChatScreen> {
                 _tab('global', 'GLOBAL', Icons.public_rounded),
                 _tab('club', 'KULÜP', Icons.shield_rounded),
                 const Spacer(),
+                if (_selectedIds.isNotEmpty) ...[
+                  Text('${_selectedIds.length}', style: const TextStyle(color: OkeyXColors.neon, fontWeight: FontWeight.w900)),
+                  IconButton(onPressed: () => setState(_selectedIds.clear), icon: const Icon(Icons.close_rounded, color: Colors.white70), tooltip: 'Seçimi temizle'),
+                  IconButton(onPressed: () => unawaited(_deleteSelected()), icon: const Icon(Icons.delete_sweep_rounded, color: OkeyXColors.danger), tooltip: 'Seçilenleri sil'),
+                ] else
+                  IconButton(onPressed: () => unawaited(_chatMenu()), icon: const Icon(Icons.more_vert_rounded, color: OkeyXColors.gold), tooltip: 'Sohbet seçenekleri'),
                 Container(width: 8, height: 8, decoration: const BoxDecoration(shape: BoxShape.circle, color: OkeyXColors.neon)),
                 const SizedBox(width: 5),
                 Text('$_online çevrimiçi', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: OkeyXColors.muted)),
@@ -259,7 +341,7 @@ class _CommunityChatScreenState extends State<CommunityChatScreen> {
                           ? Center(child: Text(err, textAlign: TextAlign.center, style: const TextStyle(color: OkeyXColors.muted)))
                           : ChatFeed(
                             onAvatarTap: (l) => showPlayerProfileSheet(context, api: widget.api, playerId: l.playerId, seed: {'name': l.name, 'avatar_url': l.avatarUrl}),
-                              key: ValueKey(_channel),
+                              key: ValueKey('$_channel:$_feedGeneration'),
                               window: 60,
                               live: rows.map(_line).toList(),
                               emptyText: _channel == 'global' ? 'İlk mesajı sen yaz!' : 'Kulüp sohbeti henüz sessiz.',
@@ -268,6 +350,8 @@ class _CommunityChatScreenState extends State<CommunityChatScreen> {
                                 return (_rows(out['messages']).map(_line).toList(), out['has_more'] == true);
                               },
                               onLongPress: (l) => unawaited(_actions(l)),
+                              onTap: _selectedIds.isEmpty ? null : _toggleSelection,
+                              selectedIds: _selectedIds,
                             ),
                 ),
               ),
@@ -328,6 +412,7 @@ class _CommunityChatScreenState extends State<CommunityChatScreen> {
           setState(() {
             _channel = id;
             _replyTo = null;
+            _selectedIds.clear();
           });
           if (_loaded[id] != true) unawaited(_load(id));
         },

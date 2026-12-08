@@ -1557,11 +1557,11 @@ async def _execute_action(room_id:str,body:ActionIn):
     r=ROOMS.get(room_id)
     if not r:raise HTTPException(404,'room_not_found')
     m=_auth(room_id,body.seat,body.reconnect_token)
-    _HUMAN_ACTED.add(room_id)
-    _rate_limit(m,body.reconnect_token)
     dedupe_key=f"{body.seat}:{body.request_id}" if body.request_id else None
     if dedupe_key and dedupe_key in m['dedupe']:
         return m['dedupe'][dedupe_key]
+    _HUMAN_ACTED.add(room_id)
+    _rate_limit(m,body.reconnect_token)
 
     # A valid reconnect token restores a human seat if a disconnect bot had taken it.
     if body.seat in m['player_ids'] and r.state.player(body.seat).bot:
@@ -1685,7 +1685,7 @@ async def _execute_action(room_id:str,body:ActionIn):
     # Acting client receives the canonical state in the action result. Peers
     # receive the same revision immediately over their sockets.
     # Yayın arka planda: hamlenin cevabı yavaş bir oyuncunun soketini beklemez.
-    _spawn_broadcast(room_id,skip_seat=body.seat)
+    _spawn_broadcast(room_id)
     return response
 
 def _reset_seats_for_waiting(room_id:str,actor:int|None=None)->None:

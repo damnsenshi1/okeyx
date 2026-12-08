@@ -364,9 +364,9 @@ def player_online(player_id: str) -> bool:
     return False
 
 
-# Günlük "oyuna çağır" bildirimleri: oyuncu başına günde en fazla bir tane, öğle ya da
-# akşam penceresinde, sessiz saatlerde asla. Son 4 saatte oynamış olana gönderilmez.
-ENGAGE_WINDOWS = ((12, 14), (20, 22))  # Türkiye saati [başlangıç, bitiş)
+# Günlük "oyuna çağır" bildirimleri: oyuncu başına günde en fazla bir tane,
+# sabah penceresinde; son 4 saatte oynamış olana gönderilmez.
+ENGAGE_WINDOWS = ((9, 11),)  # Türkiye saati [başlangıç, bitiş)
 ENGAGE_LINES = [
     ('Taşlar seni özledi', 'Masa kuruldu, çay demlendi. Bir el atmaya ne dersin?'),
     ('Çark dönmeye hazır!', 'Bugünkü şans çarkın seni bekliyor, belki büyük ödül senindir.'),

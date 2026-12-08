@@ -31,6 +31,57 @@ double rackContentScale({
       .toDouble();
 }
 
+/// Finds the nearest rack slot without querying render objects during a drag.
+int nearestRackSlotIndex({
+  required List<Rect> slotRects,
+  required Offset globalOffset,
+  required int rows,
+  required int columns,
+  double hitSlop = 5,
+}) {
+  if (rows <= 0 || columns <= 0 || slotRects.length != rows * columns) {
+    return -1;
+  }
+
+  var best = -1;
+  var bestDistance = double.infinity;
+  for (var row = 0; row < rows; row++) {
+    final start = row * columns;
+    var low = 0;
+    var high = columns;
+    // Slot centers are monotonic within each laid-out rack row.
+    while (low < high) {
+      final mid = (low + high) ~/ 2;
+      if (slotRects[start + mid].center.dx < globalOffset.dx) {
+        low = mid + 1;
+      } else {
+        high = mid;
+      }
+    }
+
+    final left = low - 1;
+    final right = low;
+    if (left >= 0 && slotRects[start + left].inflate(hitSlop).contains(globalOffset)) {
+      return start + left;
+    }
+    if (right < columns && slotRects[start + right].inflate(hitSlop).contains(globalOffset)) {
+      return start + right;
+    }
+    for (final col in [left, right]) {
+      if (col < 0 || col >= columns) continue;
+      final rect = slotRects[start + col];
+      final dx = rect.center.dx - globalOffset.dx;
+      final dy = rect.center.dy - globalOffset.dy;
+      final distance = dx * dx + dy * dy;
+      if (distance < bestDistance) {
+        bestDistance = distance;
+        best = start + col;
+      }
+    }
+  }
+  return best;
+}
+
 /// Istaka kaplaması: tahta dokusu rengi ve raf renkleri.
 class _RackSkin {
   const _RackSkin(this.filter, this.ledgeTop, this.ledgeBottom, this.edge, {this.texture = true, this.flat});

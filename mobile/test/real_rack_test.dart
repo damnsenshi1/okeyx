@@ -23,6 +23,51 @@ void main() {
     expect(rackContentScale(availableWidth: double.infinity, slotContentWidth: 80, leadingInset: 5), 0);
   });
 
+  test('nearest rack slot searches row geometry and keeps hit slop', () {
+    final rects = <Rect>[
+      for (var row = 0; row < 2; row++)
+        for (var col = 0; col < 18; col++)
+          Rect.fromLTWH(col * 24.0 + (col > 7 ? 8 : 0), row * 40.0, 18, 30),
+    ];
+
+    expect(
+      nearestRackSlotIndex(
+        slotRects: rects,
+        globalOffset: const Offset(10, 15),
+        rows: 2,
+        columns: 18,
+      ),
+      0,
+    );
+    expect(
+      nearestRackSlotIndex(
+        slotRects: rects,
+        globalOffset: const Offset(205, 15),
+        rows: 2,
+        columns: 18,
+      ),
+      8,
+    );
+    expect(
+      nearestRackSlotIndex(
+        slotRects: rects,
+        globalOffset: const Offset(10, 34),
+        rows: 2,
+        columns: 18,
+      ),
+      0,
+    );
+    expect(
+      nearestRackSlotIndex(
+        slotRects: rects,
+        globalOffset: const Offset(10, 100),
+        rows: 2,
+        columns: 18,
+      ),
+      18,
+    );
+  });
+
 
   test('kozmetik ve yerel tercih doğru ıstaka stiline eşlenir', () {
     expect(realRackStyle(equipped: 'rack_neon'), 'neon');

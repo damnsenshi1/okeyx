@@ -28,16 +28,16 @@ def test_engagement_once_per_day_and_window(monkeypatch):
     monkeypatch.setattr(live_hub, 'online_ids', lambda: set())
     monkeypatch.setattr(live_hub, 'is_online', lambda pid: False)
     base = 1_800_000_000 - (1_800_000_000 + 3 * 3600) % 86400  # TR gece yarısı
-    noon = base + 12 * 3600 + 600
-    night = base + 2 * 3600
+    morning = base + 9 * 3600 + 600
+    before_morning = base + 8 * 3600 + 59 * 60
     u = uuid.uuid4().hex[:6]
     a1, a2 = 'p_eng1' + u, 'p_eng_recent' + u
-    _acc(ops_extra.STORE, a1, last_seen=noon - 10 * 3600)
-    _acc(ops_extra.STORE, a2, last_seen=noon - 600)
-    assert ops_extra.send_engagement_pushes(night) == 0
-    ops_extra.send_engagement_pushes(noon)
+    _acc(ops_extra.STORE, a1, last_seen=morning - 10 * 3600)
+    _acc(ops_extra.STORE, a2, last_seen=morning - 600)
+    assert ops_extra.send_engagement_pushes(before_morning) == 0
+    ops_extra.send_engagement_pushes(morning)
     who = {d[0] for d in fs.sent}
     assert 't-' + a1 in who and 't-' + a2 not in who
     n = len(fs.sent)
-    ops_extra.send_engagement_pushes(noon + 8 * 3600)  # akşam penceresi, aynı gün
+    ops_extra.send_engagement_pushes(morning + 8 * 3600)  # öğleden sonra, yeni gönderim penceresi yok
     assert not any(d[0] == 't-' + a1 for d in fs.sent[n:])

@@ -27,14 +27,16 @@ def env(tmp_path):
 
 
 # ───────── evcil hayvan ─────────
-def test_pet_adopt_actions_cooldown_and_decay(env):
+def test_pet_adopt_feed_has_no_cooldown_and_other_actions_decay(env):
     s, fw = env
     assert fw.adopt('a', 'fish')['code'] == 'pet_kind_invalid'
     out = fw.adopt('a', 'cat', 'Pamuk', now=T0)
     assert out['ok'] and out['pet']['name'] == 'Pamuk'
     assert fw.adopt('a', 'cat', now=T0)['code'] == 'pet_already_adopted'
     assert fw.pet_action('a', 'cat', 'feed', now=T0)['ok']
-    cd = fw.pet_action('a', 'cat', 'feed', now=T0 + 60)
+    assert fw.pet_action('a', 'cat', 'feed', now=T0 + 60)['ok']
+    assert fw.pet_action('a', 'cat', 'pet', now=T0 + 60)['ok']
+    cd = fw.pet_action('a', 'cat', 'pet', now=T0 + 120)
     assert cd['code'] == 'pet_cooldown' and cd['wait'] > 0
     # 20 saat bakılmazsa acıkır/üzülür ama ölmez.
     view = fw.pets('a', now=T0 + 20 * 3600)['pets'][0]
@@ -53,6 +55,17 @@ def test_pet_daily_collect_once_and_capped(env):
     assert fw.pet_collect('a', 'dog', now=T0 + 10)['code'] == 'already_claimed'
     # ertesi gün yeniden
     assert fw.pet_collect('a', 'dog', now=T0 + 86_400)['ok']
+
+
+def test_pet_level_progression_increases_reward_without_changing_daily_cap(env):
+    s, fw = env
+    fw.adopt('a', 'dog', now=T0)
+    pet = s._data['accounts']['a']['pets']['dog']
+    pet.update(xp=5_000, hunger=100, joy=100)
+    leveled = fw.pets('a', now=T0)['pets'][0]
+    assert leveled['level'] > 1
+    assert leveled['daily_reward'] > 3_125
+    assert fw.pets('a', now=T0)['daily_cap'] == PET_DAILY_CAP
 
 
 def test_unhappy_pet_pays_less(env):

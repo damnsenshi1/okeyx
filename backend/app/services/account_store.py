@@ -100,12 +100,14 @@ GIFT_CATALOG={
     'smelly_sock': {'name':'Kokulu Çorap','cost':0,'emoji':'🧦','reaction':True,'persistent':False,'hidden':False},
     'onion': {'name':'Soğan','cost':0,'emoji':'🧅','reaction':True,'persistent':False,'hidden':False},
     'mud': {'name':'Çamur Topu','cost':0,'emoji':'🟤','reaction':True,'persistent':False,'hidden':False},
+    'disco_ball': {'name':'Disko Küresi','cost':0,'emoji':'🪩','reaction':False,'persistent':True,'hidden':False},
+    'party_popper': {'name':'Konfeti Patlatıcı','cost':0,'emoji':'🎊','reaction':False,'persistent':True,'hidden':False},
 }
 # Masadaki gösterim biçimi: 'stick' = avatara "tak" diye yapışır,
 # 'big' = tüm ekranı kaplayan kısa gösteri, 'float' = avatarın üstünde süzülür.
 GIFT_STICK={'tomato','egg','punch','slipper','fish','rubber_chicken','plunger','censored_banana','clown','water','pie','bomb',
             'rolling_pin','pan','watermelon','cabbage','snowball','pillow','rubber_duck','smelly_sock','onion','mud'}
-GIFT_BIG={'dragon','sports_car','rocket','money_rain','crown','fireworks','trophy','cake','gold_rain','confetti','unicorn','lightning','diamond_ring'}
+GIFT_BIG={'dragon','sports_car','rocket','money_rain','crown','fireworks','trophy','cake','gold_rain','confetti','unicorn','lightning','diamond_ring','disco_ball','party_popper'}
 # Profilde iz bırakma: büyük (gösterişli) hediyeler KALICI — yeni kalıcı
 # hediye gelince eskisinin yerine geçer. Diğerleri GEÇİCİ: fırlatılanlar
 # (terlik, domates…) 10 dk, ikramlar (çay, gül…) 5 dk görünür, sonra düşer.

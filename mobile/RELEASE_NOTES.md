@@ -1,7 +1,7 @@
-OKEYX 1.1.6 (build 360)
+OKEYX 1.1.7 (build 361)
 
-• İsim rengi ve rozet artık her yerde: masadaki rakip adlarında, lobideki arkadaş listesinde ve sıralamada da görünür (önceden yalnız sohbette görünüyordu).
-• Mağaza önizlemeleri: unvan profil kartı gibi, rozet ismin yanında, sohbet efekti örnek mesaj balonuyla gösterilir.
-• Satın almadan önce dinle/izle: müzik kitleri ve ses paketleri DİNLE, zafer ve giriş efektleri ÖNİZLE ile denenebilir. Klasik müzik kiti de artık çalar.
-• Sakura, Buz ve Boğaz taşları masada kendi renk tonlarıyla görünür.
-• Mağazada satılan her ürün için otomatik kontrol: önizlemesi ya da oyunda karşılığı olmayan ürün bir daha satışa çıkamaz.
+• Aynı koltuktaki açık cihazlar hamleleri birlikte alır; yinelenen hamle istekleri önceki sonucu döndürür.
+• Taş sürükleme daha az yerleşim hesabı yapar; kısa ekranlarda radyo ve günlük çark daha iyi sığar.
+• Sohbet geçmişini kişisel olarak temizle, kendi mesajlarından en fazla 50 tanesini birlikte sil.
+• Evcil hayvan beslemesindeki bekleme kaldırıldı; pet ödülleri ve yeni eğlence hediyeleri eklendi.
+• Günlük oyuna dönüş bildirimi Türkiye saatiyle sabah gönderilir.

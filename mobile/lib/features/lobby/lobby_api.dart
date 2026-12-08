@@ -903,6 +903,16 @@ class LobbyApiClient {
     return _post('/api/chat/$channel', {'player_id': profile.userId, 'text': text, 'reply_to': replyTo, 'sticker': sticker}, headers: _authHeaders);
   }
 
+  Future<Map<String, dynamic>> chatClear(String channel) async {
+    await ensureBootstrap();
+    return _post('/api/chat/clear', {'player_id': profile.userId, 'channel': channel}, headers: _authHeaders);
+  }
+
+  Future<Map<String, dynamic>> chatDeleteMany(String channel, List<String> messageIds) async {
+    await ensureBootstrap();
+    return _post('/api/chat/delete-many', {'player_id': profile.userId, 'channel': channel, 'message_ids': messageIds}, headers: _authHeaders);
+  }
+
   /// Çıkartmalar ve hazır mesajlar (sabit katalog; bir kez yüklenip saklanır).
   static Map<String, dynamic>? _chatMetaCache;
   Future<Map<String, dynamic>> chatMeta() async {
@@ -932,6 +942,16 @@ class LobbyApiClient {
   Future<Map<String, dynamic>> dmDelete(String otherId, String messageId) async {
     await ensureBootstrap();
     return _post('/api/dm/delete', {'player_id': profile.userId, 'other_id': otherId, 'message_id': messageId}, headers: _authHeaders);
+  }
+
+  Future<Map<String, dynamic>> dmDeleteMany(String otherId, List<String> messageIds) async {
+    await ensureBootstrap();
+    return _post('/api/dm/delete-many', {'player_id': profile.userId, 'other_id': otherId, 'message_ids': messageIds}, headers: _authHeaders);
+  }
+
+  Future<Map<String, dynamic>> dmClear(String otherId) async {
+    await ensureBootstrap();
+    return _post('/api/dm/clear', {'player_id': profile.userId, 'other_id': otherId}, headers: _authHeaders);
   }
 
   Future<Map<String, dynamic>> dmHide(String otherId) async {

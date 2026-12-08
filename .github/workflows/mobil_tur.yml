@@ -28,6 +28,18 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+
+      - name: Backend testleri
+        run: |
+          python -m pip install -r requirements.txt
+          python -m pytest -q
+        working-directory: backend
+
       - name: Zip'i mobile/ klasörüne aç
         run: |
           ZIP=$(ls -1 okeyx_mobil_yukle*.zip 2>/dev/null | tail -n 1 || true)
@@ -121,6 +133,37 @@ jobs:
           ls -la mobile/build/app/outputs/flutter-apk/app-release.apk | tee tour_out/apk_boyutu.txt
           python3 -c "import zipfile,collections;z=zipfile.ZipFile('mobile/build/app/outputs/flutter-apk/app-release.apk');c=collections.Counter();[c.update({'/'.join(i.filename.split('/')[:2]):i.compress_size}) for i in z.infolist()];[print(v//1024,'KB',k) for k,v in c.most_common(12)]" | tee -a tour_out/apk_boyutu.txt
 
+      - name: Önceki sürümle imza uyumluluğunu doğrula
+        if: env.SIGNED == '1'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          BUILD=$(grep '^version:' mobile/pubspec.yaml | sed 's/.*+//')
+          PREVIOUS_TAG=$(gh release list --repo "${{ github.repository }}" --limit 20 --json tagName --jq '.[].tagName' | while IFS= read -r tag; do
+            PREVIOUS_BUILD=${tag##*-b}
+            case "$PREVIOUS_BUILD" in *[!0-9]*|'') continue ;; esac
+            if [ "$PREVIOUS_BUILD" -lt "$BUILD" ]; then echo "$tag"; break; fi
+          done)
+          if [ -z "$PREVIOUS_TAG" ]; then
+            echo "::error::Önceki imzalı sürüm bulunamadı; yükseltme testi yapılamaz."
+            exit 1
+          fi
+          mkdir -p mobile/build/upgrade-test
+          gh release download "$PREVIOUS_TAG" --repo "${{ github.repository }}" --pattern okeyx.apk --dir mobile/build/upgrade-test
+          PREVIOUS_APK=mobile/build/upgrade-test/okeyx.apk
+          test -s "$PREVIOUS_APK"
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)
+          test -x "$APKSIGNER"
+          OLD_CERT=$("$APKSIGNER" verify --print-certs "$PREVIOUS_APK" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | head -n 1)
+          NEW_CERT=$("$APKSIGNER" verify --print-certs mobile/build/app/outputs/flutter-apk/app-release.apk | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | head -n 1)
+          if [ -z "$OLD_CERT" ] || [ "$OLD_CERT" != "$NEW_CERT" ]; then
+            echo "::error::Yeni APK önceki yayının imza sertifikasıyla eşleşmiyor."
+            exit 1
+          fi
+          echo "Önceki sürüm: $PREVIOUS_TAG"
+          echo "İmza sertifikası önceki sürümle eşleşiyor."
+
       - uses: actions/upload-artifact@v4
         with:
           name: okeyx-sembol
@@ -155,7 +198,20 @@ jobs:
           disable-animations: true
           emulator-boot-timeout: 900
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -memory 2048 -cores 2 -feature -Vulkan
-          script: 'READY=0; for i in $(seq 1 60); do adb shell uiautomator dump /sdcard/boot-ui.xml >/dev/null 2>&1 || true; BOOT_UI="$(adb shell cat /sdcard/boot-ui.xml 2>/dev/null || true)"; if [ -n "$BOOT_UI" ] && ! printf "%s" "$BOOT_UI" | grep -qi "Pixel is starting"; then READY=1; echo "Android arayüzü hazır"; break; fi; sleep 5; done; if [ "$READY" != "1" ]; then echo "Android ilk açılış ekranı 5 dakika içinde kapanmadı"; exit 1; fi; adb shell input keyevent 82 || true; sleep 10; adb install -r mobile/build/app/outputs/flutter-apk/app-release.apk; OUT=$GITHUB_WORKSPACE/tour_out bash mobile/tool/screen_tour.sh'
+          script: |
+            READY=0
+            for i in $(seq 1 60); do
+              adb shell uiautomator dump /sdcard/boot-ui.xml >/dev/null 2>&1 || true
+              BOOT_UI="$(adb shell cat /sdcard/boot-ui.xml 2>/dev/null || true)"
+              if [ -n "$BOOT_UI" ] && ! printf "%s" "$BOOT_UI" | grep -qi "Pixel is starting"; then READY=1; echo "Android arayüzü hazır"; break; fi
+              sleep 5
+            done
+            if [ "$READY" != "1" ]; then echo "Android ilk açılış ekranı 5 dakika içinde kapanmadı"; exit 1; fi
+            adb shell input keyevent 82 || true
+            sleep 10
+            if [ -s mobile/build/upgrade-test/okeyx.apk ]; then adb install -r mobile/build/upgrade-test/okeyx.apk; fi
+            adb install -r mobile/build/app/outputs/flutter-apk/app-release.apk
+            OUT=$GITHUB_WORKSPACE/tour_out bash mobile/tool/screen_tour.sh
 
       - name: Emülatör turu (2. deneme)
         id: tur2
@@ -171,7 +227,21 @@ jobs:
           disable-animations: true
           emulator-boot-timeout: 900
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -memory 2048 -cores 2 -feature -Vulkan
-          script: 'mkdir -p tour_out/deneme1 && mv tour_out/ekran tour_out/ui tour_out/tur_kaydi.txt tour_out/kapi.txt tour_out/deneme1/ 2>/dev/null || true; READY=0; for i in $(seq 1 60); do adb shell uiautomator dump /sdcard/boot-ui.xml >/dev/null 2>&1 || true; BOOT_UI="$(adb shell cat /sdcard/boot-ui.xml 2>/dev/null || true)"; if [ -n "$BOOT_UI" ] && ! printf "%s" "$BOOT_UI" | grep -qi "Pixel is starting"; then READY=1; echo "Android arayüzü hazır"; break; fi; sleep 5; done; if [ "$READY" != "1" ]; then echo "Android ilk açılış ekranı 5 dakika içinde kapanmadı"; exit 1; fi; adb shell input keyevent 82 || true; sleep 10; adb install -r mobile/build/app/outputs/flutter-apk/app-release.apk; OUT=$GITHUB_WORKSPACE/tour_out bash mobile/tool/screen_tour.sh'
+          script: |
+            mkdir -p tour_out/deneme1 && mv tour_out/ekran tour_out/ui tour_out/tur_kaydi.txt tour_out/kapi.txt 2>/dev/null || true
+            READY=0
+            for i in $(seq 1 60); do
+              adb shell uiautomator dump /sdcard/boot-ui.xml >/dev/null 2>&1 || true
+              BOOT_UI="$(adb shell cat /sdcard/boot-ui.xml 2>/dev/null || true)"
+              if [ -n "$BOOT_UI" ] && ! printf "%s" "$BOOT_UI" | grep -qi "Pixel is starting"; then READY=1; echo "Android arayüzü hazır"; break; fi
+              sleep 5
+            done
+            if [ "$READY" != "1" ]; then echo "Android ilk açılış ekranı 5 dakika içinde kapanmadı"; exit 1; fi
+            adb shell input keyevent 82 || true
+            sleep 10
+            if [ -s mobile/build/upgrade-test/okeyx.apk ]; then adb install -r mobile/build/upgrade-test/okeyx.apk; fi
+            adb install -r mobile/build/app/outputs/flutter-apk/app-release.apk
+            OUT=$GITHUB_WORKSPACE/tour_out bash mobile/tool/screen_tour.sh
 
       - name: Emülatör kapısı (yalnız açık yayın onayında altyapı hatası tolere edilir)
         run: |

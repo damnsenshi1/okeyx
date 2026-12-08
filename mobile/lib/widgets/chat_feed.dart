@@ -156,6 +156,8 @@ class ChatFeed extends StatefulWidget {
     this.loadOlder,
     this.window = 40,
     this.onLongPress,
+    this.onTap,
+    this.selectedIds = const <String>{},
     this.onAvatarTap,
     this.compact = false,
     this.bubbles = false,
@@ -166,6 +168,8 @@ class ChatFeed extends StatefulWidget {
   final ChatPageLoader? loadOlder;
   final int window;
   final void Function(ChatLine line)? onLongPress;
+  final void Function(ChatLine line)? onTap;
+  final Set<String> selectedIds;
   /// Avatara/isme dokununca (ortak profil kartını açmak için).
   final void Function(ChatLine line)? onAvatarTap;
   final bool compact;
@@ -326,18 +330,24 @@ class _ChatFeedState extends State<ChatFeed> {
   }
 
   Widget _bubble(ChatLine l, double fs) {
-    if (widget.bubbles) return _chatBubble(l, fs);
+    final selected = widget.selectedIds.contains(l.id);
+    if (widget.bubbles) return _chatBubble(l, fs, selected);
     final t = DateTime.fromMillisecondsSinceEpoch(l.at * 1000);
     final time = '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
     final ring = chatFrameColor(l.frameId);
     final avatar = widget.compact ? 20.0 : 26.0;
     final fxMark = chatFxEmoji(l.chatFx);
     return GestureDetector(
+      onTap: widget.onTap == null ? null : () => widget.onTap!(l),
       onLongPress: widget.onLongPress == null || l.deleted ? null : () => widget.onLongPress!(l),
       child: Container(
         margin: const EdgeInsets.symmetric(vertical: 2),
         padding: EdgeInsets.symmetric(horizontal: 8, vertical: widget.compact ? 4 : 6),
-        decoration: l.deleted ? BoxDecoration(color: Colors.white.withValues(alpha: .02), borderRadius: BorderRadius.circular(10)) : chatFxDecoration(l.chatFx, l.mine),
+        decoration: selected
+            ? BoxDecoration(color: OkeyXColors.mint.withValues(alpha: .10), borderRadius: BorderRadius.circular(10), border: Border.all(color: OkeyXColors.mint.withValues(alpha: .8)))
+            : l.deleted
+                ? BoxDecoration(color: Colors.white.withValues(alpha: .02), borderRadius: BorderRadius.circular(10))
+                : chatFxDecoration(l.chatFx, l.mine),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           GestureDetector(onTap: widget.onAvatarTap == null || l.playerId.isEmpty ? null : () => widget.onAvatarTap!(l), child: Stack(clipBehavior: Clip.none, children: [
             Container(
@@ -405,7 +415,7 @@ class _ChatFeedState extends State<ChatFeed> {
     );
   }
 
-  Widget _chatBubble(ChatLine l, double fs) {
+  Widget _chatBubble(ChatLine l, double fs, bool selected) {
     final t = DateTime.fromMillisecondsSinceEpoch(l.at * 1000);
     final time = '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
     final mine = l.mine;
@@ -432,13 +442,20 @@ class _ChatFeedState extends State<ChatFeed> {
       ]),
     );
     return GestureDetector(
+      onTap: widget.onTap == null ? null : () => widget.onTap!(l),
       onLongPress: widget.onLongPress == null || l.deleted ? null : () => widget.onLongPress!(l),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 3),
-        child: Row(mainAxisAlignment: mine ? MainAxisAlignment.end : MainAxisAlignment.start, crossAxisAlignment: CrossAxisAlignment.end, children: [
-          if (!mine) ...[GestureDetector(onTap: widget.onAvatarTap == null || l.playerId.isEmpty ? null : () => widget.onAvatarTap!(l), child: OkxAvatar(name: l.name, imageUrl: l.avatarUrl, size: 24)), const SizedBox(width: 6)],
-          Flexible(child: bubble),
-        ]),
+        child: DecoratedBox(
+          decoration: selected ? BoxDecoration(color: OkeyXColors.mint.withValues(alpha: .10), borderRadius: BorderRadius.circular(16), border: Border.all(color: OkeyXColors.mint.withValues(alpha: .8))) : const BoxDecoration(),
+          child: Padding(
+            padding: selected ? const EdgeInsets.all(3) : EdgeInsets.zero,
+            child: Row(mainAxisAlignment: mine ? MainAxisAlignment.end : MainAxisAlignment.start, crossAxisAlignment: CrossAxisAlignment.end, children: [
+              if (!mine) ...[GestureDetector(onTap: widget.onAvatarTap == null || l.playerId.isEmpty ? null : () => widget.onAvatarTap!(l), child: OkxAvatar(name: l.name, imageUrl: l.avatarUrl, size: 24)), const SizedBox(width: 6)],
+              Flexible(child: bubble),
+            ]),
+          ),
+        ),
       ),
     );
   }

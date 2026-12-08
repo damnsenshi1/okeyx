@@ -18,6 +18,11 @@ class GameAudio {
   static String _tileMaterial='tiles_ivory',_rackMaterial='rack_classic';
   static double _musicVolume=.30,_sfxVolume=.78,_radioVolume=.34,_ambienceVolume=.10;
   static bool _voiceDucked=false;
+  static bool _voicePromptDucked=false;
+  static bool _voiceDuckApplied=false;
+  static bool get _voiceDuckActive => _voiceDucked || _voicePromptDucked;
+  static const double _voiceMusicDuck = .45;
+  static const double _voiceAmbienceDuck = .55;
 
   static String _assetFor(String name) {
     const swappable={'tile_pick','tile_drop','discard','take_left','rack_slide','turn'};
@@ -85,17 +90,28 @@ class GameAudio {
   static Future<void> setVolumes({double? music,double? sfx,double? radio,double? ambience}) async {
     if(music!=null)_musicVolume=music.clamp(0,1).toDouble(); if(sfx!=null)_sfxVolume=sfx.clamp(0,1).toDouble();
     if(radio!=null)_radioVolume=radio.clamp(0,1).toDouble(); if(ambience!=null)_ambienceVolume=ambience.clamp(0,1).toDouble();
-    final factor=_voiceDucked ? .24 : 1.0; if(_musicPlaying) await _music.setVolume(_musicVolume*factor); if(_radioPlaying) await _radio.setVolume(_radioVolume*factor); if(_ambiencePlaying) await _ambience.setVolume(_ambienceVolume*(_voiceDucked ? .35 : 1));
+    final factor=_voiceDuckActive ? _voiceMusicDuck : 1.0; if(_musicPlaying) await _music.setVolume(_musicVolume*factor); if(_radioPlaying) await _radio.setVolume(_radioVolume*factor); if(_ambiencePlaying) await _ambience.setVolume(_ambienceVolume*(_voiceDuckActive ? _voiceAmbienceDuck : 1));
   }
 
   static Future<void> setVoiceDucked(bool active) async {
-    if (_voiceDucked == active) return;
     _voiceDucked = active;
-    final factor = active ? .24 : 1.0;
+    await _applyVoiceDucking();
+  }
+
+  static Future<void> _setVoicePromptDucked(bool active) async {
+    _voicePromptDucked = active;
+    await _applyVoiceDucking();
+  }
+
+  static Future<void> _applyVoiceDucking() async {
+    final active = _voiceDuckActive;
+    if (_voiceDuckApplied == active) return;
+    _voiceDuckApplied = active;
+    final factor = active ? _voiceMusicDuck : 1.0;
     try {
       if (_radioPlaying) await _radio.setVolume((_radioVolume * factor).clamp(0, 1).toDouble());
       if (_musicPlaying) await _music.setVolume((_musicVolume * factor).clamp(0, 1).toDouble());
-      if (_ambiencePlaying) await _ambience.setVolume((_ambienceVolume * (active ? .35 : 1)).clamp(0, 1).toDouble());
+      if (_ambiencePlaying) await _ambience.setVolume((_ambienceVolume * (active ? _voiceAmbienceDuck : 1)).clamp(0, 1).toDouble());
     } catch (e) {
       debugPrint('OKEYX_VOICE_DUCK $e');
     }
@@ -107,7 +123,7 @@ class GameAudio {
   static Future<void> voice(String name,{bool enabled=true,double volume=1}) async {
     if(!enabled||name.trim().isEmpty)return;
     try{
-      await setVoiceDucked(true);
+      await _setVoicePromptDucked(true);
       await _voicePrompt.stop();
       await _voicePrompt.setAudioContext(_musicCtx);
       await _voicePrompt.setReleaseMode(ReleaseMode.stop);
@@ -115,7 +131,7 @@ class GameAudio {
       await _voicePrompt.play(AssetSource('sfx/${name.trim()}.ogg'));
       await Future.any([_voicePrompt.onPlayerComplete.first,Future.delayed(const Duration(seconds:5))]);
     }catch(e){debugPrint('OKEYX_AUDIO_VOICE[$name] $e');}
-    finally{await setVoiceDucked(false);}
+    finally{await _setVoicePromptDucked(false);}
   }
 
   // Oyuncunun kuşandığı müzik kitinin uzun parçası (varsa). Boşsa OkeyX
@@ -152,7 +168,7 @@ class GameAudio {
       }else{
         await _radio.setAsset('assets/sfx/$clean').timeout(const Duration(seconds:8));
       }
-      await _radio.setVolume(_radioVolume * (_voiceDucked ? .24 : 1.0));
+      await _radio.setVolume(_radioVolume * (_voiceDuckActive ? _voiceMusicDuck : 1.0));
       unawaited(_radio.play());
       await _radio.playingStream.firstWhere((v)=>v).timeout(const Duration(seconds:5));
       _radioPlaying=true;_radioKey=key;

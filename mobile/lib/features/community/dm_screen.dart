@@ -235,6 +235,8 @@ class _DmThreadScreenState extends State<DmThreadScreen> {
   bool _sending = false;
   String? _error;
   ChatLine? _replyTo;
+  final Set<String> _selectedIds = <String>{};
+  int _feedGeneration = 0;
   final _input = TextEditingController();
   StreamSubscription<Map<String, dynamic>>? _sub;
 
@@ -316,6 +318,17 @@ class _DmThreadScreenState extends State<DmThreadScreen> {
     );
   }
 
+  void _toggleSelection(ChatLine line) {
+    if (!line.mine) return;
+    if (!_selectedIds.contains(line.id) && _selectedIds.length >= 50) {
+      socialToast(context, 'Bir seferde en fazla 50 mesaj seçebilirsin.');
+      return;
+    }
+    setState(() {
+      if (!_selectedIds.remove(line.id)) _selectedIds.add(line.id);
+    });
+  }
+
   Future<void> _send({String? sticker, String? quick}) async {
     final text = quick ?? _input.text.trim();
     if ((text.isEmpty && sticker == null) || _sending) return;
@@ -344,6 +357,7 @@ class _DmThreadScreenState extends State<DmThreadScreen> {
       builder: (c) => SafeArea(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           ListTile(leading: const Icon(Icons.reply_rounded, color: OkeyXColors.gold), title: const Text('Yanıtla'), onTap: () => Navigator.pop(c, 'reply')),
+          if (l.mine && !l.deleted) ListTile(leading: const Icon(Icons.checklist_rounded, color: OkeyXColors.neon), title: const Text('Mesajı seç'), onTap: () => Navigator.pop(c, 'select')),
           if (l.mine) ListTile(leading: const Icon(Icons.delete_rounded, color: OkeyXColors.danger), title: const Text('Mesajımı sil'), onTap: () => Navigator.pop(c, 'delete')),
           if (!l.mine) ListTile(leading: const Icon(Icons.flag_rounded, color: OkeyXColors.amber), title: const Text('Mesajı şikâyet et'), onTap: () => Navigator.pop(c, 'report')),
         ]),
@@ -353,16 +367,65 @@ class _DmThreadScreenState extends State<DmThreadScreen> {
     try {
       if (choice == 'reply') {
         setState(() => _replyTo = l);
+      } else if (choice == 'select') {
+        _toggleSelection(l);
       } else if (choice == 'delete') {
         await widget.api.dmDelete(widget.otherId, l.id);
         setState(() {
           for (var i = 0; i < _msgs.length; i++) {
             if ('${_msgs[i]['id']}' == l.id) _msgs[i] = {..._msgs[i], 'deleted': true, 'text': ''};
           }
+          _feedGeneration++;
         });
+        await _load();
       } else if (choice == 'report') {
         await showReportSheet(context, widget.api, targetId: widget.otherId, targetName: widget.otherName, channel: 'dm', messageId: l.id, source: 'dm');
       }
+    } catch (e) {
+      if (mounted) socialToast(context, socialError(e));
+    }
+  }
+
+  Future<void> _deleteSelected() async {
+    final ids = _selectedIds.toList(growable: false);
+    if (ids.isEmpty) return;
+    try {
+      await widget.api.dmDeleteMany(widget.otherId, ids);
+      if (!mounted) return;
+      setState(() {
+        for (var i = 0; i < _msgs.length; i++) {
+          if (ids.contains('${_msgs[i]['id']}')) _msgs[i] = {..._msgs[i], 'deleted': true, 'text': ''};
+        }
+        _selectedIds.clear();
+        _feedGeneration++;
+      });
+      await _load();
+    } catch (e) {
+      if (mounted) socialToast(context, socialError(e));
+    }
+  }
+
+  Future<void> _clearThread() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('Yazışmayı temizle?'),
+        content: const Text('Bu işlem yalnızca senin yazışma geçmişini gizler; karşı tarafın mesajları silinmez.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Vazgeç')),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Temizle')),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    try {
+      await widget.api.dmClear(widget.otherId);
+      if (!mounted) return;
+      setState(() {
+        _msgs.clear();
+        _selectedIds.clear();
+        _feedGeneration++;
+      });
     } catch (e) {
       if (mounted) socialToast(context, socialError(e));
     }
@@ -373,13 +436,16 @@ class _DmThreadScreenState extends State<DmThreadScreen> {
       context: context,
       builder: (c) => SafeArea(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
+          ListTile(leading: const Icon(Icons.cleaning_services_rounded, color: OkeyXColors.amber), title: const Text('Yazışmayı temizle'), onTap: () => Navigator.pop(c, 'clear')),
           ListTile(leading: const Icon(Icons.flag_rounded, color: OkeyXColors.amber), title: Text('${widget.otherName} adlı oyuncuyu şikâyet et'), onTap: () => Navigator.pop(c, 'report')),
           ListTile(leading: const Icon(Icons.block_rounded, color: OkeyXColors.danger), title: const Text('Engelle'), onTap: () => Navigator.pop(c, 'block')),
         ]),
       ),
     );
     if (choice == null || !mounted) return;
-    if (choice == 'report') {
+    if (choice == 'clear') {
+      await _clearThread();
+    } else if (choice == 'report') {
       await showReportSheet(context, widget.api, targetId: widget.otherId, targetName: widget.otherName, source: 'dm');
     } else if (choice == 'block') {
       try {
@@ -415,7 +481,12 @@ class _DmThreadScreenState extends State<DmThreadScreen> {
                     Text(online ? 'Çevrimiçi' : 'Çevrimdışı', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: online ? OkeyXColors.neon : Colors.white38)),
                   ]),
                 ),
-                OkxRoundIconButton(icon: OkxIcon.settings, size: 38, tooltip: 'Seçenekler', onTap: () => unawaited(_menu()), child: const Icon(Icons.more_vert_rounded, color: Color(0xFFFFD45A))),
+                if (_selectedIds.isNotEmpty) ...[
+                  Text('${_selectedIds.length}', style: const TextStyle(color: OkeyXColors.neon, fontWeight: FontWeight.w900)),
+                  IconButton(onPressed: () => setState(_selectedIds.clear), icon: const Icon(Icons.close_rounded, color: Colors.white70), tooltip: 'Seçimi temizle'),
+                  IconButton(onPressed: () => unawaited(_deleteSelected()), icon: const Icon(Icons.delete_sweep_rounded, color: OkeyXColors.danger), tooltip: 'Seçilenleri sil'),
+                ] else
+                  OkxRoundIconButton(icon: OkxIcon.settings, size: 38, tooltip: 'Seçenekler', onTap: () => unawaited(_menu()), child: const Icon(Icons.more_vert_rounded, color: Color(0xFFFFD45A))),
               ]),
               const SizedBox(height: 8),
               Expanded(
@@ -427,6 +498,7 @@ class _DmThreadScreenState extends State<DmThreadScreen> {
                       : _error != null
                           ? Center(child: Text(_error!, style: const TextStyle(color: OkeyXColors.muted)))
                           : ChatFeed(
+                              key: ValueKey('$_cid:$_feedGeneration'),
                               window: 80,
                               live: _msgs.map(_line).toList(),
                               emptyText: '${widget.otherName} ile ilk mesajı sen yaz 👋',
@@ -438,6 +510,8 @@ class _DmThreadScreenState extends State<DmThreadScreen> {
                                     }
                                   : null,
                               onLongPress: (l) => unawaited(_actions(l)),
+                              onTap: _selectedIds.isEmpty ? null : _toggleSelection,
+                              selectedIds: _selectedIds,
                             ),
                 ),
               ),

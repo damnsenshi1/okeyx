@@ -27,6 +27,8 @@ def test_catalog_has_display_styles():
     assert GIFT_CATALOG['slipper']['style'] == 'stick'
     assert GIFT_CATALOG['tomato']['style'] == 'stick'
     assert GIFT_CATALOG['dragon']['style'] == 'big'
+    assert GIFT_CATALOG['disco_ball']['style'] == 'big'
+    assert GIFT_CATALOG['party_popper']['style'] == 'big'
     assert GIFT_CATALOG['tea']['style'] == 'float'
     # Küçük hediyeler 3 sn, tam ekran gösteriler 6 sn bekler.
     assert all(row['cooldown_s'] == (6.0 if row['style'] == 'big' else 3.0) for row in GIFT_CATALOG.values())

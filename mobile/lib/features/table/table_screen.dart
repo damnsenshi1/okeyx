@@ -161,6 +161,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
   // yeniden çizilir; masa ve ıstaka sürükleme boyunca hiç kurulmaz.
   final ValueNotifier<String?> _dragIdN = ValueNotifier<String?>(null);
   final ValueNotifier<int> _hoverSlotN = ValueNotifier<int>(-1);
+  List<Rect>? _rackDragRects;
   final List<_TileFlight> _flights = <_TileFlight>[];
   int _flightSeq = 0;
   final Set<String> _flyHidden = <String>{};
@@ -2260,7 +2261,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
           ProfileGift(
             g.id,
             g.name,
-            g.style == 'stick' ? 'Şaka' : _treatGiftIds.contains(g.id) ? 'İkram' : g.style == 'float' ? 'Sevgi' : 'Gösteri',
+            g.style == 'stick' ? 'Şaka' : _treatGiftIds.contains(g.id) ? 'İkram' : g.style == 'float' ? 'Sevgi' : 'Eğlence',
             GiftArtIcon(g.id, size: 38),
           ),
       ];
@@ -3248,7 +3249,8 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
         'fire' || 'dragon' || 'ejderha' => 'spawn_fire',
         'money_rain' || 'para yağmuru' || 'gold_rain' => 'coin_shower',
         'fireworks' || 'havai fişek' => 'shockwave',
-        'crown' || 'altın taç' || 'trophy' || 'diamond_ring' || 'unicorn' || 'confetti' || 'cake' || 'sports_car' || 'spor araba' => 'gift_sparkle',
+        'crown' || 'altın taç' || 'trophy' || 'diamond_ring' || 'unicorn' || 'confetti' || 'cake' || 'sports_car' || 'spor araba' || 'disco_ball' => 'gift_sparkle',
+        'party_popper' => 'gift_pop',
         _ => 'gift_fun',
       };
 
@@ -4732,6 +4734,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       onDragStarted: () {
         // Bütün masayı yeniden kurmak yok: yalnız iki küçük bildirim değişir.
         _draggingRackId = id;
+        _rackDragRects = _captureRackSlotRects();
         _selectedTileId = null;
         _dragIdN.value = id;
         _hoverSlotN.value = slot;
@@ -4745,6 +4748,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
         _hoverSlotN.value = -1;
         _handleRackDragEnd(id, details, width, height);
         _draggingRackId = null;
+        _rackDragRects = null;
         _dragIdN.value = null;
       },
       child: _QuickLongPress(
@@ -5081,6 +5085,15 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
   }
 
   int _nearestRackSlot(Offset globalOffset) {
+    final cachedRects = _rackDragRects;
+    if (cachedRects != null) {
+      return nearestRackSlotIndex(
+        slotRects: cachedRects,
+        globalOffset: globalOffset,
+        rows: _rackRows,
+        columns: _rackCols,
+      );
+    }
     var best = -1;
     var bestDistance = double.infinity;
     for (var slot = 0; slot < _rackSlotKeys.length; slot++) {
@@ -5100,6 +5113,16 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       }
     }
     return best;
+  }
+
+  List<Rect>? _captureRackSlotRects() {
+    final rects = <Rect>[];
+    for (final key in _rackSlotKeys) {
+      final box = key.currentContext?.findRenderObject();
+      if (box is! RenderBox || !box.hasSize || !box.attached) return null;
+      rects.add(box.localToGlobal(Offset.zero) & box.size);
+    }
+    return rects;
   }
 
   void _handleExternalDragEnd(
@@ -9485,6 +9508,8 @@ const _kGifts = <_GiftDef>[
   _GiftDef('unicorn', 'Unicorn', 'big'),
   _GiftDef('lightning', 'Şimşek', 'big'),
   _GiftDef('dragon', 'Ejderha', 'big'),
+  _GiftDef('disco_ball', 'Disko Küresi', 'big'),
+  _GiftDef('party_popper', 'Konfeti Patlatıcı', 'big'),
 ];
 
 
@@ -9906,7 +9931,7 @@ class _PlayerCardBodyState extends State<_PlayerCardBody> {
     ]);
   }
 
-  static const _giftCats = <(String, IconData)>[('Şaka', Icons.sports_handball_rounded), ('İkram', Icons.local_cafe_rounded), ('Sevgi', Icons.favorite_rounded), ('Gösteri', Icons.auto_awesome_rounded)];
+  static const _giftCats = <(String, IconData)>[('Şaka', Icons.sports_handball_rounded), ('İkram', Icons.local_cafe_rounded), ('Sevgi', Icons.favorite_rounded), ('Eğlence', Icons.auto_awesome_rounded)];
   static const _treatIds = {'tea', 'coffee', 'simit', 'lokum', 'doner', 'ayran'};
   int _cat = 0;
 
