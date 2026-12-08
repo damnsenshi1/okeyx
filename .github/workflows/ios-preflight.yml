@@ -1,0 +1,62 @@
+name: OkeyX iOS preflight
+
+on:
+  push:
+    branches:
+      - codex/ios-first-build
+    paths:
+      - "mobile/**"
+      - ".github/workflows/ios-preflight.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: okeyx-ios-preflight-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ios-build:
+    name: Generate iOS project and compile (unsigned)
+    runs-on: macos-15
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Generate missing iOS platform files
+        run: |
+          flutter create --platforms=ios --org com.senshilabs --project-name okeyx_mobile .
+
+      - name: Resolve dependencies
+        run: flutter pub get
+
+      - name: Analyze Dart code
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings
+
+      - name: Compile iOS app without signing
+        run: |
+          flutter build ios --release --no-codesign --dart-define-from-file=app_config.json
+
+      - name: Package unsigned iOS app for inspection
+        run: |
+          mkdir -p build/ios/unsigned-artifact
+          ditto -c -k --sequesterRsrc --keepParent build/ios/iphoneos/Runner.app build/ios/unsigned-artifact/OkeyX-iOS-unsigned-app.zip
+
+      - name: Upload unsigned iOS app
+        uses: actions/upload-artifact@v4
+        with:
+          name: okeyx-ios-unsigned-${{ github.sha }}
+          path: mobile/build/ios/unsigned-artifact/OkeyX-iOS-unsigned-app.zip
+          if-no-files-found: error
+          retention-days: 14
