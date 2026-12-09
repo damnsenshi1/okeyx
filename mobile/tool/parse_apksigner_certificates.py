@@ -3,7 +3,7 @@ import sys
 
 
 _SIGNER_DIGEST = re.compile(
-    r"^\s*Signer\s+#\s*(\d+)\s+certificate\s+SHA-256\s+digest\s*:\s*(.*?)\s*$",
+    r"^\s*(?:V\d+\s+)?Signer\b.*?\bcertificate\s+SHA-256\s+digest\s*:\s*(.*?)\s*$",
     re.IGNORECASE,
 )
 
@@ -15,16 +15,14 @@ def parse_signer_certificates(output: str) -> list[str]:
         if match is None:
             continue
 
-        digest = re.sub(r"[\s:]", "", match.group(2)).lower()
+        digest = re.sub(r"[\s:]", "", match.group(1)).lower()
         if not re.fullmatch(r"[0-9a-f]{64}", digest):
-            raise ValueError(
-                f"signer #{match.group(1)} SHA-256 digest must contain exactly 64 hex characters"
-            )
+            raise ValueError("signer SHA-256 digest must contain exactly 64 hex characters")
         certificates.append(digest)
 
     if not certificates:
         raise ValueError("no signer SHA-256 digests found")
-    return sorted(certificates)
+    return sorted(set(certificates))
 
 
 def main() -> int:

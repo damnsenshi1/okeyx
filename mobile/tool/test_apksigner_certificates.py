@@ -9,9 +9,23 @@ class ParseSignerCertificatesTests(unittest.TestCase):
         grouped = " : ".join(
             digest[index : index + 2] for index in range(0, 64, 2)
         )
-        output = f"Signer #1 certificate SHA-256 digest : {grouped.upper()}\n"
+        output = f"V2 Signer: certificate SHA-256 digest : {grouped.upper()}\n"
 
         self.assertEqual(parse_signer_certificates(output), [digest])
+
+    def test_supports_build_tools_signer_labels_and_deduplicates_schemes(self):
+        first = "a1" * 32
+        second = "b2" * 32
+        output = (
+            f"V2 Signer: certificate SHA-256 digest: {first}\n"
+            f"V3 Signer: certificate SHA-256 digest: {first}\n"
+            f"V2 Signer #2: certificate SHA-256 digest: {second}\n"
+        )
+
+        self.assertEqual(
+            parse_signer_certificates(output),
+            sorted([first, second]),
+        )
 
     def test_returns_all_signers_in_stable_order(self):
         first = "b2" * 32
