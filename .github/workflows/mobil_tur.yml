@@ -280,26 +280,6 @@ jobs:
           path: tour_out/
           retention-days: 14
 
-      - name: Sonuçları tur-sonuclari dalına gönder (indirmesi kolay olsun)
-        if: always()
-        run: |
-          mkdir -p /tmp/sonuc && cp -a tour_out/. /tmp/sonuc/ 2>/dev/null || true
-          # GitHub 100 MB dosya sınırı: APK'yı 45 MB parçalara böl (cat ile birleşir).
-          if grep -qx 'SONUC: GECTI' tour_out/kapi.txt 2>/dev/null && [ -f mobile/build/app/outputs/flutter-apk/app-release.apk ]; then
-            mkdir -p /tmp/sonuc/apk
-            split -b 45m -d mobile/build/app/outputs/flutter-apk/app-release.apk /tmp/sonuc/apk/okeyx_v18_telefon.apk.part
-            sha256sum mobile/build/app/outputs/flutter-apk/app-release.apk > /tmp/sonuc/apk/sha256.txt
-          fi
-          rm -f /tmp/sonuc/logcat.txt
-          find /tmp/sonuc -name '*.mp4' -size +45M -delete
-          cd /tmp/sonuc
-          git init -q -b tur-sonuclari
-          git config user.name "OkeyX Deploy Bot"
-          git config user.email "actions@users.noreply.github.com"
-          echo "Çalıştırma: ${{ github.run_id }} • commit ${{ github.sha }}" > README.md
-          git add -A && git commit -q -m "Ekran turu ${{ github.run_id }}"
-          git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" HEAD:${{ github.ref == 'refs/heads/main' && 'tur-sonuclari' || format('onizleme-{0}', github.ref_name) }}
-
       - name: GitHub sürümü yayınla (uygulama içi güncelleme bunu okur)
         if: success() && env.SIGNED == '1' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && github.event.inputs.publish_release == 'true'
         shell: bash
