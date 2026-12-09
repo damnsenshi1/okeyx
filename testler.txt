@@ -1,0 +1,125 @@
+Resolving dependencies...
+Downloading packages...
+  _flutterfire_internals 1.3.59 (1.4.0 available)
+  app_links 6.4.1 (7.2.2 available)
+  audio_session 0.1.25 (0.2.4 available)
+  audioplayers 6.2.0 (6.8.1 available)
+  cross_file 0.3.5+5 (0.4.0 available)
+  dart_webrtc 1.8.2 (1.9.0 available)
+  firebase_core 3.15.2 (5.2.0 available)
+  firebase_core_platform_interface 6.0.3 (8.2.0 available)
+  firebase_core_web 2.24.1 (4.2.0 available)
+  firebase_messaging 15.2.10 (17.1.0 available)
+  firebase_messaging_platform_interface 4.6.10 (4.12.0 available)
+  firebase_messaging_web 3.10.10 (4.4.0 available)
+  flutter_webrtc 1.6.0 (1.7.0 available)
+  functions_client 2.4.3 (2.7.2 available)
+  google_mobile_ads 9.1.0 (9.2.0 available)
+  google_sign_in 6.2.2 (7.2.0 available)
+  google_sign_in_android 6.2.1 (7.2.20 available)
+  google_sign_in_ios 5.9.0 (6.4.0 available)
+  google_sign_in_platform_interface 2.5.0 (3.1.0 available)
+  google_sign_in_web 0.12.4+4 (1.1.3 available)
+  gotrue 2.13.0 (2.27.3 available)
+  image_cropper 12.2.1 (14.0.0 available)
+  image_cropper_for_web 7.0.0 (8.0.1 available)
+  image_cropper_platform_interface 8.0.0 (9.0.0 available)
+  image_picker 1.1.2 (1.2.4 available)
+  in_app_purchase 3.3.0 (3.3.1 available)
+  just_audio 0.9.46 (0.10.6 available)
+  material_color_utilities 0.13.0 (0.13.1 available)
+  postgrest 2.4.2 (2.9.2 available)
+  realtime_client 2.5.1 (2.13.2 available)
+  shared_preferences 2.5.5 (2.5.6 available)
+  storage_client 2.4.0 (2.8.1 available)
+  supabase 2.8.0 (2.16.6 available)
+  supabase_flutter 2.9.1 (2.18.4 available)
+  synchronized 3.6.1+1 (3.6.1+2 available)
+  test_api 0.7.14 (0.7.16 available)
+  url_launcher 6.3.2 (6.3.3 available)
+  url_launcher_windows 3.1.6 (3.1.7 available)
+  webrtc_interface 1.5.1 (1.6.0 available)
+  yet_another_json_isolate 2.1.0 (2.1.2 available)
+Got dependencies!
+40 packages have newer versions incompatible with dependency constraints.
+Try `flutter pub outdated` for more information.
+00:00 +0: loading /home/runner/work/okeyx/okeyx/mobile/test/royal_night_test.dart
+00:00 +0: /home/runner/work/okeyx/okeyx/mobile/test/royal_night_test.dart: rütbe seviyeden doğru hesaplanır, çerçeve kimliği görsele eşlenir
+00:00 +1: /home/runner/work/okeyx/okeyx/mobile/test/app_config_test.dart: varsayılan sürüm bilgisi pubspec ile aynı
+00:00 +2: /home/runner/work/okeyx/okeyx/mobile/test/royal_night_test.dart: panel, kurdele ve düğmeler 915x412 taşmaz
+00:00 +3: /home/runner/work/okeyx/okeyx/mobile/test/royal_night_test.dart: panel, kurdele ve düğmeler 1180x820 taşmaz
+00:00 +4: /home/runner/work/okeyx/okeyx/mobile/test/royal_night_test.dart: OkxAlert ve okxConfirm: onay true, vazgeç false döner
+00:00 +5: /home/runner/work/okeyx/okeyx/mobile/test/royal_night_test.dart: sistem ekranı: maintenance telefonda taşmaz
+00:00 +6: /home/runner/work/okeyx/okeyx/mobile/test/royal_night_test.dart: sistem ekranı: update telefonda taşmaz
+00:00 +7: /home/runner/work/okeyx/okeyx/mobile/test/royal_night_test.dart: sistem ekranı: offline telefonda taşmaz
+00:00 +8: /home/runner/work/okeyx/okeyx/mobile/test/royal_night_test.dart: sistem ekranı: sessionExpired telefonda taşmaz
+00:01 +9: /home/runner/work/okeyx/okeyx/mobile/test/royal_night_test.dart: sistem ekranı: reconnecting telefonda taşmaz
+00:01 +10: /home/runner/work/okeyx/okeyx/mobile/test/chance_hall_layout_test.dart: Şans Salonu kartları ve oyun geçişleri 640×360 ölçüsünde çalışır
+00:02 +11: /home/runner/work/okeyx/okeyx/mobile/test/chance_hall_layout_test.dart: Şans Salonu kartları ve oyun geçişleri 640×360 ölçüsünde çalışır
+00:03 +12: /home/runner/work/okeyx/okeyx/mobile/test/chance_hall_layout_test.dart: Şans Salonu kartları ve oyun geçişleri 1280×800 ölçüsünde çalışır
+00:03 +13: /home/runner/work/okeyx/okeyx/mobile/test/tutorial_screen_test.dart: öğretici adımlar ilerler ve soru cevaplanmadan geçilmez
+00:04 +14: /home/runner/work/okeyx/okeyx/mobile/test/tutorial_screen_test.dart: öğretici adımlar ilerler ve soru cevaplanmadan geçilmez
+00:04 +15: /home/runner/work/okeyx/okeyx/mobile/test/series_score_test.dart: tam dizilim 120
+00:04 +16: /home/runner/work/okeyx/okeyx/mobile/test/series_score_test.dart: per bozulunca puan hemen düşer (120 → 94)
+00:04 +17: /home/runner/work/okeyx/okeyx/mobile/test/series_score_test.dart: per bozup 100'ün altına inince 100/101 değil gerçek değer
+00:04 +18: /home/runner/work/okeyx/okeyx/mobile/test/series_score_test.dart: taş eklenince puan artar, geri alınınca düşer
+00:04 +19: /home/runner/work/okeyx/okeyx/mobile/test/series_score_test.dart: elden çıkan (atılan / işlenen) taş sayılmaz
+00:04 +20: /home/runner/work/okeyx/okeyx/mobile/test/series_score_test.dart: geçersiz gruplar sayılmaz
+00:04 +21: /home/runner/work/okeyx/okeyx/mobile/test/series_score_test.dart: okey boşluğu doldurur ve en yüksek değeri alır (sunucuyla aynı)
+00:04 +22: /home/runner/work/okeyx/okeyx/mobile/test/series_score_test.dart: oyuncunun grup sınırı per böler
+00:04 +23: /home/runner/work/okeyx/okeyx/mobile/test/series_score_test.dart: sunucu ipucu grubu ıstakada bitişik değilse göstergeye karışmaz
+00:04 +24: /home/runner/work/okeyx/okeyx/mobile/test/series_score_test.dart: her çağrı sıfırdan hesaplanır (önceki değer tutulmaz)
+00:04 +25: /home/runner/work/okeyx/okeyx/mobile/test/series_score_test.dart: SERİ AÇ yalnız geçerli perleri gönderir, dağınık taşlar elde kalır
+00:05 +26: /home/runner/work/okeyx/okeyx/mobile/test/lobby_home_test.dart: lobi telefon 19.5:9: taşma yok, bütün bölümler görünür
+00:05 +27: /home/runner/work/okeyx/okeyx/mobile/test/lobby_home_test.dart: lobi telefon 19.5:9: taşma yok, bütün bölümler görünür
+00:06 +28: /home/runner/work/okeyx/okeyx/mobile/test/lobby_home_test.dart: lobi telefon 20:9: taşma yok, bütün bölümler görünür
+00:06 +29: /home/runner/work/okeyx/okeyx/mobile/test/game_mode_picker_layout_test.dart: Oyun türü ve masa kuralı seçimleri 640×360 ölçüsünde taşmaz ve seçimleri iletir
+00:06 +30: /home/runner/work/okeyx/okeyx/mobile/test/game_mode_picker_layout_test.dart: Oyun türü ve masa kuralı seçimleri 640×360 ölçüsünde taşmaz ve seçimleri iletir
+00:06 +31: /home/runner/work/okeyx/okeyx/mobile/test/game_mode_picker_layout_test.dart: Oyun türü ve masa kuralı seçimleri 640×360 ölçüsünde taşmaz ve seçimleri iletir
+00:06 +32: /home/runner/work/okeyx/okeyx/mobile/test/game_mode_picker_layout_test.dart: Oyun türü ve masa kuralı seçimleri 640×360 ölçüsünde taşmaz ve seçimleri iletir
+00:06 +33: /home/runner/work/okeyx/okeyx/mobile/test/lobby_home_test.dart: gerçek görseller paketteyken de taşma yok
+00:06 +34: /home/runner/work/okeyx/okeyx/mobile/test/game_mode_picker_layout_test.dart: Oyun türü ve masa kuralı seçimleri 1280×800 ölçüsünde taşmaz ve seçimleri iletir
+00:07 +35: /home/runner/work/okeyx/okeyx/mobile/test/rack_golden_test.dart: ıstaka kaplamaları görsel
+00:07 +36: /home/runner/work/okeyx/okeyx/mobile/test/real_rack_test.dart: rack row fits narrow widths including leading inset and group gaps
+00:07 +37: /home/runner/work/okeyx/okeyx/mobile/test/real_rack_test.dart: rack row scale remains finite at zero and tiny constraints
+00:07 +38: /home/runner/work/okeyx/okeyx/mobile/test/real_rack_test.dart: nearest rack slot searches row geometry and keeps hit slop
+00:07 +39: /home/runner/work/okeyx/okeyx/mobile/test/real_rack_test.dart: kozmetik ve yerel tercih doğru ıstaka stiline eşlenir
+00:07 +40: /home/runner/work/okeyx/okeyx/mobile/test/real_rack_test.dart: taş gövdesi varlık yolu bilinen kaplamalara eşlenir
+00:07 +41: /home/runner/work/okeyx/okeyx/mobile/test/real_rack_test.dart: ıstaka iki sırayı katmanlar arasında çizer, taşma yok
+00:08 +42: /home/runner/work/okeyx/okeyx/mobile/test/real_rack_test.dart: işlenebilir taş ve turbo yıldızı rakamı kapatmadan çizilir
+00:08 +43: /home/runner/work/okeyx/okeyx/mobile/test/design_system_test.dart: bileşenler telefon ekranında taşmadan çizilir (görsel yok → yer tutucu)
+00:08 +44: /home/runner/work/okeyx/okeyx/mobile/test/tile_widget_test.dart: taş sayısı görünür ve taşma olmaz
+00:09 +45: /home/runner/work/okeyx/okeyx/mobile/test/tile_widget_test.dart: taş sayısı görünür ve taşma olmaz
+00:09 +46: /home/runner/work/okeyx/okeyx/mobile/test/tile_widget_test.dart: taş sayısı görünür ve taşma olmaz
+00:09 +47: /home/runner/work/okeyx/okeyx/mobile/test/design_system_test.dart: OkxPressable dokunmayı iletir; devre dışıysa iletmez
+00:09 +48: /home/runner/work/okeyx/okeyx/mobile/test/design_system_test.dart: OkxPressable dokunmayı iletir; devre dışıysa iletmez
+00:09 +49: /home/runner/work/okeyx/okeyx/mobile/test/tile_widget_test.dart: copyWith yüzü değiştirir, kimliği korur
+00:09 +50: /home/runner/work/okeyx/okeyx/mobile/test/design_system_test.dart: kayıt defterindeki yollar pubspec klasörlerinde, var olan dosyalar gerçekten var
+00:09 +51: loading /home/runner/work/okeyx/okeyx/mobile/test/fun_village_layout_test.dart
+00:10 +51: /home/runner/work/okeyx/okeyx/mobile/test/fun_village_layout_test.dart: Eğlence Köyü dost ve çiftlik sekmeleri 640×360 ölçüsünde taşmaz
+00:10 +52: /home/runner/work/okeyx/okeyx/mobile/test/fun_village_layout_test.dart: Eğlence Köyü dost ve çiftlik sekmeleri 640×360 ölçüsünde taşmaz
+00:10 +53: /home/runner/work/okeyx/okeyx/mobile/test/fun_village_layout_test.dart: Eğlence Köyü dost ve çiftlik sekmeleri 640×360 ölçüsünde taşmaz
+00:10 +54: /home/runner/work/okeyx/okeyx/mobile/test/social_chat_test.dart: seçili sohbet mesajları görsel olarak işaretlenir ve dokunmayı iletir
+00:10 +55: /home/runner/work/okeyx/okeyx/mobile/test/fun_village_layout_test.dart: Eğlence Köyü dost ve çiftlik sekmeleri 1280×800 ölçüsünde taşmaz
+00:11 +56: /home/runner/work/okeyx/okeyx/mobile/test/premium_radio_panel_test.dart: radio panel fits portrait and short landscape layouts
+00:12 +57: All tests passed!
+  realtime_client 2.5.1 (2.13.2 available)
+  shared_preferences 2.5.5 (2.5.6 available)
+  storage_client 2.4.0 (2.8.1 available)
+  supabase 2.8.0 (2.16.6 available)
+  supabase_flutter 2.9.1 (2.18.4 available)
+  synchronized 3.6.1+1 (3.6.1+2 available)
+  test_api 0.7.14 (0.7.16 available)
+  url_launcher 6.3.2 (6.3.3 available)
+  url_launcher_windows 3.1.6 (3.1.7 available)
+  webrtc_interface 1.5.1 (1.6.0 available)
+  yet_another_json_isolate 2.1.0 (2.1.2 available)
+Got dependencies!
+40 packages have newer versions incompatible with dependency constraints.
+Try `flutter pub outdated` for more information.
+
+::group::✅ Passing tests
+✅ ıstaka kaplamaları görsel
+::endgroup::
+
+🎉 1 test passed.

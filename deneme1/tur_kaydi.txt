@@ -1,0 +1,89 @@
+[07:24:28] emülatör açılışı bekleniyor
+[07:24:34] uygulama başlatılıyor
+[07:25:21] ekran: 01_acilis_splash_1.png (0 bayt)
+[07:25:21] ekran: 02_acilis_splash_2.png (0 bayt)
+[07:25:21] ekran: 03_acilis_splash_3.png (0 bayt)
+[07:25:21] UYARI: ekran dökümü alınamadı
+[07:25:21] UYARI: uygulama süreci yok
+[07:25:32] UYARI: ekran dökümü alınamadı
+[07:25:32] UYARI: ekran dökümü alınamadı
+[07:25:32] UYARI: ekran dökümü alınamadı
+[07:25:35] UYARI: ekran dökümü alınamadı
+[07:25:38] UYARI: ekran dökümü alınamadı
+[07:25:41] UYARI: ekran dökümü alınamadı
+[07:25:44] BULUNAMADI: MİSAFİR OYNA MISAFIR Misafir
+[07:25:44] UYARI: ekran dökümü alınamadı
+[07:25:44] dokun (yer): MİSAFİR OYNA → 1830 605
+[07:26:09] UYARI: ekran dökümü alınamadı
+[07:26:12] UYARI: ekran dökümü alınamadı
+[07:26:12] ekran: 04_ana_lobi.png (0 bayt)
+[07:26:12] UYARI: ekran dökümü alınamadı
+[07:26:15] UYARI: ekran dökümü alınamadı
+[07:26:18] UYARI: ekran dökümü alınamadı
+[07:26:21] UYARI: ekran dökümü alınamadı
+[07:26:24] UYARI: ekran dökümü alınamadı
+[07:26:27] BULUNAMADI: Oda Kur
+[07:26:27] UYARI: ekran dökümü alınamadı
+[07:26:30] UYARI: ekran dökümü alınamadı
+[07:26:33] UYARI: ekran dökümü alınamadı
+[07:26:37] UYARI: ekran dökümü alınamadı
+[07:26:40] BULUNAMADI: Oda Bul
+[07:26:43] UYARI: ekran dökümü alınamadı
+[07:26:46] UYARI: ekran dökümü alınamadı
+[07:26:49] UYARI: ekran dökümü alınamadı
+[07:26:52] UYARI: ekran dökümü alınamadı
+[07:26:55] BULUNAMADI: HIZLI OYNA OYNA
+[07:26:55] UYARI: ekran dökümü alınamadı
+[07:26:55] ekran: 05_masa_101.png (0 bayt)
+[07:27:01] UYARI: ekran dökümü alınamadı
+[07:27:01] ekran: 06_masa_101_1.png (0 bayt)
+[07:27:07] UYARI: ekran dökümü alınamadı
+[07:27:07] ekran: 07_masa_101_2.png (0 bayt)
+[07:27:13] UYARI: ekran dökümü alınamadı
+[07:27:13] ekran: 08_masa_101_3.png (0 bayt)
+[07:27:13] UYARI: ekran dökümü alınamadı
+[07:27:16] UYARI: ekran dökümü alınamadı
+[07:27:19] UYARI: ekran dökümü alınamadı
+[07:27:22] UYARI: ekran dökümü alınamadı
+[07:27:25] BULUNAMADI: Oyun menüsü Menü
+[07:27:33] ekran: 09_masa_101_4.png (0 bayt)
+[07:27:41] ekran: 10_masa_101_5.png (0 bayt)
+[07:27:49] ekran: 11_masa_101_6.png (0 bayt)
+[07:28:33] ekran: 12_son.png (0 bayt)
+YOK  acilis_splash
+YOK  giris
+YOK  ana_lobi
+YOK  masa_kur
+YOK  oda_bul
+YOK  oda_bekleme
+YOK  hazir_durumu
+VAR  masa_101
+YOK  klasik_masa
+YOK  slot_ana
+YOK  slot_oynanis
+YOK  slot_kazanc
+YOK  kazi_kazan
+YOK  tas_tahmin
+YOK  eglence_koyu
+YOK  profil
+YOK  vip_elite
+YOK  market
+YOK  envanter
+YOK  arkadaslar
+YOK  mesajlar
+YOK  kulup
+YOK  gorevler
+YOK  etkinlikler
+YOK  ayarlar
+YOK  bildirimler
+YOK  sikayet_destek
+boot: OK
+ekran_goruntusu: 0/12 (en az 6)
+ana_sayfa: 0
+oda_kuruldu: 0
+oyun_masasi: 0
+websocket_ping: 0
+uygulama_sonda_acik: 0
+cokme_anr: 0
+flutter_yakalanmamis_hata: 0 (bilgi)
+[07:28:34] tur bitti: KAPI KALDI

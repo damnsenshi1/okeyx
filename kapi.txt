@@ -1,0 +1,10 @@
+boot: OK
+ekran_goruntusu: 0/12 (en az 6)
+ana_sayfa: 0
+oda_kuruldu: 0
+oyun_masasi: 0
+websocket_ping: 0
+uygulama_sonda_acik: 0
+cokme_anr: 0
+flutter_yakalanmamis_hata: 0 (bilgi)
+SONUC: KALDI
