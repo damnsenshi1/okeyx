@@ -15,7 +15,7 @@ void main() {
       for (var i = 0; i < 8; i++)
         OkeyXRadioStation('station-$i', 'Radyo İstasyonu $i', 'https://example.invalid/$i', category: i.isEven ? 'Pop' : 'Klasik'),
     ];
-    for (final size in [const Size(360, 640), const Size(640, 360)]) {
+    for (final size in [const Size(320, 568), const Size(360, 640), const Size(640, 360)]) {
       tester.view.physicalSize = size;
       tester.view.devicePixelRatio = 1;
       await tester.pumpWidget(MaterialApp(

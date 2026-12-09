@@ -3222,37 +3222,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
   bool _giftPlaying = false;
 
   /// Her hediyenin çarpma/varış sesi.
-  static String _giftSound(String id) => switch (id) {
-        'tea' || 'coffee' || 'çay' || 'türk kahvesi' || 'simit' || 'lokum' || 'doner' || 'ayran' => 'gift_coffee',
-        'rose' || 'gül' || 'heart' || 'kalp' => 'gift_rose',
-        'kiss' => 'gift_kiss',
-        'tomato' || 'domates' || 'pie' => 'gift_tomato',
-        'egg' || 'yumurta' => 'gift_egg',
-        'water' => 'gift_splash',
-        'slipper' || 'terlik' || 'plunger' || 'censored_banana' => 'gift_slipper',
-        'punch' || 'yumruk' => 'gift_punch',
-        'fish' || 'balık tokadı' => 'gift_fish',
-        'rubber_chicken' || 'lastik tavuk' => 'gift_chicken',
-        'clown' => 'gift_honk',
-        'bomb' => 'gift_boom',
-        'pan' => 'gift_tang',
-        'rolling_pin' => 'gift_bonk',
-        'watermelon' || 'mud' || 'cabbage' => 'gift_tomato',
-        'snowball' || 'pillow' => 'gift_poof',
-        'rubber_duck' => 'gift_squeak',
-        'smelly_sock' => 'gift_stink',
-        'onion' => 'gift_sob',
-        'balloon' => 'gift_pop',
-        'applause' || 'alkış' => 'gift_applause',
-        'nazar' || 'nazar boncuğu' => 'gift_glass',
-        'ghost' || 'lightning' || 'rocket' || 'roket' => 'spawn_lightning',
-        'fire' || 'dragon' || 'ejderha' => 'spawn_fire',
-        'money_rain' || 'para yağmuru' || 'gold_rain' => 'coin_shower',
-        'fireworks' || 'havai fişek' => 'shockwave',
-        'crown' || 'altın taç' || 'trophy' || 'diamond_ring' || 'unicorn' || 'confetti' || 'cake' || 'sports_car' || 'spor araba' || 'disco_ball' => 'gift_sparkle',
-        'party_popper' => 'gift_pop',
-        _ => 'gift_fun',
-      };
+  static String _giftSound(String id) => giftSoundFor(id);
 
   /// Hediye kuyruğu: biri bitmeden diğeri başlamaz (büyükler 2,9 sn, diğerleri 1,1 sn).
   void _pumpGiftQueue() {
@@ -4113,7 +4083,11 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
                     child: RoundEndBurst(
                       key: ValueKey('burst-${_roundBurst!.$1['seat']}-${_state['round_index']}'),
                       avatar: _playerAvatar(_roundBurst!.$1, radius: 42),
-                      title: 'EL BİTTİ',
+                      title: roundWinnerBannerTitle(
+                        winnerSeat: _integer(_roundBurst!.$1['seat'], fallback: -1),
+                        viewerSeat: _viewerSeat,
+                        winnerName: '${_roundBurst!.$1['name'] ?? ''}',
+                      ),
                       subtitle: _roundBurst!.$2,
                     ),
                   ),
@@ -7818,7 +7792,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
 
     // El bitirme anı: kazananın avatarı ortada, kısa konfeti; sonra sonuç.
     if (winner.isNotEmpty && _state['round_end_reason'] == 'finish' && !_reducedFx) {
-      setState(() => _roundBurst = (winner, winnerSeat == viewerSeat ? 'Eli sen bitirdin!' : '${winner['name']} eli bitirdi'));
+      setState(() => _roundBurst = (winner, winnerSeat == viewerSeat ? 'Eli sen bitirdin!' : 'Turun kazananı'));
       unawaited(GameAudio.sfx('game_go', enabled: _soundEnabled, volume: .7));
       await Future<void>.delayed(const Duration(milliseconds: 1500));
       if (!mounted) return;
@@ -9183,8 +9157,7 @@ class _GridPainter extends CustomPainter {
 class _GiftArt extends StatelessWidget {
   final String kind;
   final double size;
-  final bool glow;
-  const _GiftArt({required this.kind, required this.size, this.glow = false});
+  const _GiftArt({required this.kind, required this.size});
 
   @override
   Widget build(BuildContext context) {
@@ -9193,7 +9166,7 @@ class _GiftArt extends StatelessWidget {
       return SizedBox.square(
         dimension: size,
         child: DecoratedBox(
-          decoration: BoxDecoration(shape: BoxShape.circle, boxShadow: glow ? [BoxShadow(color: OkeyXColors.gold.withValues(alpha: .35), blurRadius: size * .4)] : const []),
+          decoration: const BoxDecoration(shape: BoxShape.circle),
           child: GiftArtIcon(def.id, size: size),
         ),
       );
@@ -9201,15 +9174,7 @@ class _GiftArt extends StatelessWidget {
     return SizedBox.square(
       dimension: size,
       child: DecoratedBox(
-        decoration: glow
-            ? BoxDecoration(
-                shape: BoxShape.circle,
-                boxShadow: [
-                  BoxShadow(color: OkeyXColors.gold.withValues(alpha: .18), blurRadius: size * .34),
-                  BoxShadow(color: OkeyXColors.mint.withValues(alpha: .12), blurRadius: size * .5),
-                ],
-              )
-            : const BoxDecoration(),
+        decoration: const BoxDecoration(),
         child: CustomPaint(painter: _GiftPainter(kind)),
       ),
     );
@@ -10551,11 +10516,10 @@ class _ZoneGridPainter extends CustomPainter {
 /// kısa bir "parlama" yapar, sonra yumuşak nefes alır. Sıra değilken hiçbir
 /// şey çizmez ve yer kaplamaz.
 class _TurnGlow extends StatefulWidget {
-  const _TurnGlow({required this.active, required this.child, this.radius = 12, this.circle = false, this.reduced = false});
+  const _TurnGlow({required this.active, required this.child, this.radius = 12, this.reduced = false});
   final bool active;
   final Widget child;
   final double radius;
-  final bool circle;
   final bool reduced;
 
   @override
@@ -10606,8 +10570,7 @@ class _TurnGlowState extends State<_TurnGlow> with TickerProviderStateMixin {
         // Belirgin ama göz almayan: ince çizgi, yumuşak ve kısa ışık.
         final glow = OkeyXColors.neon.withValues(alpha: .10 + .10 * b + .16 * burst);
         final deco = BoxDecoration(
-          shape: widget.circle ? BoxShape.circle : BoxShape.rectangle,
-          borderRadius: widget.circle ? null : BorderRadius.circular(widget.radius + 2),
+          borderRadius: BorderRadius.circular(widget.radius + 2),
           border: Border.all(color: OkeyXColors.neon.withValues(alpha: .50 + .22 * b + .2 * burst), width: 1.3 + .6 * burst),
           boxShadow: [BoxShadow(color: glow, blurRadius: 5 + 4 * b + 8 * burst)],
         );

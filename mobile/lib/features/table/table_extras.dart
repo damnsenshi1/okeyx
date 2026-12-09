@@ -232,7 +232,13 @@ class PenaltyBadge extends StatelessWidget {
   }
 }
 
-/// El bittiğinde bir saniyelik an: kazanan avatarı ortada, konfeti ve "EL BİTTİ".
+String roundWinnerBannerTitle({required int winnerSeat, required int viewerSeat, required String winnerName}) {
+  if (winnerSeat == viewerSeat) return 'KAZANDIN!';
+  final name = winnerName.trim();
+  return name.isEmpty ? 'RAKİBİN KAZANDI!' : '$name KAZANDI!';
+}
+
+/// El bittiğinde kazananı ilk anda öne çıkaran kısa konfeti ekranı.
 class RoundEndBurst extends StatefulWidget {
   const RoundEndBurst({super.key, required this.avatar, required this.title, required this.subtitle, this.onDone});
   final Widget avatar;
@@ -274,8 +280,20 @@ class _RoundEndBurstState extends State<RoundEndBurst> with SingleTickerProvider
                     child: Column(mainAxisSize: MainAxisSize.min, children: [
                       widget.avatar,
                       const SizedBox(height: 10),
-                      Text(widget.title, style: const TextStyle(fontFamily: OkeyXFonts.number, fontSize: 30, letterSpacing: 2, color: Color(0xFFFFE7A0), shadows: [Shadow(color: Colors.black87, blurRadius: 8, offset: Offset(0, 3))])),
-                      Text(widget.subtitle, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: Colors.white, shadows: [Shadow(color: Colors.black87, blurRadius: 6)])),
+                      SizedBox(
+                        width: MediaQuery.sizeOf(context).width - 32,
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(widget.title, maxLines: 1, style: const TextStyle(fontFamily: OkeyXFonts.number, fontSize: 30, letterSpacing: 2, color: Color(0xFFFFE7A0), shadows: [Shadow(color: Colors.black87, blurRadius: 8, offset: Offset(0, 3))])),
+                        ),
+                      ),
+                      SizedBox(
+                        width: MediaQuery.sizeOf(context).width - 32,
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(widget.subtitle, maxLines: 1, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: Colors.white, shadows: [Shadow(color: Colors.black87, blurRadius: 6)])),
+                        ),
+                      ),
                     ]),
                   ),
                 ),

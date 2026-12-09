@@ -4,6 +4,81 @@ import 'package:flutter/material.dart';
 
 import '../../widgets/gift_art.dart';
 
+const Map<String, String> giftSoundEffects = {
+  'slipper': 'gift_slipper',
+  'tomato': 'gift_tomato',
+  'egg': 'gift_egg',
+  'pie': 'splat',
+  'water': 'gift_splash',
+  'fish': 'gift_fish',
+  'rubber_chicken': 'gift_chicken',
+  'punch': 'gift_punch',
+  'clown': 'gift_honk',
+  'bomb': 'gift_boom',
+  'plunger': 'gift_bonk',
+  'censored_banana': 'gift_pop',
+  'rolling_pin': 'gift_tang',
+  'pan': 'gift_glass',
+  'watermelon': 'slap',
+  'cabbage': 'gift_poof',
+  'snowball': 'tile_material_ice',
+  'pillow': 'ui_pop',
+  'rubber_duck': 'gift_squeak',
+  'smelly_sock': 'gift_stink',
+  'onion': 'gift_sob',
+  'mud': 'drop_bounce',
+  'tea': 'gift_coffee',
+  'coffee': 'material_glass',
+  'simit': 'ui_tap',
+  'lokum': 'reward',
+  'doner': 'game_start',
+  'ayran': 'reel_stop',
+  'rose': 'gift_rose',
+  'heart': 'win',
+  'kiss': 'gift_kiss',
+  'nazar': 'star_land',
+  'balloon': 'coin_flip',
+  'ghost': 'afk',
+  'fire': 'spawn_fire',
+  'applause': 'gift_applause',
+  'crown': 'gift_sparkle',
+  'trophy': 'win_big',
+  'diamond_ring': 'win_mega',
+  'money_rain': 'coin_shower',
+  'gold_rain': 'coin_count',
+  'confetti': 'daily_claim',
+  'fireworks': 'shockwave',
+  'cake': 'star_rise',
+  'rocket': 'spawn_lightning',
+  'sports_car': 'horse_gallop',
+  'unicorn': 'victory_soft',
+  'lightning': 'tile_shuffle',
+  'dragon': 'rage_robot',
+  'disco_ball': 'wheel_spin',
+  'party_popper': 'crowd_cheer',
+};
+
+String giftSoundFor(String id) {
+  const aliases = {
+    'terlik': 'slipper',
+    'domates': 'tomato',
+    'yumurta': 'egg',
+    'çay': 'tea',
+    'türk kahvesi': 'coffee',
+    'gül': 'rose',
+    'kalp': 'heart',
+    'yumruk': 'punch',
+    'balık tokadı': 'fish',
+    'lastik tavuk': 'rubber_chicken',
+    'ejderha': 'dragon',
+    'para yağmuru': 'money_rain',
+    'havai fişek': 'fireworks',
+    'spor araba': 'sports_car',
+  };
+  final key = aliases[id] ?? id;
+  return giftSoundEffects[key] ?? 'gift_fun';
+}
+
 /// Büyük hediyelerin tam ekran gösterileri. Her hediyenin kendi koreografisi
 /// vardır; hepsi tek bir AnimationController ile çizilir (hafif ve akıcı).
 ///
@@ -213,6 +288,24 @@ class GiftShowPainter extends CustomPainter {
         }
         _emoji(canvas, id, Offset(w * .18, h * .76), 92, angle: -.72);
         _emoji(canvas, id, Offset(w * .82, h * .76), 92, angle: -math.pi + .72, flipX: true);
+      }
+      case 'cake': {
+        final bounce = Curves.easeOutBack.transform((t / .32).clamp(0.0, 1.0));
+        final center = Offset(w * .5, h * .56 - math.sin(t * math.pi * 5) * 10 * (1 - t));
+        for (var i = 0; i < 5; i++) {
+          final x = center.dx + (i - 2) * 25.0;
+          final candleTop = center.dy - 54 * bounce;
+          canvas.drawLine(Offset(x, candleTop + 14), Offset(x, candleTop), Paint()..color = const Color(0xFFFFE08A)..strokeWidth = 5..strokeCap = StrokeCap.round);
+          final flameSize = 5 + 3 * math.sin(t * math.pi * 8 + i).abs();
+          canvas.drawCircle(Offset(x, candleTop - flameSize), flameSize, Paint()..color = const Color(0xFFFF9B3D).withValues(alpha: 1 - t * .45));
+          canvas.drawCircle(Offset(x - 1, candleTop - flameSize - 1), flameSize * .42, Paint()..color = const Color(0xFFFFF1A8).withValues(alpha: 1 - t * .45));
+        }
+        _emoji(canvas, id, center, 170 * bounce, angle: math.sin(t * math.pi * 4) * .025);
+        for (var i = 0; i < 8; i++) {
+          final angle = i * math.pi / 4 + t * 2;
+          final p = center + Offset(math.cos(angle) * (120 + 12 * math.sin(t * 8 + i)), math.sin(angle) * 62);
+          _emoji(canvas, 'spark', p, 16, alpha: .8 * (1 - t * .35));
+        }
       }
       default: {
         // Diğer büyük hediyeler: zıplayarak büyür, etrafında yıldızlar döner.

@@ -60,12 +60,15 @@ def test_pet_daily_collect_once_and_capped(env):
 def test_pet_level_progression_increases_reward_without_changing_daily_cap(env):
     s, fw = env
     fw.adopt('a', 'dog', now=T0)
+    fw.adopt('b', 'dog', now=T0)
     pet = s._data['accounts']['a']['pets']['dog']
     pet.update(xp=5_000, hunger=100, joy=100)
     leveled = fw.pets('a', now=T0)['pets'][0]
     assert leveled['level'] > 1
     assert leveled['daily_reward'] > 3_125
     assert fw.pets('a', now=T0)['daily_cap'] == PET_DAILY_CAP
+    s._data['accounts']['b']['pets']['dog'].update(xp=0, hunger=100, joy=100)
+    assert fw.pet_collect('a', 'dog', now=T0)['coins'] > fw.pet_collect('b', 'dog', now=T0)['coins']
 
 
 def test_unhappy_pet_pays_less(env):

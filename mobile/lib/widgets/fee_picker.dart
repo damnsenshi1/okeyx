@@ -30,39 +30,45 @@ class OkxFeePicker extends StatelessWidget {
     final isHigh = value >= 250000;
     return Material(
       color: Colors.transparent,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(12),
-        onTap: () async {
-          final picked = await showOkxFeeSheet(context, value: value, turbo: turbo, balance: balance);
-          if (picked != null) onChanged(picked);
-        },
-        child: Container(
-          height: height,
-          padding: const EdgeInsets.symmetric(horizontal: 10),
-          decoration: BoxDecoration(
-            color: const Color(0x66000000),
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: isHigh ? const Color(0xFFE2B24A) : OkeyXColors.line, width: isHigh ? 1.6 : 1),
+      child: LayoutBuilder(builder: (context, constraints) {
+        final compact = constraints.maxWidth < 190;
+        return InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: () async {
+            final picked = await showOkxFeeSheet(context, value: value, turbo: turbo, balance: balance);
+            if (picked != null) onChanged(picked);
+          },
+          child: Container(
+            height: height,
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            decoration: BoxDecoration(
+              color: const Color(0x66000000),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: isHigh ? const Color(0xFFE2B24A) : OkeyXColors.line, width: isHigh ? 1.6 : 1),
+            ),
+            child: Row(children: [
+              const OkxCoin(size: 16),
+              SizedBox(width: compact ? 4 : 7),
+              Flexible(child: Text(okxShort(value), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: OkeyXColors.cream))),
+              if (isHigh && !compact) ...[
+                const SizedBox(width: 6),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                  decoration: BoxDecoration(color: const Color(0x33E2B24A), borderRadius: BorderRadius.circular(6)),
+                  child: const Text('YÜKSEK', style: TextStyle(fontSize: 9, fontWeight: FontWeight.w900, color: Color(0xFFFFE08A), letterSpacing: .6)),
+                ),
+              ],
+              const Spacer(),
+              if (turbo && compact)
+                const Tooltip(message: 'Turbo masada 10 kat bakiye gerekir', child: Icon(Icons.bolt_rounded, color: Color(0xFFFFD45A), size: 17))
+              else if (turbo)
+                Text('gerekli ${okxShort(value * 10)}', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: OkeyXColors.muted)),
+              const SizedBox(width: 4),
+              const Icon(Icons.expand_more_rounded, color: Color(0xFFFFE08A), size: 20),
+            ]),
           ),
-          child: Row(children: [
-            const OkxCoin(size: 16),
-            const SizedBox(width: 7),
-            Text(okxShort(value), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: OkeyXColors.cream)),
-            if (isHigh) ...[
-              const SizedBox(width: 6),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-                decoration: BoxDecoration(color: const Color(0x33E2B24A), borderRadius: BorderRadius.circular(6)),
-                child: const Text('YÜKSEK', style: TextStyle(fontSize: 9, fontWeight: FontWeight.w900, color: Color(0xFFFFE08A), letterSpacing: .6)),
-              ),
-            ],
-            const Spacer(),
-            if (turbo) Text('gerekli ${okxShort(value * 10)}', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: OkeyXColors.muted)),
-            const SizedBox(width: 4),
-            const Icon(Icons.expand_more_rounded, color: Color(0xFFFFE08A), size: 20),
-          ]),
-        ),
-      ),
+        );
+      }),
     );
   }
 }

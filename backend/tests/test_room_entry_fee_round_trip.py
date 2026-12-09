@@ -12,6 +12,7 @@ client = TestClient(app)
     (1_000, False, 1_000),
     (25_000, False, 25_000),
     (25_000, True, 250_000),
+    (5_000_000, False, 5_000_000),
 ])
 def test_create_room_preserves_selected_entry_fee(entry_fee, turbo, required_balance):
     pid = f'entry-fee-{entry_fee}-{int(turbo)}'

@@ -24,6 +24,7 @@ class _VillageApi implements LobbyApiClient {
 }
 
 const _viewports = <Size>[
+  Size(320, 568),
   Size(640, 360),
   Size(1280, 800),
 ];

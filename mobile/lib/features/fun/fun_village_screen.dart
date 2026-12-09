@@ -359,7 +359,7 @@ class _FunVillageScreenState extends State<FunVillageScreen> with TickerProvider
 
   // ───────────────────────── üst çubuk ─────────────────────────
   Widget _topBar() {
-    Widget tab(int i, String label, IconData icon) {
+    Widget tab(int i, String label, IconData icon, {bool compact = false}) {
       final on = _tab == i;
       return GestureDetector(
         onTap: () {
@@ -370,15 +370,15 @@ class _FunVillageScreenState extends State<FunVillageScreen> with TickerProvider
         },
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 220),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+          padding: EdgeInsets.symmetric(horizontal: compact ? 7 : 14, vertical: 7),
           decoration: BoxDecoration(
             gradient: on ? okxGoldRim : null,
             borderRadius: BorderRadius.circular(99),
           ),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
-            Icon(icon, size: 16, color: on ? const Color(0xFF2A1A04) : OkeyXColors.muted),
-            const SizedBox(width: 5),
-            Text(label, style: TextStyle(fontWeight: FontWeight.w900, fontSize: 12.5, letterSpacing: .6, color: on ? const Color(0xFF2A1A04) : OkeyXColors.muted)),
+            Icon(icon, size: compact ? 14 : 16, color: on ? const Color(0xFF2A1A04) : OkeyXColors.muted),
+            SizedBox(width: compact ? 3 : 5),
+            Text(label, style: TextStyle(fontWeight: FontWeight.w900, fontSize: compact ? 10.5 : 12.5, letterSpacing: compact ? .2 : .6, color: on ? const Color(0xFF2A1A04) : OkeyXColors.muted)),
           ]),
         ),
       );
@@ -387,34 +387,65 @@ class _FunVillageScreenState extends State<FunVillageScreen> with TickerProvider
     return LayoutBuilder(builder: (context, c) {
       final box = Size(c.maxWidth, 52);
       final narrow = c.maxWidth < 880;
+      final compact = c.maxWidth < 420;
       return SizedBox(
         height: 52,
         child: Stack(clipBehavior: Clip.none, children: [
           Positioned.fill(
-            child: Row(children: [
-              const SizedBox(width: 4),
-              OkxRoundIconButton(icon: OkxIcon.back, size: 38, tooltip: 'Geri', onTap: () => Navigator.maybePop(context)),
-              const SizedBox(width: 6),
-              if (!narrow) ...[
-                const OkxRibbon('Eğlence Köyü', height: 34),
-                const SizedBox(width: 10),
-              ],
-              Container(
-                padding: const EdgeInsets.all(3),
-                decoration: BoxDecoration(color: const Color(0xCC170A3C), borderRadius: BorderRadius.circular(99), border: Border.all(color: const Color(0xAAE2B24A), width: 1.3)),
-                child: Row(mainAxisSize: MainAxisSize.min, children: [tab(0, 'DOSTUM', Icons.pets_rounded), tab(1, 'ÇİFTLİK', Icons.agriculture_rounded)]),
-              ),
-              const Spacer(),
-              if (_freeReady) _freeGiftChip(narrow),
-              const SizedBox(width: 8),
-              _countPill('pet_food', _petFood, onTap: () => unawaited(_openShop())),
-              const SizedBox(width: 6),
-              _countPill('feed', _feed, onTap: () => unawaited(_openShop())),
-              const SizedBox(width: 6),
-              const SizedBox(width: 2),
-              OkxRoundIconButton(icon: OkxIcon.help, size: 36, tooltip: 'Nasıl oynanır?', onTap: _help),
-              const SizedBox(width: 4),
-            ]),
+            child: compact
+                ? Row(children: [
+                    const SizedBox(width: 4),
+                    OkxRoundIconButton(icon: OkxIcon.back, size: 36, tooltip: 'Geri', onTap: () => Navigator.maybePop(context)),
+                    const SizedBox(width: 4),
+                    Expanded(
+                      child: Container(
+                        padding: const EdgeInsets.all(3),
+                        decoration: BoxDecoration(color: const Color(0xCC170A3C), borderRadius: BorderRadius.circular(99), border: Border.all(color: const Color(0xAAE2B24A), width: 1.3)),
+                        child: Row(children: [
+                          Expanded(child: tab(0, 'DOSTUM', Icons.pets_rounded, compact: true)),
+                          Expanded(child: tab(1, 'ÇİFTLİK', Icons.agriculture_rounded, compact: true)),
+                        ]),
+                      ),
+                    ),
+                    PopupMenuButton<String>(
+                      tooltip: 'Eğlence seçenekleri',
+                      onSelected: (choice) {
+                        if (choice == 'daily') unawaited(_claimFree());
+                        if (choice == 'shop') unawaited(_openShop());
+                        if (choice == 'help') _help();
+                      },
+                      itemBuilder: (context) => [
+                        if (_freeReady) const PopupMenuItem(value: 'daily', child: Text('Günlük hediyeyi al')),
+                        PopupMenuItem(value: 'shop', child: Text('Mama $_petFood • Yem $_feed')),
+                        const PopupMenuItem(value: 'help', child: Text('Nasıl işler?')),
+                      ],
+                    ),
+                    const SizedBox(width: 2),
+                  ])
+                : Row(children: [
+                    const SizedBox(width: 4),
+                    OkxRoundIconButton(icon: OkxIcon.back, size: 38, tooltip: 'Geri', onTap: () => Navigator.maybePop(context)),
+                    const SizedBox(width: 6),
+                    if (!narrow) ...[
+                      const OkxRibbon('Eğlence Köyü', height: 34),
+                      const SizedBox(width: 10),
+                    ],
+                    Container(
+                      padding: const EdgeInsets.all(3),
+                      decoration: BoxDecoration(color: const Color(0xCC170A3C), borderRadius: BorderRadius.circular(99), border: Border.all(color: const Color(0xAAE2B24A), width: 1.3)),
+                      child: Row(mainAxisSize: MainAxisSize.min, children: [tab(0, 'DOSTUM', Icons.pets_rounded), tab(1, 'ÇİFTLİK', Icons.agriculture_rounded)]),
+                    ),
+                    const Spacer(),
+                    if (_freeReady) _freeGiftChip(narrow),
+                    const SizedBox(width: 8),
+                    _countPill('pet_food', _petFood, onTap: () => unawaited(_openShop())),
+                    const SizedBox(width: 6),
+                    _countPill('feed', _feed, onTap: () => unawaited(_openShop())),
+                    const SizedBox(width: 6),
+                    const SizedBox(width: 2),
+                    OkxRoundIconButton(icon: OkxIcon.help, size: 36, tooltip: 'Nasıl oynanır?', onTap: _help),
+                    const SizedBox(width: 4),
+                  ]),
           ),
           ..._fxLayer('top', box),
         ]),
@@ -686,27 +717,40 @@ class _FunVillageScreenState extends State<FunVillageScreen> with TickerProvider
               Expanded(
                 child: LayoutBuilder(builder: (context, constraints) {
                   final imageHeight = (constraints.maxHeight - 68).clamp(96.0, 170.0).toDouble();
+                  final compact = constraints.maxWidth < 440;
                   return Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
                     for (final k in kinds)
-                      GestureDetector(
-                        onTap: _busy ? null : () => unawaited(_adopt(k)),
-                        child: AnimatedBuilder(
-                          animation: _clock,
-                          builder: (context, child) {
-                            final ph = _clock.value * math.pi * 2 * 4 + (k == 'dog' ? 1.6 : 0);
-                            return Transform.translate(offset: Offset(0, -6 * math.sin(ph).abs()), child: child);
-                          },
-                          child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
-                            Image.asset(k == 'cat' ? 'assets/fun/cat_happy.webp' : 'assets/fun/dog_happy.webp', height: imageHeight, cacheHeight: 420),
-                            const SizedBox(height: 6),
-                            FilledButton.icon(
-                              onPressed: _busy ? null : () => unawaited(_adopt(k)),
-                              style: FilledButton.styleFrom(backgroundColor: const Color(0xFFE2457A)),
-                              icon: const Icon(Icons.favorite_rounded, size: 16),
-                              label: Text(k == 'cat' ? 'KEDİ SAHİPLEN' : 'KÖPEK SAHİPLEN', style: const TextStyle(fontWeight: FontWeight.w900)),
-                            ),
-                            const SizedBox(height: 14),
-                          ]),
+                      SizedBox(
+                        width: compact ? constraints.maxWidth / kinds.length : null,
+                        child: GestureDetector(
+                          onTap: _busy ? null : () => unawaited(_adopt(k)),
+                          child: AnimatedBuilder(
+                            animation: _clock,
+                            builder: (context, child) {
+                              final ph = _clock.value * math.pi * 2 * 4 + (k == 'dog' ? 1.6 : 0);
+                              return Transform.translate(offset: Offset(0, -6 * math.sin(ph).abs()), child: child);
+                            },
+                            child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
+                              Image.asset(
+                                k == 'cat' ? 'assets/fun/cat_happy.webp' : 'assets/fun/dog_happy.webp',
+                                height: imageHeight,
+                                width: compact ? constraints.maxWidth / kinds.length - 12 : null,
+                                fit: compact ? BoxFit.contain : null,
+                                cacheHeight: 420,
+                              ),
+                              const SizedBox(height: 6),
+                              SizedBox(
+                                width: compact ? constraints.maxWidth / kinds.length - 12 : null,
+                                child: FilledButton.icon(
+                                  onPressed: _busy ? null : () => unawaited(_adopt(k)),
+                                  style: FilledButton.styleFrom(backgroundColor: const Color(0xFFE2457A), padding: EdgeInsets.symmetric(horizontal: compact ? 6 : 16)),
+                                  icon: const Icon(Icons.favorite_rounded, size: 16),
+                                  label: Text(compact ? (k == 'cat' ? 'KEDİ' : 'KÖPEK') : (k == 'cat' ? 'KEDİ SAHİPLEN' : 'KÖPEK SAHİPLEN'), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w900)),
+                                ),
+                              ),
+                              const SizedBox(height: 14),
+                            ]),
+                          ),
                         ),
                       ),
                   ]);
