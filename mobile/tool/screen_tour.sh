@@ -10,13 +10,15 @@
 #   • emülatör açıldı • uygulama çalışıyor ve çökmedi (FATAL/ANR yok)
 #   • en az 6 gerçek (boş olmayan) ekran görüntüsü
 #   • misafir girişten ana sayfaya ulaşıldı • oyun masasına girildi
+# OKEYX_NETWORK_ONLY=1 ile ödül/alışveriş ekranları atlanır; gerçek oda ve
+# oyun WebSocket ping yanıtı doğrulanır.
 set -u
 APP=com.senshilabs.okeyx_mobile
 OUT=${OUT:-tour_out}
 HERE=$(cd "$(dirname "$0")" && pwd)
 mkdir -p "$OUT/ekran" "$OUT/ui"
 : > "$OUT/adb_hata.txt"
-N=0; GOOD=0; HOME_OK=0; TABLE_OK=0
+N=0; GOOD=0; HOME_OK=0; ROOM_OK=0; TABLE_OK=0; WS_OK=0
 log(){ echo "[$(date +%T)] $*" | tee -a "$OUT/tur_kaydi.txt"; }
 a(){ local t=$1; shift; timeout "$t" adb "$@" 2>>"$OUT/adb_hata.txt"; }
 
@@ -135,6 +137,7 @@ sleep 25
 dismiss; sleep 3; dismiss
 # 3) Ana lobi
 shot ana_lobi; seen "Ana Sayfa" "Oda Bul" && { HOME_OK=1; mark ana_lobi; }
+if [ "${OKEYX_NETWORK_ONLY:-0}" != "1" ]; then
 a 10 shell wm size 1080x1440; sleep 6; shot lobi_tablet_4x3; a 10 shell wm size reset; sleep 6
 dismiss >/dev/null
 
@@ -240,6 +243,8 @@ if tap "Klasik Okey oyna"; then
 fi
 tap "Ana Sayfa" >/dev/null; sleep 3
 
+fi
+
 # İlk kayıt 175 sn ile sınırlı; oyun kısmı için yenisini başlat.
 kill "$(cat "$OUT/.rec.pid")" 2>/dev/null; sleep 3
 rec 2
@@ -251,8 +256,17 @@ if tap "Oda Kur"; then
   tap "DEVAM ET" && sleep 3
   if tap "MASAYI KUR"; then
     TABLE_OK=1; sleep 7; dismiss >/dev/null; shot oda_bekleme; mark oda_bekleme
-    sleep 8; shot hazir_durumu; seen "OYUNU BAŞLAT" "KOLTUK DOLU" && mark hazir_durumu
+    sleep 8; shot hazir_durumu
+    if seen "OYUNU BAŞLAT"; then ROOM_OK=1; mark hazir_durumu; fi
     tap "OYUNU BAŞLAT" >/dev/null && sleep 8
+    for _ in $(seq 1 10); do
+      if seen "Sunucuya gidiş-dönüş:"; then
+        WS_OK=1; mark websocket_ping
+        log "oyun WebSocket ping yanıtı alındı"
+        break
+      fi
+      sleep 2
+    done
   fi
 fi
 if [ "$TABLE_OK" = 0 ]; then tap "Oda Bul" >/dev/null; sleep 3; tap "HIZLI OYNA" "OYNA" && { TABLE_OK=1; sleep 8; shot oda_bekleme_hizli; }; fi
@@ -285,7 +299,9 @@ FLUTTER_ERR=$(grep -cE "E/flutter.*Unhandled Exception" "$OUT/logcat.txt" || tru
   echo "boot: OK"
   echo "ekran_goruntusu: $GOOD/$N (en az 6)"
   echo "ana_sayfa: $HOME_OK"
+  echo "oda_kuruldu: $ROOM_OK"
   echo "oyun_masasi: $TABLE_OK"
+  echo "websocket_ping: $WS_OK"
   echo "uygulama_sonda_acik: $ALIVE_END"
   echo "cokme_anr: $CRASH"
   echo "flutter_yakalanmamis_hata: $FLUTTER_ERR (bilgi)"
@@ -295,7 +311,7 @@ cat "$OUT/kapi.txt" | tee -a "$OUT/tur_kaydi.txt"
 grep -A25 "FATAL EXCEPTION" "$OUT/logcat.txt" | grep -B2 -A22 "$APP" | head -40
 grep -E "E/flutter|F/libc|ANR in" "$OUT/logcat.txt" | head -20
 tail -15 "$OUT/adb_hata.txt" 2>/dev/null
-if [ "$GOOD" -ge 6 ] && [ "$HOME_OK" = 1 ] && [ "$TABLE_OK" = 1 ] && [ "$ALIVE_END" = 1 ] && [ "$CRASH" = 0 ]; then
+if [ "$GOOD" -ge 6 ] && [ "$HOME_OK" = 1 ] && [ "$ROOM_OK" = 1 ] && [ "$TABLE_OK" = 1 ] && [ "$WS_OK" = 1 ] && [ "$ALIVE_END" = 1 ] && [ "$CRASH" = 0 ]; then
   echo "SONUC: GECTI" | tee -a "$OUT/kapi.txt"; log "tur bitti: kapı geçti"; exit 0
 fi
 echo "SONUC: KALDI" | tee -a "$OUT/kapi.txt"; log "tur bitti: KAPI KALDI"; exit 1

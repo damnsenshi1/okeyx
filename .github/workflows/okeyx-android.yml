@@ -38,22 +38,30 @@ jobs:
         working-directory: mobile
         run: flutter pub get
 
-      - name: Build universal release APK
+      - name: Prepare Android release signing key
         working-directory: mobile
         env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
-          GOOGLE_WEB_CLIENT_ID: ${{ secrets.GOOGLE_WEB_CLIENT_ID }}
+          KS_B64: ${{ secrets.OKEYX_KEYSTORE_B64 }}
+          KS_PW: ${{ secrets.OKEYX_KEYSTORE_PASSWORD }}
+        shell: bash
+        run: |
+          if [ -z "$KS_B64" ] || [ -z "$KS_PW" ]; then
+            echo "::error::Release keystore secrets are required for an installable update APK."
+            exit 1
+          fi
+          echo "$KS_B64" | base64 -d > android/okeyx_release.p12
+          printf 'storeFile=okeyx_release.p12\nstorePassword=%s\nkeyAlias=okeyx\nkeyPassword=%s\n' "$KS_PW" "$KS_PW" > android/key.properties
+
+      - name: Build universal release APK
+        working-directory: mobile
         run: |
           VERSION_LINE=$(grep '^version:' pubspec.yaml | awk '{print $2}')
           VERSION_NAME=${VERSION_LINE%%+*}
           BUILD_NUMBER=${VERSION_LINE##*+}
           flutter build apk --release --target-platform android-arm,android-arm64 \
+            --dart-define-from-file=app_config.json \
             --dart-define=OKEYX_VERSION="$VERSION_NAME" \
-            --dart-define=OKEYX_BUILD="$BUILD_NUMBER" \
-            --dart-define=SUPABASE_URL="$SUPABASE_URL" \
-            --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY" \
-            --dart-define=GOOGLE_WEB_CLIENT_ID="$GOOGLE_WEB_CLIENT_ID"
+            --dart-define=OKEYX_BUILD="$BUILD_NUMBER"
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4

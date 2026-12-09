@@ -1,14 +1,11 @@
 name: OKEYX mobil kur + APK + gerçek ekran turu
 
 # Kullanım: depo ana dizinine okeyx_mobil_yukle*.zip yükle (Add file → Upload files).
-# Bu iş akışı:
-#   1) zip'i mobile/ klasörüne açar ve depoya kaydeder,
-#   2) flutter analyze çalıştırır, APK derler,
-#   3) APK'yı Android emülatöründe açıp gerçek ekran turu çeker (misafir giriş →
-#      ana sayfa → Masalar → Masa kur → Hızlı oyna → oyun masası).
-# Sonuçlar: Actions → bu çalıştırma → Artifacts:
-#   okeyx-apk         : telefona kurulabilir APK
-#   okeyx-ekran-turu  : okeyx_gercek_tur.mp4, okeyx_ekranlar.mp4, ekran/*.png, hatalar.txt
+# Bu iş akışı APK'yı üretir, imzayı ve eski sürümden yükseltmeyi doğrular; sonra
+# emülatörde misafir giriş → lobi → oda kurma → oyun WebSocket ping yanıtını denetler.
+# Oyun içi ödül/alışveriş adımları bu ağ smoke testinde atlanır.
+# APK artifact'i yalnız tüm emülatör/ağ kapıları geçince yüklenir. Release için
+# workflow_dispatch üzerinden publish_release=true ayrıca seçilmelidir.
 on:
   push:
     branches: [main, codex/okeyx-finalization]
@@ -17,6 +14,12 @@ on:
       - 'mobile/**'
       - '.github/workflows/mobil_tur.yml'
   workflow_dispatch:
+    inputs:
+      publish_release:
+        description: Publish the release only after the emulator connection gate passes
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: write
@@ -200,12 +203,6 @@ jobs:
           path: mobile/build/sembol/
           retention-days: 90
 
-      - uses: actions/upload-artifact@v4
-        with:
-          name: okeyx-apk
-          path: mobile/build/app/outputs/flutter-apk/*.apk
-          retention-days: 14
-
       - name: KVM aç (emülatör hızı için)
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -241,7 +238,7 @@ jobs:
             sleep 10
             if [ -s mobile/build/upgrade-test/okeyx.apk ]; then adb install -r mobile/build/upgrade-test/okeyx.apk; fi
             adb install -r mobile/build/app/outputs/flutter-apk/app-release.apk
-            OUT=$GITHUB_WORKSPACE/tour_out bash mobile/tool/screen_tour.sh
+            OKEYX_NETWORK_ONLY=1 OUT=$GITHUB_WORKSPACE/tour_out bash mobile/tool/screen_tour.sh
 
       - name: Emülatör turu (2. deneme)
         id: tur2
@@ -271,20 +268,22 @@ jobs:
             sleep 10
             if [ -s mobile/build/upgrade-test/okeyx.apk ]; then adb install -r mobile/build/upgrade-test/okeyx.apk; fi
             adb install -r mobile/build/app/outputs/flutter-apk/app-release.apk
-            OUT=$GITHUB_WORKSPACE/tour_out bash mobile/tool/screen_tour.sh
+            OKEYX_NETWORK_ONLY=1 OUT=$GITHUB_WORKSPACE/tour_out bash mobile/tool/screen_tour.sh
 
-      - name: Emülatör kapısı (yalnız açık yayın onayında altyapı hatası tolere edilir)
+      - name: Emülatör ve gerçek sunucu bağlantı kapısı
         run: |
           cat tour_out/kapi.txt 2>/dev/null || true
           if [ "${{ steps.tur1.outcome }}" = "success" ] || [ "${{ steps.tur2.outcome }}" = "success" ]; then
             echo "Emülatör kapısı geçti"
-          elif git log -1 --pretty=%B | grep -q "PUBLISH-APPROVED-BY-OWNER"; then
-            test -s mobile/build/app/outputs/flutter-apk/app-release.apk
-            test "$SIGNED" = "1"
-            echo "::warning::Depo sahibinin açık onayıyla emülatör ekran turu altyapı hatası nedeniyle atlandı. APK derleme, Flutter analiz ve testleri başarılı; cihaz ekran doğrulaması tamamlanmadı."
           else
-            echo "::error::Emülatör kapısı KALDI — sürüm yayınlanmayacak"; exit 1
+            echo "::error::Emülatör/ağ bağlantısı kapısı KALDI — APK paylaşılmayacak ve sürüm yayınlanmayacak"; exit 1
           fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: okeyx-apk
+          path: mobile/build/app/outputs/flutter-apk/*.apk
+          retention-days: 14
 
       - name: Videoları hazırla
         if: always()
@@ -315,7 +314,7 @@ jobs:
         run: |
           mkdir -p /tmp/sonuc && cp -a tour_out/. /tmp/sonuc/ 2>/dev/null || true
           # GitHub 100 MB dosya sınırı: APK'yı 45 MB parçalara böl (cat ile birleşir).
-          if [ -f mobile/build/app/outputs/flutter-apk/app-release.apk ]; then
+          if grep -qx 'SONUC: GECTI' tour_out/kapi.txt 2>/dev/null && [ -f mobile/build/app/outputs/flutter-apk/app-release.apk ]; then
             mkdir -p /tmp/sonuc/apk
             split -b 45m -d mobile/build/app/outputs/flutter-apk/app-release.apk /tmp/sonuc/apk/okeyx_v18_telefon.apk.part
             sha256sum mobile/build/app/outputs/flutter-apk/app-release.apk > /tmp/sonuc/apk/sha256.txt
@@ -331,7 +330,7 @@ jobs:
           git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" HEAD:${{ github.ref == 'refs/heads/main' && 'tur-sonuclari' || format('onizleme-{0}', github.ref_name) }}
 
       - name: GitHub sürümü yayınla (uygulama içi güncelleme bunu okur)
-        if: success() && env.SIGNED == '1' && github.ref == 'refs/heads/main'
+        if: success() && env.SIGNED == '1' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && github.event.inputs.publish_release == 'true'
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -351,8 +350,7 @@ jobs:
             echo "::warning::RELEASE_NOTES.md bu sürüme ait değil; kısa genel not kullanıldı."
           fi
           if gh release view "$TAG" -R "${{ github.repository }}" >/dev/null 2>&1; then
-            gh release upload "$TAG" okeyx.apk --clobber -R "${{ github.repository }}"
-            gh release edit "$TAG" --notes-file "$NOTES" --latest -R "${{ github.repository }}"
-          else
-            gh release create "$TAG" okeyx.apk --title "OKEYX $NAME (build $BUILD)" --notes-file "$NOTES" --latest --target "${{ github.sha }}" -R "${{ github.repository }}"
+            echo "::error::Release $TAG already exists; refusing to overwrite its assets or notes."
+            exit 1
           fi
+          gh release create "$TAG" okeyx.apk --title "OKEYX $NAME (build $BUILD)" --notes-file "$NOTES" --latest --target "${{ github.sha }}" -R "${{ github.repository }}"

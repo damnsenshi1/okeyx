@@ -3448,22 +3448,26 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
         : ms == null
             ? _connection
             : 'Sunucuya gidiş-dönüş: ${ms}ms. ${ms <= 120 ? 'Bağlantın iyi.' : ms <= 260 ? 'Orta: hafif gecikme olabilir.' : 'Zayıf: gecikme büyük ihtimalle internetinden ya da sunucu yoğunluğundan.'}';
-    return Stack(clipBehavior: Clip.none, children: [
-      _roundIcon(_online ? Icons.wifi_rounded : Icons.wifi_off_rounded, () => _tableNotice(hint), f, color: color),
-      if (_online && ms != null)
-        Positioned(
-          bottom: -f.s(6),
-          left: 0,
-          right: 0,
-          child: Center(
-            child: Container(
-              padding: EdgeInsets.symmetric(horizontal: f.s(4), vertical: f.s(1)),
-              decoration: BoxDecoration(color: const Color(0xDD0F0A1D), borderRadius: BorderRadius.circular(6), border: Border.all(color: color.withValues(alpha: .8), width: 1)),
-              child: Text('$ms', style: TextStyle(fontSize: f.s(9), fontWeight: FontWeight.w900, color: color, height: 1.1)),
+    return Semantics(
+      button: true,
+      label: hint,
+      child: Stack(clipBehavior: Clip.none, children: [
+        _roundIcon(_online ? Icons.wifi_rounded : Icons.wifi_off_rounded, () => _tableNotice(hint), f, color: color),
+        if (_online && ms != null)
+          Positioned(
+            bottom: -f.s(6),
+            left: 0,
+            right: 0,
+            child: Center(
+              child: Container(
+                padding: EdgeInsets.symmetric(horizontal: f.s(4), vertical: f.s(1)),
+                decoration: BoxDecoration(color: const Color(0xDD0F0A1D), borderRadius: BorderRadius.circular(6), border: Border.all(color: color.withValues(alpha: .8), width: 1)),
+                child: Text('$ms', style: TextStyle(fontSize: f.s(9), fontWeight: FontWeight.w900, color: color, height: 1.1)),
+              ),
             ),
           ),
-        ),
-    ]);
+      ]),
+    );
   }
 
   Future<Map<String, dynamic>?> _act(String kind, [Map<String, dynamic>? payload]) async {
