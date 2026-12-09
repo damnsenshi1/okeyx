@@ -91,6 +91,7 @@ jobs:
           set -o pipefail
           flutter test --reporter expanded 2>&1 | tee ../tour_out/testler.txt
           python3 tool/test_apksigner_certificates.py
+          bash -n tool/emulator_gate.sh
           # Görsel kontrol: ıstaka kaplamalarının ekran görüntüsü
           OKEYX_GOLDENS=1 flutter test test/rack_golden_test.dart --update-goldens 2>&1 | tail -20 | tee -a ../tour_out/testler.txt || true
           mkdir -p ../tour_out/gorsel && cp -f test/goldens/*.png ../tour_out/gorsel/ 2>/dev/null || true
@@ -211,20 +212,7 @@ jobs:
           disable-animations: true
           emulator-boot-timeout: 900
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -memory 2048 -cores 2 -feature -Vulkan
-          script: |
-            READY=0
-            for i in $(seq 1 60); do
-              adb shell uiautomator dump /sdcard/boot-ui.xml >/dev/null 2>&1 || true
-              BOOT_UI="$(adb shell cat /sdcard/boot-ui.xml 2>/dev/null || true)"
-              if [ -n "$BOOT_UI" ] && ! printf "%s" "$BOOT_UI" | grep -qi "Pixel is starting"; then READY=1; echo "Android arayüzü hazır"; break; fi
-              sleep 5
-            done
-            if [ "$READY" != "1" ]; then echo "Android ilk açılış ekranı 5 dakika içinde kapanmadı"; exit 1; fi
-            adb shell input keyevent 82 || true
-            sleep 10
-            if [ -s mobile/build/upgrade-test/okeyx.apk ]; then adb install -r mobile/build/upgrade-test/okeyx.apk; fi
-            adb install -r mobile/build/app/outputs/flutter-apk/app-release.apk
-            OKEYX_NETWORK_ONLY=1 OUT=$GITHUB_WORKSPACE/tour_out bash mobile/tool/screen_tour.sh
+          script: bash mobile/tool/emulator_gate.sh
 
       - name: Emülatör turu (2. deneme)
         id: tur2
@@ -240,21 +228,7 @@ jobs:
           disable-animations: true
           emulator-boot-timeout: 900
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -memory 2048 -cores 2 -feature -Vulkan
-          script: |
-            mkdir -p tour_out/deneme1 && mv tour_out/ekran tour_out/ui tour_out/tur_kaydi.txt tour_out/kapi.txt 2>/dev/null || true
-            READY=0
-            for i in $(seq 1 60); do
-              adb shell uiautomator dump /sdcard/boot-ui.xml >/dev/null 2>&1 || true
-              BOOT_UI="$(adb shell cat /sdcard/boot-ui.xml 2>/dev/null || true)"
-              if [ -n "$BOOT_UI" ] && ! printf "%s" "$BOOT_UI" | grep -qi "Pixel is starting"; then READY=1; echo "Android arayüzü hazır"; break; fi
-              sleep 5
-            done
-            if [ "$READY" != "1" ]; then echo "Android ilk açılış ekranı 5 dakika içinde kapanmadı"; exit 1; fi
-            adb shell input keyevent 82 || true
-            sleep 10
-            if [ -s mobile/build/upgrade-test/okeyx.apk ]; then adb install -r mobile/build/upgrade-test/okeyx.apk; fi
-            adb install -r mobile/build/app/outputs/flutter-apk/app-release.apk
-            OKEYX_NETWORK_ONLY=1 OUT=$GITHUB_WORKSPACE/tour_out bash mobile/tool/screen_tour.sh
+          script: bash mobile/tool/emulator_gate.sh --archive-first-attempt
 
       - name: Emülatör ve gerçek sunucu bağlantı kapısı
         run: |
