@@ -90,6 +90,7 @@ jobs:
         run: |
           set -o pipefail
           flutter test --reporter expanded 2>&1 | tee ../tour_out/testler.txt
+          python3 tool/test_apksigner_certificates.py
           # Görsel kontrol: ıstaka kaplamalarının ekran görüntüsü
           OKEYX_GOLDENS=1 flutter test test/rack_golden_test.dart --update-goldens 2>&1 | tail -20 | tee -a ../tour_out/testler.txt || true
           mkdir -p ../tour_out/gorsel && cp -f test/goldens/*.png ../tour_out/gorsel/ 2>/dev/null || true
@@ -159,35 +160,20 @@ jobs:
           APKSIGNER=$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)
           test -x "$APKSIGNER"
           NEW_APK=mobile/build/app/outputs/flutter-apk/app-release.apk
-          OLD_APKSIGNER_OUTPUT=$("$APKSIGNER" verify --print-certs "$PREVIOUS_APK")
-          NEW_APKSIGNER_OUTPUT=$("$APKSIGNER" verify --print-certs "$NEW_APK")
-          parse_signer_certificates() {
-            printf '%s\n' "$1" | awk '
-              /Signer #[0-9]+ certificate SHA-256 digest:/ {
-                sub(/^.*certificate SHA-256 digest:[[:space:]]*/, "")
-                gsub(/[[:space:]]/, "")
-                digest = tolower($0)
-                if (length(digest) != 64 || digest !~ /^[0-9a-f]+$/) invalid = 1
-                print digest
-                count++
-              }
-              END {
-                if (count == 0 || invalid) exit 1
-              }
-            ' | LC_ALL=C sort
-          }
-          LEGACY_OLD_CERT=$(printf '%s\n' "$OLD_APKSIGNER_OUTPUT" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | head -n 1)
-          LEGACY_NEW_CERT=$(printf '%s\n' "$NEW_APKSIGNER_OUTPUT" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | head -n 1)
-          if ! OLD_CERTS=$(parse_signer_certificates "$OLD_APKSIGNER_OUTPUT"); then
+          OLD_APKSIGNER_OUTPUT=$("$APKSIGNER" verify --print-certs "$PREVIOUS_APK" 2>&1)
+          NEW_APKSIGNER_OUTPUT=$("$APKSIGNER" verify --print-certs "$NEW_APK" 2>&1)
+          echo "Previous APK apksigner verify output:"
+          printf '%s\n' "$OLD_APKSIGNER_OUTPUT"
+          echo "New APK apksigner verify output:"
+          printf '%s\n' "$NEW_APKSIGNER_OUTPUT"
+          if ! OLD_CERTS=$(printf '%s\n' "$OLD_APKSIGNER_OUTPUT" | python3 mobile/tool/parse_apksigner_certificates.py); then
             echo "::error::Önceki APK signer sertifika SHA-256 değeri apksigner çıktısından okunamadı."
             exit 1
           fi
-          if ! NEW_CERTS=$(parse_signer_certificates "$NEW_APKSIGNER_OUTPUT"); then
+          if ! NEW_CERTS=$(printf '%s\n' "$NEW_APKSIGNER_OUTPUT" | python3 mobile/tool/parse_apksigner_certificates.py); then
             echo "::error::Yeni APK signer sertifika SHA-256 değeri apksigner çıktısından okunamadı."
             exit 1
           fi
-          echo "Önceki APK SHA-256 ayrıştırması (eski yöntem): ${LEGACY_OLD_CERT:-boş}"
-          echo "Yeni APK SHA-256 ayrıştırması (eski yöntem): ${LEGACY_NEW_CERT:-boş}"
           echo "Önceki APK signer sertifika SHA-256: $OLD_CERTS"
           echo "Yeni APK signer sertifika SHA-256: $NEW_CERTS"
           if [ "$OLD_CERTS" != "$NEW_CERTS" ]; then
