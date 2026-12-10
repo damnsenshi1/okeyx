@@ -91,6 +91,24 @@ def test_duz_full_bot_games_end_and_score():
     assert finished_by_player > 0
 
 
+def test_duz_live_bot_steps_one_tile_at_a_time():
+    r = Room(seed=4, variant='duz')
+    for s in range(4):
+        r.state.player(s).bot = True
+    r.bot_pace_ms = 0
+    seat = r.state.current_seat
+    assert r.state.phase == 'discard'
+    assert r.run_bots_until_human()
+    # Açılışta elde 15 taş vardır: ilk vuruş yalnız atıştır, çekmek aynı karede olmaz.
+    assert r.state.current_seat != seat
+    nxt = r.state.current_seat
+    assert r.state.phase == 'draw'
+    assert r.run_bots_until_human()
+    assert r.state.current_seat == nxt and r.state.phase == 'discard'
+    assert r.run_bots_until_human()
+    assert r.state.current_seat != nxt
+
+
 def test_duz_public_state_shape():
     r = Room(seed=5, variant='duz')
     st = r.public_state(r.state.current_seat)

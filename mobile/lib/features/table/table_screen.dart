@@ -4888,7 +4888,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     if (!_reducedFx && from != null && to != null && tileJson.isNotEmpty) {
       _flyHidden.add(id);
       _flownDiscardIds.add(id);
-      fl = _fly(from, to, tile: tileJson, ms: 170, arc: 12);
+      fl = _fly(from, to, tile: tileJson, ms: 280, arc: 16);
       // İnince taş doğrudan yığında görünür; uçan kopya kaybolur.
       fl.onLand = () {
         if (!mounted || !_flyHidden.contains(id)) return;
@@ -5404,7 +5404,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
           return;
         }
         final from = Rect.fromCenter(center: av.center, width: to.width * .8, height: to.height * .8);
-        final fl = _fly(from, to, tile: tile, ms: 300, arc: 14);
+        final fl = _fly(from, to, tile: tile, ms: 420, arc: 18);
         fl.onLand = () {
           if (mounted && _incomingDiscard[seat] == id) setState(() => _incomingDiscard.remove(seat));
         };
@@ -5478,7 +5478,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       final deck = _fxRect(_deckKey);
       final to = _rackTileRect(landSlot);
       if (deck != null && to != null) {
-        fl = _fly(Rect.fromLTWH(deck.left, deck.top, deck.width, deck.width * 1.45), to, faceDown: true, ms: 330, arc: 30, hold: true);
+        fl = _fly(Rect.fromLTWH(deck.left, deck.top, deck.width, deck.width * 1.45), to, faceDown: true, ms: 420, arc: 36, hold: true);
       }
     }
     final out = await _act('draw_stock');
@@ -5577,7 +5577,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       final from = _discardTileRect(leftSeat);
       final to = _rackTileRect(landSlot);
       if (from != null && to != null) {
-        fl = _fly(from, to, tile: leftTop, ms: 300, arc: 22, hold: true);
+        fl = _fly(from, to, tile: leftTop, ms: 380, arc: 26, hold: true);
         setState(() => _incomingDiscard[leftSeat] = '__taken__${leftTop['id']}');
       }
     }

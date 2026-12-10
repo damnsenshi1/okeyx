@@ -663,13 +663,29 @@ async def _broadcast(room_id:str,skip_seat:int|None=None):
         if _send_failed(ws,result) and pid in specs and ws in specs[pid]:specs[pid].remove(ws)
 
 _BG_TASKS:set=set()
+_BROADCAST_INFLIGHT:set[str]=set()
+_BROADCAST_AGAIN:set[str]=set()
 
 def _spawn_broadcast(room_id:str,skip_seat:int|None=None)->None:
     """Yayını arka plan görevi olarak başlat (istemci yanıtı beklemez).
-    İstemci durum sürümüne bakarak eski yayını zaten yok sayar."""
+    Aynı oda için ikinci istek, uçuştaki yayının arkasına bir kez daha eklenir;
+    yavaş bir telefon bütün masaların taşını bekletmez."""
+    if room_id in _BROADCAST_INFLIGHT:
+        _BROADCAST_AGAIN.add(room_id)
+        return
+    _BROADCAST_INFLIGHT.add(room_id)
+    async def _run():
+        try:
+            await _broadcast(room_id,skip_seat=skip_seat)
+            while room_id in _BROADCAST_AGAIN:
+                _BROADCAST_AGAIN.discard(room_id)
+                await _broadcast(room_id)
+        finally:
+            _BROADCAST_INFLIGHT.discard(room_id)
     try:
-        task=asyncio.get_running_loop().create_task(_broadcast(room_id,skip_seat=skip_seat))
+        task=asyncio.get_running_loop().create_task(_run())
     except RuntimeError:
+        _BROADCAST_INFLIGHT.discard(room_id)
         return
     _BG_TASKS.add(task);task.add_done_callback(_BG_TASKS.discard)
 
@@ -2298,14 +2314,15 @@ async def room_watchdog():
                 _record_round_if_finished(rid);_settle_if_finished(rid);_canak_round_start(rid)
                 if changed:
                     _touch(rid)
-                    await _broadcast(rid)
+                    _spawn_broadcast(rid)
             except Exception as exc:
                 try:room.state.log.append(f'WATCHDOG_ERROR {type(exc).__name__}:{exc}')
                 except Exception:pass
             # Her odadan sonra olay döngüsüne nefes ver: çok masada HTTP istekleri beklemesin.
             await asyncio.sleep(0)
         if _RUNTIME_DIRTY and time.monotonic()-_LAST_PERSIST_AT>=PERSIST_MIN_INTERVAL:_persist_runtime(force=True)
-        await asyncio.sleep(.75)
+        # Bot taşı 0,5 sn'de bir aksın. 0,75 sn'lik tur bütün masayı dilimliyordu.
+        await asyncio.sleep(.12)
 
 def start_watchdog():
     global WATCHDOG_TASK

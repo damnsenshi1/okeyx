@@ -222,7 +222,12 @@ class Room:
         self.service=GameService(self.state)
         self.opponent_interest:dict[tuple[str,int],int]={}
         self.bot_next_action_at_ms=0
-        self.bot_pace_ms=1400
+        # Her görünür taş (çek, masaya bırak, at) ayrı yayınlansın; 0,5 sn ara
+        # uçuş bitsin, sonraki taş yapışmadan gelsin.
+        self.bot_pace_ms=520
+        self._bot_table_done=set()
+        self._bot_hold_tile_id=None
+        self._bot_skip_left=False
         self._assist_cache_key=None
         self._assist_cache_value=(0,0,[],[])
         self._duz_cache_key=None
@@ -578,6 +583,7 @@ class Room:
         return ActionResult(True,'duz_finished',{'kind':kind,'multiplier':mult})
 
     def _duz_bot_turn(self,seat:int):
+        """Tek görünür vuruş: ya çek, ya at/bitir. İkisi birden değil."""
         p=self.state.player(seat);rules=self.service.rules
         if self.state.phase=='draw':
             left=(seat-1)%4;took=False
@@ -595,8 +601,10 @@ class Room:
                     if took:taken_id=lt.id
             if not took and not self.draw(seat,'stock').ok:return
             self._duz_left_streak=streak+1 if took else 0
-        else:
-            taken_id=None
+            self._bot_hold_tile_id=taken_id
+            return
+        taken_id=self._bot_hold_tile_id
+        self._bot_hold_tile_id=None
         if self.state.phase!='discard':return
         p=self.state.player(seat)
         if p.bot_level!='afk':
@@ -1159,14 +1167,26 @@ class Room:
         return self.discard(seat,pick.id)
 
     def bot_turn(self,seat:int):
-        """Bot hamlesi de insan hamlesi gibi atomiktir.
+        """Botun turunu bitirir. Canlı masada adımlar tek tek yayınlanır;
+        testler ve devralma ise turu burada tamamlar."""
+        if self.state.current_seat!=seat or not self.state.player(seat).bot:return
+        for _ in range(8):
+            if self.state.current_seat!=seat or self.state.phase not in ('draw','discard'):
+                break
+            p=self.state.player(seat)
+            before=(self.state.phase,self.state.current_seat,len(p.hand),len(self.state.melds),len(self.state.stock))
+            self._bot_step(seat)
+            if self.state.current_seat!=seat or self.state.phase not in ('draw','discard'):
+                break
+            p=self.state.player(seat)
+            after=(self.state.phase,self.state.current_seat,len(p.hand),len(self.state.melds),len(self.state.stock))
+            if after==before:
+                break
 
-        Bot servis katmanını doğrudan çağırdığı için eskiden geçersiz bir masa
-        durumu (ör. jokerli çifte taş işleme) bırakabiliyordu; sonra insan
-        oyuncunun her hamlesi `state_invariant_error` ile reddedilip oyun
-        kilitleniyordu. Artık hata/bozulma olursa durum geri alınır ve bot
-        yalnızca güvenli çek-at yapar.
-        """
+    def _bot_step(self,seat:int):
+        """Tek görünür hamle. Çekmek, masaya bırakmak ve atmak ayrı karelerdir."""
+        if not hasattr(self,'_bot_table_done'):
+            self._bot_table_done=set();self._bot_hold_tile_id=None;self._bot_skip_left=False
         if self.state.current_seat!=seat or not self.state.player(seat).bot:return
         snapshot=copy.deepcopy(self.state)
         try:
@@ -1178,6 +1198,7 @@ class Room:
             if self.state.phase!='finished':self._set_turn_deadline()
             self.recalculate_turbo()
             return
+        self._bot_table_done.discard(seat)
         self.state=snapshot
         self.service=GameService(self.state)
         self._assist_cache_key=None
@@ -1195,25 +1216,38 @@ class Room:
         # AFK botu gerçek oyuncunun yerine yalnızca güvenli çek-at yapar.
         # Oyuncunun açma/işleme kararını hiçbir koşulda ele geçirmez.
         if p.bot_level=='afk':
-            if self.state.phase=='draw' and not self.draw(seat,'stock').ok:return
+            if self.state.phase=='draw':
+                self.draw(seat,'stock');return
             if self.state.phase=='discard' and p.hand:self._bot_discard(seat)
             self._check_one_tile_notice(seat)
             return
         if self.state.phase=='draw':
-            if not self._bot_try_take_left(seat) and not self.draw(seat,'stock').ok:return
-        p=self.state.player(seat)
-        self._bot_open_best(seat)
-        if p.opened:
-            guard=0
-            while self._bot_try_reclaim_okey(seat) and guard<4:guard+=1
-            self.service.auto_layoff(seat,max_moves={'easy':1,'medium':1,'hard':2}.get(p.bot_level,1))
-        if p.pending_left_tile_id:
-            self.return_left(seat)
-            if self.state.phase=='draw' and self.draw(seat,'stock').ok:
-                p=self.state.player(seat)
-                self._bot_open_best(seat)
-                if p.opened:self.service.auto_layoff(seat,max_moves={'easy':1,'medium':1,'hard':2}.get(p.bot_level,1))
-        if self.state.phase=='discard' and p.hand:self._bot_discard(seat)
+            self._bot_table_done.discard(seat)
+            took_left=False
+            if not self._bot_skip_left:
+                took_left=bool(self._bot_try_take_left(seat))
+            self._bot_skip_left=False
+            if not took_left and not self.draw(seat,'stock').ok:return
+            return
+        if seat not in self._bot_table_done:
+            self._bot_table_done.add(seat)
+            before_hand,before_melds,before_phase=len(p.hand),len(self.state.melds),self.state.phase
+            self._bot_open_best(seat)
+            if p.opened:
+                guard=0
+                while self._bot_try_reclaim_okey(seat) and guard<4:guard+=1
+                self.service.auto_layoff(seat,max_moves={'easy':1,'medium':1,'hard':2}.get(p.bot_level,1))
+            if p.pending_left_tile_id:
+                self.return_left(seat)
+                self._bot_table_done.discard(seat)
+                # Aynı taşı tekrar soldan alma; sonraki vuruş desteden çeksin.
+                self._bot_skip_left=True
+                return
+            if len(p.hand)!=before_hand or len(self.state.melds)!=before_melds or self.state.phase!=before_phase:
+                return
+        if self.state.phase=='discard' and p.hand:
+            self._bot_discard(seat)
+            self._bot_table_done.discard(seat)
         self._check_one_tile_notice(seat)
 
     def run_bots_until_human(self)->bool:
@@ -1226,7 +1260,7 @@ class Room:
         now=int(time.time()*1000)
         if self.bot_next_action_at_ms and now<self.bot_next_action_at_ms:
             return False
-        self.bot_turn(seat)
+        self._bot_step(seat)
         self.bot_next_action_at_ms=int(time.time()*1000)+self.bot_pace_ms
         return True
 
