@@ -60,6 +60,7 @@ jobs:
             https://services.gradle.org/distributions/gradle-9.5.0-all.zip
           python3 - <<'PY'
           import hashlib
+          import zipfile
           from pathlib import Path
           zip_path = Path("/tmp/gradle-9.5.0-all.zip")
           urls = [
@@ -81,6 +82,8 @@ jobs:
               target = dest / "gradle-9.5.0-all.zip"
               if not target.exists():
                   target.write_bytes(zip_path.read_bytes())
+              with zipfile.ZipFile(target) as zf:
+                  zf.extractall(dest)
               (dest / "gradle-9.5.0-all.zip.ok").write_text("")
               print("seeded", dest)
           PY
