@@ -52,6 +52,39 @@ jobs:
           echo "$KS_B64" | base64 -d > android/okeyx_release.p12
           printf 'storeFile=okeyx_release.p12\nstorePassword=%s\nkeyAlias=okeyx\nkeyPassword=%s\n' "$KS_PW" "$KS_PW" > android/key.properties
 
+      - name: Cache Gradle distribution
+        run: |
+          set -euo pipefail
+          ZIP=/tmp/gradle-9.5.0-all.zip
+          curl -fL --retry 6 --retry-all-errors --retry-delay 3 -o "$ZIP" \
+            https://services.gradle.org/distributions/gradle-9.5.0-all.zip
+          python3 - <<'PY'
+          import hashlib
+          from pathlib import Path
+          zip_path = Path("/tmp/gradle-9.5.0-all.zip")
+          urls = [
+              "https://services.gradle.org/distributions/gradle-9.5.0-all.zip",
+              "https://github.com/gradle/gradle-distributions/releases/download/v9.5.0/gradle-9.5.0-all.zip",
+          ]
+          root = Path.home() / ".gradle/wrapper/dists/gradle-9.5.0-all"
+          chars = "0123456789abcdefghijklmnopqrstuvwxyz"
+          for url in urls:
+              n = int.from_bytes(hashlib.md5(url.encode("utf-8")).digest(), "big")
+              h = "0"
+              if n:
+                  h = ""
+                  while n:
+                      n, r = divmod(n, 36)
+                      h = chars[r] + h
+              dest = root / h
+              dest.mkdir(parents=True, exist_ok=True)
+              target = dest / "gradle-9.5.0-all.zip"
+              if not target.exists():
+                  target.write_bytes(zip_path.read_bytes())
+              (dest / "gradle-9.5.0-all.zip.ok").write_text("")
+              print("seeded", dest)
+          PY
+
       - name: Build universal release APK
         working-directory: mobile
         run: |
