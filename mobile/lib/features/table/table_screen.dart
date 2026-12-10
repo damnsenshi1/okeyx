@@ -2889,6 +2889,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       case 'discard':
       case 'useful_discard':
       case 'okey_discard':
+      case 'duz_okey':
         final latest = _map(_map(next['discards'])['$seat']);
         if (latest.isEmpty) return;
         if (seat == _viewerSeat) {
@@ -3047,8 +3048,11 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       final eventSeat = _integer(lastEvent['seat']);
       const silentTableEvents={'draw_stock','take_left','return_left','discard'};
       _eventText = silentTableEvents.contains(_eventType) ? '' : '${lastEvent['message'] ?? ''}';
-      if(const {'rule_penalty','useful_discard','okey_discard','okey_taken'}.contains(_eventType)){
-        final badge=_eventType=='okey_taken'?'OKEYİN ALINDI +101':_eventType=='okey_discard'?'OKEY +101':_eventType=='useful_discard'?'İŞLER +101':'+101';
+      if(const {'rule_penalty','useful_discard','okey_discard','okey_taken','duz_okey'}.contains(_eventType)){
+        final data=_map(lastEvent['data']);
+        final fromData=_integer(data['penalty']);
+        final shown=fromData>0?fromData:101;
+        final badge=_eventType=='okey_taken'?'OKEYİN ALINDI +$shown':(_eventType=='okey_discard'||_eventType=='duz_okey')?'OKEY +$shown':_eventType=='useful_discard'?'İŞLER +$shown':'+101';
         _penaltyBadges[eventSeat]=badge;
         if(_eventType=='okey_taken')unawaited(GameAudio.sfx('warning',enabled:_soundEnabled,volume:.85));
         Future<void>.delayed(const Duration(milliseconds:3000),(){if(mounted&&_penaltyBadges[eventSeat]==badge)setState(()=>_penaltyBadges.remove(eventSeat));});
@@ -3071,6 +3075,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
           case 'discard':
           case 'useful_discard':
           case 'okey_discard':
+          case 'duz_okey':
             unawaited(GameAudio.sfx('discard', enabled: _soundEnabled, volume: .86));
             break;
         }
@@ -3116,7 +3121,8 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
               ? Buzz.medium()
               : _eventType == 'rule_penalty' ||
                       _eventType == 'useful_discard' ||
-                      _eventType == 'okey_discard'
+                      _eventType == 'okey_discard' ||
+                      _eventType == 'duz_okey'
                   ? Buzz.heavy()
                   : Buzz.light(),
         );
@@ -8696,7 +8702,15 @@ class _RoundResultDialogState extends State<_RoundResultDialog> {
     final penalty = n(bd['penalty']);
     final okey = n(bd['okey_points']);
     final parts = <String>[];
-    if (bd['finisher'] == true) {
+    if (bd['duz'] == true) {
+      if (bd['finisher'] == true) {
+        parts.add('Bitirdi');
+      } else if (bd['stock_empty'] == true && base == 0) {
+        parts.add('Deste bitti');
+      } else if (base > 0) {
+        parts.add('Rakip bitirdi: $base');
+      }
+    } else if (bd['finisher'] == true) {
       parts.add('${bd['elden_finish'] == true ? 'Elden bitti' : 'Bitirdi'}: $base');
     } else if (bd['partner'] == true) {
       parts.add('Eşi bitirdi: 0');

@@ -104,6 +104,16 @@ class GameService:
             'min_pairs':self.state.min_opening_pairs,
             'pending_left_tile_id':p.pending_left_tile_id,
             'pending_left_from_seat':p.pending_left_from_seat,
+            # Okey alma +101'i bu turda yazılır. Geri topla taşı masaya iade
+            # edince ceza da silinir; aynı okeyi tekrar almak 101'i katlamaz.
+            'penalties':{
+                seat:{
+                    'penalty':int(pl.penalty),
+                    'penalty_log':[dict(row) for row in (pl.penalty_log or [])],
+                }
+                for seat,pl in self.state.players.items()
+            },
+            'turn_okey_taken_ids':list(getattr(p,'turn_okey_taken_ids',None) or []),
         }
 
     def _remember_open_batch(self,p:PlayerState,meld_ids:list[str],tiles:list[Tile],prev:dict):
@@ -134,10 +144,16 @@ class GameService:
             self.state.min_opening_pairs=int(full['min_pairs'])
             p.pending_left_tile_id=full['pending_left_tile_id']
             p.pending_left_from_seat=full['pending_left_from_seat']
+            for taken_seat,row in (full.get('penalties') or {}).items():
+                other=self.state.player(int(taken_seat))
+                other.penalty=int(row.get('penalty') or 0)
+                other.penalty_log=[dict(item) for item in (row.get('penalty_log') or [])]
+            p.turn_okey_taken_ids=list(full.get('turn_okey_taken_ids') or [])
             p.turn_table_snapshot=None
             p.last_open_batch=None
             p.last_layoff=None
             return ActionResult(True,'opening_undone',{'returned':max(0,len(p.hand)-before),'all':True})
+        self._revert_turn_okey_takes(p)
         snap=p.last_open_batch
         if not snap:return ActionResult(False,'no_opening_to_undo')
         ids=set(snap['meld_ids'])

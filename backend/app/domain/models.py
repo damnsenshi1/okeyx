@@ -69,6 +69,9 @@ class PlayerState:
     penalty_log: list=field(default_factory=list)
     # Açtığı tur numarası (maç sonu "en hızlı açan" etiketi için; 0 = açmadı).
     opened_turn: int=0
+    # Bu tur alınan okey taşlarının id'leri. Geri topla listeyi de geri sarar;
+    # aynı okey aynı turda ikinci kez +101 yazmaz.
+    turn_okey_taken_ids: list=field(default_factory=list)
 
 @dataclass(slots=True)
 class TableState:

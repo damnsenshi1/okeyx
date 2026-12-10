@@ -83,10 +83,10 @@ def test_duz_full_bot_games_end_and_score():
         if r.state.round_end_reason == 'finish':
             finished_by_player += 1
             w = r.state.winner_seat
-            assert r.state.round_scores[w] == 0
+            assert r.state.round_scores[w] == int(r.state.player(w).penalty or 0)
             assert all(v >= 2 for s, v in r.state.round_scores.items() if s != w)
         else:
-            assert all(v == 0 for v in r.state.round_scores.values())
+            assert all(r.state.round_scores[s] == int(r.state.player(s).penalty or 0) for s in range(4))
         assert r.state.match_finished
     assert finished_by_player > 0
 
@@ -97,3 +97,118 @@ def test_duz_public_state_shape():
     assert st['game_type'] == 'duz'
     assert 'finish' in st['available_actions']
     assert st['opening_preview_score'] == 0
+
+
+def _pull(room, pred):
+    pools = [room.state.stock]
+    pools.extend(p.hand for p in room.state.players.values())
+    pools.extend(room.state.discard_piles.values())
+    for pool in pools:
+        for i, tile in enumerate(pool):
+            if pred(tile):
+                return pool.pop(i)
+    raise AssertionError('tile not found')
+
+
+def test_duz_discarding_okey_costs_two():
+    r = Room(seed=9, variant='duz')
+    seat = r.state.current_seat
+    rules = r.service.rules
+    okey = next((t for t in r.state.player(seat).hand if rules._is_joker(t)), None)
+    if okey is None:
+        okey = _pull(r, rules._is_joker)
+        r.state.player(seat).hand.append(okey)
+    res = r.discard(seat, okey.id)
+    assert res.ok and res.payload['penalty'] == 2 and res.payload['okey_discard'] is True
+    assert r.state.player(seat).penalty == 2
+    assert r.state.player(seat).penalty_log[-1]['reason'] == 'okey_discard'
+    assert r.state.player(seat).penalty_log[-1]['amount'] == 2
+    assert r.state.last_event['type'] == 'duz_okey'
+    assert r.state.last_event['data']['penalty'] == 2
+    # Normal taş atmak ceza yazmaz.
+    nxt = r.state.current_seat
+    if r.state.phase == 'draw':
+        assert r.draw(nxt, 'stock').ok
+    plain = next(t for t in r.state.player(nxt).hand if not rules._is_joker(t))
+    assert r.discard(nxt, plain.id).ok
+    assert r.state.player(nxt).penalty == 0
+    # Deste biterse okey cezası durur.
+    r._finish_stock()
+    assert r.state.round_scores[seat] == 2
+    assert r.state.round_breakdown[seat]['penalty'] == 2
+    assert r.state.round_breakdown[seat]['penalty_reasons'][0]['label'] == 'Okey attı'
+    assert all(r.state.round_scores[s] == 0 for s in range(4) if s != seat)
+
+
+def test_duz_finishing_with_okey_is_not_a_discard_penalty():
+    r = Room(seed=2, variant='duz')
+    rules = r.service.rules
+    seat = r.state.current_seat
+    jn = r.state.joker.joker_number
+    nums = [n for n in range(1, 14) if n != jn]
+    hand = []
+    for n in nums[:7]:
+        hand.append(_pull(r, lambda t, n=n: (not t.fake_joker and t.color == Color.RED and t.number == n and t.id.endswith('-0'))))
+        hand.append(_pull(r, lambda t, n=n: (not t.fake_joker and t.color == Color.RED and t.number == n and t.id.endswith('-1'))))
+    okey = _pull(r, rules._is_joker)
+    p = r.state.player(seat)
+    r.state.stock.extend(p.hand)
+    p.hand = hand + [okey]
+    assert r.duz_options(seat).get(okey.id) == 'pairs'
+    res = r.duz_finish(seat, okey.id)
+    assert res.ok
+    assert r.state.player(seat).penalty == 0
+    assert r.state.round_scores[seat] == 0
+    assert all(r.state.round_scores[s] == 8 for s in range(4) if s != seat)
+
+
+def _take_pair_hand(room, rules, count=7):
+    """Gösterge bir kopyayı oyundan aldığı için yalnız eldeki iki kopyalı taşlardan çift kur."""
+    from collections import defaultdict
+    buckets = defaultdict(list)
+    pools = [room.state.stock, *[p.hand for p in room.state.players.values()], *room.state.discard_piles.values()]
+    for pool in pools:
+        for tile in pool:
+            if tile.fake_joker or rules._is_joker(tile) or tile.color is None or tile.number is None:
+                continue
+            buckets[(tile.color, tile.number)].append(tile)
+    groups = [tiles[:2] for tiles in buckets.values() if len(tiles) >= 2]
+    assert len(groups) >= count
+    wanted = {tile.id for group in groups[:count] for tile in group}
+    hand = []
+    for pool in pools:
+        keep = []
+        for tile in pool:
+            if tile.id in wanted:
+                hand.append(tile)
+            else:
+                keep.append(tile)
+        pool[:] = keep
+    return hand
+
+
+def test_duz_okey_penalty_survives_another_players_finish():
+    r = Room(seed=6, variant='duz')
+    rules = r.service.rules
+    seat = r.state.current_seat
+    okey = next((t for t in r.state.player(seat).hand if rules._is_joker(t)), None)
+    if okey is None:
+        okey = _pull(r, rules._is_joker)
+        r.state.player(seat).hand.append(okey)
+    assert r.discard(seat, okey.id).ok
+    assert r.state.player(seat).penalty == 2
+    fin = (seat + 1) % 4
+    hand = _take_pair_hand(r, rules)
+    extra = _pull(r, lambda t: not t.fake_joker and not rules._is_joker(t))
+    fp = r.state.player(fin)
+    r.state.stock.extend(fp.hand)
+    fp.hand = hand + [extra]
+    r.state.current_seat = fin
+    r.state.phase = 'discard'
+    assert r.duz_finish(fin, extra.id).ok
+    assert r.state.round_scores[fin] == 0
+    row = r.state.round_breakdown[seat]
+    assert row['penalty'] == 2
+    assert row['base'] >= 2
+    assert r.state.round_scores[seat] == row['base'] + 2
+

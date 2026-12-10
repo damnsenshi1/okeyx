@@ -58,6 +58,32 @@ def test_okey_taken_is_announced_and_kept_with_reason():
     assert me['penalty_log'][0]['label'] == 'Okeyin alındı'
 
 
+def test_undo_opening_reverts_okey_taken_so_reopen_does_not_stack():
+    room = Room(seed=4914, random_starter=False, assisted=True)
+    j = room.state.joker
+    safe = next(c for c in Color if c != j.joker_color)
+    n = 6 if j.joker_number != 6 else 9
+    okey = _joker_tile(room, 'okey-real')
+    p = room.state.player(0)
+    p.opened = True
+    p.opening_mode = 'pairs'
+    p.hand = [tile('twin', safe, n), tile('keep', safe, 1 if n != 1 else 13), tile('k2', Color.YELLOW, 2)]
+    room.state.melds = [Meld('pair-okey', 1, MeldType.PAIR, [tile('first', safe, n), okey])]
+    room.state.phase = 'discard'
+    room.state.current_seat = 0
+    assert room.service.layoff(0, 'twin', 'pair-okey').ok
+    owner = room.state.player(1)
+    assert owner.penalty == 101
+    undone = room.service.undo_last_opening(0)
+    assert undone.ok, undone.code
+    assert owner.penalty == 0
+    assert owner.penalty_log == []
+    assert room.service.layoff(0, 'twin', 'pair-okey').ok
+    assert owner.penalty == 101
+    assert len(owner.penalty_log) == 1
+
+
+
 def test_useful_discard_reason_reaches_round_breakdown():
     room = Room(seed=4912, random_starter=False, assisted=True)
     j = room.state.joker

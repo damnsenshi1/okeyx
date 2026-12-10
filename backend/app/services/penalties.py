@@ -33,12 +33,14 @@ def emit_event(state, event_type: str, seat: int, message: str, data: dict | Non
     state.event_history = state.event_history[-24:]
 
 
-def add_penalty(state, seat: int, reason: str, amount: int = 101, by: int | None = None, emit: bool = False) -> None:
+def add_penalty(state, seat: int, reason: str, amount: int = 101, by: int | None = None, emit: bool = False, tile_id: str | None = None) -> None:
     p = state.player(seat)
     p.penalty += amount
     entry = {'reason': reason, 'amount': amount, 'label': PENALTY_LABELS.get(reason, 'Ceza')}
     if by is not None:
         entry['by'] = by
+    if tile_id:
+        entry['tile_id'] = tile_id
     penalty_log(p).append(entry)
     if emit and reason == 'okey_taken' and by is not None:
         taker = state.player(by)

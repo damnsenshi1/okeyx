@@ -2,7 +2,7 @@ from __future__ import annotations
 import random, uuid, time, copy
 from itertools import combinations
 from app.domain.models import Color, Tile, JokerContext, TableState, PlayerState, Meld, MeldType
-from app.domain.rules import Rules101
+from app.domain.rules import NormalOkeyScoring, Rules101
 from app.services.game_service import GameService, ActionResult
 from app.services.penalties import add_penalty, penalty_log, penalty_reasons
 
@@ -510,6 +510,24 @@ class Room:
             self._duz_cache_value=duz_finish_options(self.service.rules,p.hand)
         return self._duz_cache_value
 
+    def _duz_thrown_okey(self,tile:Tile)->bool:
+        """Klasikte ceza yiyen taş: gerçek okey. Sahte okey bitiş taşı olabilir, atınca +2 yazılmaz."""
+        return bool(self.service.rules._is_joker(tile))
+
+    def _duz_points(self,seat:int,base:int,note:str,*,finisher:bool=False,mult:int=1,stock:bool=False):
+        """Klasik puanı: rakip bitince +2 (okey/çiftte katlanır). Okey atmak ayrıca +2 yazar ve katlanmaz."""
+        p=self.state.player(seat)
+        pen=int(getattr(p,'penalty',0) or 0)
+        total=int(base)+pen
+        if pen:note=f'{note} • Okey attı +{pen}'
+        return total,{
+            'rack':0,'remaining_points':0,'remaining_tile_count':len(p.hand),
+            'penalty':pen,'base':int(base),'raw_total':total,
+            'finish_multiplier':int(mult),'multiplier':1,'total':total,
+            'note':note,'penalty_reasons':penalty_reasons(p),
+            'finisher':bool(finisher),'duz':True,'stock_empty':bool(stock),
+        }
+
     def _duz_discard(self,seat:int,tile_id:str)->ActionResult:
         if seat!=self.state.current_seat:return ActionResult(False,'not_your_turn')
         if self.state.phase!='discard':return ActionResult(False,'must_draw_first')
@@ -517,13 +535,21 @@ class Room:
         if tile is None:return ActionResult(False,'tile_not_in_hand')
         p.hand.remove(tile);self.state.discard_piles[seat].append(tile)
         p.pending_left_tile_id=None;p.pending_left_from_seat=None
-        self.state.discard_meta[seat]={'useful':False,'okey':bool(self.service.rules._is_joker(tile)),'penalty':0}
+        okey=self._duz_thrown_okey(tile)
+        # Bitiş taşı olarak atmak ceza değildir (duz_finish). Normal atış +2.
+        penalty=abs(int(NormalOkeyScoring.discarded_okey_penalty())) if okey else 0
+        if penalty:
+            add_penalty(self.state,seat,'okey_discard',amount=penalty)
+        self.state.discard_meta[seat]={'useful':False,'okey':okey,'penalty':penalty}
         self.state.current_seat=(seat+1)%4
-        self.state.log.append(f'{p.name} taş attı.')
-        self._emit_table_event('discard',seat,f'{p.name} taş attı')
+        self.state.log.append(f'{p.name} okey attı (+{penalty}).' if penalty else f'{p.name} taş attı.')
+        if penalty:
+            self._emit_table_event('duz_okey',seat,f'{p.name}: OKEY ATTI • +{penalty}',{'penalty':penalty,'total_penalty':int(p.penalty)})
+        else:
+            self._emit_table_event('discard',seat,f'{p.name} taş attı')
         if not self.state.stock:self._finish_stock()
         else:self.state.phase='draw';self.state.turn_no+=1
-        return ActionResult(True,payload={'tile':tile.id,'penalty':0})
+        return ActionResult(True,payload={'tile':tile.id,'penalty':penalty,'okey_discard':okey})
 
     def duz_finish(self,seat:int,tile_id:str)->ActionResult:
         """BİTİR: 15. taşı ortaya kapatıp kalan 14 taşın tamamının per/çift olduğunu göster."""
@@ -539,10 +565,10 @@ class Room:
         p.hand.remove(tile);self.state.discard_piles[seat].append(tile)
         scores={};breakdown={}
         for s2,pl in self.state.players.items():
-            pts=0 if s2==seat else 2*mult
-            scores[s2]=pts
-            note='Eli bitirdi' if s2==seat else f'Rakip bitirdi: 2 x{mult}'
-            breakdown[s2]={'rack':0,'remaining_points':0,'remaining_tile_count':len(pl.hand),'penalty':0,'base':pts,'raw_total':pts,'finish_multiplier':mult,'multiplier':1,'total':pts,'note':note}
+            base=0 if s2==seat else 2*mult
+            note='Eli bitirdi' if s2==seat else f'Rakip bitirdi: {base}'
+            total,row=self._duz_points(s2,base,note,finisher=(s2==seat),mult=mult)
+            scores[s2]=total;breakdown[s2]=row
         self.state.phase='finished';self.state.current_seat=seat;self.state.winner_seat=seat
         self.state.round_scores=scores;self.state.round_breakdown=breakdown;self.state.round_end_reason='finish'
         self.state.round_finish_flags={'stock_empty':False,'cancelled':False,'joker_finish':joker_finish,'pair_finish':pair_finish,'single_turn_finish':False,'finish_multiplier':mult,'duz':True}
@@ -696,12 +722,16 @@ class Room:
 
     def _finish_stock(self):
         if self.state.variant=='duz':
+            scores={};breakdown={}
+            for seat,p in self.state.players.items():
+                total,row=self._duz_points(seat,0,'Deste bitti',stock=True)
+                scores[seat]=total;breakdown[seat]=row
             self.state.phase='finished';self.state.winner_seat=None
-            self.state.round_scores={seat:0 for seat in self.state.players}
-            self.state.round_breakdown={seat:{'rack':0,'remaining_points':0,'remaining_tile_count':len(p.hand),'penalty':0,'base':0,'total':0,'note':'Deste bitti: kimse puan almadı'} for seat,p in self.state.players.items()}
+            self.state.round_scores=scores
+            self.state.round_breakdown=breakdown
             self.state.round_end_reason='stock_empty'
             self.state.round_finish_flags={'stock_empty':True,'cancelled':False,'duz':True}
-            self.state.log.append('Deste bitti. Klasik Okey eli berabere.')
+            self.state.log.append('Deste bitti. Klasik Okey eli kapandı.')
             self._commit_round();return
         scores={};breakdown={}
         # Altınstar 101 kuralı: deste biterse herkes elindekini yazar, açmayan 202.
