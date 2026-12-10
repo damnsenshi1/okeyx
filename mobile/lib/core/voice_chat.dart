@@ -107,22 +107,34 @@ class VoiceChatService {
     await _subscribe();
   }
 
+  /// Oyun sesini görüşme moduna düşürme: medya hattı, odak çalma, hoparlör.
+  Future<void> _keepGameAudio() async {
+    try {
+      await Helper.setAndroidAudioConfiguration(AndroidAudioConfiguration(
+        manageAudioFocus: false,
+        androidAudioMode: AndroidAudioMode.normal,
+        androidAudioStreamType: AndroidAudioStreamType.music,
+        androidAudioAttributesUsageType: AndroidAudioAttributesUsageType.media,
+        androidAudioAttributesContentType: AndroidAudioAttributesContentType.speech,
+      ));
+    } catch (_) {
+      try {
+        await Helper.setAndroidAudioConfiguration(AndroidAudioConfiguration.media);
+      } catch (_) {}
+    }
+    try {
+      await Helper.setSpeakerphoneOn(true);
+    } catch (_) {}
+    unawaited(GameAudio.setVoiceDucked(false));
+    unawaited(GameAudio.setVolumes());
+  }
+
   /// Masayı dinlemeye başla (mikrofon izni gerekmez).
   Future<void> join(Iterable<String> peers) async {
     if (_disposed) return;
     if (!_joined) {
       _joined = true;
-      // Sesli sohbet sesini oyun sesleriyle AYNI medya hattından çal: oyun
-      // sesleri (efekt/müzik) Android ses modunu "normal"e çektiği için
-      // görüşme modunda kalan karşı taraf sesi kulaklığa/sessize düşebiliyordu.
-      try {
-        await Helper.setAndroidAudioConfiguration(AndroidAudioConfiguration.media);
-      } catch (_) {}
-      try {
-        await Helper.setSpeakerphoneOn(true);
-      } catch (_) {}
-      // Oyun müziğini kesme: yalnız kıs (duck). Hoparlör açık kalsın, kulaklığa düşmesin.
-      unawaited(GameAudio.setVoiceDucked(true));
+      await _keepGameAudio();
       await _subscribe();
       _startLevelMeter();
       await _broadcast({'data': {'type': 'presence', 'enabled': true}});
@@ -164,13 +176,7 @@ class VoiceChatService {
     // getUserMedia bazı cihazlarda sesi görüşme moduna (kulaklık) alır.
     // Medya hattına ve hoparlöre geri çek; oyun sesi susmasın, yalnız kısık kalsın.
     if (on) {
-      try {
-        await Helper.setAndroidAudioConfiguration(AndroidAudioConfiguration.media);
-      } catch (_) {}
-      try {
-        await Helper.setSpeakerphoneOn(true);
-      } catch (_) {}
-      unawaited(GameAudio.setVoiceDucked(true));
+      await _keepGameAudio();
     }
     for (final track in _localStream?.getAudioTracks() ?? <MediaStreamTrack>[]) {
       track.enabled = on;
@@ -348,6 +354,8 @@ class VoiceChatService {
       final track = event.track;
       if (track.kind != 'audio') return;
       _remoteTracks.putIfAbsent(remoteId, () => <MediaStreamTrack>[]).add(track);
+      track.enabled = true;
+      unawaited(Helper.setVolume(1.0, track).catchError((_) {}));
       unawaited(_applyRemoteMute(track, _muted.contains(remoteId)));
       // Karşı taraf sesi gelince hoparlörü yeniden zorla (bazı cihazlar ahizeye alıyor).
       unawaited(Helper.setSpeakerphoneOn(true).catchError((_) {}));

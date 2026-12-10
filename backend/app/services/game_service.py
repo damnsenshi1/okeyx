@@ -172,6 +172,38 @@ class GameService:
         p.last_layoff=None
         return ActionResult(True,'opening_undone',{'returned':len(returned)})
 
+    def _charge_okey_taken(self, seat:int, owner_seat:int, tile_id:str)->None:
+        """Aynı fiziksel okey aynı turda bir kez +101 yazar.
+
+        Geri topla cezayı ve bu listeyi siler; taş yeniden alınırsa yine tam 101 olur, katlanmaz.
+        """
+        actor=self.state.player(seat)
+        taken=[str(x) for x in (getattr(actor,'turn_okey_taken_ids',None) or [])]
+        if str(tile_id) in taken:
+            return
+        add_penalty(self.state, owner_seat, 'okey_taken', 101, by=seat, emit=True, tile_id=str(tile_id))
+        taken.append(str(tile_id))
+        actor.turn_okey_taken_ids=taken
+
+    def _revert_turn_okey_takes(self, actor)->None:
+        """Fotoğraf yoksa: bu tur yazılan okey cezalarını taş kimliğinden geri al."""
+        ids={str(x) for x in (getattr(actor,'turn_okey_taken_ids',None) or [])}
+        if not ids:
+            return
+        seat=int(actor.seat)
+        for other in self.state.players.values():
+            kept=[]
+            dropped=0
+            for row in list(other.penalty_log or []):
+                if row.get('reason')=='okey_taken' and str(row.get('tile_id') or '') in ids and int(row.get('by') if row.get('by') is not None else -1)==seat:
+                    dropped+=int(row.get('amount') or 0)
+                    continue
+                kept.append(row)
+            if dropped:
+                other.penalty_log=kept
+                other.penalty=max(0, int(other.penalty)-dropped)
+        actor.turn_okey_taken_ids=[]
+
     def open_series(self,seat:int, groups:list[list[str]], min_score:int|None=None)->ActionResult:
         self._assert_turn(seat)
         p=self.state.player(seat)
@@ -304,7 +336,7 @@ class GameService:
                 owner=getattr(meld,'owner_seat',None)
                 penalized=None
                 if owner is not None and owner!=seat and not self._same_team(owner,seat):
-                    add_penalty(self.state,owner,'okey_taken',101,by=seat,emit=True);penalized=owner
+                    self._charge_okey_taken(seat,owner,reclaimed.id);penalized=owner
                 return ActionResult(True,'okey_reclaimed',{'reclaimed_okey_id':reclaimed.id,'meld_id':meld_id,'replacement_tile_id':tile_id,'position':i,'penalized_seat':penalized})
             vr=self.rules.validate_meld(candidate)
             # Gruplarda okey ancak dört renk tamamlanınca alınır (ör. 12'lerde okey varsa grup 4'lü olmalı).
@@ -322,7 +354,7 @@ class GameService:
                 owner=getattr(meld,'owner_seat',None)
                 penalized=None
                 if owner is not None and owner!=seat and not self._same_team(owner,seat):
-                    add_penalty(self.state,owner,'okey_taken',101,by=seat,emit=True);penalized=owner
+                    self._charge_okey_taken(seat,owner,reclaimed.id);penalized=owner
                 return ActionResult(True,'okey_reclaimed',{'reclaimed_okey_id':reclaimed.id,'meld_id':meld_id,'replacement_tile_id':tile_id,'position':i,'penalized_seat':penalized})
         return ActionResult(False,'tile_does_not_replace_okey')
 
@@ -603,7 +635,7 @@ class GameService:
             penalty+=101;add_penalty(self.state,seat,'useful_discard')
         if okey_discard:
             penalty+=101;add_penalty(self.state,seat,'okey_discard')
-        p.hand.remove(tile);p.last_layoff=None;p.last_open_batch=None;p.turn_table_snapshot=None;self.state.discard_piles[seat].append(tile);self.state.current_seat=(seat+1)%4
+        p.hand.remove(tile);p.last_layoff=None;p.last_open_batch=None;p.turn_table_snapshot=None;p.turn_okey_taken_ids=[];self.state.discard_piles[seat].append(tile);self.state.current_seat=(seat+1)%4
         return ActionResult(True,payload={'penalty':penalty,'useful_discard':useful_discard,'okey_discard':okey_discard})
 
     def _apply_turbo(self,tile):

@@ -802,6 +802,7 @@ def _fill_bots_and_start(room_id:str,level:str='medium')->bool:
         return False
     m['bot_filled']=True;m['quick_fill_error']=None
     _canak_round_start(room_id)
+    _announce_in_game(room_id)
     _touch(room_id)
     return True
 
@@ -974,6 +975,19 @@ def _ping_friends_table(actor_id:str, room_id:str, event:str, title:str, message
         STORE.add_notification(fid,title,message,'friend_table',{
             'from_id':actor_id,'from_name':name,'room_id':room_id,'event':event,'dedupe':key,
         })
+
+
+def _announce_in_game(room_id:str)->None:
+    """Arkadaşlara tek mesaj: masa kurulunca/oturunca değil, oyun başlayınca '{isim} oyunda'."""
+    r=ROOMS.get(room_id);m=ROOM_META.get(room_id)
+    if not r or not m or m.get('practice') or m.get('friends_announced'):return
+    if not r.state.started or r.state.phase=='waiting':return
+    m['friends_announced']=True
+    for pid in list((m.get('player_ids') or {}).values()):
+        if not pid:continue
+        acc=STORE.get(pid) or {}
+        name=str(acc.get('name') or 'Arkadaşın')[:18]
+        _ping_friends_table(pid,room_id,'playing',f'{name} oyunda',f'{name} oyuna girdi')
 
 
 def _nobody_opened(room)->bool:
@@ -1431,7 +1445,6 @@ def create_room(body:CreateRoomIn):
         m['password_hash']=hashlib.sha256(password.encode('utf-8')).hexdigest()
     token=_bind_human(r.state.room_id,0,body.player_id,account['name'])
     STORE.record_activity('room_created',body.player_id,f'{account["name"]} yeni bir 101 masası açtı',{'room_id':r.state.room_id,'entry_fee':body.entry_fee,'turbo':body.turbo})
-    _ping_friends_table(body.player_id,r.state.room_id,'create',f'{account["name"]} masa kurdu',f'{r.state.room_name} • {body.entry_fee} giriş')
     return {'room_id':r.state.room_id,'seat':0,'reconnect_token':token,'state':_state(r.state.room_id,0)}
 
 @router.post('/lobby/quick')
@@ -1489,6 +1502,7 @@ async def quick_room(body:JoinRoomIn):
                 _release_match_locks(rid);m['economy_charged']=False
                 raise HTTPException(409,started.code)
             _canak_round_start(rid)
+            _announce_in_game(rid)
             _touch(rid)
         else:
             _schedule_quick_fill(rid)
@@ -1563,8 +1577,6 @@ async def join_room(room_id:str,body:JoinRoomIn):
     if seat is None:raise HTTPException(409,'room_full')
     token=_bind_human(room_id,seat,body.player_id,account['name'])
     STORE.record_activity('room_join',body.player_id,f'{account["name"]} bir masaya katıldı',{'room_id':room_id,'entry_fee':r.state.entry_fee,'turbo':r.state.turbo})
-    if not m.get('quick_match') and not m.get('practice'):
-        _ping_friends_table(body.player_id,room_id,'sit',f'{account["name"]} masaya oturdu',f'{r.state.room_name} masasına geçti')
     if m.get('quick_match') and _human_count(room_id)>=4:
         task=QUICK_FILL_TASKS.pop(room_id,None)
         if task:task.cancel()
@@ -1574,6 +1586,7 @@ async def join_room(room_id:str,body:JoinRoomIn):
         if not started.ok:
             _release_match_locks(room_id);m['economy_charged']=False
             raise HTTPException(409,started.code)
+        _announce_in_game(room_id)
         _touch(room_id)
     await _broadcast(room_id)
     return {'room_id':room_id,'seat':seat,'reconnect_token':token,'state':_state(room_id,seat)}
@@ -1725,8 +1738,8 @@ async def _execute_action(room_id:str,body:ActionIn):
         if task and task is not asyncio.current_task():
             task.cancel()
         host=m['player_ids'].get(int(m.get('owner_seat',0) or 0))
-        if host and not m.get('quick_match') and not m.get('practice'):
-            _ping_friends_table(host,room_id,'start','Masa başladı',f'{r.state.room_name} oyunu açtı')
+        if host and not m.get('practice'):
+            _announce_in_game(room_id)
     if result.ok and body.kind=='show_indicator':
         # Klasik Okey göstergesi: gösteren oyuncuya küçük bir ödül (giriş bedelinin %10'u).
         pid=m['player_ids'].get(body.seat)
@@ -1740,6 +1753,7 @@ async def _execute_action(room_id:str,body:ActionIn):
         m['settled']=False
         m['recorded_rounds']=set()
         m['economy_charged']=False
+        m['friends_announced']=False
         if r.state.phase=='waiting':
             if quick_rematch:
                 # Otomatik eklenen botlar kalkar ki yeni gerçek oyuncular oturabilsin.
@@ -1750,6 +1764,8 @@ async def _execute_action(room_id:str,body:ActionIn):
                 m['quick_fill_at']=_now()+QUICK_BOT_FILL_SECONDS
                 m.pop('quick_fill_retry_count',None);m.pop('quick_fill_error',None)
                 _schedule_quick_fill(room_id)
+        elif r.state.started and r.state.phase!='waiting':
+            _announce_in_game(room_id)
     if result.ok:m['afk_strikes'][body.seat]=0
     _record_round_if_finished(room_id)
     _settle_if_finished(room_id)
@@ -2270,8 +2286,9 @@ async def room_watchdog():
                             room.takeover_by_bot(seat,'afk');changed=True
                     if not p.bot and room.state.turn_deadline_ms and int(now*1000)>=room.state.turn_deadline_ms:
                         result=room.timeout_turn(seat)
+                        changed=True
                         if result.ok:
-                            m['afk_strikes'][seat]=m['afk_strikes'].get(seat,0)+1;changed=True
+                            m['afk_strikes'][seat]=m['afk_strikes'].get(seat,0)+1
                             if m['afk_strikes'][seat]>=2:room.takeover_by_bot(seat,'afk')
                         else:
                             room.state.log.append(f'WATCHDOG_TIMEOUT_RETRY seat={seat} code={result.code}')

@@ -3811,11 +3811,34 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       if (_shownInvites.contains(id)) continue;
       _shownInvites.add(id);
       if (now - _integer(n['created_at']) > 120) continue;
-      if (kind == 'invite' || kind == 'friend_table') {
+      final event = '${_map(n['data'])['event']}';
+      if (kind == 'invite' || (kind == 'friend_table' && event != 'playing')) {
         _showInviteToast(n);
       } else {
+        final fromId = '${_map(n['data'])['from_id'] ?? ''}';
+        if (kind == 'friend_request' && fromId.isNotEmpty) _shownInvites.add('req-$fromId');
         _showSocialToast(n);
       }
+      break;
+    }
+    _checkFriendRequestSplash();
+  }
+
+  /// Bildirim satırı kaçsa bile bekleyen arkadaşlık isteği splash olarak çıkar.
+  void _checkFriendRequestSplash() {
+    if (!mounted || _inviteEntry != null) return;
+    for (final p in _requests) {
+      final id = '${p['id'] ?? ''}'.trim();
+      if (id.isEmpty) continue;
+      final key = 'req-$id';
+      if (_shownInvites.contains(key)) continue;
+      _shownInvites.add(key);
+      final name = '${p['name'] ?? 'Bir oyuncu'}';
+      _showSocialToast({
+        'kind': 'friend_request',
+        'message': '$name seni arkadaş olarak eklemek istiyor.',
+        'data': {'from_id': id},
+      });
       break;
     }
   }
@@ -3901,7 +3924,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       ),
     );
     _inviteEntry = entry;
-    Overlay.of(context).insert(entry);
+    Overlay.of(context, rootOverlay: true).insert(entry);
   }
 
   Widget _referralPanel() => _panel(

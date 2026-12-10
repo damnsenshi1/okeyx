@@ -152,6 +152,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
   int _turboFxSeq = 0;
   int _turboFxCount = 1;
   int _lastWarningSecond = -1;
+  int _timeoutRefreshDeadline = 0;
   int _drawRevealSeq = 0;
   Map<String, dynamic>? _drawRevealTile;
   // ───── Yumuşak taş hareketi: uçuşlar, ıstakada yer açma, dizilme ─────
@@ -310,6 +311,14 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
         }
       } else if (!_myTurn || left > 5) {
         _lastWarningSecond = -1;
+      }
+      // Süre doldu: sayaç 0'da kalmasın, sunucunun otomatik taş atmasını hemen çek.
+      if (_myTurn && _state['started'] == true && !_introActive && left <= 0) {
+        final deadline = _integer(_state['turn_deadline_ms']);
+        if (deadline > 0 && deadline != _timeoutRefreshDeadline) {
+          _timeoutRefreshDeadline = deadline;
+          unawaited(_api.refresh());
+        }
       }
     });
     unawaited(_start());
@@ -1443,7 +1452,6 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
                 builder: (context, now, _) {
                   final total = _integer(_state['turn_seconds'], fallback: 35).clamp(5, 300);
                   final left = _secondsLeftAt(now);
-                  if (left <= 0) return const SizedBox.shrink();
                   final danger = left <= 5;
                   final ringBox = framed ? size * 1.72 : size * 1.12;
                   final chipOffset = (framed ? size * .86 : size * .56) + 9;
@@ -1623,7 +1631,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     final coins = _integer(_state['viewer_chips'], fallback: widget.profile.coins);
     final me = _viewer.isEmpty ? <String, dynamic>{'name': widget.profile.displayName, 'seat': _viewerSeat} : _viewer;
     return Column(mainAxisSize: MainAxisSize.min, children: [
-      GestureDetector(onTap: () => unawaited(_showPlayerProfile(me)), child: _seatAvatar(me, size)),
+      GestureDetector(onTap: () => unawaited(_showPlayerProfile(me)), child: _seatAvatar(me, size, timerBelow: true)),
       const SizedBox(height: 2),
       FittedBox(
         fit: BoxFit.scaleDown,
@@ -1646,7 +1654,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     final coins = _integer(_state['viewer_chips'], fallback: widget.profile.coins);
     final me = _viewer.isEmpty ? <String, dynamic>{'name': widget.profile.displayName, 'seat': _viewerSeat} : _viewer;
     return Column(mainAxisSize: MainAxisSize.min, children: [
-      GestureDetector(onTap: () => unawaited(_showPlayerProfile(me)), child: _seatAvatar(me, size)),
+      GestureDetector(onTap: () => unawaited(_showPlayerProfile(me)), child: _seatAvatar(me, size, timerBelow: true)),
       SizedBox(height: size * .2),
       OkxLeather(
         radius: 12,
@@ -8542,6 +8550,14 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       'not_enough_pairs': 'Çift açmak için en az ${_integer(_state['min_opening_pairs'], fallback: 5)} çift gerekli. +101 ceza.',
       'must_use_left_tile_first':
           'Soldan aldığın taşı kullanmalı veya geri bırakmalısın.',
+      'must_use_left_tile':
+          'Önce KULLAN yazılı taşı işle. Başka taşa geçemezsin.',
+      'no_new_series': 'Bu taşlarla yeni bir per kurulamadı.',
+      'no_101_opening': 'Açılacak per bulunamadı.',
+      'no_matching_pair': 'Bu taşın çifti yok.',
+      'tile_does_not_replace_okey': 'Bu taş yerdeki okeyin yerine geçmiyor.',
+      'no_opening_to_undo': 'Geri toplanacak açılış yok.',
+      'hand_not_complete': 'El bitmedi. 14 taşın hepsi per ya da 7 çift olmalı.',
       'left_tile_must_be_in_opening':
           'Soldan alınan taş açılışta kullanılmalı.',
       'illegal_layoff': 'Bu taş o pere işlenemez, ıstakana geri döndü.',

@@ -696,6 +696,10 @@ async def friend_request(body:FriendIn,x_account_token:str|None=Header(None),aut
     if isinstance(remote,dict) and remote.get('ok') is True:
         code=str(remote.get('code') or '')
         _force_local_relationship(body.from_id,body.to_id,'friend' if code in {'accepted','already_friends'} else 'sent')
+        if code not in {'accepted','already_friends','already_requested','already_pending'}:
+            me=STORE.get(body.from_id) or {}
+            name=str(me.get('name') or 'Bir oyuncu')[:18]
+            STORE.add_notification(body.to_id,'Arkadaşlık isteği',f'{name} seni arkadaş olarak eklemek istiyor.','friend_request',{'from_id':body.from_id,'dedupe':f'friend_request:{body.from_id}'})
         return remote
 
     # Supabase is the global/canonical social graph, but a temporary RPC/network

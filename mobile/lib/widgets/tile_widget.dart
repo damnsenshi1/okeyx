@@ -88,7 +88,6 @@ class TileWidget extends StatelessWidget {
           filterQuality: FilterQuality.medium,
           errorBuilder: (_, __, ___) => _fallbackBody(w, h, tile.faceDown),
         );
-        final markSize = (w * .30).clamp(8.0, 16.0).toDouble();
         return Stack(
           clipBehavior: Clip.none,
           children: [
@@ -156,7 +155,7 @@ class TileWidget extends StatelessWidget {
               Positioned(right: fr + faceW * .02, top: ft + faceH * .02, child: _Gem(size: (w * .24).clamp(7.0, 13.0).toDouble())),
             // Turbo yıldızı sağ üstte, rakamın ve renginin üstüne binmez. Yıldızdır, çarpı değil.
             if (!tile.faceDown && tile.turboStar)
-              Positioned(left: fl + faceW * .04, top: ft + faceH * .02, child: _TurboStar(size: markSize * .82)),
+              Positioned(left: fl - (w * .04), top: ft - (h * .01), child: _TurboStar(size: (w * .46).clamp(14.0, 24.0))),
           ],
         );
       },
@@ -268,35 +267,21 @@ class _TurboStar extends StatelessWidget {
   const _TurboStar({required this.size});
 
   @override
-  Widget build(BuildContext context) => CustomPaint(
-        size: Size.square(size),
-        painter: _StarMarkPainter(),
-      );
-}
-
-class _StarMarkPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final c = Offset(size.width / 2, size.height / 2);
-    final r = size.width / 2;
-    final path = Path();
-    for (var i = 0; i < 5; i++) {
-      final a = -math.pi / 2 + i * math.pi * 4 / 5;
-      final p = c + Offset(math.cos(a), math.sin(a)) * r;
-      if (i == 0) {
-        path.moveTo(p.dx, p.dy);
-      } else {
-        path.lineTo(p.dx, p.dy);
-      }
-    }
-    path.close();
-    canvas.drawPath(path, Paint()..color = const Color(0x66A85A10)..maskFilter = const MaskFilter.blur(BlurStyle.normal, 1.2));
-    canvas.drawPath(path, Paint()..shader = const RadialGradient(colors: [Color(0xFFFFF6C8), Color(0xFFFFC53D), Color(0xFFE08A12)]).createShader(Offset.zero & size));
-    canvas.drawPath(path, Paint()..color = const Color(0xFFFFF8DC)..style = PaintingStyle.stroke..strokeWidth = math.max(0.6, size.width * .06));
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: size,
+      height: size,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: const Color(0xFF3A2504),
+          border: Border.all(color: const Color(0xFFFFF1A8), width: math.max(1.0, size * .06)),
+          boxShadow: const [BoxShadow(color: Color(0xE6FFD000), blurRadius: 6, spreadRadius: .4)],
+        ),
+        child: Icon(Icons.star_rounded, size: size * .92, color: const Color(0xFFFFD000)),
+      ),
+    );
   }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
 /// Sahte okey: taşa işlenmiş dört yapraklı yonca.
