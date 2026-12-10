@@ -154,9 +154,9 @@ class TileWidget extends StatelessWidget {
               ),
             if (!tile.faceDown && tile.isJoker && !tile.isFakeJoker)
               Positioned(right: fr + faceW * .02, top: ft + faceH * .02, child: _Gem(size: (w * .24).clamp(7.0, 13.0).toDouble())),
-            // Turbo yıldızı sol alt köşede: rakamı ve noktayı asla örtmez.
+            // Turbo yıldızı sağ üstte, rakamın ve renginin üstüne binmez. Yıldızdır, çarpı değil.
             if (!tile.faceDown && tile.turboStar)
-              Positioned(left: fl + faceW * .02, bottom: fb + faceH * .03, child: _TurboStar(size: markSize)),
+              Positioned(left: fl + faceW * .04, top: ft + faceH * .02, child: _TurboStar(size: markSize * .82)),
           ],
         );
       },
@@ -268,17 +268,35 @@ class _TurboStar extends StatelessWidget {
   const _TurboStar({required this.size});
 
   @override
-  Widget build(BuildContext context) => Container(
-        width: size,
-        height: size,
-        alignment: Alignment.center,
-        decoration: const BoxDecoration(
-          shape: BoxShape.circle,
-          gradient: RadialGradient(colors: [Color(0xFFFFF5A8), Color(0xFFFFA51C), Color(0xFFE85B10)]),
-          boxShadow: [BoxShadow(color: Color(0x88000000), blurRadius: 3, offset: Offset(0, 1))],
-        ),
-        child: Icon(Icons.star_rounded, size: size * .78, color: Colors.white),
+  Widget build(BuildContext context) => CustomPaint(
+        size: Size.square(size),
+        painter: _StarMarkPainter(),
       );
+}
+
+class _StarMarkPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = Offset(size.width / 2, size.height / 2);
+    final r = size.width / 2;
+    final path = Path();
+    for (var i = 0; i < 5; i++) {
+      final a = -math.pi / 2 + i * math.pi * 4 / 5;
+      final p = c + Offset(math.cos(a), math.sin(a)) * r;
+      if (i == 0) {
+        path.moveTo(p.dx, p.dy);
+      } else {
+        path.lineTo(p.dx, p.dy);
+      }
+    }
+    path.close();
+    canvas.drawPath(path, Paint()..color = const Color(0x66A85A10)..maskFilter = const MaskFilter.blur(BlurStyle.normal, 1.2));
+    canvas.drawPath(path, Paint()..shader = const RadialGradient(colors: [Color(0xFFFFF6C8), Color(0xFFFFC53D), Color(0xFFE08A12)]).createShader(Offset.zero & size));
+    canvas.drawPath(path, Paint()..color = const Color(0xFFFFF8DC)..style = PaintingStyle.stroke..strokeWidth = math.max(0.6, size.width * .06));
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
 /// Sahte okey: taşa işlenmiş dört yapraklı yonca.

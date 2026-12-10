@@ -26,7 +26,7 @@ class TableFxController {
     String skinId = 'tiles_ivory',
     bool flip = false,
     bool puffOnLand = true,
-    Duration duration = const Duration(milliseconds: 560),
+    Duration duration = const Duration(milliseconds: 280),
     VoidCallback? onLand,
   }) {
     final s = _state;
@@ -50,7 +50,7 @@ class TableFxController {
     String skinId = 'tiles_ivory',
     bool flip = false,
     bool puffOnLand = true,
-    Duration duration = const Duration(milliseconds: 520),
+    Duration duration = const Duration(milliseconds: 260),
     VoidCallback? onLand,
   }) {
     final s = _state;

@@ -301,8 +301,13 @@ def push_to_player(player_id: str, title: str, body: str, data: dict[str, str] |
     acc = STORE.get(player_id) or {}
     prefs = acc.get('notification_prefs') or {}
     kind = (data or {}).get('kind', '')
+    # Günlük çağrı ve etkinlik duyurusu zaten gönderen tarafta sabah penceresine
+    # bağlıdır. Burada duvar saatine bakmak, testin ve gecikmeli işin saatini
+    # ezer; akşam kesmesi send_engagement_pushes / notify_started_events içindedir.
     pref_key = 'friend' if kind.startswith('friend') else 'invite' if kind == 'invite' else 'event' if kind in ('event', 'tournament', 'canak') else 'daily' if kind in ('daily_ready',) else None
     if prefs.get('push') is False or (pref_key and prefs.get(pref_key) is False):
+        return 0
+    if kind == 'friend_table' and prefs.get('friend_table') is False:
         return 0
     sent = 0
     for tok in list(acc.get('push_tokens') or [])[-3:]:
@@ -336,6 +341,7 @@ class PrefsIn(BaseModel):
     gift_shield: str | None = None  # all | friends | off
     gifts_on: bool | None = None
     gift_friends_only: bool | None = None
+    friend_table: bool | None = None
 
 
 @router.post('/account/{player_id}/notification-prefs')
@@ -365,8 +371,14 @@ def player_online(player_id: str) -> bool:
 
 
 # Günlük "oyuna çağır" bildirimleri: oyuncu başına günde en fazla bir tane,
-# sabah penceresinde; son 4 saatte oynamış olana gönderilmez.
+# sabah penceresinde; son 4 saatte oynamış olana gönderilmez. Akşam gönderilmez.
 ENGAGE_WINDOWS = ((9, 11),)  # Türkiye saati [başlangıç, bitiş)
+
+
+def morning_push_window(now: float | None = None) -> bool:
+    now = time.time() if now is None else now
+    tr_hour = int(((now + 3 * 3600) % 86400) // 3600)
+    return any(w[0] <= tr_hour < w[1] for w in ENGAGE_WINDOWS)
 ENGAGE_LINES = [
     ('Taşlar seni özledi', 'Masa kuruldu, çay demlendi. Bir el atmaya ne dersin?'),
     ('Çark dönmeye hazır!', 'Bugünkü şans çarkın seni bekliyor, belki büyük ödül senindir.'),
@@ -455,9 +467,20 @@ def _legacy_daily_reminders(now: float | None = None) -> int:
     return sent
 
 
+def quiet_hours(now: float | None = None) -> bool:
+    """Türkiye saatiyle 21:00–09:00. Gereksiz telefon bildirimi bu aralıkta gitmez."""
+    now = time.time() if now is None else now
+    tr_hour = int(((now + 3 * 3600) % 86400) // 3600)
+    return tr_hour >= 21 or tr_hour < 9
+
+
 def notify_started_events(now: float | None = None) -> int:
-    """Başlamış ama henüz duyurulmamış canlı etkinlikleri push ile duyurur (bir kez)."""
+    """Başlamış ama henüz duyurulmamış canlı etkinlikleri push ile duyurur (bir kez).
+    Akşam 21:00 ile sabah 09:00 arasında telefon duyurusu yok."""
     if not fcm():
+        return 0
+    now_s = time.time() if now is None else float(now)
+    if quiet_hours(now_s):
         return 0
     # Etkinlik saatleri saniye cinsindendir ve kök phase4 altında durur
     # (eski kod 'global' alt anahtarında ve milisaniye arıyordu; hiç duyurmuyordu).

@@ -1334,9 +1334,13 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                   SizedBox(width: 220, child: OkxFeePicker(value: _entryFee, turbo: _turbo && !classic, balance: _chips, onChanged: (f) => update(() => _entryFee = f))),
                 ]),
               ),
-              Text(
-                _turbo && !classic ? 'Turbo: giriş x10 • ödül x10 • $_rounds el • ${okxShort(_entryFee * 10)} giriş' : '4 oyuncu • $_rounds el • ${okxShort(_entryFee)} giriş • ${_rooms.length} açık masa',
-                style: OkxText.subtitle,
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  _turbo && !classic ? 'Turbo: giriş x10 • ödül x10 • $_rounds el • ${okxShort(_entryFee * 10)} giriş' : '4 oyuncu • $_rounds el • ${okxShort(_entryFee)} giriş • ${_rooms.length} açık masa',
+                  style: OkxText.subtitle,
+                ),
               ),
               const SizedBox(height: 4),
               GestureDetector(
@@ -2276,7 +2280,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                 Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text('101 OKEY', maxLines: 1, softWrap: false, style: TextStyle(fontSize: compact ? 25 : 31, height: .9, fontWeight: FontWeight.w900, letterSpacing: .3))),
                   const SizedBox(height: 3),
-                  Text(_modeSummary, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10.5, color: Colors.white70, fontWeight: FontWeight.w700)),
+                  FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(_modeSummary, maxLines: 1, style: const TextStyle(fontSize: 10.5, color: Colors.white70, fontWeight: FontWeight.w700))),
                 ])),
               ]),
               SizedBox(height: compact ? 7 : 10),
@@ -3802,12 +3806,12 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
     for (final n in _notificationRows) {
       final kind = '${n['kind']}';
-      if (n['read'] == true || !const {'invite', 'friend_request', 'friend'}.contains(kind)) continue;
+      if (n['read'] == true || !const {'invite', 'friend_request', 'friend', 'friend_table'}.contains(kind)) continue;
       final id = '${n['id']}';
       if (_shownInvites.contains(id)) continue;
       _shownInvites.add(id);
       if (now - _integer(n['created_at']) > 120) continue;
-      if (kind == 'invite') {
+      if (kind == 'invite' || kind == 'friend_table') {
         _showInviteToast(n);
       } else {
         _showSocialToast(n);
@@ -4498,7 +4502,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                                   Row(children: [
                                     const OkxCoin(size: 18),
                                     const SizedBox(width: 6),
-                                    Text(canAfford ? okxFormat(pool) : '${okxFormat(requiredBalance - _chips)} eksik', style: TextStyle(fontFamily: OkeyXFonts.number, fontSize: 17, color: canAfford ? const Color(0xFFFFD98A) : OkeyXColors.danger)),
+                                    Flexible(child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(canAfford ? okxShort(pool) : '${okxShort(requiredBalance - _chips)} eksik', style: TextStyle(fontFamily: OkeyXFonts.number, fontSize: 17, color: canAfford ? const Color(0xFFFFD98A) : OkeyXColors.danger)))),
                                   ]),
                                 ]),
                               ),

@@ -27,6 +27,7 @@ import '../../widgets/real_rack.dart';
 import '../auth/profile_repository.dart';
 import '../lobby/lobby_api.dart';
 import '../community/player_profile_sheet.dart';
+import '../fun/mascot_poses.dart';
 import 'game_api.dart';
 import 'gift_fx.dart';
 import 'table_extras.dart';
@@ -1538,7 +1539,12 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
             bottom: -size * .16,
             child: IgnorePointer(
               child: Image.asset(
-                _map(player['pet'])['kind'] == 'cat' ? 'assets/fun/cat_happy.webp' : 'assets/fun/dog_happy.webp',
+                mascotPoseAsset(
+                  '${_map(player['pet'])['kind']}',
+                  '${_state['phase']}' == 'finished' && _integer(_state['winner_seat']) == seat
+                      ? 'celebrate'
+                      : '${_map(player['pet'])['mood'] ?? 'happy'}',
+                ),
                 height: size * .52,
                 cacheHeight: (size * 1.6).round(),
                 filterQuality: FilterQuality.medium,
@@ -2258,6 +2264,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
 
   List<ProfileGift> _profileGifts() => [
         for (final g in _kGifts)
+          if (g.style != 'big')
           ProfileGift(
             g.id,
             g.name,
@@ -2402,7 +2409,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
             // Hediye animasyonu "azaltılmış efekt" modunda da oynar (hediyenin kendisi bu).
             duration: const Duration(milliseconds: 2600),
             onEnd: () {
-              // Gösteri bitti: son kare ekranda takılı kalmasın.
+              // Efekt bitti: son kare ekranda takılı kalmasın.
               final id = _giftEventId;
               Future<void>.delayed(const Duration(milliseconds: 60), () {
                 if (mounted && _giftEventId == id && _giftKind.isNotEmpty) {
@@ -4267,7 +4274,15 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       final out=await _api.friendRequest(targetId);
       if(!mounted)return;
       final code='${out['code'] ?? ''}';
-      _tableNotice(out['ok']==true?(code=='accepted'?'$name artık arkadaşın.':code=='already_pending'?'$name için istek zaten bekliyor.':'$name için arkadaşlık isteği gönderildi.'):_friendlyCode(code));
+      _tableNotice(out['ok']==true?(code=='accepted'?'$name artık arkadaşın.':code=='already_pending'||code=='already_requested'||code=='already_friends'?'$name için yeni istek yok.':'$name için arkadaşlık isteği gönderildi.'):_friendlyCode(code));
+    }catch(error){if(mounted)setState(()=>_error=_friendlyCode('$error'));}
+  }
+
+  Future<void> _acceptTableFriend(String targetId,String name) async {
+    try{
+      final out=await _api.friendAccept(targetId);
+      if(!mounted)return;
+      _tableNotice(out['ok']==true?'$name artık arkadaşın.':_friendlyCode('${out['code'] ?? ''}'));
     }catch(error){if(mounted)setState(()=>_error=_friendlyCode('$error'));}
   }
 
@@ -4285,6 +4300,9 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     final rate = games > 0 ? ((wins * 100) / games).round() : 0;
     final chips = _integer(player['chips']);
     final targetId='${player['player_id'] ?? ''}';
+    final rel='${player['relationship'] ?? 'none'}';
+    final friendLabel=rel=='friend'?'ARKADAŞSIN':rel=='sent'?'İSTEK GÖNDERİLDİ':rel=='incoming'?'İSTEĞİ KABUL ET':'ARKADAŞ EKLE';
+    final friendBusy=rel=='friend'||rel=='sent';
     final title=_titleLabel('${loadout['title'] ?? ''}');
     final music=_musicKitLabel('${loadout['music_kit'] ?? ''}');
     await showDialog<void>(
@@ -4341,7 +4359,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
                   ],
                   const SizedBox(height:10),
                   Row(children:[
-                    if(targetId.isNotEmpty) Expanded(child:FilledButton.tonalIcon(onPressed:(){Navigator.pop(dialogContext);unawaited(_addTableFriend(targetId,name));},icon:const Icon(Icons.person_add_alt_1_rounded,size:15),label:const Text('ARKADAŞ EKLE',style:TextStyle(fontSize:9,fontWeight:FontWeight.w900)))),
+                    if(targetId.isNotEmpty) Expanded(child:FilledButton.tonalIcon(onPressed:friendBusy?null:(){Navigator.pop(dialogContext);unawaited(rel=='incoming'?_acceptTableFriend(targetId,name):_addTableFriend(targetId,name));},icon:const Icon(Icons.person_add_alt_1_rounded,size:15),label:Text(friendLabel,style:const TextStyle(fontSize:9,fontWeight:FontWeight.w900)))),
                     if(targetId.isNotEmpty) const SizedBox(width:7),
                     Expanded(child:OutlinedButton.icon(onPressed:(){Navigator.pop(dialogContext);unawaited(_openGiftPicker(targetSeat:_integer(player['seat'])));},icon:const Icon(Icons.local_cafe_rounded,size:15),label:const Text('HEDİYE GÖNDER',style:TextStyle(fontSize:9,fontWeight:FontWeight.w900)))),
                   ]),
@@ -4835,7 +4853,9 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     if (!_canDiscardTile(id)) return;
     // İşler taş uyarısı: masadaki bir pere eklenebilen taşı atmak 101'de ceza yazar.
     final penaltyIds = _list(_state['penalty_tile_ids']).map((e) => '$e').toSet();
-    if (penaltyIds.contains(id)) {
+    // Son taşla bitiş: uyarı ve "Bu taş işler" sesi yok. Bitiş kontrolü önce gelir.
+    final finishingDiscard = _hand.length <= 1;
+    if (penaltyIds.contains(id) && !finishingDiscard) {
       if (_vibrationEnabled) unawaited(Buzz.heavy());
       unawaited(GameAudio.sfx('warning', enabled: _soundEnabled, volume: .8));
       final go = await _confirmUsefulDiscard();
@@ -4854,7 +4874,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     if (!_reducedFx && from != null && to != null && tileJson.isNotEmpty) {
       _flyHidden.add(id);
       _flownDiscardIds.add(id);
-      fl = _fly(from, to, tile: tileJson, ms: 240, arc: 16);
+      fl = _fly(from, to, tile: tileJson, ms: 170, arc: 12);
       // İnince taş doğrudan yığında görünür; uçan kopya kaybolur.
       fl.onLand = () {
         if (!mounted || !_flyHidden.contains(id)) return;
@@ -7316,8 +7336,9 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     var variant='${_state['variant'] ?? 'non_fold'}';
     var teamMode='${_state['team_mode'] ?? 'solo'}';
     var rounds=_integer(_state['max_rounds'],fallback:3).clamp(1,3);
-    var entry=_integer(_state['entry_fee'],fallback:5000).clamp(1000,1000000);
-    const fees=<int>[1000,5000,10000,25000,50000,100000,250000,500000];
+    var entry=_integer(_state['entry_fee'],fallback:5000);
+    const fees=<int>[1000,5000,10000,25000,100000,250000,500000,1000000,5000000];
+    if(!fees.contains(entry)) entry=5000;
     final wasLocked=_state['locked']==true;
     var lockOn=wasLocked;
     final pass=TextEditingController();
@@ -7335,7 +7356,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
           Slider(value:seconds.toDouble(),min:15,max:90,divisions:15,label:'$seconds sn',onChanged:(v)=>setLocal(()=>seconds=v.round())),
           const Text('GİRİŞ',style:TextStyle(fontSize:9,color:OkeyXColors.gold,fontWeight:FontWeight.w900)),
           const SizedBox(height:5),
-          Wrap(spacing:6,runSpacing:5,children:[for(final fee in fees) ChoiceChip(label:Text(_compactMoney(fee)),selected:entry==fee,onSelected:(_)=>setLocal(()=>entry=fee))]),
+          Wrap(spacing:6,runSpacing:5,children:[for(final fee in fees) ChoiceChip(label:FittedBox(fit:BoxFit.scaleDown,child:Text(_compactMoney(fee),maxLines:1)),selected:entry==fee,onSelected:(_)=>setLocal(()=>entry=fee))]),
           const SizedBox(height:9),
           Row(children:[Expanded(child:DropdownButtonFormField<String>(initialValue:variant,decoration:const InputDecoration(labelText:'Kural'),items:const [DropdownMenuItem(value:'non_fold',child:Text('Katlamasız')),DropdownMenuItem(value:'fold',child:Text('Katlamalı'))],onChanged:(v)=>setLocal(()=>variant=v ?? variant))),const SizedBox(width:8),Expanded(child:DropdownButtonFormField<String>(initialValue:teamMode,decoration:const InputDecoration(labelText:'Takım'),items:const [DropdownMenuItem(value:'solo',child:Text('Herkes tek')),DropdownMenuItem(value:'paired',child:Text('Eşli'))],onChanged:(v)=>setLocal(()=>teamMode=v ?? teamMode)))]),
           const SizedBox(height:7),
@@ -7570,12 +7591,18 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       'victory_fx_neon'=>Icons.bolt_rounded,
       _=>baseIcon,
     };
+    final name = '${winner['name'] ?? ''}'.trim();
+    final viewerWonRound = !cancelled && winnerSeat == _viewerSeat;
     final text = cancelled
         ? 'EL İPTAL'
-        : winnerSeat == _viewerSeat
+        : viewerWonRound
             ? (joker ? 'OKEY DARBESİ!' : pair ? 'ÇİFT BİTİRDİN!' : single ? 'TEK ELDE ŞOV!' : 'ELİ KAZANDIN!')
-            : (joker ? 'OKEY DARBESİ' : pair ? 'ÇİFT BİTİŞ' : single ? 'TEK ELDE BİTİŞ' : 'EL TAMAMLANDI');
-    final ruleColor = joker ? const Color(0xFFFFD64D) : pair ? const Color(0xFF8BFFCB) : const Color(0xFFFF8B9D);
+            : (name.isEmpty ? 'ELİ KAYBETTİN' : '$name KAZANDI');
+    final ruleColor = cancelled
+        ? const Color(0xFFB9B4C7)
+        : viewerWonRound
+            ? (joker ? const Color(0xFFFFD64D) : pair ? const Color(0xFF8BFFCB) : const Color(0xFFFF8B9D))
+            : const Color(0xFF9AA3B8);
     final color = switch(victoryFx){
       'victory_fx_gold'=>const Color(0xFFFFC54D),
       'victory_fx_mint'=>const Color(0xFF74F1C2),
@@ -7635,7 +7662,8 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
                 child: Column(mainAxisSize:MainAxisSize.min,children:[
                   if(joker&&!cancelled)TweenAnimationBuilder<double>(tween:Tween(begin:-1,end:0),duration:reduced?Duration.zero:const Duration(milliseconds:560),curve:Curves.bounceOut,builder:(context,v,child)=>Transform.translate(offset:Offset(0,v*120),child:Transform.rotate(angle:v*.6,child:child)),child:Container(width:34,height:48,alignment:Alignment.center,decoration:BoxDecoration(color:const Color(0xFFFFFBEB),borderRadius:BorderRadius.circular(6),border:Border.all(color:color,width:2)),child:const Text('★',style:TextStyle(color:Color(0xFFE83945),fontSize:23,fontWeight:FontWeight.w900)))),
                   if(joker&&!cancelled)const SizedBox(height:7),
-                  Row(mainAxisSize: MainAxisSize.min, children: [Icon(icon, color: color, size: 42),const SizedBox(width: 13),Text(text, style: TextStyle(color: color,fontSize:25,fontWeight:FontWeight.w900,letterSpacing:1.4))]),
+                  Row(mainAxisSize: MainAxisSize.min, children: [Icon(icon, color: color, size: 42),const SizedBox(width: 13),ConstrainedBox(constraints: const BoxConstraints(maxWidth: 280), child: Text(text, maxLines: 2, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: TextStyle(color: color,fontSize: viewerWonRound ? 25 : 22,fontWeight:FontWeight.w900,letterSpacing:1.1)))]),
+                  if (!cancelled && name.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Text(viewerWonRound ? name : 'Kazanan: $name', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: Colors.white))),
                   if(joker&&!cancelled)const Padding(padding:EdgeInsets.only(top:4),child:Text('ŞOK DALGASI • TAŞLAR HAVADA',style:TextStyle(fontSize:9,color:Colors.white60,fontWeight:FontWeight.w900,letterSpacing:.8))),
                 ]),
               ),
@@ -7678,7 +7706,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     }
     final wait = widget.preferences.reducedMotionEnabled || widget.preferences.dataSaverEnabled
         ? const Duration(milliseconds: 80)
-        : Duration(milliseconds:cinematic?1950:900);
+        : Duration(milliseconds:cinematic?980:420);
     Future<void>.delayed(wait, () {
       if (mounted && '${_state['phase']}' == 'finished') {
         unawaited(_showRoundResult());
@@ -7794,7 +7822,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     if (winner.isNotEmpty && _state['round_end_reason'] == 'finish' && !_reducedFx) {
       setState(() => _roundBurst = (winner, winnerSeat == viewerSeat ? 'Eli sen bitirdin!' : 'Turun kazananı'));
       unawaited(GameAudio.sfx('game_go', enabled: _soundEnabled, volume: .7));
-      await Future<void>.delayed(const Duration(milliseconds: 1500));
+      await Future<void>.delayed(const Duration(milliseconds: 640));
       if (!mounted) return;
       setState(() => _roundBurst = null);
     }
@@ -8580,7 +8608,7 @@ class _DealInTile extends StatefulWidget {
 class _DealInTileState extends State<_DealInTile> with SingleTickerProviderStateMixin {
   // Tek denetleyici + geçiş widget'ları: kare başına yeniden kurulum yok,
   // taş görseli RepaintBoundary'de önbellekli kalır (dağıtım "kaymak" gibi).
-  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 260));
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 180));
   late final Animation<double> _fade = CurvedAnimation(parent: _c, curve: const Interval(0, .7, curve: Curves.easeOut));
   late final Animation<Offset> _slide = Tween(begin: const Offset(0, -.55), end: Offset.zero).animate(CurvedAnimation(parent: _c, curve: Curves.easeOutBack));
   Timer? _timer;
@@ -8700,7 +8728,7 @@ class _RoundResultDialogState extends State<_RoundResultDialog> {
     return parts.join(' • ');
   }
 
-  late int _left = 10;
+  late int _left = 6;
   Timer? _timer;
   final GlobalKey _shareCardKey=GlobalKey();
   bool _sharing=false;
@@ -9081,7 +9109,8 @@ class _RoundResultDialogState extends State<_RoundResultDialog> {
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
-                Flexible(child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: compact ? 13 : 14, fontWeight: FontWeight.w900, color: rank == 1 ? const Color(0xFFFFE9B0) : OkeyXColors.cream))),
+                Flexible(child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: compact ? 13 : 15, fontWeight: FontWeight.w900, color: rank == 1 ? const Color(0xFFFFE9B0) : OkeyXColors.cream))),
+                if (rank == 1) Container(margin: const EdgeInsets.only(left: 6), padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1), decoration: BoxDecoration(borderRadius: BorderRadius.circular(99), gradient: const LinearGradient(colors: [Color(0xFFFFE08A), Color(0xFFE0A43A)])), child: const Text('KAZANAN', style: TextStyle(fontSize: 9, fontWeight: FontWeight.w900, color: Color(0xFF2A1A05)))),
                 if (mine) Container(margin: const EdgeInsets.only(left: 6), padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1), decoration: BoxDecoration(borderRadius: BorderRadius.circular(99), color: OkeyXColors.gold), child: const Text('SEN', style: TextStyle(fontSize: 9, fontWeight: FontWeight.w900, color: Color(0xFF2A1A05)))),
               ]),
               Text(_scoreReason(row), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: OkeyXColors.muted)),
@@ -9097,8 +9126,8 @@ class _RoundResultDialogState extends State<_RoundResultDialog> {
     );
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0, end: 1),
-      duration: Duration(milliseconds: 520 + order * 160),
-      curve: Interval(order * 160 / (520 + order * 160), 1, curve: Curves.easeOutBack),
+      duration: Duration(milliseconds: 280 + order * 70),
+      curve: Interval((order * 70) / (280 + order * 70), 1, curve: Curves.easeOutBack),
       builder: (context, v, child) => Opacity(opacity: v.clamp(0.0, 1.0), child: Transform.translate(offset: Offset(80 * (1 - v), 0), child: child)),
       child: card,
     );
@@ -9463,7 +9492,7 @@ const _kGifts = <_GiftDef>[
   _GiftDef('ghost', 'Hayalet', 'float'),
   _GiftDef('fire', 'Ateş', 'float'),
   _GiftDef('applause', 'Alkış', 'float'),
-  // Gösteri (tam ekran)
+  // Büyük efekt (sekme değil): profil hediye listesinde Gösteri yok, yalnız Eğlence.
   _GiftDef('crown', 'Altın Taç', 'big'),
   _GiftDef('trophy', 'Altın Kupa', 'big'),
   _GiftDef('diamond_ring', 'Pırlanta Yüzük', 'big'),
@@ -9479,6 +9508,14 @@ const _kGifts = <_GiftDef>[
   _GiftDef('dragon', 'Ejderha', 'big'),
   _GiftDef('disco_ball', 'Disko Küresi', 'big'),
   _GiftDef('party_popper', 'Konfeti Patlatıcı', 'big'),
+  _GiftDef('davul', 'Davul', 'fun'),
+  _GiftDef('fener', 'Fener', 'fun'),
+  _GiftDef('duduk', 'Düdük', 'fun'),
+  _GiftDef('maytap', 'Maytap', 'fun'),
+  _GiftDef('zurna', 'Zurna', 'fun'),
+  _GiftDef('halay', 'Halay', 'fun'),
+  _GiftDef('tesbih', 'Tesbih', 'fun'),
+  _GiftDef('kemence', 'Kemençe', 'fun'),
 ];
 
 
@@ -9761,6 +9798,8 @@ class _PlayerCardBodyState extends State<_PlayerCardBody> {
     final gifts = (p['gifts_received'] is List) ? (p['gifts_received'] as List) : const [];
     final giftCount = _i(stats['gifts_received']) > 0 ? _i(stats['gifts_received']) : gifts.length;
     final targetId = '${p['player_id'] ?? ''}'.trim();
+    final rel = '${p['relationship'] ?? 'none'}';
+    final friendLabel = rel == 'friend' ? 'ARKADAŞSIN' : rel == 'sent' ? 'İSTEK GÖNDERİLDİ' : rel == 'incoming' ? 'İSTEĞİ KABUL ET' : 'ARKADAŞ EKLE';
     final isBot = p['bot'] == true && targetId.isEmpty;
     final tier = '${stats['tier'] ?? ''}'.trim();
     final city = '${stats['city'] ?? ''}'.trim();
@@ -9844,17 +9883,17 @@ class _PlayerCardBodyState extends State<_PlayerCardBody> {
       Row(children: [
         Expanded(
           child: OkxButton.ghost(
-            label: 'ARKADAŞ EKLE',
+            label: friendLabel,
             icon: Icons.person_add_alt_1_rounded,
             height: 34,
             fontSize: 11,
             padding: const EdgeInsets.symmetric(horizontal: 8),
             expand: true,
-            onTap: targetId.isEmpty
+            onTap: targetId.isEmpty || rel == 'friend' || rel == 'sent'
                 ? null
                 : () {
                     widget.onClose();
-                    unawaited(t._addTableFriend(targetId, name));
+                    unawaited(rel == 'incoming' ? t._acceptTableFriend(targetId, name) : t._addTableFriend(targetId, name));
                   },
           ),
         ),
@@ -9908,7 +9947,7 @@ class _PlayerCardBodyState extends State<_PlayerCardBody> {
         0 => g.style == 'stick',
         1 => _treatIds.contains(g.id),
         2 => g.style == 'float' && !_treatIds.contains(g.id),
-        _ => g.style == 'big',
+        _ => g.style == 'fun',
       }).toList();
 
   Widget _targetBubble({required String label, required Widget avatar, required bool selected, required VoidCallback onTap}) => GestureDetector(
@@ -10405,6 +10444,58 @@ class _GiftFxPainter extends CustomPainter {
         _emoji(canvas, plate - Offset(0, unit * .08), unit * .6, opacity: a * land);
         if (kind == 'doner') _steam(canvas, plate - Offset(0, unit * .45));
         _afiyet(canvas, plate, a);
+      }
+      case 'davul': {
+        final beat = (math.sin(t * math.pi * 8).abs());
+        canvas.drawCircle(c, unit * (.55 + .08 * beat), Paint()..color = const Color(0xFF8B1E1E).withValues(alpha: a));
+        canvas.drawCircle(c, unit * .28, Paint()..color = const Color(0xFFF2C14E).withValues(alpha: a));
+        final tp = TextPainter(text: TextSpan(text: 'DUM!', style: TextStyle(fontFamily: OkeyXFonts.number, fontSize: unit * .32, color: Colors.white.withValues(alpha: a))), textDirection: TextDirection.ltr)..layout();
+        _label(canvas, tp, c + Offset(-tp.width / 2, -unit * 1.1));
+      }
+      case 'fener': {
+        canvas.drawCircle(c + Offset(0, -unit * .2), unit * .7, Paint()..color = const Color(0x55FFB020).withValues(alpha: a));
+        canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: c, width: unit * .42, height: unit * .7), Radius.circular(unit * .12)), Paint()..color = const Color(0xFFFF8A1E).withValues(alpha: a));
+        canvas.drawCircle(c + Offset(0, -unit * .55), unit * .08, Paint()..color = const Color(0xFFFFE7A0).withValues(alpha: a));
+      }
+      case 'duduk': {
+        final slide = Curves.easeOut.transform((t / .4).clamp(0.0, 1.0));
+        canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: c + Offset(unit * .2 * slide, 0), width: unit * 1.1, height: unit * .22), const Radius.circular(8)), Paint()..color = const Color(0xFFE8C56B).withValues(alpha: a));
+        for (var i = 0; i < 3; i++) {
+          final q = ((t * 1.4 + i * .2) % 1);
+          canvas.drawCircle(c + Offset(unit * (.4 + q), -unit * .35 * (i + 1) * .4), unit * .06, Paint()..color = Colors.white.withValues(alpha: (1 - q) * a));
+        }
+      }
+      case 'maytap': {
+        for (var i = 0; i < 14; i++) {
+          final b = _bits[i % _bits.length];
+          final q = ((t * 1.8 + i * .07) % 1);
+          final p = c + Offset(b.dx * unit * q * 1.4, -q * unit * 1.3);
+          canvas.drawCircle(p, unit * .05 * (1 - q), Paint()..color = const [Color(0xFFFFD45A), Color(0xFFFF5A7A), Color(0xFF7CFF8A)][i % 3].withValues(alpha: (1 - q) * a));
+        }
+      }
+      case 'zurna': {
+        canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: c, width: unit * 1.3, height: unit * .18), const Radius.circular(8)), Paint()..color = const Color(0xFF8B1E1E).withValues(alpha: a));
+        canvas.drawCircle(c + Offset(unit * .62, 0), unit * .16, Paint()..color = const Color(0xFFF2C14E).withValues(alpha: a));
+        for (var i = 0; i < 3; i++) {
+          final q = ((t * 2 + i * .2) % 1);
+          canvas.drawCircle(c + Offset(unit * (.7 + q * .4), -unit * .2 * (i + 1)), unit * .05, Paint()..color = Colors.white.withValues(alpha: (1 - q) * a));
+        }
+      }
+      case 'halay': {
+        final hop = math.sin(t * math.pi * 6).abs();
+        canvas.drawCircle(c + Offset(-unit * .35, -unit * .2 - hop * unit * .2), unit * .16, Paint()..color = const Color(0xFFFF8A1E).withValues(alpha: a));
+        canvas.drawCircle(c + Offset(unit * .35, -unit * .2 - (1 - hop) * unit * .2), unit * .16, Paint()..color = const Color(0xFF2FBF7A).withValues(alpha: a));
+        canvas.drawLine(c + Offset(-unit * .15, -unit * .1), c + Offset(unit * .15, -unit * .1), Paint()..color = Colors.white.withValues(alpha: a)..strokeWidth = 3);
+      }
+      case 'tesbih': {
+        for (var i = 0; i < 8; i++) {
+          final ang = i / 8 * math.pi * 2 + t;
+          canvas.drawCircle(c + Offset(math.cos(ang) * unit * .35, math.sin(ang) * unit * .22), unit * .07, Paint()..color = const Color(0xFF1E6B4A).withValues(alpha: a));
+        }
+      }
+      case 'kemence': {
+        canvas.drawOval(Rect.fromCenter(center: c, width: unit * .42, height: unit * .9), Paint()..color = const Color(0xFF6B3A1E).withValues(alpha: a));
+        canvas.drawLine(c + Offset(0, -unit * .7), c + Offset(0, unit * .55), Paint()..color = const Color(0xFFF2C14E).withValues(alpha: a)..strokeWidth = 2);
       }
       default:
         _emoji(canvas, c + Offset(0, -unit * .7 - t * unit * .4), unit * .75 * Curves.easeOutBack.transform((t / .25).clamp(0.0, 1.0)), opacity: a);

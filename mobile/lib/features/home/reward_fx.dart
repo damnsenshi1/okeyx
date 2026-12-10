@@ -92,7 +92,7 @@ class _PrizeWheelDialogState extends State<PrizeWheelDialog> with TickerProvider
   @override
   Widget build(BuildContext context) {
     final size = MediaQuery.sizeOf(context);
-    final h = math.min(math.min(size.height * .9, 520.0), size.width * 1.25);
+    final h = math.min(math.min(size.height * .96, 680.0), size.width * 1.45);
     final k = h / Okx3D.wheelCanvas.height;
     final w = Okx3D.wheelCanvas.width * k;
     final r = Okx3D.wheelFaceR * k;
@@ -108,7 +108,8 @@ class _PrizeWheelDialogState extends State<PrizeWheelDialog> with TickerProvider
               height: h,
               child: Stack(clipBehavior: Clip.none, children: [
                 // Arkadaki sıcak hale
-                Positioned(left: c.dx - r * 1.6, top: c.dy - r * 1.6, width: r * 3.2, height: r * 3.2, child: const DecoratedBox(decoration: BoxDecoration(shape: BoxShape.circle, gradient: RadialGradient(colors: [Color(0x55FFB84A), Color(0x00FFB84A)])))),
+                Positioned(left: c.dx - r * 1.85, top: c.dy - r * 1.85, width: r * 3.7, height: r * 3.7, child: const DecoratedBox(decoration: BoxDecoration(shape: BoxShape.circle, gradient: RadialGradient(colors: [Color(0x33FFE08A), Color(0x00FFE08A)])))),
+                Positioned(left: c.dx - r * 1.6, top: c.dy - r * 1.6, width: r * 3.2, height: r * 3.2, child: const DecoratedBox(decoration: BoxDecoration(shape: BoxShape.circle, gradient: RadialGradient(colors: [Color(0x66FFB84A), Color(0x00FFB84A)])))),
                 layer(Okx3D.wheelBase),
                 Positioned(
                   left: c.dx - r,

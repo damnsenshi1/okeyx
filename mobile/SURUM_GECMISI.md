@@ -1,3 +1,8 @@
+OKEYX 1.1.9 (build 363)
+
+• Son taşla bitiş, tek açan ödülü, sabah/akşam bildirim penceresi, 5 Mn masa ve kompakt altın gönderimi.
+• Eğlence hediyeleri, büyütülmüş çark, turbo yıldızı ve Dostum seviye ödülü.
+
 OKEYX 1.1.6 (build 360)
 
 • İsim rengi ve rozet artık her yerde: masadaki rakip adlarında, lobideki arkadaş listesinde ve sıralamada da görünür (önceden yalnız sohbette görünüyordu).

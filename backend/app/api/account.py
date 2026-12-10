@@ -1,7 +1,7 @@
 from __future__ import annotations
 import secrets
 from fastapi import APIRouter, HTTPException, Header, Depends
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from app.services.account_store import STORE,GIFT_CATALOG,_day_key,seen_recently,_now
 from app.core.config import settings
 import httpx
@@ -49,10 +49,52 @@ class GiftIn(BaseModel):
     gift_type:str
     request_id:str|None=Field(default=None,max_length=80)
 
+def parse_compact_amount(value) -> int:
+    """1k, 500k, 2m, 1.5m ve düz sayıyı tam altına çevirir. 2m = 2_000_000."""
+    if isinstance(value, bool):
+        raise ValueError('bad_amount')
+    if isinstance(value, int):
+        return value
+    if isinstance(value, float):
+        return int(round(value))
+    text = str(value or '').strip().lower().replace(' ', '')
+    if not text:
+        return 0
+    mult = 1
+    if text.endswith('k'):
+        mult = 1_000
+        text = text[:-1]
+    elif text.endswith('m'):
+        mult = 1_000_000
+        text = text[:-1]
+    elif text.endswith('b'):
+        mult = 1_000_000_000
+        text = text[:-1]
+    if mult == 1:
+        text = text.replace('.', '').replace(',', '')
+    else:
+        text = text.replace(',', '.')
+    try:
+        num = float(text)
+    except ValueError:
+        raise ValueError('bad_amount')
+    if num <= 0:
+        return 0
+    return int(round(num * mult))
+
+
 class CoinTransferIn(BaseModel):
     from_id:str
     to_id:str
     amount:int
+
+    @field_validator('amount', mode='before')
+    @classmethod
+    def _amount(cls, value):
+        parsed = parse_compact_amount(value)
+        if parsed < 1:
+            raise ValueError('bad_amount')
+        return parsed
 
 class InviteIn(BaseModel):
     from_id:str
@@ -305,10 +347,28 @@ async def bootstrap_supabase(body:GoogleBootstrapIn,authorization:str|None=Heade
     asyncio.create_task(_sync_public_id(user['id'],account.get('public_id'),authorization))
     return account
 
+def _viewer_relationship(viewer_id:str|None, target_id:str)->str:
+    if not viewer_id:
+        return 'none'
+    if viewer_id == target_id:
+        return 'self'
+    me = STORE.get(viewer_id) or {}
+    if target_id in (me.get('blocked') or []):
+        return 'blocked'
+    if target_id in (me.get('friends') or []):
+        return 'friend'
+    if target_id in (me.get('sent_friend_requests') or []):
+        return 'sent'
+    if target_id in (me.get('friend_requests') or []):
+        return 'incoming'
+    return 'none'
+
+
 @router.get('/account/public/{player_id}')
-def public_account(player_id:str):
+def public_account(player_id:str, viewer_id:str|None=None):
     a=STORE.public(player_id)
     if not a:raise HTTPException(404,'account_not_found')
+    a['relationship']=_viewer_relationship(viewer_id, player_id)
     return a
 
 ACTIVITY_MAX_AGE=20*60

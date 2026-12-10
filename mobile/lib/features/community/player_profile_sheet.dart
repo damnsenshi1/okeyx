@@ -309,7 +309,15 @@ class _PlayerProfileSheetState extends State<_PlayerProfileSheet> {
           a.onTap();
         }, primary: a.primary, danger: a.danger),
       if (widget.social) ...[
-        _actBtn('Arkadaş Ekle', Icons.person_add_alt_1_rounded, () => _run(() => widget.api.friendRequest(targetId), 'Arkadaşlık isteği gönderildi.')),
+        if ('${p['relationship'] ?? 'none'}' == 'friend')
+          _actBtn('Arkadaşsın', Icons.check_rounded, () {}, primary: true)
+        else if ('${p['relationship'] ?? ''}' == 'sent')
+          _actBtn('İstek gönderildi', Icons.schedule_rounded, () {})
+        else if ('${p['relationship'] ?? ''}' == 'incoming') ...[
+          _actBtn('İsteği kabul et', Icons.person_add_alt_1_rounded, () => _run(() => widget.api.friendAccept(targetId), 'Arkadaşlık kabul edildi.'), primary: true),
+          _actBtn('Reddet', Icons.close_rounded, () => _run(() => widget.api.friendDecline(targetId), 'İstek reddedildi.'), danger: true),
+        ] else
+          _actBtn('Arkadaş Ekle', Icons.person_add_alt_1_rounded, () => _run(() => widget.api.friendRequest(targetId), 'Arkadaşlık isteği gönderildi.')),
         _actBtn('Mesaj', Icons.chat_rounded, () {
           Navigator.of(context).pop();
           Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => DmThreadScreen(api: widget.api, otherId: targetId, otherName: name, otherAvatar: p['avatar_url'] as String?)));

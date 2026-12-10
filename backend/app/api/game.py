@@ -431,6 +431,25 @@ def _state(room_id:str,viewer:int)->dict:
             p['gifts_received']=[]
             p['public_stats']={'games':0,'wins':0,'losses':0,'best_streak':0,'current_streak':0,'city':'—','tier':'—'}
     state['viewer_seat']=viewer
+    viewer_pid_early=m.get('player_ids',{}).get(viewer)
+    viewer_acc_early=STORE.get(viewer_pid_early) if viewer_pid_early else None
+    friends=set((viewer_acc_early or {}).get('friends') or [])
+    incoming=set((viewer_acc_early or {}).get('friend_requests') or [])
+    sent=set((viewer_acc_early or {}).get('sent_friend_requests') or [])
+    for p in state['players']:
+        pid=p.get('player_id')
+        if not pid or not viewer_pid_early:
+            p['relationship']='none'
+        elif pid==viewer_pid_early:
+            p['relationship']='self'
+        elif pid in friends:
+            p['relationship']='friend'
+        elif pid in sent:
+            p['relationship']='sent'
+        elif pid in incoming:
+            p['relationship']='incoming'
+        else:
+            p['relationship']='none'
     # The room owner's selected table cloth is authoritative for every client,
     # so cosmetics render consistently instead of each device choosing locally.
     state['owner_seat']=int(m.get('owner_seat',0) or 0)
@@ -912,6 +931,51 @@ def _hand_multipliers(room)->list[int]:
         if mult>0:out.append(mult)
     return out
 
+def _single_opener_seat(room):
+    """Son el kırılımında tam bir 'opened' kaydı varsa ve tam bir oyuncu açtıysa o koltuk.
+    Kayıt eksikse ekonomiye dokunulmaz (eski testler ve eksik görüntüler)."""
+    rows=getattr(room.state,'round_breakdown',None) or {}
+    if not isinstance(rows,dict) or len(rows)<4:
+        return None
+    opened=[]
+    for seat,row in rows.items():
+        if not isinstance(row,dict) or 'opened' not in row:
+            return None
+        if row.get('opened'):
+            try: opened.append(int(seat))
+            except Exception: return None
+    return opened[0] if len(opened)==1 else None
+
+
+def _ping_friends_table(actor_id:str, room_id:str, event:str, title:str, message:str):
+    """Arkadaş masa kurunca / oturunca / başlatınca. Oyundaki kişiye telefon push'u gitmez
+    (push_to_player çevrimiçiysen 0 döner); ikisine de uygulama içi kayıt düşer.
+    Aynı olay 20 dk içinde tekrarlanmaz."""
+    acc=STORE.get(actor_id) or {}
+    friends=list(acc.get('friends') or [])[:40]
+    if not friends:return
+    now=time.time()
+    name=str(acc.get('name') or 'Arkadaşın')[:18]
+    for fid in friends:
+        other=STORE.get(fid)
+        if not other:continue
+        prefs=other.get('notification_prefs') or {}
+        if prefs.get('friend') is False or prefs.get('friend_table') is False:
+            continue
+        meta=other.setdefault('notif_meta',{})
+        recent=meta.setdefault('friend_table',{})
+        key=f'{event}:{room_id}:{actor_id}'
+        if now-float(recent.get(key,0) or 0)<20*60:
+            continue
+        recent[key]=now
+        if len(recent)>40:
+            for old in list(recent)[:10]:
+                recent.pop(old,None)
+        STORE.add_notification(fid,title,message,'friend_table',{
+            'from_id':actor_id,'from_name':name,'room_id':room_id,'event':event,'dedupe':key,
+        })
+
+
 def _nobody_opened(room)->bool:
     """101'de maçın oynanan hiçbir elinde kimse açmadı mı (Klasik Okey hariç)."""
     if getattr(room.state,'variant','')=='duz':return False
@@ -997,6 +1061,16 @@ def _settle_match(room_id:str):
         winning_seats={ordered[0],ordered[1]} if room.state.turbo else {ordered[0]}
         winner_ids=[pid for seat,pid in m['player_ids'].items() if seat in winning_seats]
         result_kind='solo'
+        # Yalnız bir oyuncu açtıysa ödül kural kazananına gider. Açmayan (turbo 2.
+        # sırası dahil) pozitif altın almaz. 202 puan cezası ayrıdır, buraya eklenmez.
+        opener=_single_opener_seat(room)
+        if opener is not None:
+            winner=ordered[0]
+            for seat in list(deltas):
+                if seat!=winner and int(deltas.get(seat,0))>0:
+                    deltas[seat]=0
+            winning_seats={winner}
+            winner_ids=[pid for seat,pid in m['player_ids'].items() if seat in winning_seats]
 
     # 101 kuralı (kullanıcı kararı): maçta kimse el açmadıysa herkes masa giriş
     # ücretini geri alır — kimse altın kaybetmez, kimse kazanmaz.
@@ -1357,6 +1431,7 @@ def create_room(body:CreateRoomIn):
         m['password_hash']=hashlib.sha256(password.encode('utf-8')).hexdigest()
     token=_bind_human(r.state.room_id,0,body.player_id,account['name'])
     STORE.record_activity('room_created',body.player_id,f'{account["name"]} yeni bir 101 masası açtı',{'room_id':r.state.room_id,'entry_fee':body.entry_fee,'turbo':body.turbo})
+    _ping_friends_table(body.player_id,r.state.room_id,'create',f'{account["name"]} masa kurdu',f'{r.state.room_name} • {body.entry_fee} giriş')
     return {'room_id':r.state.room_id,'seat':0,'reconnect_token':token,'state':_state(r.state.room_id,0)}
 
 @router.post('/lobby/quick')
@@ -1488,6 +1563,8 @@ async def join_room(room_id:str,body:JoinRoomIn):
     if seat is None:raise HTTPException(409,'room_full')
     token=_bind_human(room_id,seat,body.player_id,account['name'])
     STORE.record_activity('room_join',body.player_id,f'{account["name"]} bir masaya katıldı',{'room_id':room_id,'entry_fee':r.state.entry_fee,'turbo':r.state.turbo})
+    if not m.get('quick_match') and not m.get('practice'):
+        _ping_friends_table(body.player_id,room_id,'sit',f'{account["name"]} masaya oturdu',f'{r.state.room_name} masasına geçti')
     if m.get('quick_match') and _human_count(room_id)>=4:
         task=QUICK_FILL_TASKS.pop(room_id,None)
         if task:task.cancel()
@@ -1647,6 +1724,9 @@ async def _execute_action(room_id:str,body:ActionIn):
         task=QUICK_FILL_TASKS.pop(room_id,None)
         if task and task is not asyncio.current_task():
             task.cancel()
+        host=m['player_ids'].get(int(m.get('owner_seat',0) or 0))
+        if host and not m.get('quick_match') and not m.get('practice'):
+            _ping_friends_table(host,room_id,'start','Masa başladı',f'{r.state.room_name} oyunu açtı')
     if result.ok and body.kind=='show_indicator':
         # Klasik Okey göstergesi: gösteren oyuncuya küçük bir ödül (giriş bedelinin %10'u).
         pid=m['player_ids'].get(body.seat)
@@ -1792,7 +1872,9 @@ async def manage_room(room_id:str,body:ManageRoomIn):
         if body.assisted is not None:r.state.assisted=bool(body.assisted)
         if body.rounds is not None:r.state.max_rounds=max(1,min(3,int(body.rounds)))
         if body.entry_fee is not None:
-            requested=max(1000,min(1_000_000,int(body.entry_fee)))
+            requested=int(body.entry_fee)
+            if requested not in ALLOWED_ENTRY_FEES:
+                return {'ok':False,'code':'bad_entry_fee'}
             liability=requested*(10 if r.state.turbo else 1)
             for pid in m.get('player_ids',{}).values():
                 if not pid:continue

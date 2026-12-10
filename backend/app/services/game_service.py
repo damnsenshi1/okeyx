@@ -174,13 +174,16 @@ class GameService:
 
         if not p.opened:
             r=self.rules.validate_series_opening(resolved,threshold)
-            if not r.valid:return ActionResult(False,r.reason,{'score':r.score,'required':threshold})
+            # Eşik 140, eldeki perler 120 ve perlerin dışında yalnız bitiş taşı kaldıysa
+            # açılış engellenmez. Katlamalı masada bu alt-eşik açılış sonraki barajı yükseltmez.
+            finish_below=(not r.valid and r.reason=='below_opening_threshold' and int(r.score)>0 and len(p.hand)-len(used)==1)
+            if not r.valid and not finish_below:return ActionResult(False,r.reason,{'score':r.score,'required':threshold})
             if p.pending_left_tile_id and p.pending_left_tile_id not in used and not self.left_tile_usable_after(p,used,resolved):
                 return ActionResult(False,'left_tile_must_be_in_opening')
             self._begin_table_transaction(p)
             p.opened=True;p.opening_mode='series';p.opening_score=r.score
-            if self.state.variant=='fold': self.state.min_opening_score=max(self.state.min_opening_score,r.score+1)
-            payload={'score':r.score,'opening':True,'next_min_score':self.state.min_opening_score}
+            if self.state.variant=='fold' and not finish_below: self.state.min_opening_score=max(self.state.min_opening_score,r.score+1)
+            payload={'score':r.score,'opening':True,'next_min_score':self.state.min_opening_score,'finish_open_below_threshold':finish_below}
         else:
             if p.opening_mode!='series':return ActionResult(False,'wrong_opening_mode')
             score=0

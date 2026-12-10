@@ -102,12 +102,22 @@ GIFT_CATALOG={
     'mud': {'name':'Çamur Topu','cost':0,'emoji':'🟤','reaction':True,'persistent':False,'hidden':False},
     'disco_ball': {'name':'Disko Küresi','cost':0,'emoji':'🪩','reaction':False,'persistent':True,'hidden':False},
     'party_popper': {'name':'Konfeti Patlatıcı','cost':0,'emoji':'🎊','reaction':False,'persistent':True,'hidden':False},
+    # Eğlence sekmesi (tam ekran gösteri değil): her birinin kendi sesi ve çizimi var.
+    'davul': {'name':'Davul','cost':0,'emoji':'🥁','reaction':False,'persistent':False,'hidden':False},
+    'fener': {'name':'Fener','cost':0,'emoji':'🏮','reaction':False,'persistent':False,'hidden':False},
+    'duduk': {'name':'Düdük','cost':0,'emoji':'📯','reaction':False,'persistent':False,'hidden':False},
+    'maytap': {'name':'Maytap','cost':0,'emoji':'🎇','reaction':False,'persistent':False,'hidden':False},
+    'zurna': {'name':'Zurna','cost':0,'emoji':'🎺','reaction':False,'persistent':False,'hidden':False},
+    'halay': {'name':'Halay','cost':0,'emoji':'💃','reaction':False,'persistent':False,'hidden':False},
+    'tesbih': {'name':'Tesbih','cost':0,'emoji':'📿','reaction':False,'persistent':False,'hidden':False},
+    'kemence': {'name':'Kemençe','cost':0,'emoji':'🎻','reaction':False,'persistent':False,'hidden':False},
 }
 # Masadaki gösterim biçimi: 'stick' = avatara "tak" diye yapışır,
 # 'big' = tüm ekranı kaplayan kısa gösteri, 'float' = avatarın üstünde süzülür.
 GIFT_STICK={'tomato','egg','punch','slipper','fish','rubber_chicken','plunger','censored_banana','clown','water','pie','bomb',
             'rolling_pin','pan','watermelon','cabbage','snowball','pillow','rubber_duck','smelly_sock','onion','mud'}
 GIFT_BIG={'dragon','sports_car','rocket','money_rain','crown','fireworks','trophy','cake','gold_rain','confetti','unicorn','lightning','diamond_ring','disco_ball','party_popper'}
+GIFT_FUN={'davul','fener','duduk','maytap','zurna','halay','tesbih','kemence'}
 # Profilde iz bırakma: büyük (gösterişli) hediyeler KALICI — yeni kalıcı
 # hediye gelince eskisinin yerine geçer. Diğerleri GEÇİCİ: fırlatılanlar
 # (terlik, domates…) 10 dk, ikramlar (çay, gül…) 5 dk görünür, sonra düşer.
@@ -129,7 +139,7 @@ def gift_badges(a:dict,now:float|None=None)->dict:
 GIFT_COOLDOWN_S=3.0
 GIFT_BIG_COOLDOWN_S=6.0
 for _gid,_row in GIFT_CATALOG.items():
-    _row.setdefault('style','stick' if _gid in GIFT_STICK else ('big' if _gid in GIFT_BIG else 'float'))
+    _row.setdefault('style','stick' if _gid in GIFT_STICK else ('big' if _gid in GIFT_BIG else ('fun' if _gid in GIFT_FUN else 'float')))
     _row.setdefault('cooldown_s',GIFT_BIG_COOLDOWN_S if _row['style']=='big' else GIFT_COOLDOWN_S)
 WHEEL_REWARDS=[500,1000,1500,2500,5000,10000,25000]
 CHEST_REWARDS=[750,1250,2000,3500,5000,7500,15000]
@@ -295,7 +305,7 @@ WEEKLY_MISSIONS=[
 ]
 
 # Önemli bildirimler anında FCM ile gider (yedek yoklama Android'de 15+ dk gecikir).
-PUSH_KINDS={'friend_request','friend','invite','gift_received','canak','vip','support','season','referral','tournament','daily_ready','event','admin','moderation','social_transfer','club_reward'}
+PUSH_KINDS={'friend_request','friend','friend_table','invite','gift_received','canak','vip','support','season','referral','tournament','daily_ready','event','admin','moderation','social_transfer','club_reward'}
 
 
 def _table_pet(a:dict)->dict|None:
@@ -735,6 +745,11 @@ class AccountStore:
             a=self._data['accounts'].get(player_id)
             if not a:return {}
             n={'id':uuid.uuid4().hex[:12],'title':title,'message':message,'kind':kind,'data':data or {},'read':False,'created_at':_now()}
+            dedupe=str((data or {}).get('dedupe') or '')
+            if dedupe:
+                for old in a.get('notifications') or []:
+                    if old.get('kind')==kind and str((old.get('data') or {}).get('dedupe') or '')==dedupe and not old.get('read'):
+                        return deepcopy(old)
             a['notifications'].insert(0,n);a['notifications']=a['notifications'][:80]
             self._save();out=deepcopy(n)
         # Uygulama açıksa bildirim canlı hattan anında gider (davetler dahil).
@@ -757,7 +772,7 @@ class AccountStore:
     def set_notification_prefs(self,player_id:str,prefs:dict)->dict:
         with self._lock:
             a=self._data['accounts'][player_id];cur=a.setdefault('notification_prefs',{})
-            for k in ('push','friend','invite','daily','event'):
+            for k in ('push','friend','invite','daily','event','friend_table'):
                 if k in prefs:cur[k]=bool(prefs[k])
             if str(prefs.get('gift_shield') or '') in ('all','friends','off'):cur['gift_shield']=str(prefs['gift_shield'])
             # İstemci iki anahtarla da ayarlayabilir: hediye al (aç/kapa) ve yalnız arkadaşlardan.
@@ -1101,7 +1116,7 @@ class AccountStore:
                 return {'ok':True,'code':'already_requested'}
             b['friend_requests'].append(from_id)
             if to_id not in a['sent_friend_requests']:a['sent_friend_requests'].append(to_id)
-            self.add_notification(to_id,'Arkadaşlık isteği',f'{a["name"]} seni arkadaş olarak eklemek istiyor.','friend_request',{'from_id':from_id})
+            self.add_notification(to_id,'Arkadaşlık isteği',f'{a["name"]} seni arkadaş olarak eklemek istiyor.','friend_request',{'from_id':from_id,'dedupe':f'friend_request:{from_id}'})
             self._save();return {'ok':True}
 
     def accept_friend(self,player_id:str,from_id:str)->dict:

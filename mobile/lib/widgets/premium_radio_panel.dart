@@ -115,7 +115,9 @@ class _PremiumRadioPanelState extends State<PremiumRadioPanel> {
   @override
   Widget build(BuildContext context) {
     final size = MediaQuery.sizeOf(context);
+    final pad = MediaQuery.paddingOf(context);
     final short = size.height < 470 || widget.compact;
+    final maxH = math.max(240.0, size.height - pad.vertical - 16);
     final active = widget.stations.firstWhere(
       (station) => station.id == widget.activeStationId,
       orElse: () => widget.stations.first,
@@ -131,7 +133,7 @@ class _PremiumRadioPanelState extends State<PremiumRadioPanel> {
 
     return Container(
       width: math.min(size.width - 28, 820.0),
-      height: math.min(size.height - 20, short ? 410.0 : 520.0),
+      height: math.min(maxH, short ? 410.0 : 520.0),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(28),
         gradient: const LinearGradient(
@@ -142,6 +144,7 @@ class _PremiumRadioPanelState extends State<PremiumRadioPanel> {
         border: Border.all(color: accent.withValues(alpha: .42)),
         boxShadow: const [BoxShadow(color: Color(0xB3000000), blurRadius: 36, offset: Offset(0, 15))],
       ),
+      clipBehavior: Clip.hardEdge,
       child: Padding(
         padding: EdgeInsets.fromLTRB(short ? 12 : 17, short ? 10 : 14, short ? 12 : 17, short ? 10 : 14),
         child: Column(children: [

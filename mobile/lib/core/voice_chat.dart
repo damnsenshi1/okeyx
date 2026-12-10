@@ -5,6 +5,7 @@ import 'package:flutter_webrtc/flutter_webrtc.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'live_hub.dart';
+import 'game_audio.dart';
 
 /// Masa içi sesli sohbet (4 kişilik mesh).
 ///
@@ -120,6 +121,8 @@ class VoiceChatService {
       try {
         await Helper.setSpeakerphoneOn(true);
       } catch (_) {}
+      // Oyun müziğini kesme: yalnız kıs (duck). Hoparlör açık kalsın, kulaklığa düşmesin.
+      unawaited(GameAudio.setVoiceDucked(true));
       await _subscribe();
       _startLevelMeter();
       await _broadcast({'data': {'type': 'presence', 'enabled': true}});
@@ -158,6 +161,17 @@ class VoiceChatService {
         await _makeOffer(entry.key, entry.value);
       }
     }
+    // getUserMedia bazı cihazlarda sesi görüşme moduna (kulaklık) alır.
+    // Medya hattına ve hoparlöre geri çek; oyun sesi susmasın, yalnız kısık kalsın.
+    if (on) {
+      try {
+        await Helper.setAndroidAudioConfiguration(AndroidAudioConfiguration.media);
+      } catch (_) {}
+      try {
+        await Helper.setSpeakerphoneOn(true);
+      } catch (_) {}
+      unawaited(GameAudio.setVoiceDucked(true));
+    }
     for (final track in _localStream?.getAudioTracks() ?? <MediaStreamTrack>[]) {
       track.enabled = on;
       // Bazı Android cihazlarda yalnızca enabled=false yetmiyor: mikrofonu da sustur.
@@ -175,6 +189,7 @@ class VoiceChatService {
     } catch (_) {}
     _joined = false;
     _micOn = false;
+    unawaited(GameAudio.setVoiceDucked(false));
     for (final pc in _peers.values) {
       try {
         await pc.close();

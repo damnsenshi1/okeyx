@@ -479,6 +479,9 @@ class LobbyApiClient {
     await ensureBootstrap();
     return _post('/api/social/friend-decline', {'player_id':profile.userId,'from_id':fromId}, headers:_socialHeaders);
   }
+
+  Future<Map<String, dynamic>> friendAccept(String fromId) => acceptFriend(fromId);
+  Future<Map<String, dynamic>> friendDecline(String fromId) => declineFriend(fromId);
   Future<Map<String, dynamic>> cancelFriendRequest(String id) async {
     try { final remote = await _friendRpc(id, 'cancel'); if (remote['ok'] == true || remote['code'] != null) return remote; } catch (_) {}
     await ensureBootstrap();
@@ -495,8 +498,13 @@ class LobbyApiClient {
     return _post('/api/social/invite', {'from_id': profile.userId, 'to_id': targetId, 'room_id': roomId}, headers: _authHeaders);
   }
 
-  /// Herkese açık profil (her yerden açılan oyuncu kartı).
-  Future<Map<String, dynamic>> publicAccount(String playerId) => _get('/api/account/public/$playerId');
+  /// Herkese açık profil. viewer_id ilişkiyi (arkadaş / istek / hiçbiri) doğru döndürür.
+  Future<Map<String, dynamic>> publicAccount(String playerId) async {
+    await ensureBootstrap();
+    final viewer = Uri.encodeQueryComponent(profile.userId);
+    final id = Uri.encodeComponent(playerId);
+    return _get('/api/account/public/$id?viewer_id=$viewer');
+  }
 
   Future<Map<String, dynamic>> setBlock(String targetId, bool enabled) async {
     await ensureBootstrap();

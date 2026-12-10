@@ -244,6 +244,18 @@ class GameApiClient {
     return _map(raw);
   }
 
+  Future<Map<String,dynamic>> friendAccept(String fromId) async {
+    final token=accountToken;
+    if (token == null || token.isEmpty) throw const GameApiException('account_session_missing');
+    return _post('/api/social/friend-accept', {'player_id': profile.userId, 'from_id': fromId}, headers: _socialHeaders(token));
+  }
+
+  Future<Map<String,dynamic>> friendDecline(String fromId) async {
+    final token=accountToken;
+    if (token == null || token.isEmpty) throw const GameApiException('account_session_missing');
+    return _post('/api/social/friend-decline', {'player_id': profile.userId, 'from_id': fromId}, headers: _socialHeaders(token));
+  }
+
   Future<List<Map<String, dynamic>>> friends() async {
     final token = accountToken;
     if (token == null || token.isEmpty) throw const GameApiException('account_session_missing');

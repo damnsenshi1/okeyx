@@ -780,8 +780,9 @@ class Room:
             # Turbo çarpanı puanı katlamaz, yalnız parayı (kullanıcı kararı): ekranda 404 yazar.
             total=raw_total
             scores[seat]=total
+            unopened_penalty=0 if (seat==finisher or seat==partner or p.opened) else 202
             breakdown[seat]={'rack':rack,'remaining_points':rack,'remaining_tile_count':len(p.hand),'penalty':scored_penalty,'original_penalty':p.penalty,'base':scored_base,'raw_total':raw_total,'finish_multiplier':finish_multiplier,'multiplier':self.state.multiplier,'total':total,
-                'opened':bool(p.opened),'opening_mode':p.opening_mode,'okey_points':okey_points,'finisher':seat==finisher,'partner':seat==partner,'elden_finish':bool(elden_finish),'note':' • '.join(note+[f'Bitiş x{finish_multiplier}']),'penalty_reasons':penalty_reasons(p),'opened_turn':int(getattr(p,'opened_turn',0) or 0),'opening_value':(p.opening_pairs if p.opening_mode=='pairs' else p.opening_score) if p.opened else 0}
+                'opened':bool(p.opened),'opening_mode':p.opening_mode,'okey_points':okey_points,'finisher':seat==finisher,'partner':seat==partner,'elden_finish':bool(elden_finish),'unopened_penalty':unopened_penalty,'note':' • '.join(note+[f'Bitiş x{finish_multiplier}']),'penalty_reasons':penalty_reasons(p),'opened_turn':int(getattr(p,'opened_turn',0) or 0),'opening_value':(p.opening_pairs if p.opening_mode=='pairs' else p.opening_score) if p.opened else 0}
         self.state.phase='finished'
         self.state.current_seat=finisher
         self.state.winner_seat=finisher
@@ -850,6 +851,20 @@ class Room:
                 # Soldan alınan taş seride olmasa da aynı tur çifte/pere işlenebiliyorsa aç.
                 alt=find_series_groups(self.service.rules,p.hand,self.state.min_opening_score,None,len(p.hand)-1)
                 if alt and self.service.left_tile_usable_after(p,{t.id for g in alt for t in g},alt):groups=alt
+            if not groups:
+                # Eşik altı bitiş açılışı: perler eşiği tutmasa da elde yalnız bitiş taşı kalıyorsa aç.
+                loose=find_series_groups(self.service.rules,p.hand,1,required,len(p.hand)-1)
+                if loose and required:
+                    used_ids={t.id for g in loose for t in g}
+                    if required not in used_ids and self.service.left_tile_usable_after(p,used_ids,loose):
+                        pass
+                    elif required not in used_ids:
+                        loose=None
+                if loose:
+                    used_n=sum(len(g) for g in loose)
+                    score=sum(self.service.rules.validate_meld(g).score for g in loose)
+                    if len(p.hand)-used_n==1 and score>0 and score<self.state.min_opening_score:
+                        groups=loose
             if not groups:return ActionResult(False,'no_101_opening_with_left' if required else 'no_101_opening')
         else:
             if p.opening_mode!='series':return ActionResult(False,'wrong_opening_mode')
@@ -1415,7 +1430,12 @@ class Room:
         cached_preview = self._assisted_preview_cached(viewer) if required is None else None
         if not p.opened:
             if required is None:
-                result['open_series']=bool(cached_preview and cached_preview[0] >= s.min_opening_score and cached_preview[1] <= max_used)
+                score=int(cached_preview[0] or 0) if cached_preview else 0
+                used=int(cached_preview[1] or 0) if cached_preview else 0
+                assist_n=len(cached_preview[3]) if cached_preview else 0
+                assist_score=int(cached_preview[4] or 0) if cached_preview else 0
+                finish_open=bool(assist_score>0 and max_used>0 and assist_n==max_used and assist_score<s.min_opening_score)
+                result['open_series']=bool((cached_preview and score>=s.min_opening_score and used<=max_used) or finish_open)
             else:
                 ok_series=bool(find_series_groups(self.service.rules,p.hand,s.min_opening_score,required,max_used))
                 if not ok_series:
@@ -1457,6 +1477,9 @@ class Room:
         # İşlenebilir taşlar (masadaki perlere eklenebilen + okey) sıra kimde
         # olursa olsun gösterilir; istemci taşın oyuğunu kırmızı yakar.
         penalty_tiles=[t.id for t in viewer_p.hand if (self.service.rules._is_joker(t) or self.service.is_useful_table_tile(viewer_p,t))] if (s.started and s.phase not in ('waiting','finished')) else []
+        # Son taşla bitiş +101 değildir. "Bu taş işler" uyarısı bu taşta çıkmaz.
+        if len(viewer_p.hand)<=1:
+            penalty_tiles=[]
         useful=list(penalty_tiles) if active_assist else []
         # Sayaçlar (AÇILIŞ x/101, ÇİFT x/5) sıra kimde olursa olsun yardımlı
         # modda her zaman hesaplanır; yalnız ipucu/parlama sıra sendeyken verilir.

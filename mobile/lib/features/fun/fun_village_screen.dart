@@ -13,6 +13,7 @@ import '../../core/game_audio.dart';
 import '../lobby/lobby_api.dart';
 import 'fun_art.dart';
 import 'fun_fx.dart';
+import 'mascot_poses.dart';
 
 /// Eğlence Köyü: evcil dost (kedi/köpek) + çiftlik + mama/yem ekonomisi.
 ///
@@ -567,12 +568,13 @@ class _FunVillageScreenState extends State<FunVillageScreen> with TickerProvider
       });
     }
     if (out['leveled_up'] == true) {
+      final bonus = _i(out['level_bonus']);
       Future<void>.delayed(const Duration(milliseconds: 600), () {
         if (!mounted) return;
         _sfx('reward', .9);
         HapticFeedback.heavyImpact();
         _particles('stage', const Offset(.4, .45), 'sparkles', count: 24, size: 320);
-        _floater('stage', const Offset(.4, .25), 'SEVİYE ${_i(pet['level'])}!', color: _mint);
+        _floater('stage', const Offset(.4, .25), bonus > 0 ? 'SEVİYE ${_i(pet['level'])}! +$bonus' : 'SEVİYE ${_i(pet['level'])}!', color: _mint);
       });
     }
   }
@@ -1051,6 +1053,9 @@ class _FunVillageScreenState extends State<FunVillageScreen> with TickerProvider
       if (out == null) return;
       HapticFeedback.lightImpact();
       _sfx(kind == 'chicken' ? 'gift_chicken' : 'gift_pop', .7);
+      Future<void>.delayed(const Duration(milliseconds: 240), () {
+        if (mounted) _sfx('gift_pop', .4);
+      });
       _particles('farm', at, 'crumbs', count: 14, size: 150);
       _floater('farm', at - const Offset(0, .05), '-1', icon: 'feed', color: Colors.white);
       await _load(silent: true);
@@ -1462,12 +1467,18 @@ class _PetStageState extends State<_PetStage> with TickerProviderStateMixin {
   }
 
   String get _image {
-    if (widget.kind == 'cat') {
-      if (widget.sleeping && _running != 'feed' && !_act.isAnimating) return 'assets/fun/cat_sleep.webp';
-      if (widget.mood == 'hungry' || widget.mood == 'sad') return 'assets/fun/cat_hungry.webp';
-      return 'assets/fun/cat_happy.webp';
-    }
-    return 'assets/fun/dog_happy.webp';
+    final pose = _running == 'feed'
+        ? 'eating'
+        : _running == 'play'
+            ? 'play'
+            : widget.sleeping
+                ? 'sleep'
+                : widget.mood == 'hungry'
+                    ? 'request'
+                    : widget.mood == 'sad'
+                        ? 'sad'
+                        : 'happy';
+    return mascotPoseAsset(widget.kind, pose);
   }
 
   @override
@@ -1556,7 +1567,15 @@ class _PetStageState extends State<_PetStage> with TickerProviderStateMixin {
               child: AnimatedSwitcher(
                 duration: const Duration(milliseconds: 420),
                 transitionBuilder: (c, a) => FadeTransition(opacity: a, child: ScaleTransition(scale: Tween(begin: .94, end: 1.0).animate(a), child: c)),
-                child: Image.asset(_image, key: ValueKey(_image), fit: BoxFit.contain, alignment: Alignment.bottomCenter, cacheHeight: 700, filterQuality: FilterQuality.medium),
+                child: Image.asset(
+                  _image,
+                  key: ValueKey(_image),
+                  fit: BoxFit.contain,
+                  alignment: Alignment.bottomCenter,
+                  cacheHeight: 700,
+                  filterQuality: FilterQuality.medium,
+                  errorBuilder: (_, __, ___) => Image.asset(mascotPoseFallback(widget.kind), fit: BoxFit.contain, alignment: Alignment.bottomCenter),
+                ),
               ),
             ),
           ),

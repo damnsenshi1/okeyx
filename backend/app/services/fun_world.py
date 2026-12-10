@@ -31,7 +31,10 @@ PET_ACTIONS = {
     "bath": (-5, 12, 12, 2 * 3600),
 }
 PET_DECAY_PER_HOUR = {"hunger": 4.0, "joy": 3.0}
-PET_DAILY_CAP = 40_000  # altın / gün (tüm hayvanlar)
+PET_DAILY_CAP = 40_000  # altın / gün (tüm hayvanlar) — seviye ödülü de bu tavanın içinde
+# Kedi ve köpek seviye atlayınca bir kez verilen altın. Günlük tavan aşılmaz.
+PET_LEVEL_REWARDS = {2: 2_000, 3: 3_000, 5: 6_000, 8: 10_000, 12: 15_000, 20: 25_000}
+DOG_LEVEL_REWARDS = PET_LEVEL_REWARDS
 
 # Hasatta ambara giren yem (hayvanlar bununla beslenir): buğday ve mısır yem verir.
 CROP_FEED = {"wheat": 1, "tomato": 0, "corn": 3, "strawberry": 0, "sunflower": 4}
@@ -186,7 +189,7 @@ class FunWorld:
     def _pet_reward(self, a: dict, p: dict) -> int:
         lvl = self._pet_level(int(p.get("xp", 0)))
         mood = (float(p.get("hunger", 0)) + float(p.get("joy", 0))) / 200.0
-        base = (2_500 + lvl * 625) * max(0.3, min(1.0, mood))
+        base = (3_200 + lvl * 900) * max(0.35, min(1.0, mood))
         if self.elite_active(a):
             base *= ELITE_PET_BONUS
         return int(base)
@@ -249,8 +252,20 @@ class FunWorld:
             p["xp"] = int(p.get("xp", 0)) + xp
             cds[action] = now + cd
             after = self._pet_level(int(p["xp"]))
+            level_bonus = 0
+            if after > before:
+                claimed = set(int(x) for x in (p.get("level_rewards") or []))
+                for lvl in range(before + 1, after + 1):
+                    gift = int(PET_LEVEL_REWARDS.get(lvl, 0))
+                    if gift and lvl not in claimed:
+                        level_bonus += self._cap(a, "pet", PET_DAILY_CAP, gift, now)
+                        claimed.add(lvl)
+                p["level_rewards"] = sorted(claimed)
+                if level_bonus:
+                    a["chips"] = int(a.get("chips", 0)) + level_bonus
+                    a["stats"]["chips_won"] = int(a["stats"].get("chips_won", 0)) + level_bonus
             self.store._save()
-            return {"ok": True, "pet": self._pet_view(a, p, now), "leveled_up": after > before, "food": FOOD.view(a, now)}
+            return {"ok": True, "pet": self._pet_view(a, p, now), "leveled_up": after > before, "level_bonus": level_bonus, "food": FOOD.view(a, now)}
 
     def pet_collect(self, pid: str, kind: str, now: int | None = None) -> dict:
         now = int(now or _now())

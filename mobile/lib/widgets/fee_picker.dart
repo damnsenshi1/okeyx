@@ -62,7 +62,7 @@ class OkxFeePicker extends StatelessWidget {
               if (turbo && compact)
                 const Tooltip(message: 'Turbo masada 10 kat bakiye gerekir', child: Icon(Icons.bolt_rounded, color: Color(0xFFFFD45A), size: 17))
               else if (turbo)
-                Text('gerekli ${okxShort(value * 10)}', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: OkeyXColors.muted)),
+                Flexible(child: Text('gerekli ${okxShort(value * 10)}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: OkeyXColors.muted))),
               const SizedBox(width: 4),
               const Icon(Icons.expand_more_rounded, color: Color(0xFFFFE08A), size: 20),
             ]),
@@ -99,7 +99,7 @@ Future<int?> showOkxFeeSheet(BuildContext context, {required int value, bool tur
               Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                 if (high) Icon(Icons.workspace_premium_rounded, size: 14, color: sel ? const Color(0xFF3A2410) : const Color(0xFFFFD36B)),
                 if (high) const SizedBox(width: 3),
-                Text(okxShort(fee), style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: sel ? const Color(0xFF2A1A08) : OkeyXColors.cream)),
+                Text(okxShort(fee), maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: sel ? const Color(0xFF2A1A08) : OkeyXColors.cream)),
               ]),
               const SizedBox(height: 2),
               Text(

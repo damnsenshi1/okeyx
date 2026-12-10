@@ -562,7 +562,7 @@ class _YanciTableScreenState extends State<YanciTableScreen> {
           Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
             ConstrainedBox(constraints: BoxConstraints(maxWidth: 110 * scale), child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12 * scale, fontWeight: FontWeight.w900))),
             Text(
-              '${_integer(player['hand_count'])} taş${player['opened'] == true ? (player['opening_mode'] == 'pairs' ? ' • ÇİFT AÇTI' : ' • AÇTI ${_integer(player['opening_score'])}') : ''}',
+              '${_integer(player['hand_count'])} taş • ${_integer(_map(_state['total_scores'])['$seat'])} puan${player['opened'] == true ? (player['opening_mode'] == 'pairs' ? ' • ÇİFT AÇTI' : ' • AÇTI ${_integer(player['opening_score'])}') : ' • açmadı'}',
               style: TextStyle(fontSize: 10.5 * scale, color: active ? OkeyXColors.neon : OkeyXColors.muted, fontWeight: FontWeight.w800),
             ),
           ]),

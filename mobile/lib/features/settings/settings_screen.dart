@@ -829,6 +829,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             }),
             if (_preferences.notificationsEnabled) ...[
               _switch('Arkadaşlık', 'Yeni istek ve kabul', Icons.person_add_alt_1_rounded, _pushPref['friend'] ?? true, (v) => _pushPrefs({'friend': v})),
+              _switch('Arkadaş masası', 'Arkadaşın masa kurunca, oturunca veya başlatınca', Icons.groups_rounded, _pushPref['friend_table'] ?? true, (v) => _pushPrefs({'friend_table': v})),
               _switch('Masa davetleri', 'Arkadaşın seni masaya çağırınca', Icons.table_bar_rounded, _pushPref['invite'] ?? true, (v) => _pushPrefs({'invite': v})),
               _switch('Etkinlik ve turnuva', 'Yeni etkinlik, çanak ve turnuvalar', Icons.emoji_events_rounded, _pushPref['event'] ?? true, (v) => _pushPrefs({'event': v})),
               _switch('Günlük ödül', 'Ödülün hazır olunca hatırlat', Icons.card_giftcard_rounded, _pushPref['daily'] ?? true, (v) => _pushPrefs({'daily': v})),
