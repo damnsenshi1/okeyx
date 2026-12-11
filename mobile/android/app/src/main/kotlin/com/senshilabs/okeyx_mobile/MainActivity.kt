@@ -42,6 +42,40 @@ class MainActivity : FlutterActivity() {
 
     private val shareChannel = "com.senshilabs.okeyx_mobile/share"
 
+    /// Mikrofon açılınca Android sesi ahizeye alır. Kulaklık yoksa hoparlöre kilitle.
+    /// Görüşme moduna geçme: o mod oyun müziğini keser.
+    private fun forceLoudspeaker(on: Boolean) {
+        try {
+            val am = getSystemService(AUDIO_SERVICE) as android.media.AudioManager
+            if (!on) {
+                if (android.os.Build.VERSION.SDK_INT >= 31) {
+                    try { am.clearCommunicationDevice() } catch (_: Exception) {}
+                }
+                @Suppress("DEPRECATION")
+                am.isSpeakerphoneOn = false
+                return
+            }
+            val outputs = am.getDevices(android.media.AudioManager.GET_DEVICES_OUTPUTS)
+            val headset = outputs.any {
+                val t = it.type
+                t == android.media.AudioDeviceInfo.TYPE_WIRED_HEADSET ||
+                    t == android.media.AudioDeviceInfo.TYPE_WIRED_HEADPHONES ||
+                    t == android.media.AudioDeviceInfo.TYPE_BLUETOOTH_A2DP ||
+                    t == android.media.AudioDeviceInfo.TYPE_BLUETOOTH_SCO ||
+                    t == android.media.AudioDeviceInfo.TYPE_USB_HEADSET
+            }
+            if (headset) return
+            if (android.os.Build.VERSION.SDK_INT >= 31) {
+                val speaker = am.availableCommunicationDevices.firstOrNull {
+                    it.type == android.media.AudioDeviceInfo.TYPE_BUILTIN_SPEAKER
+                }
+                if (speaker != null) am.setCommunicationDevice(speaker)
+            }
+            @Suppress("DEPRECATION")
+            am.isSpeakerphoneOn = true
+        } catch (_: Exception) {}
+    }
+
     /// Android 11+: uygulamanın önceki kapanışları (çökme, yerel çökme, donma, bellek).
     /// Dart tarafı bunları yakalayamaz; bir sonraki açılışta bir kez raporlanır.
     private fun lastExits(): List<Map<String, Any?>> {
@@ -105,6 +139,16 @@ class MainActivity : FlutterActivity() {
                         startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:$packageName")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                         result.success(true)
                     } catch (e: Exception) { result.success(false) }
+                    return@setMethodCallHandler
+                }
+                "forceLoudspeaker" -> {
+                    forceLoudspeaker(true)
+                    result.success(true)
+                    return@setMethodCallHandler
+                }
+                "clearLoudspeaker" -> {
+                    forceLoudspeaker(false)
+                    result.success(true)
                     return@setMethodCallHandler
                 }
                 "vibrate" -> {

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -48,6 +49,10 @@ class VoiceChatService {
   static const _turnUrl = String.fromEnvironment('OKEYX_TURN_URL');
   static const _turnUser = String.fromEnvironment('OKEYX_TURN_USER');
   static const _turnCredential = String.fromEnvironment('OKEYX_TURN_CREDENTIAL');
+  static const _deviceChannel = MethodChannel('com.senshilabs.okeyx_mobile/share');
+  /// WebRTC fabrikası bir kez kurulur. İlk Helper çağrısı varsayılan görüşme
+  /// hattını (ahize) seçmesin diye yapılandırma ondan önce bir kez yapılır.
+  static Future<void>? _routeReady;
 
   RealtimeChannel? _channel;
   MediaStream? _localStream;
@@ -107,26 +112,73 @@ class VoiceChatService {
     await _subscribe();
   }
 
-  /// Oyun sesini görüşme moduna düşürme: medya hattı, odak çalma, hoparlör.
+  /// Oyun sesini görüşme moduna düşürme. Medya hattı hoparlörden çıkar;
+  /// görüşme modu (inCommunication) Android'de ahizeye kilitler ve müzik durur.
   Future<void> _keepGameAudio() async {
     try {
-      await Helper.setAndroidAudioConfiguration(AndroidAudioConfiguration(
+      await (_routeReady ??= _configureVoiceRoute());
+    } catch (e) {
+      _routeReady = null;
+      debugPrint('OKEYX_VOICE_ROUTE $e');
+    }
+    _kickLoudspeaker();
+    unawaited(GameAudio.setVoiceDucked(false));
+    unawaited(GameAudio.setVolumes());
+  }
+
+  Future<void> _configureVoiceRoute() async {
+    if (WebRTC.platformIsAndroid) {
+      final cfg = AndroidAudioConfiguration(
         manageAudioFocus: false,
         androidAudioMode: AndroidAudioMode.normal,
+        androidAudioFocusMode: AndroidAudioFocusMode.gainTransientMayDuck,
         androidAudioStreamType: AndroidAudioStreamType.music,
         androidAudioAttributesUsageType: AndroidAudioAttributesUsageType.media,
         androidAudioAttributesContentType: AndroidAudioAttributesContentType.speech,
+        forceHandleAudioRouting: true,
+      );
+      await WebRTC.initialize(options: {
+        'androidAudioConfiguration': cfg.toMap(),
+      });
+      await Helper.setAndroidAudioConfiguration(cfg);
+    } else if (WebRTC.platformIsIOS) {
+      await WebRTC.initialize();
+      await Helper.setAppleAudioConfiguration(AppleAudioConfiguration(
+        appleAudioCategory: AppleAudioCategory.playAndRecord,
+        appleAudioCategoryOptions: {
+          AppleAudioCategoryOption.defaultToSpeaker,
+          AppleAudioCategoryOption.allowBluetooth,
+          AppleAudioCategoryOption.mixWithOthers,
+        },
+        appleAudioMode: AppleAudioMode.videoChat,
       ));
-    } catch (_) {
-      try {
-        await Helper.setAndroidAudioConfiguration(AndroidAudioConfiguration.media);
-      } catch (_) {}
     }
+  }
+
+  void _kickLoudspeaker() {
+    for (final ms in const [0, 280, 900, 2000]) {
+      Future<void>.delayed(Duration(milliseconds: ms), () {
+        if (_disposed) return;
+        unawaited(_forceLoudspeaker());
+      });
+    }
+  }
+
+  Future<void> _forceLoudspeaker() async {
     try {
       await Helper.setSpeakerphoneOn(true);
     } catch (_) {}
-    unawaited(GameAudio.setVoiceDucked(false));
-    unawaited(GameAudio.setVolumes());
+    if (!WebRTC.platformIsAndroid) return;
+    try {
+      await _deviceChannel.invokeMethod<void>('forceLoudspeaker');
+    } catch (_) {}
+  }
+
+  Future<void> _releaseLoudspeaker() async {
+    if (!WebRTC.platformIsAndroid) return;
+    try {
+      await _deviceChannel.invokeMethod<void>('clearLoudspeaker');
+    } catch (_) {}
   }
 
   /// Masayı dinlemeye başla (mikrofon izni gerekmez).
@@ -151,6 +203,7 @@ class VoiceChatService {
   /// Mikrofonu aç/kapat. İlk açılışta izin istenir ve tüm eşlerle yeniden anlaşılır.
   Future<void> setMic(bool on) async {
     if (_disposed) return;
+    if (on) await _keepGameAudio();
     if (on && _localStream == null) {
       try {
         _localStream = await navigator.mediaDevices.getUserMedia({
@@ -173,11 +226,9 @@ class VoiceChatService {
         await _makeOffer(entry.key, entry.value);
       }
     }
-    // getUserMedia bazı cihazlarda sesi görüşme moduna (kulaklık) alır.
-    // Medya hattına ve hoparlöre geri çek; oyun sesi susmasın, yalnız kısık kalsın.
-    if (on) {
-      await _keepGameAudio();
-    }
+    // getUserMedia bazı cihazlarda sesi görüşme moduna (ahize) alır.
+    // Medya hattına ve hoparlöre geri çek; oyun sesi susmasın.
+    if (on) _kickLoudspeaker();
     for (final track in _localStream?.getAudioTracks() ?? <MediaStreamTrack>[]) {
       track.enabled = on;
       // Bazı Android cihazlarda yalnızca enabled=false yetmiyor: mikrofonu da sustur.
@@ -196,6 +247,7 @@ class VoiceChatService {
     _joined = false;
     _micOn = false;
     unawaited(GameAudio.setVoiceDucked(false));
+    unawaited(_releaseLoudspeaker());
     for (final pc in _peers.values) {
       try {
         await pc.close();
@@ -358,7 +410,7 @@ class VoiceChatService {
       unawaited(Helper.setVolume(1.0, track).catchError((_) {}));
       unawaited(_applyRemoteMute(track, _muted.contains(remoteId)));
       // Karşı taraf sesi gelince hoparlörü yeniden zorla (bazı cihazlar ahizeye alıyor).
-      unawaited(Helper.setSpeakerphoneOn(true).catchError((_) {}));
+      _kickLoudspeaker();
     };
     pc.onConnectionState = (state) {
       if (state == RTCPeerConnectionState.RTCPeerConnectionStateConnected ||
