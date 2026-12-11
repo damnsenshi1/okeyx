@@ -4638,19 +4638,24 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       if (tableResult == 'store') setState(() => _selected = 6);
       unawaited(GameAudio.startLobby(enabled: _preferences.musicEnabled));
     }
-    try {
-      final adGate = await _api.matchTransitionAd();
-      if (adGate['show_interstitial'] == true) {
-        await _interstitialAds.showInterstitial();
+    if (tableResult == 'left' || tableResult == 'lobby') {
+      // Bilinçli ayrılış: aynı masaya otomatik geri girme.
+      _resumeSession = null;
+    } else {
+      try {
+        final adGate = await _api.matchTransitionAd();
+        if (adGate['show_interstitial'] == true) {
+          await _interstitialAds.showInterstitial();
+        }
+      } catch (_) {}
+      try {
+        _resumeSession = await _api.reconnect();
+      } catch (_) {
+        _resumeSession = null;
       }
-    } catch (_) {}
+    }
     await _refreshAccountBits();
     await _refreshRooms();
-    try {
-      _resumeSession = await _api.reconnect();
-    } catch (_) {
-      _resumeSession = null;
-    }
     if (mounted) setState(() {});
   }
 

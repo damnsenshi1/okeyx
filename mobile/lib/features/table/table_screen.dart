@@ -8491,7 +8491,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
         return;
       }
     }
-    await _closeTable();
+    await _closeTable('left');
   }
 
   bool _kickedShown = false;
@@ -8514,9 +8514,9 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     await _closeTable();
   }
 
-  Future<void> _closeTable() async {
+  Future<void> _closeTable([String? result]) async {
     await widget.onClose?.call();
-    if (mounted) Navigator.of(context).pop();
+    if (mounted) Navigator.of(context).pop(result);
   }
 
   GameTile _tile(Map<String, dynamic> json) {

@@ -1333,14 +1333,13 @@ class Room:
             self.service=GameService(self.state)
             self._assist_cache_key=None
             return ActionResult(False,'must_keep_finish_tile')
-        # Elle işleme yumuşaktır: yanlış pere bırakılan taş ıstakaya döner, ceza yazılmaz.
+        # Reddedilen açma masayı değiştirmez; işlem zaten geri alındı.
+        # Deneme cezası yazılmaz. Aynı geçersiz istek tekrarlanınca +101 birikmesin.
+        # Okey alma, işler taş, okey atma ve yandan alıp kullanamama cezaları ayrıdır.
         if not r.ok and kind in ('open_series','open_pairs','add_pairs') and r.code in penalty_codes:
-            p=self.state.player(seat)
-            add_penalty(self.state,seat,'rule_penalty')
             payload_out=dict(r.payload or {})
-            payload_out.update({'penalty':101,'total_penalty':p.penalty})
+            payload_out['rejected']=True
             r=ActionResult(False,r.code,payload_out)
-            self._emit_table_event('rule_penalty',seat,f'{p.name}: HATALI HAMLE • +101',{'code':r.code})
         if r.ok and kind in ('open_series','open_pairs') and not was_opened and self.state.player(seat).opened:
             p=self.state.player(seat)
             value=p.opening_pairs if p.opening_mode=='pairs' else p.opening_score

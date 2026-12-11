@@ -1636,6 +1636,7 @@ def reconnect_game(body:ReconnectIn):
         meta=_ensure_meta(room_id,legacy=True)
         seat=next((s for s,pid in meta.get('player_ids',{}).items() if pid==body.player_id),None)
         if seat is None:continue
+        if body.player_id in (meta.get('departed_ids') or set()):continue
         if room.state.match_finished:
             if body.player_id not in meta.setdefault('finish_notified',set()):
                 finished.append((meta.get('created_at',0),room_id,meta))
@@ -2008,6 +2009,18 @@ async def leave_room(room_id:str,body:LeaveIn):
     # ve koltuk HEMEN boşalır: oyuncu bir daha bu masaya geri çekilmez,
     # diğerleri de çıktığını görür. Eller arası (maç sürüyor) cezalıdır.
     match_over=r.state.phase=='finished' and bool(r.state.match_finished)
+    others=_human_count(room_id)- (1 if m.get('player_ids',{}).get(body.seat) else 0)
+    # Masada başka gerçek oyuncu kalmadıysa çıkış ücretsizdir. Turbo kilidi ve
+    # masa bedeli, boşalmış odaya oyuncuyu hapsedemez. Bilinçli ayrılan kişi
+    # yeniden bağlanınca aynı odaya geri çekilmez.
+    if others<=0 and not (r.state.phase=='waiting' or intro_active or match_over):
+        pid=m.get('player_ids',{}).get(body.seat)
+        if pid:m.setdefault('departed_ids',set()).add(pid)
+        _free_seat_to_placeholder(room_id,body.seat)
+        _announce_leave(m,leaver_name)
+        _touch(room_id)
+        await _broadcast(room_id)
+        return {'ok':True,'code':'left_empty'}
     if r.state.phase=='waiting' or intro_active or match_over:
         _free_seat_to_placeholder(room_id,body.seat)
         _announce_leave(m,leaver_name)
@@ -2031,6 +2044,7 @@ async def leave_room(room_id:str,body:LeaveIn):
         if not ok:
             return {'ok':False,'code':'leave_forfeit_insufficient_balance'}
         _release_match_locks(room_id,pid)
+    if pid:m.setdefault('departed_ids',set()).add(pid)
     r.takeover_by_bot(body.seat,'medium')
     m.setdefault('left_seats',set()).add(int(body.seat))
     m['player_ids'].pop(body.seat,None);m['seat_tokens'].pop(body.seat,None);m.setdefault('bot_seats',set()).discard(body.seat)
