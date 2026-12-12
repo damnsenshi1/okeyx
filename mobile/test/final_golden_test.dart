@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:okeyx_mobile/features/notifications/notifications_panel.dart';
+import 'package:okeyx_mobile/features/table/table_screen.dart';
 import 'package:okeyx_mobile/widgets/real_rack.dart';
 import 'package:okeyx_mobile/widgets/tile_widget.dart';
 
@@ -103,4 +104,42 @@ void main() {
     await tester.pumpAndSettle();
     await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/bildirimler.png'));
   });
+
+  for (final view in const [(0, 'kazanan'), (2, 'kaybeden')]) {
+    testWidgets('el sonu ekranı ${view.$2}', (tester) async {
+      if (!Platform.environment.containsKey('OKEYX_GOLDENS')) return;
+      await _loadFonts();
+      tester.view.physicalSize = const Size(1280, 720);
+      tester.view.devicePixelRatio = 1;
+      final rows = <Map<String, dynamic>>[
+        {'rank': 1, 'seat': 0, 'name': 'Furkan', 'remaining': 0, 'round_score': -101, 'total': -101, 'delta': 16500, 'bd': {'base': -101}},
+        {'rank': 2, 'seat': 1, 'name': 'Ali', 'remaining': 10, 'round_score': 10, 'total': 10, 'delta': 2500, 'bd': {'base': 10}},
+        {'rank': 3, 'seat': 2, 'name': 'Veli', 'remaining': 20, 'round_score': 20, 'total': 20, 'delta': -14000, 'bd': {'base': 20}},
+        {'rank': 4, 'seat': 3, 'name': 'Ayşe', 'remaining': 80, 'round_score': 80, 'total': 80, 'delta': -14000, 'bd': {'base': 80}},
+      ];
+      await tester.pumpWidget(MaterialApp(
+        debugShowCheckedModeBanner: false,
+        home: Scaffold(
+          backgroundColor: const Color(0xFF0E3B2A),
+          body: Center(
+            child: debugRoundResultDialog(
+              title: view.$1 == 0 ? 'KAZANDIN!' : 'KAYBETTİN',
+              rows: rows,
+              matchFinished: true,
+              turbo: true,
+              multiplier: 14,
+              viewerSeat: view.$1,
+              roundIndex: 3,
+              viewerBalance: 1250000,
+              finishTag: 'OKEYLE BİTİŞ',
+            ),
+          ),
+        ),
+      ));
+      for (var i = 0; i < 30; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      await expectLater(find.byType(Scaffold), matchesGoldenFile('goldens/el_sonu_${view.$2}.png'));
+    });
+  }
 }

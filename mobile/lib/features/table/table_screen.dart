@@ -8702,6 +8702,37 @@ class _DealInTileState extends State<_DealInTile> with SingleTickerProviderState
       );
 }
 
+/// Yalnız görsel test (golden) için: el/maç sonu ekranını masa olmadan çizer.
+@visibleForTesting
+Widget debugRoundResultDialog({
+  required String title,
+  required List<Map<String, dynamic>> rows,
+  required bool matchFinished,
+  bool turbo = false,
+  int multiplier = 1,
+  int stake = 1000,
+  int viewerSeat = 0,
+  int roundIndex = 1,
+  int maxRounds = 3,
+  int? viewerBalance,
+  String finishTag = 'NORMAL BİTİŞ',
+}) =>
+    _RoundResultDialog(
+      title: title,
+      finishTag: finishTag,
+      rows: rows,
+      matchFinished: matchFinished,
+      roundIndex: roundIndex,
+      maxRounds: maxRounds,
+      turbo: turbo,
+      multiplier: multiplier,
+      stake: stake,
+      variant: 'Katlamasız',
+      viewerSeat: viewerSeat,
+      viewerCommission: 0,
+      viewerBalance: viewerBalance,
+    );
+
 class _RoundResultDialog extends StatefulWidget {
   final String title;
   final String finishTag;
