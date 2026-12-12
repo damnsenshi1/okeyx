@@ -10,10 +10,31 @@ import java.io.File
 class MainActivity : FlutterActivity() {
     companion object {
         @Volatile var inForeground = false
+        /** Yerel (yedek) bildirime dokunuldu: Flutter açılınca alır ve ilgili yere gider. */
+        @Volatile var pendingTap: Map<String, String>? = null
+    }
+
+    private fun captureTap(i: Intent?) {
+        val nid = i?.getStringExtra("okx_nid") ?: return
+        pendingTap = mapOf(
+            "nid" to nid,
+            "kind" to (i.getStringExtra("okx_kind") ?: ""),
+            "from_id" to (i.getStringExtra("okx_from") ?: ""),
+            "room_id" to (i.getStringExtra("okx_room") ?: ""),
+            "ticket_id" to (i.getStringExtra("okx_ticket") ?: ""),
+        )
+        i.removeExtra("okx_nid")
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        captureTap(intent)
     }
 
     override fun onCreate(savedInstanceState: android.os.Bundle?) {
         super.onCreate(savedInstanceState)
+        captureTap(intent)
         try { OkxNotifyWorker.schedule(this) } catch (e: Exception) { }
         // İzinler artık uygulama içindeki açıklamalı "İzinler" ekranından
         // tek seferde istenir (sebebi söylenmeden çıkan sistem penceresi yok).
@@ -177,6 +198,10 @@ class MainActivity : FlutterActivity() {
                         }
                     } catch (e: Exception) { result.success(false) }
                     return@setMethodCallHandler
+                }
+                "takePushTap" -> {
+                    val t = pendingTap; pendingTap = null
+                    result.success(t); return@setMethodCallHandler
                 }
                 "showNotification" -> {
                     // Oyun açıkken gelen anlık bildirim: Android bunu kendisi göstermez.

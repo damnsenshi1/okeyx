@@ -307,6 +307,45 @@ WEEKLY_MISSIONS=[
 # Önemli bildirimler anında FCM ile gider (yedek yoklama Android'de 15+ dk gecikir).
 PUSH_KINDS={'friend_request','friend','friend_table','invite','gift_received','canak','vip','support','season','referral','tournament','daily_ready','event','admin','moderation','social_transfer','club_reward'}
 
+# ── Bildirim politikası (tek kaynak) ─────────────────────────────────────────
+# Telefona (push ya da Android yedek yoklaması) düşüp düşmeyeceğine yalnız burası
+# karar verir; uygulama içi zil her zaman tam listeyi gösterir.
+NOTI_PROMO_KINDS={'event','tournament','canak','daily_ready','season','referral','club_reward','vip'}
+NOTI_ALWAYS_KINDS={'support','moderation','admin'}
+NOTI_GROUP_WINDOW=600  # aynı kişiden 10 dk içindeki hediye/transfer tek bildirimde toplanır
+
+
+def _istanbul_hour(ts:float|None=None)->int:
+    # Türkiye yaz saati uygulamıyor: sabit UTC+3.
+    return int(((ts if ts is not None else time.time())+3*3600)//3600%24)
+
+
+def noti_pref_key(kind:str)->str|None:
+    if kind=='friend_table':return 'friend_table'
+    if kind.startswith('friend'):return 'friend'
+    if kind=='invite':return 'invite'
+    if kind in ('gift_received','social_transfer'):return 'gift'
+    if kind in ('event','tournament','canak'):return 'event'
+    if kind in ('daily_ready',):return 'daily'
+    if kind in ('season','referral','club_reward','vip'):return 'reward'
+    return None
+
+
+def push_allowed(acc:dict,kind:str,ts:float|None=None)->bool:
+    """Bu bildirim telefona düşmeli mi? (tercih + sessiz saat; çevrimiçi kontrolü çağıranda)."""
+    if kind not in PUSH_KINDS:return False
+    prefs=acc.get('notification_prefs') or {}
+    if kind in NOTI_ALWAYS_KINDS:return prefs.get('push') is not False
+    if prefs.get('push') is False:return False
+    key=noti_pref_key(kind)
+    if key and prefs.get(key) is False:return False
+    h=_istanbul_hour(ts)
+    # Gece sessiz (varsayılan açık): tanıtım/ödül hatırlatmaları 23:00–09:00 arası susar.
+    if kind in NOTI_PROMO_KINDS and prefs.get('quiet',True) is not False and (h>=23 or h<9):return False
+    # Rahatsız etme (varsayılan kapalı): 00:00–09:00 arası destek dışında hiçbir şey çalmaz.
+    if prefs.get('dnd') is True and h<9:return False
+    return True
+
 
 def _table_pet(a:dict)->dict|None:
     """Masada avatarın yanında oturan evcil dost: yalnız tok (beslenmiş) olanı gelir."""
@@ -744,12 +783,31 @@ class AccountStore:
         with self._lock:
             a=self._data['accounts'].get(player_id)
             if not a:return {}
-            n={'id':uuid.uuid4().hex[:12],'title':title,'message':message,'kind':kind,'data':data or {},'read':False,'created_at':_now()}
+            n={'id':uuid.uuid4().hex[:12],'title':title,'message':message,'kind':kind,'data':dict(data or {}),'read':False,'created_at':_now()}
             dedupe=str((data or {}).get('dedupe') or '')
             if dedupe:
                 for old in a.get('notifications') or []:
                     if old.get('kind')==kind and str((old.get('data') or {}).get('dedupe') or '')==dedupe and not old.get('read'):
                         return deepcopy(old)
+            # Aynı kişiden art arda gelen hediye/transfer: yeni satır açma, sayacı artır.
+            group=str((data or {}).get('group') or '')
+            if group:
+                rows=a.get('notifications') or []
+                for i,old in enumerate(rows):
+                    od=old.get('data') or {}
+                    if old.get('kind')==kind and str(od.get('group') or '')==group and not old.get('read') and _now()-int(old.get('created_at') or 0)<=NOTI_GROUP_WINDOW:
+                        cnt=int(od.get('count') or 1)+1;prev_total=int(od.get('total') or od.get('amount') or 0)
+                        od.update({k:v for k,v in (data or {}).items()});od['count']=cnt
+                        old['data']=od;old['title']=title;old['created_at']=_now()
+                        if 'amount' in (data or {}):od['total']=prev_total+int((data or {}).get('amount') or 0)
+                        tpl=str(od.get('group_msg') or '')
+                        old['message']=tpl.format(count=cnt,total=f"{int(od.get('total') or 0):,}".replace(',','.')) if tpl else f"{message} • Toplam {cnt} kez"
+                        rows.insert(0,rows.pop(i));self._save();out=deepcopy(old)
+                        try:
+                            from app.services import live_hub
+                            live_hub.publish(player_id,{'type':'notification','notification':out})
+                        except Exception:pass
+                        return out  # telefona ikinci kez çalmaz
             a['notifications'].insert(0,n);a['notifications']=a['notifications'][:80]
             self._save();out=deepcopy(n)
         # Uygulama açıksa bildirim canlı hattan anında gider (davetler dahil).
@@ -761,7 +819,7 @@ class AccountStore:
         hook=getattr(self,'push_hook',None)
         if hook and kind in PUSH_KINDS:
             # Ağ çağrısı kilit dışında ve arka planda: oyun akışı push yüzünden yavaşlamaz.
-            threading.Thread(target=self._safe_push,args=(hook,player_id,title,message,kind,data or {}),daemon=True).start()
+            threading.Thread(target=self._safe_push,args=(hook,player_id,title,message,kind,{**(data or {}),'nid':out.get('id','')}),daemon=True).start()
         return out
 
     @staticmethod
@@ -772,7 +830,7 @@ class AccountStore:
     def set_notification_prefs(self,player_id:str,prefs:dict)->dict:
         with self._lock:
             a=self._data['accounts'][player_id];cur=a.setdefault('notification_prefs',{})
-            for k in ('push','friend','invite','daily','event','friend_table'):
+            for k in ('push','friend','invite','daily','event','friend_table','gift','reward','quiet','dnd'):
                 if k in prefs:cur[k]=bool(prefs[k])
             if str(prefs.get('gift_shield') or '') in ('all','friends','off'):cur['gift_shield']=str(prefs['gift_shield'])
             # İstemci iki anahtarla da ayarlayabilir: hediye al (aç/kapa) ve yalnız arkadaşlardan.
@@ -782,6 +840,33 @@ class AccountStore:
                 cur['gift_shield']='off' if not on else ('friends' if fo else 'all')
                 cur['gifts_on']=on;cur['gift_friends_only']=fo
             self._save();return dict(cur)
+
+    def mark_notification_read(self,player_id:str,nid:str)->bool:
+        with self._lock:
+            a=self._data['accounts'].get(player_id)
+            if not a:return False
+            for n in a.get('notifications') or []:
+                if n.get('id')==nid:
+                    if not n.get('read'):n['read']=True;self._save()
+                    return True
+            return False
+
+    def delete_notification(self,player_id:str,nid:str)->bool:
+        with self._lock:
+            a=self._data['accounts'].get(player_id)
+            if not a:return False
+            rows=a.get('notifications') or [];keep=[n for n in rows if n.get('id')!=nid]
+            if len(keep)==len(rows):return False
+            a['notifications']=keep;self._save();return True
+
+    def clear_notifications(self,player_id:str,*,only_read:bool=False)->int:
+        """Zili temizler. Bekleyen arkadaşlık isteği kaybolmasın diye o tür okunmamışsa kalır."""
+        with self._lock:
+            a=self._data['accounts'].get(player_id)
+            if not a:return 0
+            rows=a.get('notifications') or []
+            keep=[n for n in rows if (only_read and not n.get('read')) or (n.get('kind')=='friend_request' and not n.get('read') and (n.get('data') or {}).get('from_id') in (a.get('friend_requests') or []))]
+            removed=len(rows)-len(keep);a['notifications']=keep;self._save();return removed
 
     def mark_notifications_read(self,player_id:str)->int:
         with self._lock:
@@ -985,16 +1070,11 @@ class AccountStore:
             recv_row={'id':transfer_id,'direction':'received','other_id':from_id,'other_name':sender.get('name','Oyuncu'),'amount':amount,'created_at':created}
             st.setdefault('history',[]).insert(0,sent_row);st['history']=st['history'][:40]
             rt.setdefault('history',[]).insert(0,recv_row);rt['history']=rt['history'][:40]
-            receiver.setdefault('notifications',[]).insert(0,{
-                'id':uuid.uuid4().hex[:12],
-                'title':'Altın geldi 🪙',
-                'message':f'{sender.get("name","Arkadaşın")} sana {amount:,} altın gönderdi.'.replace(',', '.'),
-                'kind':'social_transfer',
-                'data':{'from_id':from_id,'amount':amount,'transfer_id':transfer_id},
-                'read':False,'created_at':created,
-            })
-            receiver['notifications']=receiver['notifications'][:80]
             self._save()
+            # Canlı hat + telefon bildirimi ortak yoldan; aynı kişiden art arda gelen transferler toplanır.
+            self.add_notification(to_id,'Altın geldi 🪙',f'{sender.get("name","Arkadaşın")} sana {amount:,} altın gönderdi.'.replace(',', '.'),
+                                  'social_transfer',{'from_id':from_id,'amount':amount,'total':amount,'transfer_id':transfer_id,'group':f'transfer:{from_id}',
+                                   'group_msg':f'{sender.get("name","Arkadaşın")} sana toplam {{total}} altın gönderdi ({{count}} kez).'})
             return {
                 'ok':True,'transfer_id':transfer_id,'amount':amount,
                 'sender_chips':sender['chips'],'receiver_chips':receiver['chips'],
@@ -1128,6 +1208,7 @@ class AccountStore:
             b['sent_friend_requests']=[x for x in b['sent_friend_requests'] if x!=player_id]
             if from_id not in a['friends']:a['friends'].append(from_id)
             if player_id not in b['friends']:b['friends'].append(player_id)
+            self._settle_request_noti(a,from_id)
             self.add_notification(from_id,'Arkadaşlık kabul edildi',f'{a["name"]} artık arkadaşın.','friend')
             self._save();return {'ok':True}
 
@@ -1135,7 +1216,13 @@ class AccountStore:
         with self._lock:
             a=self._data['accounts'].get(player_id);b=self._data['accounts'].get(from_id)
             if not a or not b:return {'ok':False,'code':'user_not_found'}
-            a['friend_requests']=[x for x in a.get('friend_requests',[]) if x!=from_id];b['sent_friend_requests']=[x for x in b.get('sent_friend_requests',[]) if x!=player_id];self._save();return {'ok':True}
+            a['friend_requests']=[x for x in a.get('friend_requests',[]) if x!=from_id];b['sent_friend_requests']=[x for x in b.get('sent_friend_requests',[]) if x!=player_id];self._settle_request_noti(a,from_id);self._save();return {'ok':True}
+
+    @staticmethod
+    def _settle_request_noti(a:dict,from_id:str)->None:
+        """Cevaplanan isteğin zil satırı okundu olur; bekleyen buton olarak kalmaz."""
+        for n in a.get('notifications') or []:
+            if n.get('kind')=='friend_request' and (n.get('data') or {}).get('from_id')==from_id:n['read']=True;n.setdefault('data',{})['settled']=True
     def cancel_friend_request(self,player_id:str,to_id:str)->dict:
         with self._lock:
             a=self._data['accounts'].get(player_id);b=self._data['accounts'].get(to_id)
@@ -1187,7 +1274,7 @@ class AccountStore:
                     for key in list(requests)[:-80]:requests.pop(key,None)
             # Masa içi hediyeler (domates, çay…) ekranda zaten oynar; telefona
             # bildirim yalnız profilden gönderilen hediyeler için düşer.
-            if notify:self.add_notification(to_id,'Yeni hediye',f'{a["name"]} sana {gift["name"]} gönderdi.','gift_received',{'from_id':from_id,'gift_id':item['id'],'gift_type':gift_type})
+            if notify:self.add_notification(to_id,'Yeni hediye',f'{a["name"]} sana {gift["name"]} gönderdi.','gift_received',{'from_id':from_id,'gift_id':item['id'],'gift_type':gift_type,'group':f'gift:{from_id}','group_msg':f'{a["name"]} sana {{count}} hediye gönderdi. Son: {gift["name"]}'})
             self._save();return result
 
     def record_round(self,player_id:str,*,opening_mode:str|None=None,winner:bool=False,okey_finish:bool=False,pair_finish:bool=False):

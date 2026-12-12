@@ -31,6 +31,9 @@ Future<void> showNotificationsPanel(
   required Future<void> Function() onMarkAllRead,
   required NotiAction onAction,
   ValueNotifier<int>? refresh,
+  Future<void> Function(Map<String, dynamic> n)? onOpen,
+  Future<void> Function(Map<String, dynamic> n)? onDelete,
+  Future<void> Function()? onClearAll,
 }) {
   return showGeneralDialog<void>(
     context: context,
@@ -46,18 +49,21 @@ Future<void> showNotificationsPanel(
       alignment: Alignment.centerRight,
       child: SizedBox(
         width: MediaQuery.sizeOf(ctx).width < 700 ? MediaQuery.sizeOf(ctx).width : 520,
-        child: _NotificationsPanel(rows: rows, onMarkAllRead: onMarkAllRead, onAction: onAction, refresh: refresh),
+        child: _NotificationsPanel(rows: rows, onMarkAllRead: onMarkAllRead, onAction: onAction, refresh: refresh, onOpen: onOpen, onDelete: onDelete, onClearAll: onClearAll),
       ),
     ),
   );
 }
 
 class _NotificationsPanel extends StatefulWidget {
-  const _NotificationsPanel({required this.rows, required this.onMarkAllRead, required this.onAction, this.refresh});
+  const _NotificationsPanel({required this.rows, required this.onMarkAllRead, required this.onAction, this.refresh, this.onOpen, this.onDelete, this.onClearAll});
   final List<Map<String, dynamic>> Function() rows;
   final Future<void> Function() onMarkAllRead;
   final NotiAction onAction;
   final ValueNotifier<int>? refresh;
+  final Future<void> Function(Map<String, dynamic> n)? onOpen;
+  final Future<void> Function(Map<String, dynamic> n)? onDelete;
+  final Future<void> Function()? onClearAll;
 
   @override
   State<_NotificationsPanel> createState() => _NotificationsPanelState();
@@ -133,6 +139,12 @@ class _NotificationsPanelState extends State<_NotificationsPanel> {
                     },
                     icon: const Icon(Icons.done_all_rounded, size: 16, color: OkeyXColors.gold),
                     label: const Text('TÜMÜ OKUNDU', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: OkeyXColors.gold)),
+                  ),
+                if (all.isNotEmpty && widget.onClearAll != null)
+                  IconButton(
+                    tooltip: 'Tümünü temizle',
+                    onPressed: _confirmClear,
+                    icon: const Icon(Icons.delete_sweep_rounded, color: OkeyXColors.muted),
                   ),
                 IconButton(onPressed: () => Navigator.of(context).pop(), icon: const Icon(Icons.close_rounded, color: OkeyXColors.muted)),
               ]),
@@ -212,10 +224,11 @@ class _NotificationsPanelState extends State<_NotificationsPanel> {
     final when = ago < 60 ? 'şimdi' : ago < 3600 ? '${ago ~/ 60} dk' : ago < 86400 ? '${ago ~/ 3600} sa' : '${ago ~/ 86400} gün';
     final actions = <(String, String, bool)>[
       if (kind == 'invite') ('join', 'KATIL', true),
-      if (kind == 'friend_request') ...[('decline', 'REDDET', false), ('accept', 'KABUL ET', true)],
+      if (kind == 'friend_request' && _map(n['data'])['settled'] != true) ...[('decline', 'REDDET', false), ('accept', 'KABUL ET', true)],
       if (kind == 'support' && '${_map(n['data'])['ticket_id'] ?? ''}'.isNotEmpty) ('ticket', 'TALEBİ AÇ', false),
     ];
-    return AnimatedContainer(
+    final count = _int(_map(n['data'])['count']);
+    final card = AnimatedContainer(
       duration: const Duration(milliseconds: 200),
       margin: const EdgeInsets.only(bottom: 7),
       decoration: BoxDecoration(
@@ -243,6 +256,14 @@ class _NotificationsPanelState extends State<_NotificationsPanel> {
                     Row(children: [
                       Expanded(child: Text('${n['title'] ?? ''}', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: unread ? OkeyXColors.cream : OkeyXColors.muted))),
                       const SizedBox(width: 6),
+                      if (count > 1) ...[
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                          decoration: BoxDecoration(color: k.color.withValues(alpha: .18), borderRadius: BorderRadius.circular(8)),
+                          child: Text('×$count', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900, color: k.color)),
+                        ),
+                        const SizedBox(width: 6),
+                      ],
                       Text(when, style: const TextStyle(fontSize: 10, color: OkeyXColors.dim, fontWeight: FontWeight.w700)),
                       if (unread) ...[const SizedBox(width: 5), Container(width: 7, height: 7, decoration: BoxDecoration(shape: BoxShape.circle, color: k.color))],
                     ]),
@@ -273,6 +294,64 @@ class _NotificationsPanelState extends State<_NotificationsPanel> {
         ]),
       ),
     );
+    final tappable = Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: widget.onOpen == null
+            ? null
+            : () async {
+                // Okundu anında işlenir; sunucu yanıtı beklenmez.
+                n['read'] = true;
+                setState(() {});
+                await widget.onOpen!(n);
+                if (mounted) setState(() {});
+              },
+        child: card,
+      ),
+    );
+    if (widget.onDelete == null) return tappable;
+    return Dismissible(
+      key: ValueKey('noti-$id'),
+      direction: DismissDirection.horizontal,
+      background: _swipeBg(Alignment.centerLeft),
+      secondaryBackground: _swipeBg(Alignment.centerRight),
+      onDismissed: (_) async {
+        await widget.onDelete!(n);
+        if (mounted) setState(() {});
+      },
+      child: tappable,
+    );
+  }
+
+  Widget _swipeBg(Alignment a) => Container(
+        margin: const EdgeInsets.only(bottom: 7),
+        padding: const EdgeInsets.symmetric(horizontal: 18),
+        alignment: a,
+        decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), color: OkeyXColors.ruby.withValues(alpha: .25)),
+        child: const Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(Icons.delete_rounded, color: OkeyXColors.ruby, size: 18),
+          SizedBox(width: 6),
+          Text('SİL', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: OkeyXColors.ruby)),
+        ]),
+      );
+
+  Future<void> _confirmClear() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        backgroundColor: const Color(0xFF1C1236),
+        title: const Text('Bildirimler temizlensin mi?', style: TextStyle(color: OkeyXColors.cream, fontWeight: FontWeight.w900, fontSize: 16)),
+        content: const Text('Tüm bildirimler silinir. Cevaplamadığın arkadaşlık istekleri kalır.', style: TextStyle(color: OkeyXColors.muted, fontSize: 12.5)),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(c).pop(false), child: const Text('VAZGEÇ', style: TextStyle(color: OkeyXColors.muted, fontWeight: FontWeight.w800))),
+          TextButton(onPressed: () => Navigator.of(c).pop(true), child: const Text('TEMİZLE', style: TextStyle(color: OkeyXColors.ruby, fontWeight: FontWeight.w900))),
+        ],
+      ),
+    );
+    if (ok != true || widget.onClearAll == null) return;
+    await widget.onClearAll!();
+    if (mounted) setState(() {});
   }
 
   Widget _actionBtn(String label, Color color, bool primary, VoidCallback? onTap) => GestureDetector(
@@ -302,7 +381,7 @@ class _NotificationsPanelState extends State<_NotificationsPanel> {
           const SizedBox(height: 10),
           const Text('Yeni bildirimin yok', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: OkeyXColors.cream)),
           const SizedBox(height: 3),
-          const Text('Davetler, arkadaşlık istekleri ve destek yanıtları burada görünür.', textAlign: TextAlign.center, style: TextStyle(fontSize: 11, color: OkeyXColors.muted)),
+          const Text('Davetler, arkadaşlık istekleri, hediyeler ve destek yanıtları burada görünür.\nDokun: aç • Kaydır: sil', textAlign: TextAlign.center, style: TextStyle(fontSize: 11, color: OkeyXColors.muted)),
         ]),
       );
 }

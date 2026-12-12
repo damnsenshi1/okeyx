@@ -60,6 +60,16 @@ abstract final class PushService {
     }
   }
 
+  /// Android yedek bildirimine (Firebase'siz) dokunulduysa verisini bir kez verir.
+  static Future<Map<String, dynamic>?> takeLocalTap() async {
+    try {
+      final raw = await const MethodChannel('com.senshilabs.okeyx_mobile/share').invokeMethod<Map<dynamic, dynamic>>('takePushTap');
+      return raw == null ? null : raw.map((k, v) => MapEntry('$k', v));
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// İzin ister ve cihaz token'ını döndürür; push kapalıysa null.
   static Future<String?> token() async {
     await init();

@@ -48,12 +48,17 @@ class OkxNotifyWorker(ctx: Context, params: WorkerParameters) : Worker(ctx, para
                             val id = n.optString("id")
                             if (id.isBlank() || seen.contains(id) || n.optBoolean("read")) continue
                             seen.add(id)
-                            // Anlık bildirim (Firebase) açıksa bu türler zaten anında geldi; tekrar gösterme.
+                            // Telefona düşüp düşmeyeceğine sunucu karar verir (tercih + sessiz saat).
+                            if (!n.optBoolean("push", false)) continue
+                            // Anlık bildirim (Firebase) açıksa bu tür zaten anında geldi; tekrar gösterme.
                             if (pushOk && PUSH_KINDS.contains(n.optString("kind"))) continue
                             // Yedek yoklama Android'de 15+ dk gecikebilir: geç kalmış
                             // bildirimi kilit ekranına düşürme (uygulama içindeki zilde durur).
                             if (nowSec - n.optLong("created_at", nowSec) > 10 * 60) continue
-                            notify(applicationContext, id.hashCode(), n.optString("title", "OKEYX"), n.optString("message", ""))
+                            val d = n.optJSONObject("data")
+                            notify(applicationContext, id.hashCode(), n.optString("title", "OKEYX"), n.optString("message", ""),
+                                mapOf("okx_nid" to id, "okx_kind" to n.optString("kind"), "okx_from" to (d?.optString("from_id") ?: ""),
+                                      "okx_room" to (d?.optString("room_id") ?: ""), "okx_ticket" to (d?.optString("ticket_id") ?: "")))
                         }
                     }
                     state.edit().putStringSet("seen", seen.toList().takeLast(200).toSet()).apply()
@@ -92,7 +97,7 @@ class OkxNotifyWorker(ctx: Context, params: WorkerParameters) : Worker(ctx, para
 
     companion object {
         private const val CHANNEL = "okeyx_genel"
-        private val PUSH_KINDS = setOf("friend_request", "friend", "invite", "canak", "vip", "support", "season", "referral", "tournament", "daily_ready", "event", "admin", "moderation", "gift_received", "social_transfer", "club_reward")
+        private val PUSH_KINDS = setOf("friend_request", "friend", "friend_table", "invite", "canak", "vip", "support", "season", "referral", "tournament", "daily_ready", "event", "admin", "moderation", "gift_received", "social_transfer", "club_reward")
 
         fun ensureChannel(ctx: Context) {
             if (Build.VERSION.SDK_INT >= 26) {
@@ -105,8 +110,9 @@ class OkxNotifyWorker(ctx: Context, params: WorkerParameters) : Worker(ctx, para
             }
         }
 
-        fun notify(ctx: Context, id: Int, title: String, text: String) {
-            val open = Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        fun notify(ctx: Context, id: Int, title: String, text: String, extras: Map<String, String> = emptyMap()) {
+            val open = Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            extras.forEach { (k, v) -> open.putExtra(k, v) }
             val pi = PendingIntent.getActivity(ctx, id, open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
             val n = NotificationCompat.Builder(ctx, CHANNEL)
                 .setSmallIcon(R.drawable.ic_stat_okeyx)
@@ -117,6 +123,7 @@ class OkxNotifyWorker(ctx: Context, params: WorkerParameters) : Worker(ctx, para
                 .setStyle(NotificationCompat.BigTextStyle().bigText(text))
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setAutoCancel(true)
+                .setGroup("okeyx_bildirim")
                 .setContentIntent(pi)
                 .build()
             try { NotificationManagerCompat.from(ctx).notify(id, n) } catch (e: SecurityException) { }

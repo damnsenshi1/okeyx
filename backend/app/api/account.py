@@ -590,12 +590,31 @@ def notifications(player_id:str,x_account_token:str|None=Header(None)):
             if events is None:events=_active_event_ids()
             if str(data.get('event_id')) not in events:continue
         visible.append(n)
-    return {'notifications':visible[:50],'unread':sum(1 for n in visible if not n.get('read'))}
+    # 'push': telefona düşmeye uygun mu (tercih + sessiz saat). Android yedek yoklaması
+    # yalnız buna bakar; böylece kapatılan tür arka planda da çalmaz.
+    from app.services.account_store import push_allowed
+    rows=[{**n,'push':push_allowed(a,str(n.get('kind') or ''),float(n.get('created_at') or now))} for n in visible[:50]]
+    return {'notifications':rows,'unread':sum(1 for n in visible if not n.get('read'))}
 
 @router.post('/account/{player_id}/notifications/read')
 def read_notifications(player_id:str,x_account_token:str|None=Header(None)):
     _require(player_id,x_account_token)
     return {'ok':True,'read':STORE.mark_notifications_read(player_id)}
+
+@router.post('/account/{player_id}/notifications/clear')
+def clear_notifications(player_id:str,only_read:bool=False,x_account_token:str|None=Header(None)):
+    _require(player_id,x_account_token)
+    return {'ok':True,'removed':STORE.clear_notifications(player_id,only_read=only_read)}
+
+@router.post('/account/{player_id}/notifications/{nid}/read')
+def read_notification(player_id:str,nid:str,x_account_token:str|None=Header(None)):
+    _require(player_id,x_account_token)
+    return {'ok':STORE.mark_notification_read(player_id,nid[:24])}
+
+@router.delete('/account/{player_id}/notifications/{nid}')
+def delete_notification(player_id:str,nid:str,x_account_token:str|None=Header(None)):
+    _require(player_id,x_account_token)
+    return {'ok':STORE.delete_notification(player_id,nid[:24])}
 
 def _presence_map():
     out={}

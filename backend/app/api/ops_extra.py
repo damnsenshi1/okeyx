@@ -288,6 +288,24 @@ def fcm() -> FcmSender | None:
     return _FCM
 
 
+_PUSH_LOG: dict[str, list[tuple[float, str]]] = {}
+
+
+def _push_rate_ok(player_id: str, kind: str, key: str = '') -> bool:
+    """Telefon çalma sınırı: saatte en fazla 12, aynı tür+kişi için 90 sn'de bir."""
+    if kind in ('support', 'moderation', 'admin'):
+        return True
+    now = time.time()
+    rows = [r for r in _PUSH_LOG.get(player_id, []) if now - r[0] < 3600]
+    sig = f'{kind}:{key}'
+    if len(rows) >= 12 or any(r[1] == sig and now - r[0] < 90 for r in rows):
+        _PUSH_LOG[player_id] = rows
+        return False
+    rows.append((now, sig))
+    _PUSH_LOG[player_id] = rows[-30:]
+    return True
+
+
 def push_to_player(player_id: str, title: str, body: str, data: dict[str, str] | None = None) -> int:
     """Oyuncunun kayıtlı cihazlarına push gönderir; push kapalıysa 0 döner."""
     sender = fcm()
@@ -299,15 +317,11 @@ def push_to_player(player_id: str, title: str, body: str, data: dict[str, str] |
     if player_online(player_id):
         return 0
     acc = STORE.get(player_id) or {}
-    prefs = acc.get('notification_prefs') or {}
     kind = (data or {}).get('kind', '')
-    # Günlük çağrı ve etkinlik duyurusu zaten gönderen tarafta sabah penceresine
-    # bağlıdır. Burada duvar saatine bakmak, testin ve gecikmeli işin saatini
-    # ezer; akşam kesmesi send_engagement_pushes / notify_started_events içindedir.
-    pref_key = 'friend' if kind.startswith('friend') else 'invite' if kind == 'invite' else 'event' if kind in ('event', 'tournament', 'canak') else 'daily' if kind in ('daily_ready',) else None
-    if prefs.get('push') is False or (pref_key and prefs.get(pref_key) is False):
+    from app.services.account_store import push_allowed
+    if not push_allowed(acc, kind):
         return 0
-    if kind == 'friend_table' and prefs.get('friend_table') is False:
+    if not _push_rate_ok(player_id, kind, (data or {}).get('from_id', '') or (data or {}).get('room_id', '')):
         return 0
     sent = 0
     for tok in list(acc.get('push_tokens') or [])[-3:]:
@@ -329,7 +343,7 @@ def admin_push_test(body: PushTestIn, x_admin_key: str | None = Header(None)):
     _admin(x_admin_key)
     if not fcm():
         raise HTTPException(503, 'push_not_configured')
-    return {'sent': push_to_player(body.player_id, body.title, body.body)}
+    return {'sent': push_to_player(body.player_id, body.title, body.body, {'kind': 'admin'})}
 
 
 class PrefsIn(BaseModel):
@@ -342,6 +356,10 @@ class PrefsIn(BaseModel):
     gifts_on: bool | None = None
     gift_friends_only: bool | None = None
     friend_table: bool | None = None
+    gift: bool | None = None
+    reward: bool | None = None
+    quiet: bool | None = None
+    dnd: bool | None = None
 
 
 @router.post('/account/{player_id}/notification-prefs')

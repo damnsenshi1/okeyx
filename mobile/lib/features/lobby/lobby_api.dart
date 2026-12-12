@@ -370,6 +370,21 @@ class LobbyApiClient {
     return _post('/api/account/${profile.userId}/notifications/read', const {}, headers: _authHeaders);
   }
 
+  Future<Map<String, dynamic>> markNotificationRead(String id) async {
+    await ensureBootstrap();
+    return _post('/api/account/${profile.userId}/notifications/${Uri.encodeComponent(id)}/read', const {}, headers: _authHeaders);
+  }
+
+  Future<Map<String, dynamic>> deleteNotification(String id) async {
+    await ensureBootstrap();
+    return _delete('/api/account/${profile.userId}/notifications/${Uri.encodeComponent(id)}', headers: _authHeaders);
+  }
+
+  Future<Map<String, dynamic>> clearNotifications() async {
+    await ensureBootstrap();
+    return _post('/api/account/${profile.userId}/notifications/clear', const {}, headers: _authHeaders);
+  }
+
   Future<Map<String, dynamic>> social() async {
     // Supabase is the canonical friendship store. Read it first so the social
     // page does not silently look empty when the gameplay API is restarting.

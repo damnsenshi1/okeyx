@@ -32,6 +32,8 @@ class SettingsScreen extends StatefulWidget {
   final ValueChanged<PlayerProfile> onProfileChanged;
   final Future<void> Function()? onDeleteGameData;
   final Future<void> Function(Map<String, bool> prefs)? onNotificationPrefs;
+  /// Sunucudaki kayıtlı bildirim tercihleri: ayarlar her açılışta gerçek durumu göstersin.
+  final Map<String, dynamic> notificationPrefs;
   final Future<Map<String, dynamic>> Function(String topic, String message, String orderId)? onSupportTicket;
   final ValueChanged<UserPreferences> onPreferencesChanged;
   // Sunucu hesabındaki gerçek ilerleme (verilmezse yerel profil kullanılır).
@@ -61,6 +63,7 @@ class SettingsScreen extends StatefulWidget {
     super.key,
     this.onDeleteGameData,
     this.onNotificationPrefs,
+    this.notificationPrefs = const {},
     this.onSupportTicket,
     required this.profile,
     required this.preferences,
@@ -91,6 +94,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
     super.initState();
     _nameController = TextEditingController(text: _profile.displayName);
     _selectedSeed = _profile.avatarSeed ?? 'teal';
+    widget.notificationPrefs.forEach((k, v) {
+      if (v is bool) _pushPref[k] = v;
+    });
     unawaited(_loadLiveFeatures());
   }
 
@@ -833,6 +839,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
               _switch('Masa davetleri', 'Arkadaşın seni masaya çağırınca', Icons.table_bar_rounded, _pushPref['invite'] ?? true, (v) => _pushPrefs({'invite': v})),
               _switch('Etkinlik ve turnuva', 'Yeni etkinlik, çanak ve turnuvalar', Icons.emoji_events_rounded, _pushPref['event'] ?? true, (v) => _pushPrefs({'event': v})),
               _switch('Günlük ödül', 'Ödülün hazır olunca hatırlat', Icons.card_giftcard_rounded, _pushPref['daily'] ?? true, (v) => _pushPrefs({'daily': v})),
+              _switch('Hediye ve altın', 'Biri hediye ya da altın gönderince (art arda gelenler tek bildirimde toplanır)', Icons.volunteer_activism_rounded, _pushPref['gift'] ?? true, (v) => _pushPrefs({'gift': v})),
+              _switch('Sezon, kulüp ve davet ödülleri', 'Kazandığın ödüller hazır olunca', Icons.military_tech_rounded, _pushPref['reward'] ?? true, (v) => _pushPrefs({'reward': v})),
+              _switch('Gece sessiz', 'Etkinlik ve ödül hatırlatmaları 23:00–09:00 arası çalmaz', Icons.nights_stay_rounded, _pushPref['quiet'] ?? true, (v) => _pushPrefs({'quiet': v})),
+              _switch('Rahatsız etme', '00:00–09:00 arası destek yanıtı dışında hiçbir bildirim çalmaz', Icons.do_not_disturb_on_rounded, _pushPref['dnd'] ?? false, (v) => _pushPrefs({'dnd': v})),
               _switch('Masada hediye al', 'Kapalıyken kimse sana hediye atamaz', Icons.redeem_rounded, _pushPref['gifts_on'] ?? true, (v) => _pushPrefs({'gifts_on': v})),
               _switch('Hediyeyi yalnız arkadaşlardan al', 'Tanımadıkların hediye yağdıramaz', Icons.shield_rounded, _pushPref['gift_friends_only'] ?? false, (v) => _pushPrefs({'gift_friends_only': v})),
             ],
