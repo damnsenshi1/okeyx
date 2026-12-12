@@ -110,6 +110,8 @@ a 10 shell pm grant $APP android.permission.RECORD_AUDIO
 # Teşhis: emülatör kapanırsa son sistem kayıtları elde kalsın (uyarı/hata ve üstü).
 adb logcat -c >/dev/null 2>&1 || true
 ( adb logcat -v time '*:W' > "$OUT/logcat.txt" 2>&1 & )
+( adb logcat -v time '*:I' 2>/dev/null | grep --line-buffered -iE "okeyx|FATAL|AndroidRuntime|lowmem|lmkd|oom|Kernel|panic|F/|E/flutter|gralloc|EGL|GL error|Vulkan|libc  " | sed -u 's/^/TESHIS /' & )
+( for i in $(seq 1 40); do echo "TESHIS_HOST $(date +%T) $(free -m | awk 'NR==2{print $3"/"$2" MB"}') $(ps -eo rss,comm --sort=-rss | head -3 | tr '\n' ' ')"; sleep 3; done & )
 log "uygulama başlatılıyor"
 # Emülatörün yazılım GPU'sunda Impeller çok yavaş: test için Skia ile aç
 # (yalnız bu turda; telefondaki uygulama varsayılan çiziciyi kullanır).
