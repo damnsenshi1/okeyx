@@ -70,23 +70,32 @@ class GameAudio {
   };
   static Future<void> voiceLine(String value,{bool enabled=true})=>voice(voiceLines[value]??'chat',enabled:enabled,volume:.98);
 
+  /// Android aynı anda sınırlı sayıda MediaPlayer açabilir. 1.1.14'te her hediye
+  /// sesi için havuz açılıyordu (60+ oynatıcı) → MEDIA_ERROR_UNKNOWN (-19) ve düşük
+  /// bellek kapanmaları. Artık en çok [_maxPools] havuz tutulur; en eski kullanılan kapanır.
+  static const int _maxPools = 18;
+  static const Set<String> _corePools = {'ui_tap','tile_pick','tile_drop','discard','take_left','turn','warning'};
   static Future<AudioPool?> _pool(String name) async {
     final asset=_assetFor(name);final key='$_soundPack:$name:$asset';
-    if (_pools[key]!=null) return _pools[key];
+    final hit=_pools.remove(key);
+    if (hit!=null) { _pools[key]=hit; return hit; } // en son kullanılan sona
     try {
-      final p=await AudioPool.create(source:AssetSource('sfx/$asset'),maxPlayers: name.contains('tile')||name=='discard'?4:2,minPlayers:1,audioContext:_ctx);
-      _pools[key]=p; return p;
+      final p=await AudioPool.create(source:AssetSource('sfx/$asset'),maxPlayers: name.contains('tile')||name=='discard'?3:2,minPlayers:1,audioContext:_ctx);
+      _pools[key]=p;
+      while (_pools.length>_maxPools) {
+        final victim=_pools.keys.firstWhere((k)=>!_corePools.contains(k.split(':')[1]),orElse:()=>_pools.keys.first);
+        final old=_pools.remove(victim);
+        if (old!=null) unawaited(old.dispose().catchError((Object _){}));
+      }
+      return p;
     } catch(e){ debugPrint('OKEYX_AUDIO_POOL[$name/$asset] $e'); return null; }
   }
   static Future<void> prewarm({bool all=false}) async {
     for(final n in const ['ui_tap','tile_pick','tile_drop','discard','take_left','turn','countdown','warning','game_start','pair_open','series_open','reward','win','lose','gift_whoosh','gift_tomato','gift_slipper','glass_break','shockwave','coin_shower']) { await _pool(n); }
   }
-  /// Hediye sesleri: ilk atışta havuz kurulumu yüzünden ses gecikmesin/kaçmasın.
-  static Future<void> prewarmGifts() async {
-    for (final n in const ['gift_whoosh','gift_coffee','gift_rose','gift_kiss','gift_tomato','gift_egg','gift_splash','gift_slipper','gift_punch','gift_fish','gift_chicken','gift_honk','gift_boom','gift_tang','gift_bonk','gift_poof','gift_squeak','gift_stink','gift_sob','gift_pop','gift_applause','gift_glass','gift_sparkle','gift_fun','gift_zurna','gift_duduk','gift_kemence','gift_davul','gift_halay','gift_maytap','gift_tesbih','gift_ghost','gift_simit','gift_doner','gift_ayran','gift_fener','gift_lokum','gift_nazar','gift_balloon','gift_heart','spawn_lightning','spawn_fire','coin_shower','shockwave']) {
-      await _pool(n);
-    }
-  }
+  /// Hediye sesleri artık önceden yüklenmez (60+ oynatıcı açıp telefonun ses
+  /// sınırını dolduruyordu). İlk atışta havuz kurulur; sınır [_maxPools].
+  static Future<void> prewarmGifts() async {}
   static Future<void> setVolumes({double? music,double? sfx,double? radio,double? ambience}) async {
     if(music!=null)_musicVolume=music.clamp(0,1).toDouble(); if(sfx!=null)_sfxVolume=sfx.clamp(0,1).toDouble();
     if(radio!=null)_radioVolume=radio.clamp(0,1).toDouble(); if(ambience!=null)_ambienceVolume=ambience.clamp(0,1).toDouble();

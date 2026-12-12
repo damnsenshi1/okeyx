@@ -5504,7 +5504,8 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     if (lower.contains('auth_not_configured') || lower.contains('supabase_not_configured')) return 'Test sunucusunun Supabase bağlantısı eksik.';
     if (lower.contains('socketexception') || lower.contains('connection refused') || lower.contains('connection_refused')) return 'Oyun sunucusuna ulaşılamadı. USB/backend bağlantısını kontrol et.';
     if (lower.contains('timeoutexception') || lower.contains('timeout')) return 'Oyun sunucusu hazırlanıyor. Birkaç saniye sonra tekrar dene.';
-    return messages[key] ?? 'İşlem şu an tamamlanamadı. Lütfen tekrar dene.';
+    final shortKey = key.length > 32 ? key.substring(0, 32) : key;
+    return messages[key] ?? 'İşlem şu an tamamlanamadı. Lütfen tekrar dene. (kod: $shortKey)';
   }
 
   static int _integer(dynamic value, {int fallback = 0}) => value is num ? value.toInt() : int.tryParse('$value') ?? fallback;
