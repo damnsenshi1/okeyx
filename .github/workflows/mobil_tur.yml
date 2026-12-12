@@ -93,7 +93,7 @@ jobs:
           python3 tool/test_apksigner_certificates.py
           bash -n tool/emulator_gate.sh
           # Görsel kontrol: ıstaka kaplamalarının ekran görüntüsü
-          OKEYX_GOLDENS=1 flutter test test/rack_golden_test.dart --update-goldens 2>&1 | tail -20 | tee -a ../tour_out/testler.txt || true
+          OKEYX_GOLDENS=1 flutter test test/rack_golden_test.dart test/final_golden_test.dart --update-goldens 2>&1 | tail -20 | tee -a ../tour_out/testler.txt || true
           mkdir -p ../tour_out/gorsel && cp -f test/goldens/*.png ../tour_out/gorsel/ 2>/dev/null || true
 
       - name: Yayın imza anahtarını hazırla

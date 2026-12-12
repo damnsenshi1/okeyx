@@ -39,6 +39,14 @@ jobs:
           set -o pipefail
           flutter test --reporter expanded 2>&1 | tee ../flutter_test.txt
 
+      - name: Görsel kanıt (golden PNG)
+        working-directory: mobile
+        shell: bash
+        continue-on-error: true
+        run: |
+          OKEYX_GOLDENS=1 flutter test test/rack_golden_test.dart test/final_golden_test.dart --update-goldens 2>&1 | tail -20
+          mkdir -p ../gorsel && cp -f test/goldens/*.png ../gorsel/ 2>/dev/null || true
+
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
@@ -60,3 +68,4 @@ jobs:
             analiz.txt
             flutter_test.txt
             pytest.txt
+            gorsel/
