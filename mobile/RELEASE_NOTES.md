@@ -1,3 +1,11 @@
+OKEYX 1.1.14 (build 368)
+
+• Google Play mağazasında Obsidyen ve Kraliyet kozmetik ürünleri, satın alımları geri yükleme ve iade edilen ürünleri hesaptan kaldırma eklendi.
+• Altın satın alımlarında cüzdan üst sınırı aşılırsa bakiye kısmi güncellenmez; işlem daha sonra güvenle yeniden denenebilir.
+• Mağaza fiyatları Google Play'den alınır ve ürün bilgisi yüklenince ekran yenilenir.
+• Bildirim yoklaması azaltıldı; radyo çalan parça yanıtları önbelleğe alınarak dış istek sayısı düşürüldü.
+• Oyun ekranına geri dönünce masa durumu yenilenir ve bağlantı yeniden kurulur.
+
 OKEYX 1.1.9 (build 363)
 
 • Son taşla bitişte eşik altı açılış ve "bu taş işler" cezası sunucuda düzeltildi.
