@@ -221,7 +221,7 @@ class VoiceChatService {
         onError('Mikrofon açılamadı. Ayarlardan mikrofon iznini kontrol et.');
         rethrow;
       }
-      for (final entry in _peers.entries) {
+      for (final entry in _peers.entries.toList()) {
         for (final track in _localStream!.getAudioTracks()) {
           await entry.value.addTrack(track, _localStream!);
         }
@@ -250,7 +250,7 @@ class VoiceChatService {
     _micOn = false;
     unawaited(GameAudio.setVoiceDucked(false));
     unawaited(_releaseLoudspeaker());
-    for (final pc in _peers.values) {
+    for (final pc in _peers.values.toList()) {
       try {
         await pc.close();
       } catch (_) {}
@@ -671,7 +671,9 @@ class VoiceChatService {
   Future<void> _pollAudioLevels() async {
     if (!_joined || _disposed) return;
     final nowSpeaking = <String>{};
-    for (final entry in _peers.entries) {
+    // Döngüde await var: bu sırada eş katılır/ayrılırsa harita değişir.
+    // Kopya üzerinde dön (1.1.12 çökmesi: Concurrent modification during iteration).
+    for (final entry in _peers.entries.toList()) {
       final remoteId = entry.key;
       if (_muted.contains(remoteId)) continue;
       try {
