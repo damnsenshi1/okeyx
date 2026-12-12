@@ -14,7 +14,7 @@ from app.api.legal import router as legal_router
 from app.core.ratelimit import rate_limit_middleware
 from app.core import log_redact
 log_redact.install()
-from app.core.observability import observability_middleware
+from app.core.observability import observability_middleware, WebSocketObservabilityMiddleware
 
 app=FastAPI(title=settings.app_name,version='16.0.0')
 app.add_middleware(
@@ -25,6 +25,7 @@ app.add_middleware(
     allow_methods=['*'],
     allow_headers=['*'],
 )
+app.add_middleware(WebSocketObservabilityMiddleware)
 app.middleware('http')(rate_limit_middleware)
 
 
