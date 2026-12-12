@@ -1,22 +1,15 @@
-OKEYX 1.1.14 (build 368)
+OKEYX 1.1.15 (build 369)
 
-• Google Play mağazasında Obsidyen ve Kraliyet kozmetik ürünleri, satın alımları geri yükleme ve iade edilen ürünleri hesaptan kaldırma eklendi.
-• Altın satın alımlarında cüzdan üst sınırı aşılırsa bakiye kısmi güncellenmez; işlem daha sonra güvenle yeniden denenebilir.
-• Mağaza fiyatları Google Play'den alınır ve ürün bilgisi yüklenince ekran yenilenir.
-• Bildirim yoklaması azaltıldı; radyo çalan parça yanıtları önbelleğe alınarak dış istek sayısı düşürüldü.
-• Oyun ekranına geri dönünce masa durumu yenilenir ve bağlantı yeniden kurulur.
-
-OKEYX 1.1.9 (build 363)
-
-• Son taşla bitişte eşik altı açılış ve "bu taş işler" cezası sunucuda düzeltildi.
-• Tek açan elde ödül yalnız kural kazananına gider; açmayana 202 ceza ayrıca yazılır.
-• Sabah bildirimi 09:00–11:00, akşam 21:00–09:00 gereksiz duyuru kesilir.
-• 5.000.000 giriş, 1k/500k/2m/1.5m altın gönderimi ve arkadaşlık isteği ilişkisi düzeltildi.
-• Çark büyütüldü, turbo yıldızı üste alındı, Eğlence hediyeleri eklendi, Dostum seviye ödülü kedi ve köpeğe bağlandı.
-
-OKEYX 1.1.8 (build 362)
-
-• Dar ekranlarda oda, radyo ve hediye panellerinin yerleşimi iyileştirildi.
-• Oda giriş tutarı seçiminin oyun sunucusuna doğru aktarılması güvenceye alındı.
-• Tur sonu kazanan bilgisi ve oyun içi hediye geri bildirimleri iyileştirildi.
-• Çiftlik ve Dostum ekranlarında besleme akışı ve düzenlemeler geliştirildi.
+• Bildirimler baştan düzenlendi: her bildirime tek tek dokununca okundu olur ve ilgili yere gider, kaydırarak silinir, "Tümünü temizle" eklendi. Aynı kişiden art arda gelen hediye ve altınlar tek bildirimde toplanır.
+• Oyundayken rahatsız edilmezsin: aynı masadaki arkadaşın için "oyunda" bildirimi gelmez, masadayken açılır kart, ses ve telefon bildirimi çıkmaz (destek yanıtı hariç).
+• Ayarlar > Bildirimler: Hediye ve altın, Ödüller, Gece sessiz (23:00–09:00) ve Rahatsız etme seçenekleri. Kayıtlı tercihlerin artık doğru görünür.
+• Hediye paneli yenilendi: tam boy panel, avatarla kime seçimi, son gönderilenler, 5 sekme. Gösteri hediyeleri (taç, ejderha, havai fişek…) yeniden görünür. Panel art arda gönderim için açık kalır.
+• Davul, zurna, düdük, kemençe, tesbih, fener, maytap ve halay hediyelerine kendi çizimi, animasyonu ve sesi eklendi; her hediyenin sesi artık kendine özgü.
+• Kedi ve köpek maskotları yeni 16 pozlu karakter setleriyle değişti.
+• Obsidyen taş, ıstaka ve salon yeniden tasarlandı: altın kenarlı volkan camı.
+• Turbo yıldızı yenilendi; artık taşın rakamını örtmez.
+• Taşı sürükleyip atınca ıstakada soluk gölge kalmaz ve taş iki kez uçmaz; bıraktığın yerden yığına süzülür.
+• Uygulama arka plandan dönünce masa bağlantısı beklemeden yenilenir.
+• Masadaki hata mesajları açıklayıcı oldu (ör. "Önce desteden ya da soldan taş çek").
+• Çökme düzeltmeleri: çok sayıda ses oynatıcısının açılmasından kaynaklanan ses hatası ve sesli sohbetteki çökme giderildi.
+• Sunucu: biten masalar artık bellekten temizleniyor ve sunucu trafiği büyük ölçüde azaltıldı.
