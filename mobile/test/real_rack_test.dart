@@ -119,7 +119,13 @@ void main() {
     ));
     await tester.pump();
     expect(find.text('11'), findsOneWidget);
-    expect(find.byIcon(Icons.star_rounded), findsOneWidget);
+    final star = find.byWidgetPredicate((w) => w is CustomPaint && w.painter.runtimeType.toString() == '_TurboStarPainter');
+    expect(star, findsOneWidget);
+    // Yıldız köşeye taşar: rakamın üst kenarının üstünde başlar ve taşın sağ yarısındadır.
+    final s = tester.getRect(star);
+    final tile = tester.getRect(find.byType(TileWidget));
+    expect(s.top, lessThan(tester.getRect(find.text('11')).top));
+    expect(s.center.dx, greaterThan(tile.center.dx));
     expect(tester.takeException(), isNull);
   });
 }
