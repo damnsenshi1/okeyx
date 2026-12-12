@@ -201,10 +201,11 @@ ColorFilter? okxFeltFilter(String theme) => switch (theme) {
       'cloth_royal' => const ColorFilter.mode(Color(0xFF2B3FB5), BlendMode.color),
       'cloth_sunset' => const ColorFilter.mode(Color(0xFFC8622A), BlendMode.color),
       'cloth_sakura' => const ColorFilter.mode(Color(0xFFC4547F), BlendMode.color),
+      // Obsidyen salon: gri değil, mor yansımalı derin volkan camı çuhası.
       'cloth_obsidian' => const ColorFilter.matrix(<double>[
-          .30, .30, .30, 0, -6, //
-          .28, .30, .30, 0, -6, //
-          .32, .32, .36, 0, 0, //
+          .16, .20, .06, 0, 2, //
+          .12, .17, .05, 0, 0, //
+          .22, .30, .10, 0, 10, //
           0, 0, 0, 1, 0,
         ]),
       'cloth_ice' => const ColorFilter.mode(Color(0xFF5FB4D6), BlendMode.color),
@@ -224,7 +225,7 @@ Color okxClothColor(String id) => switch (id) {
       'cloth_royal' => const Color(0xFF2B3FB5),
       'cloth_sunset' => const Color(0xFFC8622A),
       'cloth_sakura' => const Color(0xFFC4547F),
-      'cloth_obsidian' => const Color(0xFF26262C),
+      'cloth_obsidian' => const Color(0xFF1C1529),
       'cloth_ice' => const Color(0xFF5FB4D6),
       'cloth_ember' => const Color(0xFFB8322A),
       'cloth_neon' => const Color(0xFF5EB78C),

@@ -245,6 +245,10 @@ jobs:
           cat tour_out/kapi.txt 2>/dev/null >> "$GITHUB_STEP_SUMMARY" || true
           echo '```' >> "$GITHUB_STEP_SUMMARY"
           echo "- Deneme 1: ${{ steps.tur1.outcome }}; deneme 2: ${{ steps.tur2.outcome }}." >> "$GITHUB_STEP_SUMMARY"
+          echo "### Ölçüm (emülatör, yazılım GPU — gerçek telefondan yavaştır)" >> "$GITHUB_STEP_SUMMARY"
+          echo '```text' >> "$GITHUB_STEP_SUMMARY"
+          cat tour_out/olcum.txt 2>/dev/null >> "$GITHUB_STEP_SUMMARY" || echo "ölçüm yok" >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
           if { [ "${{ steps.tur1.outcome }}" = "success" ] || [ "${{ steps.tur2.outcome }}" = "success" ]; } \
             && grep -qx 'SONUC: GECTI' tour_out/kapi.txt 2>/dev/null; then
             echo "- Sonuç: **BAŞARILI**." >> "$GITHUB_STEP_SUMMARY"

@@ -1824,7 +1824,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
   /// Bizim atma yerimiz: ıstakadan sürüklenen taş buraya bırakılınca atılır.
   Widget _myDiscardTarget(double tw, double th, Widget? pile) => DragTarget<String>(
         onWillAcceptWithDetails: (d) => !d.data.startsWith('__') && _canDiscardTile(d.data),
-        onAcceptWithDetails: (d) => unawaited(_discardTile(d.data)),
+        onAcceptWithDetails: (d) => unawaited(_discardTile(d.data, dropTopLeft: d.offset)),
         builder: (context, cand, _) => ValueListenableBuilder<String?>(
           valueListenable: _dragIdN,
           builder: (context, __, ___) {
@@ -4742,7 +4742,8 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
           ),
         ),
       ),
-      childWhenDragging: Opacity(opacity: .18, child: tile),
+      // Sürüklenen taşın ıstakada soluk kopyası kalmaz (madde 28: "gölge/çift taş").
+      childWhenDragging: Opacity(opacity: 0, child: tile),
       onDragStarted: () {
         // Bütün masayı yeniden kurmak yok: yalnız iki küçük bildirim değişir.
         _draggingRackId = id;
@@ -4865,7 +4866,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       _viewer['pending_left_tile_id'] == null &&
       _hand.any((tile) => '${tile['id']}' == id);
 
-  Future<void> _discardTile(String id) async {
+  Future<void> _discardTile(String id, {Offset? dropTopLeft, Size? dropSize}) async {
     if (!_canDiscardTile(id)) return;
     // İşler taş uyarısı: masadaki bir pere eklenebilen taşı atmak 101'de ceza yazar.
     final penaltyIds = _list(_state['penalty_tile_ids']).map((e) => '$e').toSet();
@@ -4884,13 +4885,20 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     // Anında tepki: taş sunucuyu beklemeden atma yerine süzülür; reddedilirse
     // ıstakadaki yerine yumuşakça geri döner.
     final tileJson = _serverHand.firstWhere((t) => '${t['id']}' == id, orElse: () => const <String, dynamic>{});
-    final from = _rackTileRect(_rackSlots.indexOf(id));
+    // Sürükleyip bırakınca taş parmağın bıraktığı yerden yığına süzülür; ıstakaya
+    // geri sıçrayıp ikinci kez uçmaz (eskiden iki taş görünüyordu).
+    final dropLocal = dropTopLeft == null ? null : _toFxLocal(dropTopLeft);
+    final rackRect = _rackTileRect(_rackSlots.indexOf(id));
+    final from = dropLocal != null && rackRect != null
+        ? Rect.fromLTWH(dropLocal.dx, dropLocal.dy, (dropSize ?? rackRect.size).width, (dropSize ?? rackRect.size).height)
+        : rackRect;
     final to = _discardTileRect(_viewerSeat);
     _TileFlight? fl;
     if (!_reducedFx && from != null && to != null && tileJson.isNotEmpty) {
       _flyHidden.add(id);
       _flownDiscardIds.add(id);
-      fl = _fly(from, to, tile: tileJson, ms: 280, arc: 16);
+      final dist = (from.center - to.center).distance;
+      fl = _fly(from, to, tile: tileJson, ms: dropLocal != null ? (120 + dist * .25).clamp(120, 220).toInt() : 280, arc: dropLocal != null ? 4 : 16);
       // İnince taş doğrudan yığında görünür; uçan kopya kaybolur.
       fl.onLand = () {
         if (!mounted || !_flyHidden.contains(id)) return;
@@ -4912,7 +4920,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
         _flownDiscardIds.remove(id);
         if ('${_myOptimisticDiscard?['id']}' == id) _myOptimisticDiscard = null;
       });
-      final back = _fly(to!, from!, tile: tileJson, ms: 220, arc: 10);
+      final back = _fly(to!, rackRect ?? from!, tile: tileJson, ms: 220, arc: 10);
       back.onLand = () => GameAudio.sfx('tile_drop', enabled: _soundEnabled, volume: .6);
     }
   }
@@ -5193,7 +5201,18 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     }
 
     if (_canDiscardTile(id)) {
-      unawaited(_discardTile(id));
+      unawaited(_discardTile(id, dropTopLeft: details.offset, dropSize: Size(tileWidth, tileHeight)));
+    }
+  }
+
+  /// Ekran koordinatındaki bir noktayı uçuş katmanına çevirir.
+  Offset? _toFxLocal(Offset global) {
+    final layer = _fxLayerKey.currentContext?.findRenderObject();
+    if (layer is! RenderBox || !layer.attached) return null;
+    try {
+      return layer.globalToLocal(global);
+    } catch (_) {
+      return null;
     }
   }
 

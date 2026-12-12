@@ -107,7 +107,8 @@ _RackSkin _skinFor(String style) => switch (style) {
       'velvet' => const _RackSkin(null, Color(0xFFB9BCC2), Color(0xFF6F737B), Color(0xFF2E3036), texture: false, flat: Color(0xFF9A9DA5)),
       'sakura' => _RackSkin(_mul(1.15, .78, .85, add: 18, sat: .7), const Color(0xFFF2B8C6), const Color(0xFFB0647A), const Color(0xFF7A3A4C)),
       'bosphorus' => _RackSkin(_mul(.45, .95, 1.0, sat: .55), const Color(0xFF4FC9C4), const Color(0xFF136B6E), const Color(0xFF0B3F42)),
-      'obsidian' => _RackSkin(_mul(.32, .32, .36, sat: .2), const Color(0xFF55555E), const Color(0xFF1A1A1F), const Color(0xFF0A0A0D)),
+      // Obsidyen: volkan camı siyahı, altın kenar şeridi ve bakır alt çizgi (epik set).
+      'obsidian' => _RackSkin(_mul(.20, .18, .27, sat: .45), const Color(0xFFE3B65C), const Color(0xFF17111F), const Color(0xFF8A5A22)),
       'neon' => _RackSkin(_mul(.35, .3, .75, sat: .4), const Color(0xFF7B5CFF), const Color(0xFF2A1A6E), const Color(0xFF00E5FF)),
       'royal' => _RackSkin(_mul(.95, .45, .35, sat: .9), const Color(0xFFF4CB6A), const Color(0xFFA0661E), const Color(0xFF5A0E12)),
       'ice' => _RackSkin(_mul(.85, 1.05, 1.2, add: 30, sat: .25), const Color(0xFFE8F6FF), const Color(0xFF8FB8D6), const Color(0xFF5E86A6)),

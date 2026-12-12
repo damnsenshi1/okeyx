@@ -42,7 +42,8 @@ Color cosmeticAccent(String id) {
   if (id.contains('ember') || id.contains('phoenix') || id.contains('sunset')) return const Color(0xFFFF8D58);
   if (id.contains('neon')) return const Color(0xFFB46BFF);
   if (id.contains('bosphorus')) return const Color(0xFF3FD8E0);
-  if (id.contains('obsidian') || id.contains('carbon')) return const Color(0xFF9DA8B4);
+  if (id.contains('obsidian')) return const Color(0xFFE3B65C); // altın kenarlı volkan camı
+  if (id.contains('carbon')) return const Color(0xFF9DA8B4);
   if (id.contains('midnight')) return const Color(0xFF8B8DFF);
   if (id.contains('marble')) return const Color(0xFFE8E2D6);
   return const Color(0xFF54E2BE);
