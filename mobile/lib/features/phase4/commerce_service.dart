@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:in_app_purchase/in_app_purchase.dart';
+import 'package:in_app_purchase_android/in_app_purchase_android.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class CommerceResult {
@@ -14,6 +15,7 @@ class CommerceService {
   final InAppPurchase _iap = InAppPurchase.instance;
   StreamSubscription<List<PurchaseDetails>>? _subscription;
   final Map<String, ProductDetails> _products = {};
+  final Set<String> _consumableProductIds = {};
   void Function(Map<String, dynamic>)? onVerified;
   void Function(String)? onStatus;
   /// Oyun sunucusu doğrulaması (cüzdan orada tutulur). Verilmezse eski Supabase fonksiyonuna düşer.
@@ -31,8 +33,12 @@ class CommerceService {
     );
   }
 
-  Future<Map<String, ProductDetails>> loadProducts(Iterable<String> ids) async {
+  Future<Map<String, ProductDetails>> loadProducts(
+    Iterable<String> ids, {
+    Iterable<String> consumableIds = const [],
+  }) async {
     final clean = ids.map((e) => e.trim()).where((e) => e.isNotEmpty).toSet();
+    _consumableProductIds.addAll(consumableIds.map((e) => e.trim()).where((e) => e.isNotEmpty));
     if (clean.isEmpty) return _products;
     if (!await _iap.isAvailable()) {
       onStatus?.call('Google Play satın alma servisi bu cihazda kullanılamıyor.');
@@ -55,9 +61,12 @@ class CommerceService {
     if (product == null) {
       return const CommerceResult(false, 'Ürün Google Play test kanalında bulunamadı.');
     }
+    if (consumable) _consumableProductIds.add(sku);
     final param = PurchaseParam(productDetails: product);
     final started = consumable
-        ? await _iap.buyConsumable(purchaseParam: param, autoConsume: true)
+        // Keep the Play token available until the game server grants the item.
+        // A network/server failure must leave the purchase retryable.
+        ? await _iap.buyConsumable(purchaseParam: param, autoConsume: false)
         : await _iap.buyNonConsumable(purchaseParam: param);
     return CommerceResult(started, started ? 'Google Play açıldı.' : 'Satın alma başlatılamadı.');
   }
@@ -83,6 +92,17 @@ class CommerceService {
         if (!verified.ok) {
           onStatus?.call(verified.message);
           continue;
+        }
+        if (_consumableProductIds.contains(purchase.productID)) {
+          try {
+            final addition = _iap.getPlatformAddition<InAppPurchaseAndroidPlatformAddition>();
+            await addition.consumePurchase(purchase);
+          } catch (error) {
+            // Server verification is idempotent. Keep the purchase event retryable
+            // and do not complete it until Play confirms consumption.
+            onStatus?.call('Satın alma doğrulandı; Google Play tüketimi yeniden denenecek: $error');
+            continue;
+          }
         }
         onVerified?.call(verified.data);
         if (purchase.pendingCompletePurchase) {

@@ -85,7 +85,12 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
       // A billing failure must never take Store/Inventory/VIP/Okey Pass down.
       unawaited(Future<void>(() async {
         try {
-          await _commerce.loadProducts(products.map((x) => '${x['sku'] ?? ''}'));
+          await _commerce.loadProducts(
+            products.map((x) => '${x['sku'] ?? ''}'),
+            consumableIds: products
+                .where((x) => x['kind'] == 'consumable')
+                .map((x) => '${x['sku'] ?? ''}'),
+          );
         } catch (error, stack) {
           debugPrint('OKEYX_COMMERCE_PRODUCTS_ERROR: $error\n$stack');
         }
