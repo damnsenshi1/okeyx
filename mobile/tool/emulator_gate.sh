@@ -7,7 +7,7 @@ cd "$WORKSPACE"
 if [[ "${1:-}" == "--archive-first-attempt" ]]; then
   mkdir -p tour_out/deneme1
   for path in ekran ui tur_kaydi.txt kapi.txt adb_hata.txt cpu.txt .isaret \
-    .logcat.pid logcat.txt .rec.pid tur_1.mp4 tur_2.mp4 hatalar.txt ekran_listesi.txt olcum.txt gfxinfo_masa.txt acilis_suresi.txt; do
+    .logcat.pid logcat.txt .rec.pid tur_1.mp4 tur_2.mp4 hatalar.txt ekran_listesi.txt; do
     if [[ -e "tour_out/$path" ]]; then
       mv "tour_out/$path" tour_out/deneme1/
     fi

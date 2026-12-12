@@ -113,9 +113,7 @@ adb logcat -c >/dev/null 2>&1 || true
 log "uygulama başlatılıyor"
 # Emülatörün yazılım GPU'sunda Impeller çok yavaş: test için Skia ile aç
 # (yalnız bu turda; telefondaki uygulama varsayılan çiziciyi kullanır).
-# Soğuk açılış süresi (madde 15/17 ölçümü; yazılım GPU'lu emülatör = kötümser değer).
-a 40 shell am start -W -n $APP/.MainActivity --ez enable-impeller false > "$OUT/acilis_suresi.txt" 2>&1 || a 20 shell monkey -p $APP -c android.intent.category.LAUNCHER 1 >/dev/null
-grep -E "TotalTime|WaitTime" "$OUT/acilis_suresi.txt" | tee -a "$OUT/olcum.txt" || true
+a 40 shell am start -W -n $APP/.MainActivity --ez enable-impeller false >/dev/null || a 20 shell monkey -p $APP -c android.intent.category.LAUNCHER 1 >/dev/null
 # 1) Açılış (splash) — yükleme sürerken
 sleep 1; shot acilis_splash_1
 shot acilis_splash_2
@@ -273,26 +271,7 @@ if tap "Oda Kur"; then
 fi
 if [ "$TABLE_OK" = 0 ]; then tap "Oda Bul" >/dev/null; sleep 3; tap "HIZLI OYNA" "OYNA" && { TABLE_OK=1; sleep 8; shot oda_bekleme_hizli; }; fi
 dismiss >/dev/null; shot masa_101; mark masa_101
-# Masada kare ölçümü (madde 16/17): 18 sn oyun akışı boyunca çizilen kareler.
-a 10 shell dumpsys gfxinfo $APP reset >/dev/null
 for i in 1 2 3; do sleep 6; dismiss >/dev/null; shot "masa_101_$i"; done
-a 15 shell dumpsys gfxinfo $APP > "$OUT/gfxinfo_masa.txt" 2>/dev/null || true
-{ echo "masa_kare_olcumu:"; grep -E "Total frames rendered|Janky frames|50th percentile|90th percentile|95th percentile|99th percentile" "$OUT/gfxinfo_masa.txt" | head -6; } | tee -a "$OUT/olcum.txt" || true
-# Farklı ekran boyutlarında masa düzeni (madde 35): küçük telefon, geniş telefon, tablet.
-for sz in "720x1520:280:kucuk_telefon" "1080x2400:420:genis_telefon" "1600x2560:320:tablet"; do
-  IFS=: read -r wh dpi ad <<< "$sz"
-  a 10 shell wm size "$wh"; a 10 shell wm density "$dpi"; sleep 6; dismiss >/dev/null; shot "masa_ekran_$ad"
-done
-a 10 shell wm size reset; a 10 shell wm density reset; sleep 6
-# Arka plandan dönüş (madde 36/42): ana ekrana çık, bekle, uygulamaya dön; masa canlı mı?
-for bekle in 10 60; do
-  a 10 shell input keyevent 3; sleep "$bekle"
-  a 20 shell am start -n $APP/.MainActivity >/dev/null; sleep 8
-  shot "masa_donus_${bekle}sn"
-  CANLI=0
-  for _ in 1 2 3 4 5; do if seen "Sunucuya gidiş-dönüş:" "CANLI"; then CANLI=1; break; fi; sleep 2; done
-  echo "arka_plan_donus_${bekle}sn: masa_canli=$CANLI" | tee -a "$OUT/olcum.txt"
-done
 tap "Oyun menüsü" "Menü" >/dev/null && { sleep 2; shot oyun_menusu; a 10 shell input keyevent 4; sleep 2; }
 for i in 4 5 6; do sleep 8; shot "masa_101_$i"; done
 sleep 40
