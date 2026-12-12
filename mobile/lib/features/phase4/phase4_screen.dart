@@ -346,6 +346,14 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
       ],
       _title('GOOGLE PLAY PAKETLERİ'),
       Wrap(spacing: 8, runSpacing: 8, children: standardProducts.map(_billingCard).toList()),
+      Align(
+        alignment: Alignment.centerRight,
+        child: TextButton.icon(
+          onPressed: _busy ? null : _restorePurchases,
+          icon: const Icon(Icons.restore_rounded, size: 16),
+          label: const Text('ÖNCEKİ SATIN ALMALARI GERİ YÜKLE'),
+        ),
+      ),
       const SizedBox(height: 12),
       Row(children:[_titleWidget('KOZMETİK MAĞAZASI'),const Spacer(),_Badge('${allCosmetics.length} ÜRÜN')]),
       const SizedBox(height:6),
@@ -947,6 +955,20 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
   Future<void> _purchase(String sku, bool consumable) async {
     final out = await _commerce.buy(sku, consumable: consumable);
     if (!out.ok) _toast(out.message);
+  }
+
+  Future<void> _restorePurchases() async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      await _commerce.restore();
+      if (!mounted) return;
+      _toast('Google Play satın alma geçmişi denetleniyor.');
+    } catch (error) {
+      if (mounted) _toast('Satın almalar geri yüklenemedi: $error');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   Future<void> _buyCosmetic(String id) => _run(() async {
