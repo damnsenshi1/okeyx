@@ -43,24 +43,20 @@ abstract final class PushService {
         ),
       );
       FirebaseMessaging.onMessageOpenedApp.listen((m) => _taps.add(Map<String, dynamic>.from(m.data)));
-      // Uygulama açıkken gelen push telefona ayrıca bildirim olarak düşmez:
-      // aynı haber zaten uygulama içindeki zile/açılır karta gelir (çift bildirim olmasın).
-      FirebaseMessaging.onMessage.listen((m) => _incoming.add(Map<String, dynamic>.from(m.data)));
+      FirebaseMessaging.onMessage.listen((m) {
+        _incoming.add(Map<String, dynamic>.from(m.data));
+        final n = m.notification;
+        if (n != null) {
+          unawaited(const MethodChannel('com.senshilabs.okeyx_mobile/share')
+              .invokeMethod<bool>('showNotification', {'title': n.title ?? 'OKEYX', 'body': n.body ?? ''})
+              .catchError((_) => false));
+        }
+      });
       final initial = await FirebaseMessaging.instance.getInitialMessage();
       if (initial != null) _taps.add(Map<String, dynamic>.from(initial.data));
       _ready = true;
     } catch (error) {
       debugPrint('OKEYX_PUSH_INIT_ERROR: $error');
-    }
-  }
-
-  /// Android yedek bildirimine (Firebase'siz) dokunulduysa verisini bir kez verir.
-  static Future<Map<String, dynamic>?> takeLocalTap() async {
-    try {
-      final raw = await const MethodChannel('com.senshilabs.okeyx_mobile/share').invokeMethod<Map<dynamic, dynamic>>('takePushTap');
-      return raw == null ? null : raw.map((k, v) => MapEntry('$k', v));
-    } catch (_) {
-      return null;
     }
   }
 

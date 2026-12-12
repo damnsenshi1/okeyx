@@ -89,9 +89,7 @@ void main() {
     });
   }, (error, stack) {
     debugPrint('OKEYX_ZONE_ERROR: $error\n$stack');
-    // Kısa ses efektinin çalınamaması oyunu durdurmaz; çökme sayılmaz (ayrı izlenir).
-    final audio = '$error'.contains('AndroidAudioError') || '$error'.contains('MEDIA_ERROR');
-    CrashReporter.report(error, stack, fatal: !audio, context: audio ? 'audio' : 'zone');
+    CrashReporter.report(error, stack, fatal: true, context: 'zone');
   });
 }
 

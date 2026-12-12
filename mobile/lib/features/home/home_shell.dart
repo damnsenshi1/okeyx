@@ -177,10 +177,8 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     Future<void>.delayed(const Duration(seconds: 9), () {
       if (mounted) unawaited(_setupPush());
     });
-    // Masadayken lobi arkada açık kalır: oda listesi/canlı lobi yenilemesi yapılmaz
-    // (gereksiz trafik ve pil). Varlık nabzı sürer.
     _roomTimer = Timer.periodic(const Duration(seconds: 4), (_) {
-      if (mounted && !_busy && !_tableOpen && _selected == 1) unawaited(_refreshRooms());
+      if (mounted && !_busy && _selected == 1) unawaited(_refreshRooms());
     });
     // WebSocket bildirimi anında taşır. HTTP yalnız yedektir: canlı hatta
     // dakikada bir, kopuk hatta 12 saniyede bir yokla.
@@ -195,10 +193,10 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       if (mounted) unawaited(AppUpdater.checkAndPrompt(context));
     });
     _socialTimer = Timer.periodic(const Duration(seconds: 25), (_) {
-      if (mounted && !_busy && !_tableOpen) unawaited(_refreshLiveHub());
+      if (mounted && !_busy) unawaited(_refreshLiveHub());
       if (mounted) unawaited(_api.presencePing());
     });
-    _nowPlayingTimer = Timer.periodic(const Duration(seconds: 18), (_) { if (mounted && !_tableOpen && _preferences.radioEnabled) unawaited(_refreshNowPlaying()); });
+    _nowPlayingTimer = Timer.periodic(const Duration(seconds: 18), (_) { if (mounted && _preferences.radioEnabled) unawaited(_refreshNowPlaying()); });
     _activityTimer = Timer.periodic(const Duration(seconds: 4), (_) {
       if (mounted && _activity.isNotEmpty) setState(() => _activityIndex = (_activityIndex + 1) % _activity.length);
     });
@@ -856,7 +854,6 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       LiveHub.instance.kick();
       _lastAlertsPoll = DateTime.now();
       unawaited(_pollAlerts());
-      if (!_tableOpen) unawaited(_consumeLocalTap());
     }
     if (state != AppLifecycleState.resumed || _tableOpen || !mounted) return;
     unawaited(() async {
@@ -3787,13 +3784,12 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     for (final n in _notificationRows) {
       final kind = '${n['kind']}';
       if (n['read'] == true || !const {'social_transfer', 'canak'}.contains(kind)) continue;
-      // Gruplanan transferde satır aynı kalır, sayaç artar: her yeni transfer ayrı haber.
-      final id = 'w-${n['id']}-${_map(n['data'])['count'] ?? 1}';
+      final id = 'w-${n['id']}';
       if (_shownInvites.contains(id)) continue;
       _shownInvites.add(id);
       if (now - _integer(n['created_at']) > 300) continue;
       changed = true;
-      if (mounted && !_tableOpen) {
+      if (mounted) {
         ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(
           behavior: SnackBarBehavior.floating,
           backgroundColor: const Color(0xFF1C1237),
@@ -3809,14 +3805,12 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     try {
       final account = await _api.account();
       if (mounted) setState(() => _account = {..._account, 'chips': _integer(account['chips'], fallback: _chips)});
-      if (!_tableOpen) unawaited(GameAudio.sfx('reward'));
+      unawaited(GameAudio.sfx('reward'));
     } catch (_) {}
   }
 
   void _checkInvites() {
-    // Masadayken açılır pencere/ses yok: oyunu bölmez. Bildirim zilde durur,
-    // masadan çıkınca son 2 dakikanın daveti yine gösterilir.
-    if (!mounted || _inviteEntry != null || _tableOpen) return;
+    if (!mounted || _inviteEntry != null) return;
     final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
     for (final n in _notificationRows) {
       final kind = '${n['kind']}';
@@ -4800,47 +4794,13 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     }
     _pushTapSub ??= PushService.taps.listen((data) {
       if (!mounted) return;
-      unawaited(_handlePushTap(data));
+      unawaited(_refreshAccountBits());
+      unawaited(_pollAlerts());
     });
-    unawaited(_consumeLocalTap());
     // Uygulama açıkken gelen anlık bildirim: daveti 3 sn yoklamayı beklemeden göster.
     _pushInSub ??= PushService.incoming.listen((_) {
       if (mounted) unawaited(_pollAlerts());
     });
-  }
-
-  Future<void> _consumeLocalTap() async {
-    final tap = await PushService.takeLocalTap();
-    if (tap != null && mounted) await _handlePushTap(tap);
-  }
-
-  /// Telefondaki bildirime dokunuldu: o satır okundu olur ve ilgili yere gidilir.
-  Future<void> _handlePushTap(Map<String, dynamic> data) async {
-    final nid = '${data['nid'] ?? ''}';
-    if (nid.isNotEmpty) {
-      _setNotiLocal(nid, (r) => {...r, 'read': true});
-      unawaited(_api.markNotificationRead(nid).then((_) {}, onError: (_) {}));
-    }
-    await _refreshAccountBits();
-    unawaited(_pollAlerts());
-    if (!mounted) return;
-    final kind = '${data['kind'] ?? ''}';
-    final roomId = '${data['room_id'] ?? ''}';
-    final from = '${data['from_id'] ?? ''}';
-    switch (kind) {
-      case 'invite' when roomId.isNotEmpty:
-        await _runBusy(() async {
-          final session = await _api.joinRoom(roomId);
-          _resumeSession = session;
-          await _openTable(session);
-        });
-      case 'support' when '${data['ticket_id'] ?? ''}'.isNotEmpty:
-        _openSupport(ticketId: '${data['ticket_id']}');
-      case 'friend_request' || 'friend' || 'friend_table' || 'gift_received' || 'social_transfer' when from.isNotEmpty:
-        _openProfile({'id': from, 'name': data['from_name']});
-      default:
-        await _showNotifications();
-    }
   }
 
   int _seenLevel = 0;
@@ -5192,21 +5152,6 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
 
   final ValueNotifier<int> _notiTick = ValueNotifier<int>(0);
 
-  /// Zildeki tek satırı yerelde günceller (null: siler) ve okunmamış sayacını yeniden hesaplar.
-  void _setNotiLocal(String id, Map<String, dynamic>? Function(Map<String, dynamic> r)? change) {
-    final rows = <Map<String, dynamic>>[];
-    for (final r in _notificationRows) {
-      if ('${r['id']}' != id) {
-        rows.add(r);
-        continue;
-      }
-      final next = change?.call(r);
-      if (next != null) rows.add(next);
-    }
-    if (!mounted) return;
-    setState(() => _notifications = {..._notifications, 'notifications': rows, 'unread': rows.where((r) => r['read'] != true).length});
-  }
-
   Future<void> _showNotifications() async {
     await showNotificationsPanel(
       context,
@@ -5224,45 +5169,6 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         }
         _notiTick.value++;
       },
-      onOpen: (n) async {
-        final id = '${n['id'] ?? ''}';
-        _setNotiLocal(id, (r) => {...r, 'read': true});
-        if (id.isNotEmpty) unawaited(_api.markNotificationRead(id).then((_) {}, onError: (_) {}));
-        final data = _map(n['data']);
-        final from = '${data['from_id'] ?? ''}';
-        switch ('${n['kind']}') {
-          case 'support':
-            final t = '${data['ticket_id'] ?? ''}';
-            if (t.isNotEmpty) {
-              if (mounted) Navigator.of(context).pop();
-              _openSupport(ticketId: t);
-            }
-          case 'friend' || 'friend_table' || 'gift_received' || 'social_transfer':
-            if (from.isNotEmpty) _openProfile({'id': from, 'name': data['from_name']});
-          default:
-            break;
-        }
-        _notiTick.value++;
-      },
-      onDelete: (n) async {
-        final id = '${n['id'] ?? ''}';
-        if (id.isEmpty) return;
-        _setNotiLocal(id, null);
-        _notiTick.value++;
-        try {
-          await _api.deleteNotification(id);
-        } catch (_) {}
-      },
-      onClearAll: () async {
-        try {
-          await _api.clearNotifications();
-          final fresh = await _api.notifications();
-          if (mounted) setState(() => _notifications = fresh);
-        } catch (_) {
-          if (mounted) setState(() => _notifications = {..._notifications, 'unread': 0, 'notifications': const []});
-        }
-        _notiTick.value++;
-      },
       onAction: (n, action) async {
         final data = _map(n['data']);
         switch (action) {
@@ -5277,10 +5183,8 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
             });
           case 'accept':
             await _acceptFriend('${data['from_id'] ?? ''}');
-            _setNotiLocal('${n['id']}', (r) => {...r, 'read': true, 'data': {...data, 'settled': true}});
           case 'decline':
             await _declineFriend('${data['from_id'] ?? ''}');
-            _setNotiLocal('${n['id']}', (r) => {...r, 'read': true, 'data': {...data, 'settled': true}});
           case 'ticket':
             if (mounted) Navigator.of(context).pop();
             _openSupport(ticketId: '${data['ticket_id'] ?? ''}');
@@ -5370,11 +5274,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       MaterialPageRoute<void>(
         builder: (_) => SettingsScreen(
           onDeleteGameData: () async { await _api.deleteGameAccount(); },
-          onNotificationPrefs: (prefs) async {
-            await _api.setNotificationPrefs(prefs);
-            _account = {..._account, 'notification_prefs': {..._map(_account['notification_prefs']), ...prefs}};
-          },
-          notificationPrefs: _map(_account['notification_prefs']),
+          onNotificationPrefs: (prefs) async { await _api.setNotificationPrefs(prefs); },
           onSupportTicket: (topic, message, orderId) => _api.supportTicket(topic: topic, message: message, orderId: orderId),
           profile: _profile,
           preferences: _preferences,
@@ -5506,8 +5406,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     if (lower.contains('auth_not_configured') || lower.contains('supabase_not_configured')) return 'Test sunucusunun Supabase bağlantısı eksik.';
     if (lower.contains('socketexception') || lower.contains('connection refused') || lower.contains('connection_refused')) return 'Oyun sunucusuna ulaşılamadı. USB/backend bağlantısını kontrol et.';
     if (lower.contains('timeoutexception') || lower.contains('timeout')) return 'Oyun sunucusu hazırlanıyor. Birkaç saniye sonra tekrar dene.';
-    final shortKey = key.length > 32 ? key.substring(0, 32) : key;
-    return messages[key] ?? 'İşlem şu an tamamlanamadı. Lütfen tekrar dene. (kod: $shortKey)';
+    return messages[key] ?? 'İşlem şu an tamamlanamadı. Lütfen tekrar dene.';
   }
 
   static int _integer(dynamic value, {int fallback = 0}) => value is num ? value.toInt() : int.tryParse('$value') ?? fallback;
