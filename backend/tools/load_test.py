@@ -20,6 +20,7 @@ import httpx
 
 
 SIMULATE_DEVICES = False
+SOAK = False  # --soak: maç bitince oyuncu yeni masaya oturur (uzun süre testi)
 
 
 class Stats:
@@ -28,6 +29,7 @@ class Stats:
         self.errors: dict[str, int] = {}
         self.ok = 0
         self.moves = 0
+        self.matches = 0
 
     def add(self, dt: float, code: str | None):
         self.lat.append(dt)
@@ -68,30 +70,34 @@ async def player(base: str, stats: Stats, deadline: float, idx: int, mode: str =
         body = {'player_id': pid, 'account_token': tok, 'name': f'Yuk{idx}'}
         if mode == 'quick':
             body.update({'entry_fee': 500, 'turbo': False, 'variant': 'non_fold', 'team_mode': 'solo', 'rounds': 1, 'assisted': True})
-        room = await call(c, stats, 'POST', path, json=body)
-        if not room:
-            return
-        rid, seat, rtok = room['room_id'], room['seat'], room['reconnect_token']
         while time.time() < deadline:
-            st = await call(c, stats, 'GET', f'/api/game/{rid}', params={'seat': seat, 'reconnect_token': rtok})
-            if not st:
-                await asyncio.sleep(1.0); continue
-            st = st.get('state', st)
-            if st.get('phase') == 'finished':
-                break
-            if st.get('current_seat') == seat and st.get('started'):
-                if st.get('phase') == 'draw':
-                    await call(c, stats, 'POST', f'/api/game/{rid}/action', json={'seat': seat, 'kind': 'draw_stock', 'reconnect_token': rtok})
-                    continue
-                if st.get('phase') == 'discard':
-                    me = next(p for p in st['players'] if p['seat'] == seat)
-                    hand = [t for t in me.get('hand', []) if not t.get('joker')] or me.get('hand', [])
-                    if hand:
-                        out = await call(c, stats, 'POST', f'/api/game/{rid}/action', json={'seat': seat, 'kind': 'discard', 'payload': {'tile_id': hand[0]['id']}, 'reconnect_token': rtok})
-                        if out is not None:
-                            stats.moves += 1
-                    continue
-            await asyncio.sleep(0.8)
+          room = await call(c, stats, 'POST', path, json=body)
+          if not room:
+              return
+          stats.matches += 1
+          rid, seat, rtok = room['room_id'], room['seat'], room['reconnect_token']
+          while time.time() < deadline:
+              st = await call(c, stats, 'GET', f'/api/game/{rid}', params={'seat': seat, 'reconnect_token': rtok})
+              if not st:
+                  await asyncio.sleep(1.0); continue
+              st = st.get('state', st)
+              if st.get('phase') == 'finished':
+                  break
+              if st.get('current_seat') == seat and st.get('started'):
+                  if st.get('phase') == 'draw':
+                      await call(c, stats, 'POST', f'/api/game/{rid}/action', json={'seat': seat, 'kind': 'draw_stock', 'reconnect_token': rtok})
+                      continue
+                  if st.get('phase') == 'discard':
+                      me = next(p for p in st['players'] if p['seat'] == seat)
+                      hand = [t for t in me.get('hand', []) if not t.get('joker')] or me.get('hand', [])
+                      if hand:
+                          out = await call(c, stats, 'POST', f'/api/game/{rid}/action', json={'seat': seat, 'kind': 'discard', 'payload': {'tile_id': hand[0]['id']}, 'reconnect_token': rtok})
+                          if out is not None:
+                              stats.moves += 1
+                      continue
+              await asyncio.sleep(0.8)
+          if not SOAK:
+              break
 
 
 async def main():
@@ -100,11 +106,14 @@ async def main():
     ap.add_argument('--players', type=int, default=100)
     ap.add_argument('--seconds', type=int, default=60)
     ap.add_argument('--ramp', type=float, default=10.0, help='oyuncuların kaç saniyede katılacağı')
+    ap.add_argument('--soak', action='store_true', help='uzun süre testi: maç bitince yeni masa')
     ap.add_argument('--simulate-devices', action='store_true', help='yalnızca yerel test: her oyuncuya ayrı X-Forwarded-For')
     ap.add_argument('--mode', choices=['practice', 'quick'], default='quick', help='quick: 4 gerçek oyunculu masalar; practice: herkese 3 botlu masa (en ağır senaryo)')
     a = ap.parse_args()
     global SIMULATE_DEVICES
     SIMULATE_DEVICES = bool(a.simulate_devices)
+    global SOAK
+    SOAK = bool(a.soak)
     stats = Stats()
     deadline = time.time() + a.seconds
     tasks = []
@@ -115,7 +124,7 @@ async def main():
     lat = sorted(stats.lat) or [0.0]
     pct = lambda p: lat[min(len(lat) - 1, int(len(lat) * p))] * 1000
     total = stats.ok + sum(stats.errors.values())
-    print(f'mod={a.mode} oyuncu={a.players} sure={a.seconds}s istek={total} basarili={stats.ok} hamle={stats.moves}')
+    print(f'mod={a.mode} oyuncu={a.players} sure={a.seconds}s istek={total} basarili={stats.ok} hamle={stats.moves} masa={stats.matches}')
     print(f'hata_orani=%{100 * (total - stats.ok) / max(1, total):.2f} hatalar={stats.errors}')
     print(f'gecikme ms: ort={statistics.mean(lat) * 1000:.0f} p50={pct(.5):.0f} p95={pct(.95):.0f} p99={pct(.99):.0f} max={lat[-1] * 1000:.0f}')
     print(f'istek/sn={total / a.seconds:.1f}')

@@ -402,6 +402,24 @@ class GameApiClient {
     }
   }
 
+  /// Uygulama arka plandan döndü (madde 36/42). Android ağ bağlantısını
+  /// arka planda sessizce koparabilir; soket "açık" görünüp veri getirmeyebilir.
+  /// Kısa aradan sonra yalnız durum tazelenir; 5 sn'den uzun arada soket de
+  /// beklemeden yeniden kurulur (ping zaman aşımı olan 12 sn beklenmez).
+  Future<void> resumeFromBackground(Duration away) async {
+    if (_disposed || _intentionalLeave) return;
+    await refresh();
+    if (away < const Duration(seconds: 5)) return;
+    _reconnectTimer?.cancel();
+    _reconnectAttempts = 0;
+    _awaitingPong = false;
+    _heartbeat?.cancel();
+    final old = _socket;
+    _socket = null;
+    unawaited(old?.close());
+    await _connectSocket();
+  }
+
   Future<void> refresh() async {
     final id = roomId;
     final token = reconnectToken;

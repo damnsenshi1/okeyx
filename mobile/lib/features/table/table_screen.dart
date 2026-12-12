@@ -228,10 +228,28 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
 
   /// Uygulama arka plandan dönünce masayı hemen yenile ve soketi yeniden kur
   /// (telefon uyku/ağ değişimi sonrası el ve sıra bilgisi doğru gelsin).
+  DateTime? _backgroundAt;
+
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused || state == AppLifecycleState.hidden) {
+      _backgroundAt ??= DateTime.now();
+      return;
+    }
     if (state == AppLifecycleState.resumed && mounted) {
-      unawaited(_api.refresh());
+      final away = _backgroundAt == null ? Duration.zero : DateTime.now().difference(_backgroundAt!);
+      _backgroundAt = null;
+      // Arka planda biriken uçuş/animasyon kalıntıları temizlenir; masa sunucudaki
+      // gerçek durumdan yeniden çizilir (taş görünmez kalmasın).
+      if (away > const Duration(seconds: 2)) {
+        setState(() {
+          _flights.clear();
+          _flyHidden.clear();
+          _flyHiddenAt.clear();
+          _myOptimisticDiscard = null;
+        });
+      }
+      unawaited(_api.resumeFromBackground(away));
     }
   }
 

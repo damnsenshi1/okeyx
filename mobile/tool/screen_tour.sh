@@ -284,6 +284,15 @@ for sz in "720x1520:280:kucuk_telefon" "1080x2400:420:genis_telefon" "1600x2560:
   a 10 shell wm size "$wh"; a 10 shell wm density "$dpi"; sleep 6; dismiss >/dev/null; shot "masa_ekran_$ad"
 done
 a 10 shell wm size reset; a 10 shell wm density reset; sleep 6
+# Arka plandan dönüş (madde 36/42): ana ekrana çık, bekle, uygulamaya dön; masa canlı mı?
+for bekle in 10 60; do
+  a 10 shell input keyevent 3; sleep "$bekle"
+  a 20 shell am start -n $APP/.MainActivity >/dev/null; sleep 8
+  shot "masa_donus_${bekle}sn"
+  CANLI=0
+  for _ in 1 2 3 4 5; do if seen "Sunucuya gidiş-dönüş:" "CANLI"; then CANLI=1; break; fi; sleep 2; done
+  echo "arka_plan_donus_${bekle}sn: masa_canli=$CANLI" | tee -a "$OUT/olcum.txt"
+done
 tap "Oyun menüsü" "Menü" >/dev/null && { sleep 2; shot oyun_menusu; a 10 shell input keyevent 4; sleep 2; }
 for i in 4 5 6; do sleep 8; shot "masa_101_$i"; done
 sleep 40
