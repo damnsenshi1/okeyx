@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import secrets
 from fastapi import APIRouter, Header, HTTPException
+import hashlib
+import hmac
 from pydantic import BaseModel
 
 from app.core.config import settings
@@ -343,16 +345,37 @@ def phase4_google_verify(body: GoogleVerifyIn, x_account_token: str | None = Hea
     svc = _svc()
     product = next((x for x in svc._global()["config"].get("billing_products", []) if x["sku"] == body.product_id), None)
     if not product:
+        from app.services.phase4_service import DEFAULT_PHASE4_CONFIG
+        product = next((x for x in DEFAULT_PHASE4_CONFIG.get("billing_products", []) if x["sku"] == body.product_id), None)
+    if not product:
         raise HTTPException(404, "sku_not_found")
+    subscription = product.get("kind") == "subscription" or body.product_id == "okeyx.elite.monthly"
     try:
-        data = client.verify_product(body.product_id, body.purchase_token)
+        data = (client.verify_subscription(body.product_id, body.purchase_token) if subscription
+                else client.verify_product(body.product_id, body.purchase_token))
     except GooglePlayError as exc:
         raise HTTPException(402, exc.code)
+    external_ids = data.get("externalAccountIdentifiers") or {}
+    bound_account = (external_ids.get("obfuscatedExternalAccountId") if isinstance(external_ids, dict) else None) or data.get("obfuscatedExternalAccountId")
     order_id = str(data.get("orderId") or "")
-    out = svc.grant_verified_purchase(body.player_id, body.product_id, order_id, price_hint_to_minor(str(product.get("price_hint", ""))), "TRY", "google_play")
+    expected_account = hashlib.sha256(body.player_id.encode("utf-8")).hexdigest()
+    if bound_account and not hmac.compare_digest(str(bound_account), expected_account):
+        raise HTTPException(403, "purchase_account_mismatch")
+    if not bound_account:
+        prior = svc._global().get("receipts", {}).get(f"google_play:{order_id}")
+        if not prior or prior.get("player_id") != body.player_id:
+            raise HTTPException(403, "purchase_account_binding_required")
+    out = svc.grant_verified_purchase(
+        body.player_id, body.product_id, order_id,
+        price_hint_to_minor(str(product.get("price_hint", ""))), "TRY", "google_play",
+        elite_expiry_epoch=data.get("expiryEpoch") if subscription else None,
+    )
     if out.get("ok"):
         try:
-            client.acknowledge(body.product_id, body.purchase_token)
+            if subscription:
+                client.acknowledge_subscription(body.product_id, body.purchase_token)
+            else:
+                client.acknowledge(body.product_id, body.purchase_token)
         except Exception:
             pass  # Google 3 gün içinde tekrar sorar; hediye zaten bir kez verildi
     return out

@@ -1,6 +1,8 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:crypto/crypto.dart';
 import '../../widgets/okx_kit.dart';
 import '../../design/okx_assets.dart';
 
@@ -52,6 +54,7 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
   void initState() {
     super.initState();
     _tab = widget.initialTab.clamp(0, 3);
+    _commerce.obfuscatedAccountId = sha256.convert(utf8.encode(widget.api.profile.userId)).toString();
     _commerce.serverVerify = widget.api.googleVerifyPurchase;
     unawaited(_commerce.initialize(
       onVerified: (_) async {
@@ -289,7 +292,7 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
               final price = play?.price ?? '${product['price_hint'] ?? 'Play Store'}';
               final normalPrice = '${offer['normal_price_hint'] ?? ''}';
               final isWelcome = '${offer['id']}' == 'welcome_72h';
-              final consumable = product['kind'] != 'non_consumable';
+              final consumable = product['kind'] == 'consumable';
               return Container(
                 width: widget.compact ? 286 : 328,
                 padding: const EdgeInsets.all(11),
@@ -374,7 +377,7 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
     final sku = '${product['sku'] ?? ''}';
     final play = _commerce.product(sku);
     final price = play?.price ?? '${product['price_hint'] ?? 'Play Store'}';
-    final consumable = product['kind'] != 'non_consumable';
+    final consumable = product['kind'] == 'consumable';
     return _card(
       width: widget.compact ? 180 : 220,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -611,9 +614,9 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
             )
           : FilledButton.icon(
               style: FilledButton.styleFrom(backgroundColor: const Color(0xFFB48CFF), foregroundColor: const Color(0xFF1C1030)),
-              onPressed: _busy ? null : () => unawaited(_purchase('${elite['sku'] ?? 'okeyx.elite.month'}', true)),
+              onPressed: _busy ? null : () => unawaited(_purchase('${elite['sku'] ?? 'okeyx.elite.monthly'}', false)),
               icon: const Icon(Icons.diamond_rounded, size: 16),
-              label: Text('ELITE OL • ${_commerce.product('${elite['sku'] ?? 'okeyx.elite.month'}')?.price ?? '30 GÜN'}', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w900)),
+              label: Text('ELITE OL • ${_commerce.product('${elite['sku'] ?? 'okeyx.elite.monthly'}')?.price ?? '30 GÜN'}', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w900)),
             ),
     );
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

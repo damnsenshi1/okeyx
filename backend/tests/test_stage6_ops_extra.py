@@ -1,4 +1,5 @@
 import base64
+import hashlib
 import json
 import time
 import uuid
@@ -81,6 +82,7 @@ def test_google_refund_sync_reverses_coins(monkeypatch):
     monkeypatch.setattr(settings, 'google_play_service_account_json', 'configured')
     pid = 'rf-' + uuid.uuid4().hex[:6]
     h = _player(pid)
+    state['account_id'] = hashlib.sha256(pid.encode('utf-8')).hexdigest()
     before = STORE.get(pid)['chips']
     r = client.post('/api/phase4/store/google-verify', json={'player_id': pid, 'product_id': 'okeyx.gold.50000', 'purchase_token': order_tok}, headers=h)
     assert r.json()['ok']

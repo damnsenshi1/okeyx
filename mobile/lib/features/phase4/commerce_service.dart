@@ -18,6 +18,7 @@ class CommerceService {
   final Set<String> _consumableProductIds = {};
   void Function(Map<String, dynamic>)? onVerified;
   void Function(String)? onStatus;
+  String? obfuscatedAccountId;
   /// Oyun sunucusu doğrulaması (cüzdan orada tutulur). Verilmezse eski Supabase fonksiyonuna düşer.
   Future<Map<String, dynamic>> Function(String productId, String purchaseToken)? serverVerify;
 
@@ -62,7 +63,7 @@ class CommerceService {
       return const CommerceResult(false, 'Ürün Google Play test kanalında bulunamadı.');
     }
     if (consumable) _consumableProductIds.add(sku);
-    final param = PurchaseParam(productDetails: product);
+    final param = PurchaseParam(productDetails: product, applicationUserName: obfuscatedAccountId);
     final started = consumable
         // Keep the Play token available until the game server grants the item.
         // A network/server failure must leave the purchase retryable.
@@ -71,7 +72,7 @@ class CommerceService {
     return CommerceResult(started, started ? 'Google Play açıldı.' : 'Satın alma başlatılamadı.');
   }
 
-  Future<void> restore() => _iap.restorePurchases();
+  Future<void> restore() => _iap.restorePurchases(applicationUserName: obfuscatedAccountId);
 
   Future<void> _handlePurchases(List<PurchaseDetails> purchases) async {
     for (final purchase in purchases) {
