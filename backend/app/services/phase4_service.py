@@ -346,6 +346,15 @@ DEFAULT_PHASE4_CONFIG: dict[str, Any] = {
 }
 
 
+
+def _slim_old_rng(events:list)->None:
+    """Son 50 kayıt dışındakilerde ayrıntılı sonucu (makara/kart dökümü) at; yalnız
+    RTP hesabının ihtiyacı olan 'action' kalır. Kayıt başına ~1 KB → ~0,15 KB."""
+    for ev in events[:-50]:
+        out=ev.get("outcome")
+        if isinstance(out,dict) and len(out)>1:
+            ev["outcome"]={"action":out.get("action")} if out.get("action") else {}
+
 class Phase4Service:
     def __init__(self, store: AccountStore):
         self.store = store
@@ -1336,7 +1345,7 @@ class Phase4Service:
                     out["event_bonus_coins"]=event_bonus
                     out["event_bonus_percent"]=bonus_percent
                     out["event_title"]=str(active_events[0].get("title") or "Canlı Etkinlik")
-            ev={"id":uuid.uuid4().hex[:14],"player_id":player_id,"game":game,"wager_coins":int(out.get("wager",0)),"payout_coins":payout,"event_bonus_coins":event_bonus,"outcome":deepcopy(out),"created_at":_now()};self._global()["rng_events"].append(ev);self._global()["rng_events"]=self._global()["rng_events"][-2000:]
+            ev={"id":uuid.uuid4().hex[:14],"player_id":player_id,"game":game,"wager_coins":int(out.get("wager",0)),"payout_coins":payout,"event_bonus_coins":event_bonus,"outcome":deepcopy(out),"created_at":_now()};self._global()["rng_events"].append(ev);self._global()["rng_events"]=self._global()["rng_events"][-2000:];_slim_old_rng(self._global()["rng_events"])
             if payout+event_bonus>=100000:self.store.record_activity('big_win',player_id,f'{a["name"]} Şans Salonu’nda {payout+event_bonus:,} altın kazandı'.replace(',', '.'),{'game':game,'coins':payout+event_bonus})
             self.store._save();out.update({"ok":True,"wallet":{"coins":a["chips"],"diamonds":a["diamonds"],"tickets":a["tickets"],"slot_vouchers":deepcopy(a["slot_vouchers"] )}});return out
 

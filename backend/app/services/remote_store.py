@@ -92,14 +92,40 @@ class SupabaseKV:
                 raise RemoteStoreError(f'delete_failed:{r.status_code}:{r.text[:200]}')
 
 
+RNG_PREFIX = 'rng:'
+P4_PREFIX = 'p4:'
+RNG_BUCKET_SECONDS = 3600
+
+
 def split_state(data: dict) -> dict[str, Any]:
-    """AccountStore._data -> düz anahtar sözlüğü."""
+    """AccountStore._data -> düz anahtar sözlüğü.
+
+    Şans oyunu kayıtları (phase4.rng_events, ~2 MB) ayrı saatlik satırlara bölünür:
+    eskiden her çevirmede bütün phase4 satırı Supabase'e yeniden gönderiliyordu
+    (2 sn'de bir ~2 MB → Render'da saatte ~1 GB giden trafik). Artık yalnız içinde
+    bulunulan saatin küçük satırı değişir; eski saatler bir kez yazılır.
+    """
     rows: dict[str, Any] = {}
     for pid, acc in (data.get('accounts') or {}).items():
         rows[f'account:{pid}'] = acc
     for name, value in data.items():
-        if name != 'accounts':
-            rows[f'global:{name}'] = value
+        if name == 'accounts':
+            continue
+        if name == 'phase4' and isinstance(value, dict):
+            # phase4'ün her alanı kendi satırında: bir slot çevirmesi yalnız küçük
+            # sayaç satırlarını değiştirir; config/denetim kaydı yeniden gönderilmez.
+            for sub, sub_value in value.items():
+                if sub == 'rng_events':
+                    buckets: dict[str, list] = {}
+                    for ev in sub_value or []:
+                        at = int((ev or {}).get('created_at') or 0)
+                        buckets.setdefault(f'{RNG_PREFIX}{at // RNG_BUCKET_SECONDS}', []).append(ev)
+                    rows.update(buckets)
+                else:
+                    rows[f'{P4_PREFIX}{sub}'] = sub_value
+            rows['global:phase4'] = {'_split': 1}
+            continue
+        rows[f'global:{name}'] = value
     return rows
 
 
@@ -107,11 +133,40 @@ def merge_state(rows: dict[str, Any], base: dict) -> dict:
     """Uzaktan gelen satırlardan AccountStore._data üret (base varsayılanları korur)."""
     data = {k: (dict(v) if isinstance(v, dict) and k == 'accounts' else v) for k, v in base.items()}
     data['accounts'] = {}
+    rng: list[tuple[int, list]] = []
+    p4_parts: dict[str, Any] = {}
     for key, value in rows.items():
         if key.startswith('account:'):
             data['accounts'][key[len('account:'):]] = value
         elif key.startswith('global:'):
             data[key[len('global:'):]] = value
+        elif key.startswith(P4_PREFIX):
+            p4_parts[key[len(P4_PREFIX):]] = value
+        elif key.startswith(RNG_PREFIX):
+            try:
+                rng.append((int(key[len(RNG_PREFIX):]), list(value or [])))
+            except ValueError:
+                pass
+    if p4_parts or isinstance(data.get('phase4'), dict) and data['phase4'].get('_split'):
+        phase4 = dict(data.get('phase4') or {}) if isinstance(data.get('phase4'), dict) else {}
+        phase4.pop('_split', None)
+        phase4.update(p4_parts)
+        data['phase4'] = phase4
+    if rng:
+        phase4 = data.get('phase4')
+        if not isinstance(phase4, dict):
+            phase4 = {}
+            data['phase4'] = phase4
+        # Eski biçim (rng_events phase4 içinde) ile yeni saatlik satırlar birleşir; kimlikle tekilleşir.
+        merged = list(phase4.get('rng_events') or [])
+        seen = {str(e.get('id')) for e in merged if isinstance(e, dict)}
+        for _, chunk in sorted(rng):
+            for ev in chunk:
+                if isinstance(ev, dict) and str(ev.get('id')) not in seen:
+                    merged.append(ev)
+                    seen.add(str(ev.get('id')))
+        merged.sort(key=lambda e: int((e or {}).get('created_at') or 0))
+        phase4['rng_events'] = merged[-2000:]
     return data
 
 

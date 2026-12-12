@@ -1270,6 +1270,10 @@ class AccountStore:
             result={'ok':True,'gift':item,'cost':0,'wallet':{'coins':int(a.get('chips',0) or 0)}}
             if request_id:
                 requests[request_id]={'fingerprint':fingerprint,'result':deepcopy(result)}
+                # Tekrar-gönderim koruması yalnız yakın geçmiş için gerekir; sınırsız büyüyüp
+                # hesabı (ve her senkronu) şişiriyordu. Son 60 istek tutulur.
+                if len(requests)>60:
+                    for old_key in list(requests)[:len(requests)-60]:requests.pop(old_key,None)
                 if len(requests)>100:
                     for key in list(requests)[:-80]:requests.pop(key,None)
             # Masa içi hediyeler (domates, çay…) ekranda zaten oynar; telefona

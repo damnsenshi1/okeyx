@@ -282,8 +282,14 @@ def _with_restriction(player_id:str,account:dict)->dict:
     bitiş tarihini gösterir. Sunucu tarafında da oyun/sohbet/mağaza uçları
     ayrıca reddeder (istemciye güvenilmez)."""
     san=_sanctions(player_id)
-    if isinstance(account,dict) and 'ledger' in account:
-        account=dict(account);account.pop('ledger',None)  # hareket kaydı ayrı uçtan gelir (yük hafif kalsın)
+    if isinstance(account,dict):
+        # Uygulamaya giden hesap yükü hafif kalsın: bu alanların her biri kendi ucundan
+        # gelir ya da yalnız sunucuda gerekir. Eskiden tek hesap yanıtı ~130 KB'tı
+        # (Render'daki giden trafiğin büyük kısmı lobi yenilemelerinden geliyordu).
+        account=dict(account)
+        for heavy in ('ledger','notifications','gift_requests','match_history','purchase_history','coin_transfers','notif_meta'):
+            account.pop(heavy,None)
+        if isinstance(account.get('gifts_received'),list):account['gifts_received']=account['gifts_received'][:12]
     if san.get('banned') or san.get('muted') or san.get('table_banned') or san.get('chat_locked'):
         account=dict(account)
         account['restriction']={'banned':bool(san.get('banned')),'ban':san.get('ban'),'muted':bool(san.get('muted')),'mute':san.get('mute'),
