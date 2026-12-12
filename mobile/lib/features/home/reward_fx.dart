@@ -92,7 +92,9 @@ class _PrizeWheelDialogState extends State<PrizeWheelDialog> with TickerProvider
   @override
   Widget build(BuildContext context) {
     final size = MediaQuery.sizeOf(context);
-    final h = math.min(math.min(size.height * .96, 680.0), size.width * 1.45);
+    // Scale by both axes: the original height ratio made the wheel wider than
+    // a narrow portrait screen (360 px) even though its height fit.
+    final h = math.min(math.min(size.height * .96, 680.0), size.width * 1.2);
     final k = h / Okx3D.wheelCanvas.height;
     final w = Okx3D.wheelCanvas.width * k;
     final r = Okx3D.wheelFaceR * k;

@@ -22,6 +22,7 @@ STATUS = Counter()           # '2xx','4xx','5xx'
 SLOW: deque = deque(maxlen=50)   # son yavaş istekler
 ERRORS: deque = deque(maxlen=50)  # son 5xx / istisnalar
 ROUTE_MS: dict[str, deque] = {}
+ENDPOINT_IO: dict[str, dict] = {}
 _ROUTE_KEYS = ('/lobby/rooms', '/lobby/quick', '/action', '/chat', '/spectate', '/manage')
 
 
@@ -50,7 +51,38 @@ def snapshot() -> dict:
             key: {'n': len(samples), 'p50_ms': _pct_ms(samples, 50), 'p95_ms': _pct_ms(samples, 95)}
             for key, samples in ROUTE_MS.items()
         },
+        # Route templates and byte totals only: never retain player IDs,
+        # tokens, query strings, request bodies, or response contents.
+        'endpoint_io': {key: {
+            'requests': value['requests'],
+            'request_bytes': value['request_bytes'],
+            'response_bytes': value['response_bytes'],
+            'status_counts': dict(value['status_counts']),
+        } for key, value in ENDPOINT_IO.items()},
     }
+
+
+def _endpoint_key(request: Request, status_code: int) -> str:
+    route = request.scope.get('route')
+    template = getattr(route, 'path', None)
+    if not template:
+        # Unknown/unmatched paths are grouped instead of retaining arbitrary
+        # caller-supplied path segments.
+        template = '/unmatched'
+    return f'{request.method} {template} {status_code}'
+
+
+def _record_endpoint_io(key: str, status_code: int, request_bytes: int, response_bytes: int) -> None:
+    row = ENDPOINT_IO.setdefault(key, {
+        'requests': 0,
+        'request_bytes': 0,
+        'response_bytes': 0,
+        'status_counts': Counter(),
+    })
+    row['requests'] += 1
+    row['request_bytes'] += max(0, request_bytes)
+    row['response_bytes'] += max(0, response_bytes)
+    row['status_counts'][str(status_code)] += 1
 
 
 async def observability_middleware(request: Request, call_next):
@@ -75,4 +107,25 @@ async def observability_middleware(request: Request, call_next):
     if bucket:
         ROUTE_MS.setdefault(bucket, deque(maxlen=200)).append(dt)
     response.headers['X-Request-Id'] = rid
+
+    # Count bytes as Starlette sends the body. This also handles streaming
+    # responses without buffering them or changing their contents.
+    endpoint_key = _endpoint_key(request, response.status_code)
+    try:
+        request_bytes = max(0, int(request.headers.get('content-length', '0') or 0))
+    except (TypeError, ValueError):
+        request_bytes = 0
+    body_iterator = response.body_iterator
+
+    async def count_response_bytes():
+        response_bytes = 0
+        try:
+            async for chunk in body_iterator:
+                if isinstance(chunk, (bytes, bytearray, memoryview)):
+                    response_bytes += len(chunk)
+                yield chunk
+        finally:
+            _record_endpoint_io(endpoint_key, response.status_code, request_bytes, response_bytes)
+
+    response.body_iterator = count_response_bytes()
     return response

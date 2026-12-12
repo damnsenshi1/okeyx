@@ -44,6 +44,7 @@ class GameSession {
 class LobbyApiClient {
   final PlayerProfile profile;
   HttpClient? _http;
+  bool _voiceSignalBatchUnsupported = false;
 
   /// Hesap oturumu uygulama genelinde TEKTİR. Her yeni istemci örneği (masa, profil,
   /// şikâyet…) kendi başına bootstrap yaparsa sunucu oturumu döndürür ve diğer
@@ -1087,6 +1088,30 @@ class LobbyApiClient {
     // Her ICE adayı için hesap sorgusu yapılmasın: oturum anahtarı varsa doğrudan gönder.
     if ((accountToken ?? '').isEmpty) await ensureBootstrap();
     await _post('/api/live/voice', {'player_id': profile.userId, 'room_id': roomId, 'to': to, 'data': data}, headers: _authHeaders);
+  }
+
+  /// ICE candidate paketi: yeni backend bunu eski istemcilerin anlayacağı ayrı
+  /// voice_signal olaylarına açar. Eski backend 404 dönerse bu oturumda tekil
+  /// sinyallere geri döner.
+  Future<bool> voiceSignalBatch(String roomId, {String to = '', required List<Map<String, dynamic>> data}) async {
+    if (_voiceSignalBatchUnsupported) return false;
+    if ((accountToken ?? '').isEmpty) await ensureBootstrap();
+    try {
+      await _post('/api/live/voice/batch', {
+        'player_id': profile.userId,
+        'room_id': roomId,
+        'to': to,
+        'data': data,
+      }, headers: _authHeaders);
+      return true;
+    } on LobbyApiException catch (error) {
+      final code = error.code.toLowerCase();
+      if (code.contains('not found') || code == 'http_404') {
+        _voiceSignalBatchUnsupported = true;
+        return false;
+      }
+      rethrow;
+    }
   }
 
   /// Sesli sohbet tanı kaydı (bağlantı kuruldu/koptu, doğrudan mı aracı mı).
