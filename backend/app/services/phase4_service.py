@@ -144,6 +144,8 @@ DEFAULT_PHASE4_CONFIG: dict[str, Any] = {
         {"sku":"okeyx.elite.monthly","kind":"subscription","title":"ELITE Üyelik • 30 Gün","coins":0,"diamonds":0,"slot_vouchers":{},"elite_days":30,"price_hint":"₺99,90","value_label":"ELITE","first_purchase":False},
         {"sku":"okeyx.elite.month","kind":"consumable","title":"ELITE 30 Gün (eski fiş)","coins":0,"diamonds":0,"slot_vouchers":{},"elite_days":30,"price_hint":"₺99,90","enabled":False,"first_purchase":False},
         {"sku":"okeyx.pass.s1","kind":"non_consumable","title":"Okey Pass Premium","coins":0,"diamonds":0,"slot_vouchers":{},"premium_pass":True,"price_hint":"₺149,90","first_purchase":False},
+        {"sku":"okeyx.cosmetic.obsidian","kind":"non_consumable","title":"Obsidyen Kozmetik Seti","coins":0,"diamonds":0,"slot_vouchers":{},"inventory":["rack_obsidian","tiles_obsidian","cloth_obsidian"],"first_purchase":False},
+        {"sku":"okeyx.cosmetic.royal","kind":"non_consumable","title":"Kraliyet Kozmetik Seti","coins":0,"diamonds":0,"slot_vouchers":{},"inventory":["rack_royal","tiles_royal","cloth_royal","frame_royal"],"first_purchase":False},
     ],
     "offers": [
         {"id":"welcome_72h","sku":"okeyx.starter.1","title":"VIP'E HOŞ GELDİN","badge":"VIP 1 • TEK SEFER","duration_seconds":72*3600,"normal_price_hint":"₺29,99","enabled":True},
@@ -408,6 +410,15 @@ class Phase4Service:
                 if prod.get("sku")=="okeyx.elite.month" and "okeyx.elite.month" not in skus:
                     cfg.setdefault("billing_products",[]).append(deepcopy(prod))
             cfg["elite_member_version"]=1
+            cfg["version"]=int(cfg.get("version",1))+1
+        if int(cfg.get("billing_cosmetics_version", 0)) < 1:
+            # Existing persisted catalogs are upgraded additively: staff edits and
+            # players' ownership are preserved while the Play one-time products land.
+            skus={str(x.get("sku")) for x in cfg.get("billing_products",[]) if isinstance(x,dict)}
+            for product in DEFAULT_PHASE4_CONFIG["billing_products"]:
+                if str(product.get("sku", "")).startswith("okeyx.cosmetic.") and product["sku"] not in skus:
+                    cfg.setdefault("billing_products",[]).append(deepcopy(product))
+            cfg["billing_cosmetics_version"]=1
             cfg["version"]=int(cfg.get("version",1))+1
         if int(cfg.get("store_cleanup_version", 0)) < 1:
             # Oyunda görünür etkisi olmayan ürünler (avatar rozetleri, unvanlar)
@@ -952,6 +963,9 @@ class Phase4Service:
             if product.get("first_purchase") and any(r.get("player_id") == player_id and r.get("status") == "verified" for r in receipts.values()):
                 return {"ok": False, "code": "first_purchase_only"}
             grant = {"coins": int(product.get("coins", 0)), "diamonds": int(product.get("diamonds", 0)), "tickets": int(product.get("tickets", 0)), "slot_vouchers":{str(k):int(v) for k,v in (product.get("slot_vouchers") or {}).items()}, "inventory": list(product.get("inventory", [])), "premium_pass": bool(product.get("premium_pass"))}
+            inventory_before = set(a.get("inventory") or [])
+            grant["inventory_preowned"] = [item for item in grant["inventory"] if item in inventory_before]
+            grant["inventory_added"] = [item for item in grant["inventory"] if item not in inventory_before]
             a["chips"] += grant["coins"]
             a["diamonds"] += grant["diamonds"]
             a["tickets"] += grant["tickets"]
@@ -1013,6 +1027,29 @@ class Phase4Service:
                 other_active = any(x is not r and x.get("player_id") == r["player_id"] and x.get("sku") == r["sku"] and x.get("status") == "verified" for x in self._global()["receipts"].values())
                 if not other_active:
                     a["okey_pass"]["premium"] = False
+            # Kalıcı kozmetik paketleri de Google iadesiyle geri alınır. Daha önce
+            # envanterde olan veya başka geçerli bir satın almanın verdiği ürün korunur.
+            other_receipt_items = {
+                item
+                for other in self._global()["receipts"].values()
+                if other is not r and other.get("player_id") == r["player_id"] and other.get("status") == "verified"
+                for item in (other.get("grant") or {}).get("inventory", [])
+            }
+            preowned = set(grant.get("inventory_preowned") or [])
+            for item_id in grant.get("inventory_added") or []:
+                if item_id in preowned or item_id in other_receipt_items or item_id not in a["inventory"]:
+                    continue
+                a["inventory"].remove(item_id)
+                cosmetic = next((x for x in self._global()["config"].get("cosmetics", []) if x.get("id") == item_id), None)
+                if cosmetic and a.get("equipped", {}).get(cosmetic.get("category")) == item_id:
+                    category = cosmetic.get("category")
+                    default = next((x.get("id") for x in self._global()["config"].get("cosmetics", []) if x.get("category") == category and x.get("default")), None)
+                    if default:
+                        if default not in a["inventory"]:
+                            a["inventory"].append(default)
+                        a["equipped"][category] = default
+                    else:
+                        a["equipped"].pop(category, None)
             vip = a["vip"]
             vip["lifetime_spend_minor"] = max(0, int(vip.get("lifetime_spend_minor", 0)) - int(r.get("amount_minor", 0)))
             self._recompute_vip(a)

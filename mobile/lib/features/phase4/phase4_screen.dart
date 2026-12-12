@@ -289,8 +289,7 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
               final sku = '${offer['sku'] ?? ''}';
               final product = bySku[sku] ?? const <String, dynamic>{};
               final play = _commerce.product(sku);
-              final price = play?.price ?? '${product['price_hint'] ?? 'Play Store'}';
-              final normalPrice = '${offer['normal_price_hint'] ?? ''}';
+              final price = play?.price ?? 'Google Play fiyatı';
               final isWelcome = '${offer['id']}' == 'welcome_72h';
               final consumable = product['kind'] == 'consumable';
               return Container(
@@ -320,8 +319,6 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
                       Text(product.isEmpty ? 'Süreli mağaza fırsatı' : _grantText(product), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 9.5, color: Colors.white70)),
                       const SizedBox(height: 3),
                       Row(children:[
-                        if(normalPrice.isNotEmpty) Text(normalPrice, style: const TextStyle(fontSize:9.0,color:Colors.white38,decoration:TextDecoration.lineThrough)),
-                        if(normalPrice.isNotEmpty) const SizedBox(width:5),
                         Text(price, style: const TextStyle(fontSize:10.5,color:OkeyXColors.gold,fontWeight:FontWeight.w900)),
                         const Spacer(),
                         Text('⏱ ${_offerRemaining(_int(offer['ends_at']))}', style: const TextStyle(fontSize: 10.5, color: Colors.white60)),
@@ -376,7 +373,7 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
   Widget _billingCard(Map<String, dynamic> product) {
     final sku = '${product['sku'] ?? ''}';
     final play = _commerce.product(sku);
-    final price = play?.price ?? '${product['price_hint'] ?? 'Play Store'}';
+    final price = play?.price ?? 'Google Play fiyatı';
     final consumable = product['kind'] == 'consumable';
     return _card(
       width: widget.compact ? 180 : 220,
