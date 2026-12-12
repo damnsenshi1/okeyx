@@ -155,8 +155,14 @@ jobs:
             exit 1
           fi
           mkdir -p mobile/build/upgrade-test
-          gh release download "$PREVIOUS_TAG" --repo "${{ github.repository }}" --pattern okeyx.apk --dir mobile/build/upgrade-test
-          PREVIOUS_APK=mobile/build/upgrade-test/okeyx.apk
+          # Releases have historically used both filenames. Prefer the current
+          # app-release.apk name, then fall back for older okeyx.apk releases.
+          if gh release download "$PREVIOUS_TAG" --repo "${{ github.repository }}" --pattern app-release.apk --dir mobile/build/upgrade-test; then
+            PREVIOUS_APK=mobile/build/upgrade-test/app-release.apk
+          else
+            gh release download "$PREVIOUS_TAG" --repo "${{ github.repository }}" --pattern okeyx.apk --dir mobile/build/upgrade-test
+            PREVIOUS_APK=mobile/build/upgrade-test/okeyx.apk
+          fi
           test -s "$PREVIOUS_APK"
           APKSIGNER=$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)
           test -x "$APKSIGNER"
