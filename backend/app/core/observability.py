@@ -57,6 +57,8 @@ def snapshot() -> dict:
             'requests': value['requests'],
             'request_bytes': value['request_bytes'],
             'response_bytes': value['response_bytes'],
+            'duration_ms_total': round(value['duration_ms_total'], 2),
+            'duration_ms_avg': round(value['duration_ms_total'] / value['requests'], 2) if value['requests'] else 0,
             'status_counts': dict(value['status_counts']),
         } for key, value in ENDPOINT_IO.items()},
     }
@@ -72,16 +74,18 @@ def _endpoint_key(request: Request, status_code: int) -> str:
     return f'{request.method} {template} {status_code}'
 
 
-def _record_endpoint_io(key: str, status_code: int, request_bytes: int, response_bytes: int) -> None:
+def _record_endpoint_io(key: str, status_code: int, request_bytes: int, response_bytes: int, duration_ms: float) -> None:
     row = ENDPOINT_IO.setdefault(key, {
         'requests': 0,
         'request_bytes': 0,
         'response_bytes': 0,
+        'duration_ms_total': 0.0,
         'status_counts': Counter(),
     })
     row['requests'] += 1
     row['request_bytes'] += max(0, request_bytes)
     row['response_bytes'] += max(0, response_bytes)
+    row['duration_ms_total'] += max(0.0, duration_ms)
     row['status_counts'][str(status_code)] += 1
 
 
@@ -125,7 +129,13 @@ async def observability_middleware(request: Request, call_next):
                     response_bytes += len(chunk)
                 yield chunk
         finally:
-            _record_endpoint_io(endpoint_key, response.status_code, request_bytes, response_bytes)
+            _record_endpoint_io(
+                endpoint_key,
+                response.status_code,
+                request_bytes,
+                response_bytes,
+                (time.perf_counter() - t0) * 1000.0,
+            )
 
     response.body_iterator = count_response_bytes()
     return response

@@ -26,5 +26,6 @@ def test_observability_counts_route_bytes_without_retaining_player_id():
     assert rows[key]['requests'] == 1
     assert rows[key]['request_bytes'] == len(b'{"name":"Oyuncu"}')
     assert rows[key]['response_bytes'] == len(response.content)
+    assert rows[key]['duration_ms_total'] >= rows[key]['duration_ms_avg'] >= 0
     assert rows[key]['status_counts'] == {'200': 1}
     assert 'private-player-id' not in str(rows)
