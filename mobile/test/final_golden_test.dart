@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:okeyx_mobile/features/notifications/notifications_panel.dart';
 import 'package:okeyx_mobile/features/table/table_screen.dart';
+import 'package:okeyx_mobile/widgets/gift_art.dart';
 import 'package:okeyx_mobile/widgets/real_rack.dart';
 import 'package:okeyx_mobile/widgets/tile_widget.dart';
 
@@ -142,4 +143,31 @@ void main() {
       await expectLater(find.byType(Scaffold), matchesGoldenFile('goldens/el_sonu_${view.$2}.png'));
     });
   }
+
+  testWidgets('hediye çizimleri görsel', (tester) async {
+    if (!Platform.environment.containsKey('OKEYX_GOLDENS')) return;
+    await _loadFonts();
+    tester.view.physicalSize = const Size(1200, 760);
+    tester.view.devicePixelRatio = 1;
+    final ids = GiftArt.ids.toList();
+    await tester.pumpWidget(MaterialApp(
+      debugShowCheckedModeBanner: false,
+      home: Scaffold(
+        backgroundColor: const Color(0xFF1C1236),
+        body: Wrap(spacing: 6, runSpacing: 6, children: [
+          for (final id in ids)
+            SizedBox(
+              width: 110,
+              height: 110,
+              child: Column(children: [
+                GiftArtIcon(id, size: 84),
+                Text(id, style: const TextStyle(color: Colors.white, fontSize: 11)),
+              ]),
+            ),
+        ]),
+      ),
+    ));
+    await tester.pump(const Duration(milliseconds: 50));
+    await expectLater(find.byType(Scaffold), matchesGoldenFile('goldens/hediyeler.png'));
+  });
 }

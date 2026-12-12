@@ -15,6 +15,7 @@ abstract final class GiftArt {
     'crown', 'trophy', 'diamond_ring', 'money_rain', 'gold_rain', 'confetti', 'fireworks', 'cake', 'rocket', 'sports_car', 'unicorn',
     'lightning', 'dragon',
     'rolling_pin', 'pan', 'watermelon', 'cabbage', 'snowball', 'pillow', 'rubber_duck', 'smelly_sock', 'onion', 'mud', 'disco_ball', 'party_popper',
+    'davul', 'zurna', 'duduk', 'kemence', 'tesbih', 'fener', 'maytap', 'halay',
   };
 
   /// [id] çizimini [center] merkezli, [size] boyutlu kutuya çizer.
@@ -601,6 +602,22 @@ abstract final class GiftArt {
           c.drawRect(const Rect.fromLTWH(-3, -5, 6, 10), _f([const Color(0xFFFFD45A), const Color(0xFFFF5A7A), const Color(0xFF7CFF8A), const Color(0xFF6CE5FF)][i % 4]));
           c.restore();
         }
+      case 'davul':
+        _davul(c);
+      case 'zurna':
+        _zurna(c);
+      case 'duduk':
+        _whistle(c);
+      case 'kemence':
+        _kemence(c);
+      case 'tesbih':
+        _tesbih(c);
+      case 'fener':
+        _fener(c, t);
+      case 'maytap':
+        _maytap(c, t);
+      case 'halay':
+        _halay(c);
       default:
         // Bilinmeyen hediye: altın kurdeleli paket.
         final box = RRect.fromRectAndRadius(const Rect.fromLTWH(-34, -18, 68, 54), const Radius.circular(6));
@@ -933,6 +950,191 @@ abstract final class GiftArt {
         ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4));
     }
   }
+
+  // ───── Yöresel hediyeler (madde 10): her biri kendi çizimiyle ─────
+
+  static void _davul(Canvas c) {
+    _shadow(c, 40, 70);
+    // Gövde: kırmızı-altın çizgili silindir, iki yanda deri.
+    final body = Rect.fromCenter(center: const Offset(0, 6), width: 84, height: 54);
+    c.drawRRect(RRect.fromRectAndRadius(body, const Radius.circular(10)), _g(body, const [Color(0xFFD23A2A), Color(0xFF7E1510)], begin: Alignment.topCenter, end: Alignment.bottomCenter));
+    for (var i = -2; i <= 2; i++) {
+      final x = i * 16.0;
+      c.drawLine(Offset(x - 8, -20), Offset(x + 8, 32), _s(const Color(0xFFF2C14E), 3));
+    }
+    c.drawOval(Rect.fromCenter(center: const Offset(-42, 6), width: 16, height: 56), _rg(const Offset(-42, 0), 30, const [Color(0xFFFFF4DA), Color(0xFFE2C79A)]));
+    c.drawOval(Rect.fromCenter(center: const Offset(-42, 6), width: 16, height: 56), _s(const Color(0xFF6B3A1E), 3));
+    c.drawOval(Rect.fromCenter(center: const Offset(42, 6), width: 16, height: 56), _rg(const Offset(42, 0), 30, const [Color(0xFFFFF4DA), Color(0xFFE2C79A)]));
+    c.drawOval(Rect.fromCenter(center: const Offset(42, 6), width: 16, height: 56), _s(const Color(0xFF6B3A1E), 3));
+    // Tokmak ve çubuk.
+    c.save();
+    c.translate(-18, -30);
+    c.rotate(-.7);
+    c.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(-3, -34, 6, 40), const Radius.circular(3)), _f(const Color(0xFF8A5A2B)));
+    c.drawCircle(const Offset(0, -36), 9, _rg(const Offset(-3, -39), 12, const [Color(0xFFFFE9B0), Color(0xFFB98A4E)]));
+    c.restore();
+    c.save();
+    c.translate(26, -28);
+    c.rotate(.55);
+    c.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(-2, -36, 4, 42), const Radius.circular(2)), _f(const Color(0xFFC79A5A)));
+    c.restore();
+    _shine(c, const Offset(-14, -8), 26, 8, .25);
+  }
+
+  static void _zurna(Canvas c) {
+    c.save();
+    c.rotate(-.55);
+    // Gövde: ince başlayıp kalınlaşan ahşap, ucunda geniş kalak.
+    final path = Path()
+      ..moveTo(-50, -5)
+      ..lineTo(28, -8)
+      ..quadraticBezierTo(44, -9, 52, -24)
+      ..lineTo(52, 24)
+      ..quadraticBezierTo(44, 9, 28, 8)
+      ..lineTo(-50, 5)
+      ..close();
+    c.drawPath(path, _g(const Rect.fromLTWH(-50, -24, 102, 48), const [Color(0xFFC98B4A), Color(0xFF7A4A1E)], begin: Alignment.topCenter, end: Alignment.bottomCenter));
+    c.drawLine(const Offset(52, -24), const Offset(52, 24), _s(const Color(0xFFF2C14E), 4));
+    for (final x in const [-30.0, -18.0, -6.0, 6.0, 18.0]) {
+      c.drawCircle(Offset(x, 0), 2.6, _f(const Color(0xFF3A1E0A)));
+    }
+    // Kamış ve sedef halka.
+    c.drawRect(const Rect.fromLTWH(-62, -2.5, 12, 5), _f(const Color(0xFFE8D7A8)));
+    c.drawCircle(const Offset(-50, 0), 6, _rg(const Offset(-52, -2), 7, const [Color(0xFFFFFFFF), Color(0xFFB7C6D9)]));
+    c.restore();
+    // Nota çıkıyor.
+    _note(c, const Offset(26, -34), 1.0);
+    _note(c, const Offset(40, -14), .7);
+  }
+
+  static void _whistle(Canvas c) {
+    // Hakem düdüğü: yuvarlak hazne, ağızlık, ip halkası.
+    _shadow(c, 34, 60);
+    c.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(-6, -14, 50, 18), const Radius.circular(6)), _g(const Rect.fromLTWH(-6, -14, 50, 18), const [Color(0xFFFFE680), Color(0xFFC79A1E)], begin: Alignment.topCenter, end: Alignment.bottomCenter));
+    c.drawCircle(const Offset(-10, 4), 28, _rg(const Offset(-20, -6), 36, const [Color(0xFFFFF2B0), Color(0xFFE8B730), Color(0xFF9A6A0E)]));
+    c.drawOval(Rect.fromCenter(center: const Offset(4, -8), width: 14, height: 8), _f(const Color(0xFF5A3A08)));
+    c.drawCircle(const Offset(-30, 22), 9, _s(const Color(0xFFE23A4A), 4));
+    _shine(c, const Offset(-20, -8), 16, 9, .5);
+    // Ses dalgaları.
+    for (var i = 0; i < 3; i++) {
+      c.drawArc(Rect.fromCircle(center: const Offset(44, -5), radius: 10.0 + i * 8), -.7, 1.4, false, _s(Colors.white.withValues(alpha: .8 - i * .2), 3));
+    }
+  }
+
+  static void _kemence(Canvas c) {
+    c.save();
+    c.rotate(.18);
+    // Armut gövde, uzun sap, üç tel, yay.
+    final body = Path()
+      ..moveTo(0, -30)
+      ..cubicTo(26, -26, 30, 20, 0, 42)
+      ..cubicTo(-30, 20, -26, -26, 0, -30)
+      ..close();
+    c.drawPath(body, _g(const Rect.fromLTWH(-30, -30, 60, 72), const [Color(0xFFB0662E), Color(0xFF5A2A0E)]));
+    c.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(-5, -58, 10, 30), const Radius.circular(3)), _f(const Color(0xFF6B3A1E)));
+    c.drawCircle(const Offset(-8, -50), 3, _f(const Color(0xFFF2C14E)));
+    c.drawCircle(const Offset(8, -50), 3, _f(const Color(0xFFF2C14E)));
+    c.drawCircle(const Offset(0, -56), 3, _f(const Color(0xFFF2C14E)));
+    c.drawOval(Rect.fromCenter(center: const Offset(-9, 4), width: 5, height: 14), _f(const Color(0xFF2A1206)));
+    c.drawOval(Rect.fromCenter(center: const Offset(9, 4), width: 5, height: 14), _f(const Color(0xFF2A1206)));
+    for (final x in const [-3.0, 0.0, 3.0]) {
+      c.drawLine(Offset(x, -50), Offset(x * 1.4, 34), _s(const Color(0xFFF4E6C0), 1));
+    }
+    c.restore();
+    // Yay.
+    c.save();
+    c.rotate(-.55);
+    c.drawArc(Rect.fromCenter(center: const Offset(0, 6), width: 110, height: 24), math.pi * 1.05, math.pi * .9, false, _s(const Color(0xFF8A5A2B), 4));
+    c.drawLine(const Offset(-52, 4), const Offset(52, 4), _s(const Color(0xFFFFF4D6), 1.4));
+    c.restore();
+  }
+
+  static void _tesbih(Canvas c) {
+    // Halka şeklinde dizilmiş kehribar taneler + imame + püskül.
+    const n = 22;
+    for (var i = 0; i < n; i++) {
+      final a = -math.pi / 2 + i / n * math.pi * 2;
+      final p = Offset(math.cos(a) * 34, math.sin(a) * 26 - 6);
+      c.drawCircle(p, 6.2, _rg(p - const Offset(2, 2), 8, const [Color(0xFFFFD27A), Color(0xFFD9822B), Color(0xFF8A4A10)]));
+    }
+    c.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(-5, 18, 10, 20), const Radius.circular(4)), _g(const Rect.fromLTWH(-5, 18, 10, 20), const [Color(0xFFFFD27A), Color(0xFF8A4A10)]));
+    for (var i = -3; i <= 3; i++) {
+      c.drawLine(const Offset(0, 38), Offset(i * 3.0, 56), _s(const Color(0xFFE23A4A), 2));
+    }
+    c.drawCircle(const Offset(0, 38), 4, _f(const Color(0xFFF2C14E)));
+  }
+
+  static void _fener(Canvas c, double t) {
+    // Osmanlı feneri: kubbe, altın kafes, içinde titreyen alev.
+    final glow = .7 + .3 * math.sin(t * math.pi * 10);
+    c.drawCircle(const Offset(0, 6), 46, _rg(const Offset(0, 6), 46, [Color.fromRGBO(255, 190, 80, .45 * glow), const Color(0x00FFB050)]));
+    c.drawLine(const Offset(0, -56), const Offset(0, -40), _s(const Color(0xFFB98A4E), 3));
+    c.drawCircle(const Offset(0, -58), 5, _s(const Color(0xFFB98A4E), 2.5));
+    final dome = Path()
+      ..moveTo(-20, -28)
+      ..quadraticBezierTo(0, -50, 20, -28)
+      ..close();
+    c.drawPath(dome, _f(const Color(0xFFC9963A)));
+    final glass = Rect.fromCenter(center: const Offset(0, 4), width: 40, height: 60);
+    c.drawRRect(RRect.fromRectAndRadius(glass, const Radius.circular(8)), _g(glass, [const Color(0xFFFFE9A8), Color.lerp(const Color(0xFFFF9A2A), const Color(0xFFFFC24A), glow)!], begin: Alignment.topCenter, end: Alignment.bottomCenter));
+    final flame = Path()
+      ..moveTo(0, -12)
+      ..quadraticBezierTo(9, 6, 0, 16)
+      ..quadraticBezierTo(-9, 6, 0, -12);
+    c.drawPath(flame, _f(const Color(0xFFFFFBE8)));
+    for (final x in const [-20.0, -7.0, 7.0, 20.0]) {
+      c.drawLine(Offset(x, -26), Offset(x, 34), _s(const Color(0xFFB07A2A), 2.4));
+    }
+    c.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(-24, 32, 48, 8), const Radius.circular(3)), _f(const Color(0xFFC9963A)));
+    c.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(-24, -30, 48, 6), const Radius.circular(3)), _f(const Color(0xFFC9963A)));
+  }
+
+  static void _maytap(Canvas c, double t) {
+    // El maytabı: tel çubuk, ucunda yanan yıldız kıvılcımları.
+    c.save();
+    c.rotate(.5);
+    c.drawLine(const Offset(0, 50), const Offset(0, -18), _s(const Color(0xFF9AA3AD), 3));
+    c.drawLine(const Offset(0, -18), const Offset(0, -34), _s(const Color(0xFF5A5F66), 5));
+    final rnd = math.Random(7);
+    final tip = const Offset(0, -36);
+    c.drawCircle(tip, 16, _rg(tip, 18, const [Color(0xFFFFFFFF), Color(0xFFFFE07A), Color(0x00FFB020)]));
+    for (var i = 0; i < 26; i++) {
+      final a = rnd.nextDouble() * math.pi * 2;
+      final len = 14 + rnd.nextDouble() * 26 * (.6 + .4 * math.sin(t * 20 + i));
+      final p0 = tip + Offset(math.cos(a), math.sin(a)) * 6;
+      final p1 = tip + Offset(math.cos(a), math.sin(a)) * len;
+      c.drawLine(p0, p1, _s(i % 3 == 0 ? const Color(0xFFFFFFFF) : const Color(0xFFFFD45A), 1.6));
+      if (i % 4 == 0) c.drawCircle(p1, 2, _f(const Color(0xFFFFF4C0)));
+    }
+    c.restore();
+  }
+
+  static void _halay(Canvas c) {
+    // Halay mendili: el ele üç figür, öndekinin elinde kırmızı mendil.
+    const colors = [Color(0xFF2FBF7A), Color(0xFFFF8A1E), Color(0xFF4A7BFF)];
+    for (var i = 0; i < 3; i++) {
+      final x = -34.0 + i * 34;
+      final col = colors[i];
+      c.drawCircle(Offset(x, -24), 10, _f(const Color(0xFFFFD2A6)));
+      c.drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: Offset(x, 4), width: 22, height: 34), const Radius.circular(8)), _f(col));
+      c.drawLine(Offset(x - 5, 20), Offset(x - 8, 42), _s(const Color(0xFF3A2A4A), 5));
+      c.drawLine(Offset(x + 5, 20), Offset(x + 9, 40), _s(const Color(0xFF3A2A4A), 5));
+      if (i < 2) c.drawLine(Offset(x + 10, -4), Offset(x + 24, -4), _s(const Color(0xFFFFD2A6), 4));
+    }
+    c.drawLine(const Offset(-44, -6), const Offset(-58, -30), _s(const Color(0xFFFFD2A6), 4));
+    final hanky = Path()
+      ..moveTo(-58, -30)
+      ..lineTo(-74, -46)
+      ..lineTo(-56, -50)
+      ..close();
+    c.drawPath(hanky, _f(const Color(0xFFE2283A)));
+  }
+
+  static void _note(Canvas c, Offset at, double k) {
+    c.drawOval(Rect.fromCenter(center: at, width: 10 * k, height: 7 * k), _f(Colors.white));
+    c.drawLine(at + Offset(4.5 * k, 0), at + Offset(4.5 * k, -16 * k), _s(Colors.white, 2 * k));
+    c.drawLine(at + Offset(4.5 * k, -16 * k), at + Offset(10 * k, -11 * k), _s(Colors.white, 2 * k));
+  }
 }
 
 /// Menüde ve rozette kullanılan küçük çizim.
@@ -1231,4 +1433,5 @@ class GiftTracePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant GiftTracePainter old) => old.fade != fade || old.t != t || old.ids.join() != ids.join();
+
 }

@@ -10546,56 +10546,63 @@ class _GiftFxPainter extends CustomPainter {
         _afiyet(canvas, plate, a);
       }
       case 'davul': {
-        final beat = (math.sin(t * math.pi * 8).abs());
-        canvas.drawCircle(c, unit * (.55 + .08 * beat), Paint()..color = const Color(0xFF8B1E1E).withValues(alpha: a));
-        canvas.drawCircle(c, unit * .28, Paint()..color = const Color(0xFFF2C14E).withValues(alpha: a));
-        final tp = TextPainter(text: TextSpan(text: 'DUM!', style: TextStyle(fontFamily: OkeyXFonts.number, fontSize: unit * .32, color: Colors.white.withValues(alpha: a))), textDirection: TextDirection.ltr)..layout();
-        _label(canvas, tp, c + Offset(-tp.width / 2, -unit * 1.1));
+        // "Düm-tek": her vuruşta davul zıplar, deri halka halka titreşir.
+        final beat = math.pow(math.sin(t * math.pi * 6).abs(), 3).toDouble();
+        for (var i = 0; i < 3; i++) {
+          final q = ((t * 3 + i / 3) % 1);
+          canvas.drawCircle(c, unit * (.5 + q * .9), Paint()..style = PaintingStyle.stroke..strokeWidth = 3 * (1 - q)..color = const Color(0xFFF2C14E).withValues(alpha: (1 - q) * .7 * a));
+        }
+        _emoji(canvas, c + Offset(0, -unit * .12 * beat), unit * (1.0 + .08 * beat), opacity: a);
+        final tp = TextPainter(text: TextSpan(text: (t * 6).floor().isEven ? 'DÜM!' : 'TEK!', style: TextStyle(fontFamily: OkeyXFonts.number, fontSize: unit * .3, color: Colors.white.withValues(alpha: a))), textDirection: TextDirection.ltr)..layout();
+        _label(canvas, tp, c + Offset(-tp.width / 2, -unit * 1.05));
+      }
+      case 'zurna':
+      case 'kemence':
+      case 'duduk': {
+        // Çalgı sallanarak çalar; notalar/ses dalgaları yükselir.
+        final sway = math.sin(t * math.pi * (kind == 'kemence' ? 3 : 5)) * .12;
+        _emoji(canvas, c, unit * 1.05, angle: sway, opacity: a);
+        for (var i = 0; i < 6; i++) {
+          final q = ((t * 1.6 + i / 6) % 1);
+          final p = c + Offset(unit * (.45 + q * .5) * (i.isEven ? 1 : -.7), -unit * (.3 + q * 1.1));
+          final col = const [Color(0xFFFFE7A0), Color(0xFFFF8AB0), Color(0xFF8AE3FF)][i % 3].withValues(alpha: (1 - q) * a);
+          canvas.drawOval(Rect.fromCenter(center: p, width: unit * .13, height: unit * .095), Paint()..color = col);
+          canvas.drawLine(p + Offset(unit * .06, 0), p + Offset(unit * .06, -unit * .2), Paint()..color = col..strokeWidth = 2);
+        }
       }
       case 'fener': {
-        canvas.drawCircle(c + Offset(0, -unit * .2), unit * .7, Paint()..color = const Color(0x55FFB020).withValues(alpha: a));
-        canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: c, width: unit * .42, height: unit * .7), Radius.circular(unit * .12)), Paint()..color = const Color(0xFFFF8A1E).withValues(alpha: a));
-        canvas.drawCircle(c + Offset(0, -unit * .55), unit * .08, Paint()..color = const Color(0xFFFFE7A0).withValues(alpha: a));
-      }
-      case 'duduk': {
-        final slide = Curves.easeOut.transform((t / .4).clamp(0.0, 1.0));
-        canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: c + Offset(unit * .2 * slide, 0), width: unit * 1.1, height: unit * .22), const Radius.circular(8)), Paint()..color = const Color(0xFFE8C56B).withValues(alpha: a));
-        for (var i = 0; i < 3; i++) {
-          final q = ((t * 1.4 + i * .2) % 1);
-          canvas.drawCircle(c + Offset(unit * (.4 + q), -unit * .35 * (i + 1) * .4), unit * .06, Paint()..color = Colors.white.withValues(alpha: (1 - q) * a));
-        }
+        // Fener yavaşça yükselir, sıcak ışığı masaya yayılır.
+        final rise = Curves.easeOut.transform((t / .5).clamp(0.0, 1.0));
+        final p = c + Offset(0, unit * (.3 - .5 * rise));
+        canvas.drawCircle(p, unit * (1.1 + .1 * math.sin(t * 20)), Paint()..shader = RadialGradient(colors: [Color.fromRGBO(255, 190, 90, .45 * a), const Color(0x00FFB050)]).createShader(Rect.fromCircle(center: p, radius: unit * 1.2)));
+        _emoji(canvas, p, unit * 1.0, angle: math.sin(t * math.pi * 4) * .06, opacity: a);
       }
       case 'maytap': {
-        for (var i = 0; i < 14; i++) {
+        // Maytap yanar: uçtan dört yana kıvılcım saçılır.
+        _emoji(canvas, c, unit * 1.0, opacity: a);
+        for (var i = 0; i < 18; i++) {
           final b = _bits[i % _bits.length];
-          final q = ((t * 1.8 + i * .07) % 1);
-          final p = c + Offset(b.dx * unit * q * 1.4, -q * unit * 1.3);
-          canvas.drawCircle(p, unit * .05 * (1 - q), Paint()..color = const [Color(0xFFFFD45A), Color(0xFFFF5A7A), Color(0xFF7CFF8A)][i % 3].withValues(alpha: (1 - q) * a));
-        }
-      }
-      case 'zurna': {
-        canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: c, width: unit * 1.3, height: unit * .18), const Radius.circular(8)), Paint()..color = const Color(0xFF8B1E1E).withValues(alpha: a));
-        canvas.drawCircle(c + Offset(unit * .62, 0), unit * .16, Paint()..color = const Color(0xFFF2C14E).withValues(alpha: a));
-        for (var i = 0; i < 3; i++) {
-          final q = ((t * 2 + i * .2) % 1);
-          canvas.drawCircle(c + Offset(unit * (.7 + q * .4), -unit * .2 * (i + 1)), unit * .05, Paint()..color = Colors.white.withValues(alpha: (1 - q) * a));
+          final q = ((t * 2.2 + i * .053) % 1);
+          final p = c + Offset(-unit * .3, -unit * .45) + Offset(b.dx, b.dy - .4) * unit * q * 1.2;
+          canvas.drawCircle(p, unit * .045 * (1 - q), Paint()..color = const [Color(0xFFFFFFFF), Color(0xFFFFD45A), Color(0xFFFF9A3A)][i % 3].withValues(alpha: (1 - q) * a));
         }
       }
       case 'halay': {
-        final hop = math.sin(t * math.pi * 6).abs();
-        canvas.drawCircle(c + Offset(-unit * .35, -unit * .2 - hop * unit * .2), unit * .16, Paint()..color = const Color(0xFFFF8A1E).withValues(alpha: a));
-        canvas.drawCircle(c + Offset(unit * .35, -unit * .2 - (1 - hop) * unit * .2), unit * .16, Paint()..color = const Color(0xFF2FBF7A).withValues(alpha: a));
-        canvas.drawLine(c + Offset(-unit * .15, -unit * .1), c + Offset(unit * .15, -unit * .1), Paint()..color = Colors.white.withValues(alpha: a)..strokeWidth = 3);
-      }
-      case 'tesbih': {
+        // Halay başı mendil sallar: figürler zıplar, kırmızı mendil parçaları uçuşur.
+        final hop = math.sin(t * math.pi * 8).abs();
+        _emoji(canvas, c + Offset(0, -hop * unit * .12), unit * 1.1, opacity: a);
         for (var i = 0; i < 8; i++) {
-          final ang = i / 8 * math.pi * 2 + t;
-          canvas.drawCircle(c + Offset(math.cos(ang) * unit * .35, math.sin(ang) * unit * .22), unit * .07, Paint()..color = const Color(0xFF1E6B4A).withValues(alpha: a));
+          final b = _bits[i];
+          final q = ((t * 1.4 + i * .12) % 1);
+          canvas.drawRect(Rect.fromCenter(center: c + Offset(b.dx, b.dy) * unit * (.4 + q), width: unit * .07, height: unit * .045), Paint()..color = const Color(0xFFE2283A).withValues(alpha: (1 - q) * a));
         }
       }
-      case 'kemence': {
-        canvas.drawOval(Rect.fromCenter(center: c, width: unit * .42, height: unit * .9), Paint()..color = const Color(0xFF6B3A1E).withValues(alpha: a));
-        canvas.drawLine(c + Offset(0, -unit * .7), c + Offset(0, unit * .55), Paint()..color = const Color(0xFFF2C14E).withValues(alpha: a)..strokeWidth = 2);
+      case 'tesbih': {
+        // Tesbih el içinde döner, taneler tek tek parlar.
+        _emoji(canvas, c, unit * 1.0, angle: math.sin(t * math.pi * 2) * .25, opacity: a);
+        final k = (t * 22).floor() % 22;
+        final ang = -math.pi / 2 + k / 22 * math.pi * 2;
+        _drawSpark(canvas, c + Offset(math.cos(ang) * unit * .36, math.sin(ang) * unit * .28 - unit * .06), unit * .08, a);
       }
       default:
         _emoji(canvas, c + Offset(0, -unit * .7 - t * unit * .4), unit * .75 * Curves.easeOutBack.transform((t / .25).clamp(0.0, 1.0)), opacity: a);
