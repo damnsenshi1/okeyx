@@ -9903,14 +9903,41 @@ class _PlayerCardBodyState extends State<_PlayerCardBody> {
     setState(() => _sending = true);
     final ok = await t._sendGift(_selected, everyone ? -1 : _i(_target['seat']));
     if (!mounted) return;
-    setState(() => _sending = false);
-    if (ok) widget.onClose();
+    setState(() {
+      _sending = false;
+      if (ok) {
+        _sentFlash = _selected;
+        _recent.remove(_selected);
+        _recent.insert(0, _selected);
+        if (_recent.length > 6) _recent.removeLast();
+      }
+    });
+    if (ok) {
+      if (t._vibrationEnabled) unawaited(HapticFeedback.lightImpact());
+      // Hediye paneli açık kalır: art arda atılabilir. Profil kartından gelindiyse kapanır.
+      if (!widget.giftMode) widget.onClose();
+      Future<void>.delayed(const Duration(milliseconds: 900), () {
+        if (mounted && _sentFlash == _selected) setState(() => _sentFlash = null);
+      });
+    }
   }
+
+  String? _sentFlash;
+  static final List<String> _recent = <String>[];
 
   @override
   Widget build(BuildContext context) {
     final screen = MediaQuery.sizeOf(context);
-    final width = _gifts ? math.min(440.0, math.max(320.0, screen.width * .42)) : math.min(340.0, math.max(270.0, screen.width * .40));
+    final width = _gifts ? math.min(520.0, math.max(340.0, screen.width * .46)) : math.min(340.0, math.max(270.0, screen.width * .40));
+    if (_gifts) {
+      // Hediye paneli: ekranın sağında tam boy; ızgara kalan alanı doldurur ve kayar
+      // (eskiden 150 px'lik kutuda üçüncü sıra yarım kalıyordu).
+      return SizedBox(
+        width: width,
+        height: screen.height - 24,
+        child: OkxPanel(padding: const EdgeInsets.fromLTRB(12, 10, 12, 10), child: _giftView()),
+      );
+    }
     return ConstrainedBox(
       constraints: BoxConstraints(maxWidth: width, maxHeight: screen.height - 24),
       child: OkxPanel(
@@ -10107,7 +10134,7 @@ class _PlayerCardBodyState extends State<_PlayerCardBody> {
     ]);
   }
 
-  static const _giftCats = <(String, IconData)>[('Şaka', Icons.sports_handball_rounded), ('İkram', Icons.local_cafe_rounded), ('Sevgi', Icons.favorite_rounded), ('Eğlence', Icons.auto_awesome_rounded)];
+  static const _giftCats = <(String, IconData)>[('Şaka', Icons.sports_handball_rounded), ('İkram', Icons.local_cafe_rounded), ('Sevgi', Icons.favorite_rounded), ('Gösteri', Icons.auto_awesome_rounded), ('Yöresel', Icons.music_note_rounded)];
   static const _treatIds = {'tea', 'coffee', 'simit', 'lokum', 'doner', 'ayran'};
   int _cat = 0;
 
@@ -10115,121 +10142,162 @@ class _PlayerCardBodyState extends State<_PlayerCardBody> {
         0 => g.style == 'stick',
         1 => _treatIds.contains(g.id),
         2 => g.style == 'float' && !_treatIds.contains(g.id),
+        // Büyük gösteriler (taç, ejderha, havai fişek…) hiçbir sekmede görünmüyordu.
+        3 => g.style == 'big',
         _ => g.style == 'fun',
       }).toList();
-
-  Widget _targetBubble({required String label, required Widget avatar, required bool selected, required VoidCallback onTap}) => GestureDetector(
-        onTap: onTap,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 160),
-          padding: const EdgeInsets.fromLTRB(4, 4, 10, 4),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(99),
-            gradient: selected ? const LinearGradient(colors: [Color(0xFFFFE08A), Color(0xFFE9A93A)]) : null,
-            color: selected ? null : Colors.black.withValues(alpha: .28),
-            border: Border.all(color: selected ? const Color(0xFFFFF1C2) : Colors.white24),
-            boxShadow: selected ? const [BoxShadow(color: Color(0x55FFC845), blurRadius: 10)] : null,
-          ),
-          child: Row(mainAxisSize: MainAxisSize.min, children: [
-            avatar,
-            const SizedBox(width: 6),
-            ConstrainedBox(constraints: const BoxConstraints(maxWidth: 82), child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w900, color: selected ? const Color(0xFF2A1A05) : OkeyXColors.cream))),
-          ]),
-        ),
-      );
 
   Widget _giftView() {
     final targets = widget.targets.isNotEmpty ? widget.targets : [widget.player];
     final gifts = _giftsOf(_cat);
-    return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+    final targetName = _everyone ? 'masadaki herkese' : '${_target['name'] ?? 'Oyuncu'} adlı oyuncuya';
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Row(children: [
         if (!widget.giftMode) ...[
           OkxRoundIconButton(icon: OkxIcon.back, size: 30, onTap: () => setState(() => _gifts = false)),
           const SizedBox(width: 8),
         ],
-        const OkxIconView(OkxIcon.gift, size: 24),
-        const SizedBox(width: 6),
-        const Expanded(child: Text('Hediye At', style: TextStyle(fontFamily: OkeyXFonts.number, fontSize: 16, color: OkeyXColors.gold))),
-        const Text('ücretsiz • dokun, gitsin', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800, color: OkeyXColors.muted)),
+        const OkxIconView(OkxIcon.gift, size: 26),
         const SizedBox(width: 8),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Text('Hediye Gönder', style: TextStyle(fontFamily: OkeyXFonts.number, fontSize: 17, color: OkeyXColors.gold)),
+            Text('Ücretsiz • dokununca $targetName gider', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: OkeyXColors.muted)),
+          ]),
+        ),
         _closeButton(),
       ]),
-      const SizedBox(height: 8),
-      // Kime: herkes ya da tek oyuncu — her zaman görünür, tek dokunuşla değişir.
+      const SizedBox(height: 10),
+      // Kime: yuvarlak avatarlar, altında isim. Seçili olan altın halkalı.
       SizedBox(
-        height: 36,
+        height: 62,
         child: ListView(scrollDirection: Axis.horizontal, children: [
-          if (targets.length > 1) ...[
-            _targetBubble(
+          if (targets.length > 1)
+            _targetAvatar(
               label: 'Herkese',
-              avatar: Container(width: 26, height: 26, decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFF3A2470)), child: const Icon(Icons.groups_rounded, size: 16, color: OkeyXColors.gold)),
+              child: const Icon(Icons.groups_rounded, size: 24, color: OkeyXColors.gold),
               selected: _everyone,
               onTap: () => setState(() => _everyone = true),
             ),
-            const SizedBox(width: 6),
-          ],
-          for (final p in targets) ...[
-            _targetBubble(
+          for (final p in targets)
+            _targetAvatar(
               label: '${p['name'] ?? 'Oyuncu'}',
-              avatar: OkxAvatar(name: '${p['name'] ?? 'Oyuncu'}', imageUrl: t._avatarUrlOf(p), size: 26),
+              child: OkxAvatar(name: '${p['name'] ?? 'Oyuncu'}', imageUrl: t._avatarUrlOf(p), size: 40),
               selected: !_everyone && _i(p['seat']) == _i(_target['seat']),
               onTap: () => setState(() {
                 _everyone = false;
                 _target = p;
               }),
             ),
-            const SizedBox(width: 6),
-          ],
+        ]),
+      ),
+      if (_recent.isNotEmpty) ...[
+        const SizedBox(height: 6),
+        Row(children: [
+          const Text('SON', style: TextStyle(fontSize: 9.5, letterSpacing: 1.4, fontWeight: FontWeight.w900, color: OkeyXColors.dim)),
+          const SizedBox(width: 8),
+          for (final id in _recent.take(6))
+            Padding(
+              padding: const EdgeInsets.only(right: 6),
+              child: GestureDetector(
+                onTap: () {
+                  setState(() => _selected = id);
+                  unawaited(_send(everyone: _everyone));
+                },
+                child: Container(
+                  width: 34,
+                  height: 34,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white.withValues(alpha: .06), border: Border.all(color: OkeyXColors.gold.withValues(alpha: .35))),
+                  child: GiftArtIcon(id, size: 24),
+                ),
+              ),
+            ),
+        ]),
+      ],
+      const SizedBox(height: 8),
+      SizedBox(
+        height: 32,
+        child: ListView(scrollDirection: Axis.horizontal, children: [
+          for (var i = 0; i < _giftCats.length; i++)
+            Padding(
+              padding: const EdgeInsets.only(right: 6),
+              child: GestureDetector(
+                onTap: () => setState(() => _cat = i),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 150),
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(16),
+                    gradient: _cat == i ? const LinearGradient(colors: [Color(0xFFFFE08A), Color(0xFFE9A93A)]) : null,
+                    color: _cat == i ? null : Colors.white.withValues(alpha: .06),
+                    border: Border.all(color: _cat == i ? const Color(0xFFFFF1C2) : Colors.white12),
+                  ),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    Icon(_giftCats[i].$2, size: 14, color: _cat == i ? const Color(0xFF2A1A05) : Colors.white70),
+                    const SizedBox(width: 5),
+                    Text(_giftCats[i].$1, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w900, color: _cat == i ? const Color(0xFF2A1A05) : Colors.white70)),
+                    const SizedBox(width: 4),
+                    Text('${_giftsOf(i).length}', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: _cat == i ? const Color(0x992A1A05) : Colors.white38)),
+                  ]),
+                ),
+              ),
+            ),
         ]),
       ),
       const SizedBox(height: 8),
-      Row(children: [
-        for (var i = 0; i < _giftCats.length; i++) ...[
-          Expanded(
-            child: GestureDetector(
-              onTap: () => setState(() => _cat = i),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 150),
-                height: 28,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(10),
-                  color: _cat == i ? OkeyXColors.gold.withValues(alpha: .2) : Colors.white.withValues(alpha: .05),
-                  border: Border(bottom: BorderSide(color: _cat == i ? OkeyXColors.gold : Colors.transparent, width: 2)),
-                ),
-                child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  Icon(_giftCats[i].$2, size: 13, color: _cat == i ? OkeyXColors.gold : Colors.white60),
-                  const SizedBox(width: 4),
-                  Text(_giftCats[i].$1, style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, color: _cat == i ? OkeyXColors.gold : Colors.white60)),
-                ]),
-              ),
-            ),
-          ),
-          if (i < _giftCats.length - 1) const SizedBox(width: 4),
-        ],
-      ]),
-      const SizedBox(height: 8),
-      SizedBox(
-        height: 150,
+      Expanded(
         child: ValueListenableBuilder<int>(
           valueListenable: t._nowMsNotifier,
-          builder: (context, now, _) => GridView.count(
-            crossAxisCount: 5,
-            mainAxisSpacing: 6,
-            crossAxisSpacing: 6,
-            childAspectRatio: 1.05,
-            padding: EdgeInsets.zero,
-            children: [for (final g in gifts) _giftCell(g, t._giftCooldownLeft(g.id, DateTime.now().millisecondsSinceEpoch))],
-          ),
+          builder: (context, now, _) => LayoutBuilder(builder: (context, box) {
+            final cols = math.max(3, (box.maxWidth / 92).floor());
+            return GridView.count(
+              crossAxisCount: cols,
+              mainAxisSpacing: 8,
+              crossAxisSpacing: 8,
+              childAspectRatio: .9,
+              padding: const EdgeInsets.only(bottom: 4),
+              children: [for (final g in gifts) _giftCell(g, t._giftCooldownLeft(g.id, DateTime.now().millisecondsSinceEpoch))],
+            );
+          }),
         ),
       ),
     ]);
   }
 
+  Widget _targetAvatar({required String label, required Widget child, required bool selected, required VoidCallback onTap}) => GestureDetector(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.only(right: 10),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 160),
+              width: 44,
+              height: 44,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: const Color(0xFF2A1B52),
+                border: Border.all(color: selected ? OkeyXColors.gold : Colors.white24, width: selected ? 2.5 : 1),
+                boxShadow: selected ? const [BoxShadow(color: Color(0x66FFC845), blurRadius: 12)] : null,
+              ),
+              child: ClipOval(child: child),
+            ),
+            const SizedBox(height: 3),
+            SizedBox(
+              width: 58,
+              child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900, color: selected ? OkeyXColors.gold : OkeyXColors.muted)),
+            ),
+          ]),
+        ),
+      );
+
   Widget _giftCell(_GiftDef g, int cooldown) {
-    final selected = _selected == g.id;
+    final flash = _sentFlash == g.id;
+    final big = g.style == 'big';
     return GestureDetector(
-      // Tek dokunuş: dokunduğun hediye hemen gider (seçili kalan başka hediye gitmez).
+      // Tek dokunuş: dokunduğun hediye hemen gider.
       onTap: () {
         if (cooldown > 0) {
           t._tableNotice('${g.name} için $cooldown sn bekle.');
@@ -10238,34 +10306,47 @@ class _PlayerCardBodyState extends State<_PlayerCardBody> {
         setState(() => _selected = g.id);
         unawaited(_send(everyone: _everyone));
       },
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 140),
-        decoration: BoxDecoration(
-          gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x33FFFFFF), Color(0x14000000)]),
-          borderRadius: BorderRadius.circular(13),
-          border: Border.all(color: selected ? OkeyXColors.gold : Colors.white12, width: selected ? 2 : 1),
-          boxShadow: selected ? const [BoxShadow(color: Color(0x40FFC864), blurRadius: 12)] : const [],
-        ),
-        child: Stack(children: [
-          Center(
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              GiftArtIcon(g.id, size: 28),
-              const SizedBox(height: 2),
-              Text(g.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w800, color: OkeyXColors.cream)),
-            ]),
+      child: AnimatedScale(
+        scale: flash ? 1.06 : 1,
+        duration: const Duration(milliseconds: 160),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 160),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: big ? const [Color(0x40FFD27A), Color(0x22000000)] : const [Color(0x26FFFFFF), Color(0x14000000)],
+            ),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: flash ? OkeyXColors.mint : (big ? OkeyXColors.gold.withValues(alpha: .55) : Colors.white12), width: flash ? 2 : 1),
+            boxShadow: flash ? const [BoxShadow(color: Color(0x5532E6A0), blurRadius: 14)] : const [],
           ),
-          if (g.style == 'big')
-            const Positioned(right: 5, top: 4, child: Icon(Icons.auto_awesome_rounded, size: 11, color: OkeyXColors.gold)),
-          if (cooldown > 0)
+          child: Stack(children: [
             Positioned.fill(
-              child: DecoratedBox(
-                decoration: BoxDecoration(color: const Color(0xB3000000), borderRadius: BorderRadius.circular(12)),
-                child: Center(
-                  child: Text('0:${cooldown.toString().padLeft(2, '0')}', style: const TextStyle(fontFamily: OkeyXFonts.number, fontSize: 15, color: OkeyXColors.cream)),
-                ),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(4, 8, 4, 6),
+                child: Column(children: [
+                  Expanded(child: FittedBox(child: GiftArtIcon(g.id, size: 46))),
+                  const SizedBox(height: 4),
+                  Text(g.name, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: OkeyXColors.cream)),
+                ]),
               ),
             ),
-        ]),
+            if (big)
+              const Positioned(right: 6, top: 5, child: Icon(Icons.auto_awesome_rounded, size: 13, color: OkeyXColors.gold)),
+            if (flash)
+              const Positioned(left: 6, top: 5, child: Icon(Icons.check_circle_rounded, size: 15, color: OkeyXColors.mint)),
+            if (cooldown > 0)
+              Positioned.fill(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(color: const Color(0xB3000000), borderRadius: BorderRadius.circular(15)),
+                  child: Center(
+                    child: Text('0:${cooldown.toString().padLeft(2, '0')}', style: const TextStyle(fontFamily: OkeyXFonts.number, fontSize: 16, color: OkeyXColors.cream)),
+                  ),
+                ),
+              ),
+          ]),
+        ),
       ),
     );
   }

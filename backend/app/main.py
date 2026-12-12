@@ -151,6 +151,12 @@ async def _start_background_ops():
     from app.api.ops_extra import background_ops_loop
     if not os.environ.get('PYTEST_CURRENT_TEST'):
         asyncio.create_task(background_ops_loop())
+    try:
+        from app.api.game import room_janitor_loop
+        if not os.environ.get('PYTEST_CURRENT_TEST'):
+            asyncio.create_task(room_janitor_loop())
+    except Exception as exc:  # temizleyici olmasa da sunucu açılır
+        print(f'OKEYX_ROOM_JANITOR_FAIL {exc}', flush=True)
 
 @app.on_event('startup')
 async def _startup_watchdog():

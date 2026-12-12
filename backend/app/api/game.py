@@ -307,6 +307,60 @@ def _account(player_id:str,account_token:str,table:bool=False):
     except Exception:pass
     return a
 
+# ───────── Masa temizleyici (madde 39: uzun süre testi) ─────────
+# Biten/boş masalar hiç silinmiyordu: 60 oyunculu 15 dk testte bellek 183 MB → 1 GB.
+# Render sınırı 512 MB; canlıda bu, birkaç saatte bir bellek taşmasıyla yeniden başlama demek.
+ROOM_IDLE_FINISHED=int(os.environ.get('OKEYX_ROOM_IDLE_FINISHED','900'))   # bitmiş ve ödenmiş maç: bağlantı yoksa 15 dk sonra
+ROOM_IDLE_EMPTY=int(os.environ.get('OKEYX_ROOM_IDLE_EMPTY','900'))         # içinde insan olmayan masa
+ROOM_IDLE_MAX=6*3600       # her durumda: 6 saat hiç hareket/bağlantı yoksa
+
+
+def _room_has_sockets(room_id:str)->bool:
+    if any(socks for socks in (SOCKETS.get(room_id) or {}).values()):return True
+    return any(socks for socks in (SPECTATOR_SOCKETS.get(room_id) or {}).values())
+
+
+def _room_idle_seconds(room_id:str,now:float)->float:
+    m=ROOM_META.get(room_id) or {}
+    last=float(m.get('touched') or 0)
+    last=max(last,float(m.get('created_at') or 0))
+    for v in (m.get('disconnect_at') or {}).values():
+        try:last=max(last,float(v or 0))
+        except (TypeError,ValueError):pass
+    return now-last
+
+
+def prune_rooms(now:float|None=None)->int:
+    """Bağlantısı kalmamış eski masaları bellekten atar. Kaç masa silindiğini döndürür."""
+    now=time.time() if now is None else now
+    removed=0
+    for rid in list(ROOMS.keys()):
+        if _room_has_sockets(rid):continue
+        room=ROOMS.get(rid);m=ROOM_META.get(rid) or {}
+        idle=_room_idle_seconds(rid,now)
+        humans=[pid for pid in (m.get('player_ids') or {}).values() if pid]
+        finished=bool(room is not None and getattr(room.state,'match_finished',False) and (m.get('settled') or m.get('practice')))
+        if (finished and idle>=ROOM_IDLE_FINISHED) or (not humans and idle>=ROOM_IDLE_EMPTY) or idle>=ROOM_IDLE_MAX:
+            ROOMS.pop(rid,None);ROOM_META.pop(rid,None)
+            SOCKETS.pop(rid,None);SPECTATOR_SOCKETS.pop(rid,None)
+            _HUMAN_ACTED.discard(rid)
+            task=QUICK_FILL_TASKS.pop(rid,None)
+            if task is not None and not task.done():task.cancel()
+            removed+=1
+    if removed:_persist_runtime(force=True)
+    return removed
+
+
+async def room_janitor_loop()->None:
+    while True:
+        await asyncio.sleep(60)
+        try:
+            n=prune_rooms()
+            if n:print(f'OKEYX_ROOM_PRUNE removed={n} left={len(ROOMS)}',flush=True)
+        except Exception as exc:
+            print(f'OKEYX_ROOM_PRUNE_FAIL {str(exc)[:160]}',flush=True)
+
+
 def _ensure_meta(room_id:str,legacy:bool=False)->dict:
     m=ROOM_META.get(room_id)
     if m:return m
@@ -1696,6 +1750,8 @@ async def _execute_action(room_id:str,body:ActionIn):
     """Single authoritative action path used by HTTP and WebSocket clients."""
     r=ROOMS.get(room_id)
     if not r:raise HTTPException(404,'room_not_found')
+    _m=ROOM_META.get(room_id)
+    if _m is not None:_m['touched']=time.time()
     m=_auth(room_id,body.seat,body.reconnect_token)
     dedupe_key=f"{body.seat}:{body.request_id}" if body.request_id else None
     if dedupe_key and dedupe_key in m['dedupe']:
