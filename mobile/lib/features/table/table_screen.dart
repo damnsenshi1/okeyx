@@ -377,6 +377,8 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
         sendSignal: (to, data) async {
           await _voiceApi.voiceSignal(roomId, to: to, data: data);
         },
+        sendSignalBatch: (to, data) =>
+            _voiceApi.voiceSignalBatch(roomId, to: to, data: data),
         roomId: roomId,
         playerId: widget.profile.userId,
         onSpeakingChanged: (speaking) {

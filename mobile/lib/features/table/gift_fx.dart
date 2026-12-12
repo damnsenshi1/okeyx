@@ -56,14 +56,14 @@ const Map<String, String> giftSoundEffects = {
   'dragon': 'rage_robot',
   'disco_ball': 'wheel_spin',
   'party_popper': 'crowd_cheer',
-  'davul': 'gift_boom',
-  'fener': 'gift_sparkle',
-  'duduk': 'gift_honk',
-  'maytap': 'spawn_fire',
-  'zurna': 'gift_honk',
-  'halay': 'crowd_cheer',
-  'tesbih': 'ui_tap',
-  'kemence': 'victory_soft',
+  'davul': 'count_beat',
+  'fener': 'logo_ting',
+  'duduk': 'voice_fal',
+  'maytap': 'glass_break',
+  'zurna': 'voice_luck',
+  'halay': 'slot_jackpot',
+  'tesbih': 'fidget_bead',
+  'kemence': 'lobby_sting',
 };
 
 String giftSoundFor(String id) {

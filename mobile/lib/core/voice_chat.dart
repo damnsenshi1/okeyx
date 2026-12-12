@@ -27,6 +27,7 @@ class VoiceChatService {
     required this.onError,
     this.onRemoteMic,
     required this.sendSignal,
+    this.sendSignalBatch,
     this.reportDiag,
   });
 
@@ -36,6 +37,7 @@ class VoiceChatService {
 
   /// Sinyali sunucunun canlı hattına gönderir (to boşsa masadaki herkese).
   final Future<void> Function(String to, Map<String, dynamic> data) sendSignal;
+  final Future<bool> Function(String to, List<Map<String, dynamic>> data)? sendSignalBatch;
 
   /// Dinlemiyorken biri mikrofonunu açınca haber verir (ses moduna dokunmadan).
   final ValueChanged<String>? onRemoteMic;
@@ -255,6 +257,9 @@ class VoiceChatService {
     }
     _peers.clear();
     _makingOffer.clear();
+    for (final timer in _candidateTimers.values) { timer.cancel(); }
+    _candidateTimers.clear();
+    _outgoingCandidates.clear();
     for (final track in _localStream?.getTracks() ?? <MediaStreamTrack>[]) {
       try {
         track.stop();
@@ -335,6 +340,9 @@ class VoiceChatService {
   // yüzden düşüyor, bağlantı hiç kurulamıyordu.
   final Map<String, Future<void>> _signalChain = {};
   final Map<String, List<RTCIceCandidate>> _pendingCandidates = {};
+  final Map<String, List<Map<String, dynamic>>> _outgoingCandidates = {};
+  final Map<String, Timer> _candidateTimers = {};
+  final Map<String, Future<void>> _candidateFlushes = {};
 
   void _enqueueSignal(Map<String, dynamic> payload) {
     final from = '${payload['from'] ?? ''}';
@@ -395,12 +403,12 @@ class VoiceChatService {
     }
     pc.onIceCandidate = (candidate) {
       if (candidate.candidate == null) return;
-      unawaited(_sendTo(remoteId, {
+      _queueCandidate(remoteId, {
         'type': 'candidate',
         'candidate': candidate.candidate,
         'sdpMid': candidate.sdpMid,
         'sdpMLineIndex': candidate.sdpMLineIndex,
-      }));
+      });
     };
     pc.onTrack = (event) {
       final track = event.track;
@@ -530,6 +538,52 @@ class VoiceChatService {
 
   Future<void> _sendTo(String remoteId, Map<String, dynamic> data) =>
       _broadcast({'to': remoteId, 'data': data});
+
+  void _queueCandidate(String remoteId, Map<String, dynamic> candidate) {
+    if (_disposed || !_joined) return;
+    final batch = _outgoingCandidates.putIfAbsent(remoteId, () => <Map<String, dynamic>>[]);
+    batch.add(candidate);
+    if (batch.length >= 4) {
+      unawaited(_flushOutgoingCandidates(remoteId));
+    } else {
+      _candidateTimers.putIfAbsent(remoteId, () => Timer(const Duration(milliseconds: 120), () {
+        _candidateTimers.remove(remoteId);
+        unawaited(_flushOutgoingCandidates(remoteId));
+      }));
+    }
+  }
+
+  Future<void> _flushOutgoingCandidates(String remoteId) async {
+    _candidateTimers.remove(remoteId)?.cancel();
+    final previous = _candidateFlushes[remoteId];
+    if (previous != null) await previous;
+    final items = _outgoingCandidates.remove(remoteId);
+    if (items == null || items.isEmpty || _disposed || !_joined) return;
+    final operation = () async {
+      final sendBatch = sendSignalBatch;
+      if (sendBatch != null) {
+        try {
+          if (await sendBatch(remoteId, items)) return;
+        } catch (e) {
+          debugPrint('OKEYX_VOICE_BATCH $e');
+          return;
+        }
+      }
+      for (final item in items) {
+        if (_disposed || !_joined) break;
+        await _sendTo(remoteId, item);
+      }
+    }();
+    _candidateFlushes[remoteId] = operation;
+    try {
+      await operation;
+    } finally {
+      if (identical(_candidateFlushes[remoteId], operation)) _candidateFlushes.remove(remoteId);
+      if ((_outgoingCandidates[remoteId]?.isNotEmpty ?? false) && !_disposed && _joined) {
+        unawaited(_flushOutgoingCandidates(remoteId));
+      }
+    }
+  }
 
   Future<void> _broadcast(Map<String, dynamic> message) async {
     final data = message['data'] is Map ? Map<String, dynamic>.from(message['data'] as Map) : Map<String, dynamic>.from(message);

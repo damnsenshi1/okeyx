@@ -647,6 +647,13 @@ class VoiceSignalIn(BaseModel):
     data: dict = Field(default_factory=dict)
 
 
+class VoiceSignalBatchIn(BaseModel):
+    player_id: str
+    room_id: str
+    to: str = ''
+    data: list[dict] = Field(default_factory=list, max_length=24)
+
+
 @router.post('/live/voice')
 def voice_signal(body: VoiceSignalIn, x_account_token: str | None = Header(None)):
     _auth(body.player_id, x_account_token)
@@ -661,6 +668,31 @@ def voice_signal(body: VoiceSignalIn, x_account_token: str | None = Header(None)
     targets = [t for t in targets if t in seated and t != body.player_id]
     sent = live_hub.publish(targets, {'type': 'voice_signal', 'room_id': body.room_id, 'from': body.player_id, 'to': body.to, 'data': body.data})
     return {'ok': True, 'delivered': sent}
+
+
+@router.post('/live/voice/batch')
+def voice_signal_batch(body: VoiceSignalBatchIn, x_account_token: str | None = Header(None)):
+    """Batch ICE candidates from one caller; keep the event format understood by old clients."""
+    _auth(body.player_id, x_account_token)
+    from app.api.game import ROOM_META
+    m = ROOM_META.get(body.room_id) or {}
+    seated = {str(p) for p in (m.get('player_ids') or {}).values() if p}
+    if body.player_id not in seated:
+        raise HTTPException(403, 'not_at_table')
+    if not body.data or len(str(body.data)) > 12000:
+        raise HTTPException(413, 'signal_batch_too_large')
+    if any(row.get('type') != 'candidate' or not row.get('candidate') for row in body.data):
+        raise HTTPException(400, 'invalid_signal_batch')
+    targets = [body.to] if body.to else sorted(seated - {body.player_id})
+    targets = [t for t in targets if t in seated and t != body.player_id]
+    # Publish individual, backwards-compatible voice_signal events in order.
+    delivered = 0
+    for data in body.data:
+        delivered += live_hub.publish(targets, {
+            'type': 'voice_signal', 'room_id': body.room_id,
+            'from': body.player_id, 'to': body.to, 'data': data,
+        })
+    return {'ok': True, 'delivered': delivered, 'signals': len(body.data)}
 
 
 @router.post('/live/voice/diag')

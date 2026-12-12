@@ -12,7 +12,9 @@ import '../auth/profile_repository.dart';
 
 class LobbyApiException implements Exception {
   final String code;
-  const LobbyApiException(this.code);
+  final int? statusCode;
+  final int? retryAfterSeconds;
+  const LobbyApiException(this.code, {this.statusCode, this.retryAfterSeconds});
   @override
   String toString() => code;
 }
@@ -44,6 +46,7 @@ class GameSession {
 class LobbyApiClient {
   final PlayerProfile profile;
   HttpClient? _http;
+  bool _voiceSignalBatchUnsupported = false;
 
   /// Hesap oturumu uygulama genelinde TEKTİR. Her yeni istemci örneği (masa, profil,
   /// şikâyet…) kendi başına bootstrap yaparsa sunucu oturumu döndürür ve diğer
@@ -1089,6 +1092,41 @@ class LobbyApiClient {
     await _post('/api/live/voice', {'player_id': profile.userId, 'room_id': roomId, 'to': to, 'data': data}, headers: _authHeaders);
   }
 
+  /// ICE candidate paketi: yeni backend bunu eski istemcilerin anlayacağı ayrı
+  /// voice_signal olaylarına açar. Eski backend 404 dönerse bu oturumda tekil
+  /// sinyallere geri döner.
+  Future<bool> voiceSignalBatch(String roomId, {String to = '', required List<Map<String, dynamic>> data}) async {
+    if (_voiceSignalBatchUnsupported) return false;
+    if ((accountToken ?? '').isEmpty) await ensureBootstrap();
+    var retriedRateLimit = false;
+    while (true) {
+      try {
+        await _post('/api/live/voice/batch', {
+          'player_id': profile.userId,
+          'room_id': roomId,
+          'to': to,
+          'data': data,
+        }, headers: _authHeaders);
+        return true;
+      } on LobbyApiException catch (error) {
+        final code = error.code.toLowerCase();
+        if (error.statusCode == 404 || code.contains('not found') || code == 'http_404') {
+          _voiceSignalBatchUnsupported = true;
+          return false;
+        }
+        // A 429 response is known not to have reached the handler, so retrying
+        // once after the server's Retry-After is safe and avoids losing ICE.
+        if (error.statusCode == 429 && !retriedRateLimit) {
+          retriedRateLimit = true;
+          final delay = (error.retryAfterSeconds ?? 1).clamp(1, 60).toInt();
+          await Future<void>.delayed(Duration(seconds: delay));
+          continue;
+        }
+        rethrow;
+      }
+    }
+  }
+
   /// Sesli sohbet tanı kaydı (bağlantı kuruldu/koptu, doğrudan mı aracı mı).
   Future<void> voiceDiag(String roomId, Map<String, dynamic> diag) async {
     if ((accountToken ?? '').isEmpty) return;
@@ -1161,10 +1199,19 @@ class LobbyApiClient {
       throw LobbyApiException('invalid_server_response_${response.statusCode}');
     }
     if (response.statusCode < 200 || response.statusCode >= 300) {
+      final retryAfterSeconds = int.tryParse(response.headers.value('retry-after') ?? '');
       if (decoded is Map && decoded['detail'] != null) {
-        throw LobbyApiException('${decoded['detail']}');
+        throw LobbyApiException(
+          '${decoded['detail']}',
+          statusCode: response.statusCode,
+          retryAfterSeconds: retryAfterSeconds,
+        );
       }
-      throw LobbyApiException('http_${response.statusCode}');
+      throw LobbyApiException(
+        'http_${response.statusCode}',
+        statusCode: response.statusCode,
+        retryAfterSeconds: retryAfterSeconds,
+      );
     }
     return _map(decoded);
   }

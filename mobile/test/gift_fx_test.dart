@@ -58,6 +58,14 @@ const _giftIds = {
   'dragon',
   'disco_ball',
   'party_popper',
+  'davul',
+  'fener',
+  'duduk',
+  'maytap',
+  'zurna',
+  'halay',
+  'tesbih',
+  'kemence',
 };
 
 void main() {

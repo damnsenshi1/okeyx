@@ -1,4 +1,6 @@
 """Sesli sohbet sinyali canlı hattan yalnız masadakilere gider."""
+import json
+
 from fastapi.testclient import TestClient
 
 from app.api import game as G
@@ -31,3 +33,47 @@ def test_voice_signal_only_between_seated_players():
         assert bad.status_code == 403
     finally:
         live_hub.unsubscribe(b, sid)
+
+
+def test_voice_candidate_batch_is_forwarded_as_legacy_individual_signals():
+    a, ta = _acct('vs-batch-a')
+    b, _ = _acct('vs-batch-b')
+    room = G.new_room(room_name='Ses', waiting=False, entry_fee=0)
+    meta = G._ensure_meta(room.state.room_id)
+    meta['player_ids'][0] = a
+    meta['player_ids'][1] = b
+    sid, queue = live_hub.subscribe(b)
+    candidates = [
+        {'type': 'candidate', 'candidate': f'candidate:{i}', 'sdpMid': '0', 'sdpMLineIndex': 0}
+        for i in range(3)
+    ]
+    try:
+        response = client.post(
+            '/api/live/voice/batch',
+            headers={'X-Account-Token': ta},
+            json={'player_id': a, 'room_id': room.state.room_id, 'to': b, 'data': candidates},
+        )
+        assert response.status_code == 200, response.text
+        assert response.json() == {'ok': True, 'delivered': 3, 'signals': 3}
+        events = [json.loads(queue.get_nowait()) for _ in candidates]
+        assert [event['data'] for event in events] == candidates
+        assert all(event['type'] == 'voice_signal' and event['from'] == a for event in events)
+    finally:
+        live_hub.unsubscribe(b, sid)
+
+
+def test_voice_candidate_batch_rejects_non_candidates_and_unseated_callers():
+    a, ta = _acct('vs-batch-invalid')
+    b, tb = _acct('vs-batch-unseated')
+    room = G.new_room(room_name='Ses', waiting=False, entry_fee=0)
+    G._ensure_meta(room.state.room_id)['player_ids'][0] = a
+    invalid = client.post(
+        '/api/live/voice/batch', headers={'X-Account-Token': ta},
+        json={'player_id': a, 'room_id': room.state.room_id, 'data': [{'type': 'offer', 'sdp': 'x'}]},
+    )
+    assert invalid.status_code == 400
+    unseated = client.post(
+        '/api/live/voice/batch', headers={'X-Account-Token': tb},
+        json={'player_id': b, 'room_id': room.state.room_id, 'data': [{'type': 'candidate', 'candidate': 'x'}]},
+    )
+    assert unseated.status_code == 403
