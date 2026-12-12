@@ -228,28 +228,10 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
 
   /// Uygulama arka plandan dönünce masayı hemen yenile ve soketi yeniden kur
   /// (telefon uyku/ağ değişimi sonrası el ve sıra bilgisi doğru gelsin).
-  DateTime? _backgroundAt;
-
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.paused || state == AppLifecycleState.hidden) {
-      _backgroundAt ??= DateTime.now();
-      return;
-    }
     if (state == AppLifecycleState.resumed && mounted) {
-      final away = _backgroundAt == null ? Duration.zero : DateTime.now().difference(_backgroundAt!);
-      _backgroundAt = null;
-      // Arka planda biriken uçuş/animasyon kalıntıları temizlenir; masa sunucudaki
-      // gerçek durumdan yeniden çizilir (taş görünmez kalmasın).
-      if (away > const Duration(seconds: 2)) {
-        setState(() {
-          _flights.clear();
-          _flyHidden.clear();
-          _flyHiddenAt.clear();
-          _myOptimisticDiscard = null;
-        });
-      }
-      unawaited(_api.resumeFromBackground(away));
+      unawaited(_api.refresh());
     }
   }
 
@@ -1842,7 +1824,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
   /// Bizim atma yerimiz: ıstakadan sürüklenen taş buraya bırakılınca atılır.
   Widget _myDiscardTarget(double tw, double th, Widget? pile) => DragTarget<String>(
         onWillAcceptWithDetails: (d) => !d.data.startsWith('__') && _canDiscardTile(d.data),
-        onAcceptWithDetails: (d) => unawaited(_discardTile(d.data, dropTopLeft: d.offset)),
+        onAcceptWithDetails: (d) => unawaited(_discardTile(d.data)),
         builder: (context, cand, _) => ValueListenableBuilder<String?>(
           valueListenable: _dragIdN,
           builder: (context, __, ___) {
@@ -4760,8 +4742,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
           ),
         ),
       ),
-      // Sürüklenen taşın ıstakada soluk kopyası kalmaz (madde 28: "gölge/çift taş").
-      childWhenDragging: Opacity(opacity: 0, child: tile),
+      childWhenDragging: Opacity(opacity: .18, child: tile),
       onDragStarted: () {
         // Bütün masayı yeniden kurmak yok: yalnız iki küçük bildirim değişir.
         _draggingRackId = id;
@@ -4884,7 +4865,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       _viewer['pending_left_tile_id'] == null &&
       _hand.any((tile) => '${tile['id']}' == id);
 
-  Future<void> _discardTile(String id, {Offset? dropTopLeft, Size? dropSize}) async {
+  Future<void> _discardTile(String id) async {
     if (!_canDiscardTile(id)) return;
     // İşler taş uyarısı: masadaki bir pere eklenebilen taşı atmak 101'de ceza yazar.
     final penaltyIds = _list(_state['penalty_tile_ids']).map((e) => '$e').toSet();
@@ -4903,20 +4884,13 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     // Anında tepki: taş sunucuyu beklemeden atma yerine süzülür; reddedilirse
     // ıstakadaki yerine yumuşakça geri döner.
     final tileJson = _serverHand.firstWhere((t) => '${t['id']}' == id, orElse: () => const <String, dynamic>{});
-    // Sürükleyip bırakınca taş parmağın bıraktığı yerden yığına süzülür; ıstakaya
-    // geri sıçrayıp ikinci kez uçmaz (eskiden iki taş görünüyordu).
-    final dropLocal = dropTopLeft == null ? null : _toFxLocal(dropTopLeft);
-    final rackRect = _rackTileRect(_rackSlots.indexOf(id));
-    final from = dropLocal != null && rackRect != null
-        ? Rect.fromLTWH(dropLocal.dx, dropLocal.dy, (dropSize ?? rackRect.size).width, (dropSize ?? rackRect.size).height)
-        : rackRect;
+    final from = _rackTileRect(_rackSlots.indexOf(id));
     final to = _discardTileRect(_viewerSeat);
     _TileFlight? fl;
     if (!_reducedFx && from != null && to != null && tileJson.isNotEmpty) {
       _flyHidden.add(id);
       _flownDiscardIds.add(id);
-      final dist = (from.center - to.center).distance;
-      fl = _fly(from, to, tile: tileJson, ms: dropLocal != null ? (120 + dist * .25).clamp(120, 220).toInt() : 280, arc: dropLocal != null ? 4 : 16);
+      fl = _fly(from, to, tile: tileJson, ms: 280, arc: 16);
       // İnince taş doğrudan yığında görünür; uçan kopya kaybolur.
       fl.onLand = () {
         if (!mounted || !_flyHidden.contains(id)) return;
@@ -4938,7 +4912,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
         _flownDiscardIds.remove(id);
         if ('${_myOptimisticDiscard?['id']}' == id) _myOptimisticDiscard = null;
       });
-      final back = _fly(to!, rackRect ?? from!, tile: tileJson, ms: 220, arc: 10);
+      final back = _fly(to!, from!, tile: tileJson, ms: 220, arc: 10);
       back.onLand = () => GameAudio.sfx('tile_drop', enabled: _soundEnabled, volume: .6);
     }
   }
@@ -5219,18 +5193,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     }
 
     if (_canDiscardTile(id)) {
-      unawaited(_discardTile(id, dropTopLeft: details.offset, dropSize: Size(tileWidth, tileHeight)));
-    }
-  }
-
-  /// Ekran koordinatındaki bir noktayı uçuş katmanına çevirir.
-  Offset? _toFxLocal(Offset global) {
-    final layer = _fxLayerKey.currentContext?.findRenderObject();
-    if (layer is! RenderBox || !layer.attached) return null;
-    try {
-      return layer.globalToLocal(global);
-    } catch (_) {
-      return null;
+      unawaited(_discardTile(id));
     }
   }
 
@@ -8639,78 +8602,10 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       'social_service_unavailable': 'Arkadaş servisine ulaşılamadı. Bağlantıyı yenileyip tekrar dene.',
       'already_pending': 'Arkadaşlık isteğin zaten bekliyor.',
       'already_friends': 'Bu oyuncu zaten arkadaşın.',
-      // Kural motorunun nedenleri (eskiden hepsi "İşlem tamamlanamadı" diye görünüyordu).
-      'must_draw_first': 'Önce desteden ya da soldan taş çek.',
-      'bad_phase': 'Şu an bu hamle yapılamaz; sıranı bekle ya da önce taş çek/at.',
-      'must_open_first': 'Bunu yapmak için önce elini açmalısın.',
-      'already_opened_use_add_pairs': 'Zaten açtın. Yeni çiftleri ÇİFT İŞLE ile ekle.',
-      'wrong_opening_mode': 'Seri açtıysan çift, çift açtıysan seri açamazsın.',
-      'pair_area_not_open': 'Çift alanı henüz açılmadı.',
-      'pair_mismatch': 'Bu iki taş çift değil.',
-      'no_new_pair': 'Eklenecek yeni çift bulunamadı.',
-      'invalid_meld': 'Bu taşlar geçerli bir per oluşturmuyor.',
-      'run_color_mismatch': 'Seri aynı renkten olmalı.',
-      'run_not_consecutive': 'Seri ardışık sayılardan olmalı.',
-      'run_duplicate_number': 'Seride aynı sayı iki kez olamaz.',
-      'run_size': 'Seri en az 3 taş olmalı.',
-      'set_duplicate_color': 'Aynı sayılı perde renkler farklı olmalı.',
-      'set_number_mismatch': 'Aynı sayılı perde sayılar eşit olmalı.',
-      'set_size': 'Aynı sayılı per 3 ya da 4 taş olmalı.',
-      'duplicate_or_empty_groups': 'Seçilen gruplarda tekrar eden taş var.',
-      'duplicate_tile_id': 'Aynı taş iki kez seçildi.',
-      'tile_not_in_hand': 'Bu taş artık elinde değil; masa yenilendi.',
-      'no_tile': 'Taş bulunamadı; masa yenilendi.',
-      'one_tile': 'Bunun için tek taş seç.',
-      'meld_not_found': 'Per bulunamadı; masa yenilendi.',
-      'missing_tile_or_meld': 'Taşı bir pere bırak.',
-      'layoff_tile_not_found': 'İşlenecek taş bulunamadı.',
-      'no_okey_on_meld': 'Bu perde değiştirilecek okey yok.',
-      'cannot_replace_okey_with_okey': 'Okeyi okeyle değiştiremezsin.',
-      'no_layoff_to_undo': 'Geri alınacak işleme yok.',
-      'cannot_undo_breaks_meld': 'Bu geri alma bir peri bozar.',
-      'opening_changed_cannot_undo': 'Açılış değişti, geri alınamaz.',
-      'no_pending_left_tile': 'Soldan alınmış taş yok.',
-      'left_tile_already_used': 'Soldan aldığın taş zaten kullanıldı.',
-      'left_tile_missing_from_hand': 'Soldan aldığın taş elinde görünmüyor; masa yenilendi.',
-      'left_tile_must_be_used': 'Soldan aldığın taşı kullanmalısın.',
-      'no_left_discard': 'Soldan alınacak taş yok.',
-      'no_101_opening_with_left': 'Soldan aldığın taşla 101 açılış çıkmıyor.',
-      'no_pair_opening_with_left': 'Soldan aldığın taşla çift açılış çıkmıyor.',
-      'cannot_show_indicator': 'Göstergeyi yalnız ilk hamlende gösterebilirsin.',
-      'finish_only_duz': 'Bu masada yalnız düz bitiş yapılabilir.',
-      'finish_open_below_threshold': 'Bitirmek için açılış eşiğini geçmelisin.',
-      'not_in_duz': 'Bu hamle yalnız Klasik Okey\'de geçerli.',
-      'only_host_can_start': 'Masayı yalnız masa sahibi başlatabilir.',
-      'already_started': 'Masa zaten başladı.',
-      'match_not_started': 'Maç henüz başlamadı.',
-      'round_not_finished': 'El henüz bitmedi.',
-      'match_not_finished': 'Maç henüz bitmedi.',
-      'too_many_actions': 'Çok hızlı hamle; bir an bekle.',
-      'sync_rate_limited': 'Çok hızlı; bir an bekle.',
-      'invalid_reconnect_token': 'Masa oturumu yenilendi. Tekrar dene.',
-      'gift_cooldown': 'Biraz bekle, sonra yeni hediye gönderebilirsin.',
-      'gift_too_fast': 'Çok hızlı hediye; bir an bekle.',
-      'gifts_off': 'Bu oyuncu hediye almayı kapatmış.',
-      'gifts_disabled': 'Bu masada hediyeler kapalı.',
-      'gifts_locked': 'Hediye gönderme yetkin kapalı.',
-      'chat_disabled': 'Bu masada sohbet kapalı.',
-      'account_muted': 'Sohbetin geçici olarak kapatıldı.',
-      'message_too_long': 'Mesaj çok uzun.',
-      'chat_spam_detected': 'Aynı mesajı tekrar tekrar gönderme.',
-      'chat_link_not_allowed': 'Sohbette bağlantı paylaşılamaz.',
-      'room_full': 'Masa dolu.',
-      'room_already_started': 'Masa başladı; izleyici olarak girebilirsin.',
-      'seat_not_free': 'Bu koltuk dolu.',
-      'waiting_only': 'Bu ayar yalnız oyun başlamadan değiştirilebilir.',
-      'settings_waiting_only': 'Masa ayarları yalnız oyun başlamadan değişir.',
-      'rule_error': 'Bu hamle kurallara uymuyor.',
-      'unknown_action': 'Uygulaman eski olabilir; GÜNCELLE\'ye bas.',
     };
     final lower = key.toLowerCase();
     if (lower.contains('socketexception') || lower.contains('timeout') || lower.contains('connection')) return 'Bağlantı zayıf. Masa yeniden bağlanıyor…';
-    // Bilinmeyen kodda kısa kod gösterilir: bildirildiğinde hangi hata olduğu anlaşılsın.
-    final shortKey = key.length > 32 ? key.substring(0, 32) : key;
-    return messages[key] ?? 'İşlem şu an tamamlanamadı. Lütfen tekrar dene. (kod: $shortKey)';
+    return messages[key] ?? 'İşlem şu an tamamlanamadı. Lütfen tekrar dene.';
   }
 
   String _compact(int value) => _compactMoney(value);
@@ -8769,37 +8664,6 @@ class _DealInTileState extends State<_DealInTile> with SingleTickerProviderState
         child: SlideTransition(position: _slide, child: RepaintBoundary(child: widget.child)),
       );
 }
-
-/// Yalnız görsel test (golden) için: el/maç sonu ekranını masa olmadan çizer.
-@visibleForTesting
-Widget debugRoundResultDialog({
-  required String title,
-  required List<Map<String, dynamic>> rows,
-  required bool matchFinished,
-  bool turbo = false,
-  int multiplier = 1,
-  int stake = 1000,
-  int viewerSeat = 0,
-  int roundIndex = 1,
-  int maxRounds = 3,
-  int? viewerBalance,
-  String finishTag = 'NORMAL BİTİŞ',
-}) =>
-    _RoundResultDialog(
-      title: title,
-      finishTag: finishTag,
-      rows: rows,
-      matchFinished: matchFinished,
-      roundIndex: roundIndex,
-      maxRounds: maxRounds,
-      turbo: turbo,
-      multiplier: multiplier,
-      stake: stake,
-      variant: 'Katlamasız',
-      viewerSeat: viewerSeat,
-      viewerCommission: 0,
-      viewerBalance: viewerBalance,
-    );
 
 class _RoundResultDialog extends StatefulWidget {
   final String title;
@@ -9903,41 +9767,14 @@ class _PlayerCardBodyState extends State<_PlayerCardBody> {
     setState(() => _sending = true);
     final ok = await t._sendGift(_selected, everyone ? -1 : _i(_target['seat']));
     if (!mounted) return;
-    setState(() {
-      _sending = false;
-      if (ok) {
-        _sentFlash = _selected;
-        _recent.remove(_selected);
-        _recent.insert(0, _selected);
-        if (_recent.length > 6) _recent.removeLast();
-      }
-    });
-    if (ok) {
-      if (t._vibrationEnabled) unawaited(HapticFeedback.lightImpact());
-      // Hediye paneli açık kalır: art arda atılabilir. Profil kartından gelindiyse kapanır.
-      if (!widget.giftMode) widget.onClose();
-      Future<void>.delayed(const Duration(milliseconds: 900), () {
-        if (mounted && _sentFlash == _selected) setState(() => _sentFlash = null);
-      });
-    }
+    setState(() => _sending = false);
+    if (ok) widget.onClose();
   }
-
-  String? _sentFlash;
-  static final List<String> _recent = <String>[];
 
   @override
   Widget build(BuildContext context) {
     final screen = MediaQuery.sizeOf(context);
-    final width = _gifts ? math.min(520.0, math.max(340.0, screen.width * .46)) : math.min(340.0, math.max(270.0, screen.width * .40));
-    if (_gifts) {
-      // Hediye paneli: ekranın sağında tam boy; ızgara kalan alanı doldurur ve kayar
-      // (eskiden 150 px'lik kutuda üçüncü sıra yarım kalıyordu).
-      return SizedBox(
-        width: width,
-        height: screen.height - 24,
-        child: OkxPanel(padding: const EdgeInsets.fromLTRB(12, 10, 12, 10), child: _giftView()),
-      );
-    }
+    final width = _gifts ? math.min(440.0, math.max(320.0, screen.width * .42)) : math.min(340.0, math.max(270.0, screen.width * .40));
     return ConstrainedBox(
       constraints: BoxConstraints(maxWidth: width, maxHeight: screen.height - 24),
       child: OkxPanel(
@@ -10134,7 +9971,7 @@ class _PlayerCardBodyState extends State<_PlayerCardBody> {
     ]);
   }
 
-  static const _giftCats = <(String, IconData)>[('Şaka', Icons.sports_handball_rounded), ('İkram', Icons.local_cafe_rounded), ('Sevgi', Icons.favorite_rounded), ('Gösteri', Icons.auto_awesome_rounded), ('Yöresel', Icons.music_note_rounded)];
+  static const _giftCats = <(String, IconData)>[('Şaka', Icons.sports_handball_rounded), ('İkram', Icons.local_cafe_rounded), ('Sevgi', Icons.favorite_rounded), ('Eğlence', Icons.auto_awesome_rounded)];
   static const _treatIds = {'tea', 'coffee', 'simit', 'lokum', 'doner', 'ayran'};
   int _cat = 0;
 
@@ -10142,162 +9979,121 @@ class _PlayerCardBodyState extends State<_PlayerCardBody> {
         0 => g.style == 'stick',
         1 => _treatIds.contains(g.id),
         2 => g.style == 'float' && !_treatIds.contains(g.id),
-        // Büyük gösteriler (taç, ejderha, havai fişek…) hiçbir sekmede görünmüyordu.
-        3 => g.style == 'big',
         _ => g.style == 'fun',
       }).toList();
+
+  Widget _targetBubble({required String label, required Widget avatar, required bool selected, required VoidCallback onTap}) => GestureDetector(
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 160),
+          padding: const EdgeInsets.fromLTRB(4, 4, 10, 4),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(99),
+            gradient: selected ? const LinearGradient(colors: [Color(0xFFFFE08A), Color(0xFFE9A93A)]) : null,
+            color: selected ? null : Colors.black.withValues(alpha: .28),
+            border: Border.all(color: selected ? const Color(0xFFFFF1C2) : Colors.white24),
+            boxShadow: selected ? const [BoxShadow(color: Color(0x55FFC845), blurRadius: 10)] : null,
+          ),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            avatar,
+            const SizedBox(width: 6),
+            ConstrainedBox(constraints: const BoxConstraints(maxWidth: 82), child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w900, color: selected ? const Color(0xFF2A1A05) : OkeyXColors.cream))),
+          ]),
+        ),
+      );
 
   Widget _giftView() {
     final targets = widget.targets.isNotEmpty ? widget.targets : [widget.player];
     final gifts = _giftsOf(_cat);
-    final targetName = _everyone ? 'masadaki herkese' : '${_target['name'] ?? 'Oyuncu'} adlı oyuncuya';
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+    return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Row(children: [
         if (!widget.giftMode) ...[
           OkxRoundIconButton(icon: OkxIcon.back, size: 30, onTap: () => setState(() => _gifts = false)),
           const SizedBox(width: 8),
         ],
-        const OkxIconView(OkxIcon.gift, size: 26),
+        const OkxIconView(OkxIcon.gift, size: 24),
+        const SizedBox(width: 6),
+        const Expanded(child: Text('Hediye At', style: TextStyle(fontFamily: OkeyXFonts.number, fontSize: 16, color: OkeyXColors.gold))),
+        const Text('ücretsiz • dokun, gitsin', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800, color: OkeyXColors.muted)),
         const SizedBox(width: 8),
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('Hediye Gönder', style: TextStyle(fontFamily: OkeyXFonts.number, fontSize: 17, color: OkeyXColors.gold)),
-            Text('Ücretsiz • dokununca $targetName gider', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: OkeyXColors.muted)),
-          ]),
-        ),
         _closeButton(),
       ]),
-      const SizedBox(height: 10),
-      // Kime: yuvarlak avatarlar, altında isim. Seçili olan altın halkalı.
+      const SizedBox(height: 8),
+      // Kime: herkes ya da tek oyuncu — her zaman görünür, tek dokunuşla değişir.
       SizedBox(
-        height: 62,
+        height: 36,
         child: ListView(scrollDirection: Axis.horizontal, children: [
-          if (targets.length > 1)
-            _targetAvatar(
+          if (targets.length > 1) ...[
+            _targetBubble(
               label: 'Herkese',
-              child: const Icon(Icons.groups_rounded, size: 24, color: OkeyXColors.gold),
+              avatar: Container(width: 26, height: 26, decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFF3A2470)), child: const Icon(Icons.groups_rounded, size: 16, color: OkeyXColors.gold)),
               selected: _everyone,
               onTap: () => setState(() => _everyone = true),
             ),
-          for (final p in targets)
-            _targetAvatar(
+            const SizedBox(width: 6),
+          ],
+          for (final p in targets) ...[
+            _targetBubble(
               label: '${p['name'] ?? 'Oyuncu'}',
-              child: OkxAvatar(name: '${p['name'] ?? 'Oyuncu'}', imageUrl: t._avatarUrlOf(p), size: 40),
+              avatar: OkxAvatar(name: '${p['name'] ?? 'Oyuncu'}', imageUrl: t._avatarUrlOf(p), size: 26),
               selected: !_everyone && _i(p['seat']) == _i(_target['seat']),
               onTap: () => setState(() {
                 _everyone = false;
                 _target = p;
               }),
             ),
+            const SizedBox(width: 6),
+          ],
         ]),
       ),
-      if (_recent.isNotEmpty) ...[
-        const SizedBox(height: 6),
-        Row(children: [
-          const Text('SON', style: TextStyle(fontSize: 9.5, letterSpacing: 1.4, fontWeight: FontWeight.w900, color: OkeyXColors.dim)),
-          const SizedBox(width: 8),
-          for (final id in _recent.take(6))
-            Padding(
-              padding: const EdgeInsets.only(right: 6),
-              child: GestureDetector(
-                onTap: () {
-                  setState(() => _selected = id);
-                  unawaited(_send(everyone: _everyone));
-                },
-                child: Container(
-                  width: 34,
-                  height: 34,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white.withValues(alpha: .06), border: Border.all(color: OkeyXColors.gold.withValues(alpha: .35))),
-                  child: GiftArtIcon(id, size: 24),
+      const SizedBox(height: 8),
+      Row(children: [
+        for (var i = 0; i < _giftCats.length; i++) ...[
+          Expanded(
+            child: GestureDetector(
+              onTap: () => setState(() => _cat = i),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 150),
+                height: 28,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(10),
+                  color: _cat == i ? OkeyXColors.gold.withValues(alpha: .2) : Colors.white.withValues(alpha: .05),
+                  border: Border(bottom: BorderSide(color: _cat == i ? OkeyXColors.gold : Colors.transparent, width: 2)),
                 ),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  Icon(_giftCats[i].$2, size: 13, color: _cat == i ? OkeyXColors.gold : Colors.white60),
+                  const SizedBox(width: 4),
+                  Text(_giftCats[i].$1, style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, color: _cat == i ? OkeyXColors.gold : Colors.white60)),
+                ]),
               ),
             ),
-        ]),
-      ],
+          ),
+          if (i < _giftCats.length - 1) const SizedBox(width: 4),
+        ],
+      ]),
       const SizedBox(height: 8),
       SizedBox(
-        height: 32,
-        child: ListView(scrollDirection: Axis.horizontal, children: [
-          for (var i = 0; i < _giftCats.length; i++)
-            Padding(
-              padding: const EdgeInsets.only(right: 6),
-              child: GestureDetector(
-                onTap: () => setState(() => _cat = i),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 150),
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(16),
-                    gradient: _cat == i ? const LinearGradient(colors: [Color(0xFFFFE08A), Color(0xFFE9A93A)]) : null,
-                    color: _cat == i ? null : Colors.white.withValues(alpha: .06),
-                    border: Border.all(color: _cat == i ? const Color(0xFFFFF1C2) : Colors.white12),
-                  ),
-                  child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    Icon(_giftCats[i].$2, size: 14, color: _cat == i ? const Color(0xFF2A1A05) : Colors.white70),
-                    const SizedBox(width: 5),
-                    Text(_giftCats[i].$1, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w900, color: _cat == i ? const Color(0xFF2A1A05) : Colors.white70)),
-                    const SizedBox(width: 4),
-                    Text('${_giftsOf(i).length}', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: _cat == i ? const Color(0x992A1A05) : Colors.white38)),
-                  ]),
-                ),
-              ),
-            ),
-        ]),
-      ),
-      const SizedBox(height: 8),
-      Expanded(
+        height: 150,
         child: ValueListenableBuilder<int>(
           valueListenable: t._nowMsNotifier,
-          builder: (context, now, _) => LayoutBuilder(builder: (context, box) {
-            final cols = math.max(3, (box.maxWidth / 92).floor());
-            return GridView.count(
-              crossAxisCount: cols,
-              mainAxisSpacing: 8,
-              crossAxisSpacing: 8,
-              childAspectRatio: .9,
-              padding: const EdgeInsets.only(bottom: 4),
-              children: [for (final g in gifts) _giftCell(g, t._giftCooldownLeft(g.id, DateTime.now().millisecondsSinceEpoch))],
-            );
-          }),
+          builder: (context, now, _) => GridView.count(
+            crossAxisCount: 5,
+            mainAxisSpacing: 6,
+            crossAxisSpacing: 6,
+            childAspectRatio: 1.05,
+            padding: EdgeInsets.zero,
+            children: [for (final g in gifts) _giftCell(g, t._giftCooldownLeft(g.id, DateTime.now().millisecondsSinceEpoch))],
+          ),
         ),
       ),
     ]);
   }
 
-  Widget _targetAvatar({required String label, required Widget child, required bool selected, required VoidCallback onTap}) => GestureDetector(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.only(right: 10),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            AnimatedContainer(
-              duration: const Duration(milliseconds: 160),
-              width: 44,
-              height: 44,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: const Color(0xFF2A1B52),
-                border: Border.all(color: selected ? OkeyXColors.gold : Colors.white24, width: selected ? 2.5 : 1),
-                boxShadow: selected ? const [BoxShadow(color: Color(0x66FFC845), blurRadius: 12)] : null,
-              ),
-              child: ClipOval(child: child),
-            ),
-            const SizedBox(height: 3),
-            SizedBox(
-              width: 58,
-              child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900, color: selected ? OkeyXColors.gold : OkeyXColors.muted)),
-            ),
-          ]),
-        ),
-      );
-
   Widget _giftCell(_GiftDef g, int cooldown) {
-    final flash = _sentFlash == g.id;
-    final big = g.style == 'big';
+    final selected = _selected == g.id;
     return GestureDetector(
-      // Tek dokunuş: dokunduğun hediye hemen gider.
+      // Tek dokunuş: dokunduğun hediye hemen gider (seçili kalan başka hediye gitmez).
       onTap: () {
         if (cooldown > 0) {
           t._tableNotice('${g.name} için $cooldown sn bekle.');
@@ -10306,47 +10102,34 @@ class _PlayerCardBodyState extends State<_PlayerCardBody> {
         setState(() => _selected = g.id);
         unawaited(_send(everyone: _everyone));
       },
-      child: AnimatedScale(
-        scale: flash ? 1.06 : 1,
-        duration: const Duration(milliseconds: 160),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 160),
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: big ? const [Color(0x40FFD27A), Color(0x22000000)] : const [Color(0x26FFFFFF), Color(0x14000000)],
-            ),
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: flash ? OkeyXColors.mint : (big ? OkeyXColors.gold.withValues(alpha: .55) : Colors.white12), width: flash ? 2 : 1),
-            boxShadow: flash ? const [BoxShadow(color: Color(0x5532E6A0), blurRadius: 14)] : const [],
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 140),
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x33FFFFFF), Color(0x14000000)]),
+          borderRadius: BorderRadius.circular(13),
+          border: Border.all(color: selected ? OkeyXColors.gold : Colors.white12, width: selected ? 2 : 1),
+          boxShadow: selected ? const [BoxShadow(color: Color(0x40FFC864), blurRadius: 12)] : const [],
+        ),
+        child: Stack(children: [
+          Center(
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              GiftArtIcon(g.id, size: 28),
+              const SizedBox(height: 2),
+              Text(g.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w800, color: OkeyXColors.cream)),
+            ]),
           ),
-          child: Stack(children: [
+          if (g.style == 'big')
+            const Positioned(right: 5, top: 4, child: Icon(Icons.auto_awesome_rounded, size: 11, color: OkeyXColors.gold)),
+          if (cooldown > 0)
             Positioned.fill(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(4, 8, 4, 6),
-                child: Column(children: [
-                  Expanded(child: FittedBox(child: GiftArtIcon(g.id, size: 46))),
-                  const SizedBox(height: 4),
-                  Text(g.name, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: OkeyXColors.cream)),
-                ]),
-              ),
-            ),
-            if (big)
-              const Positioned(right: 6, top: 5, child: Icon(Icons.auto_awesome_rounded, size: 13, color: OkeyXColors.gold)),
-            if (flash)
-              const Positioned(left: 6, top: 5, child: Icon(Icons.check_circle_rounded, size: 15, color: OkeyXColors.mint)),
-            if (cooldown > 0)
-              Positioned.fill(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(color: const Color(0xB3000000), borderRadius: BorderRadius.circular(15)),
-                  child: Center(
-                    child: Text('0:${cooldown.toString().padLeft(2, '0')}', style: const TextStyle(fontFamily: OkeyXFonts.number, fontSize: 16, color: OkeyXColors.cream)),
-                  ),
+              child: DecoratedBox(
+                decoration: BoxDecoration(color: const Color(0xB3000000), borderRadius: BorderRadius.circular(12)),
+                child: Center(
+                  child: Text('0:${cooldown.toString().padLeft(2, '0')}', style: const TextStyle(fontFamily: OkeyXFonts.number, fontSize: 15, color: OkeyXColors.cream)),
                 ),
               ),
-          ]),
-        ),
+            ),
+        ]),
       ),
     );
   }
@@ -10695,63 +10478,56 @@ class _GiftFxPainter extends CustomPainter {
         _afiyet(canvas, plate, a);
       }
       case 'davul': {
-        // "Düm-tek": her vuruşta davul zıplar, deri halka halka titreşir.
-        final beat = math.pow(math.sin(t * math.pi * 6).abs(), 3).toDouble();
-        for (var i = 0; i < 3; i++) {
-          final q = ((t * 3 + i / 3) % 1);
-          canvas.drawCircle(c, unit * (.5 + q * .9), Paint()..style = PaintingStyle.stroke..strokeWidth = 3 * (1 - q)..color = const Color(0xFFF2C14E).withValues(alpha: (1 - q) * .7 * a));
-        }
-        _emoji(canvas, c + Offset(0, -unit * .12 * beat), unit * (1.0 + .08 * beat), opacity: a);
-        final tp = TextPainter(text: TextSpan(text: (t * 6).floor().isEven ? 'DÜM!' : 'TEK!', style: TextStyle(fontFamily: OkeyXFonts.number, fontSize: unit * .3, color: Colors.white.withValues(alpha: a))), textDirection: TextDirection.ltr)..layout();
-        _label(canvas, tp, c + Offset(-tp.width / 2, -unit * 1.05));
-      }
-      case 'zurna':
-      case 'kemence':
-      case 'duduk': {
-        // Çalgı sallanarak çalar; notalar/ses dalgaları yükselir.
-        final sway = math.sin(t * math.pi * (kind == 'kemence' ? 3 : 5)) * .12;
-        _emoji(canvas, c, unit * 1.05, angle: sway, opacity: a);
-        for (var i = 0; i < 6; i++) {
-          final q = ((t * 1.6 + i / 6) % 1);
-          final p = c + Offset(unit * (.45 + q * .5) * (i.isEven ? 1 : -.7), -unit * (.3 + q * 1.1));
-          final col = const [Color(0xFFFFE7A0), Color(0xFFFF8AB0), Color(0xFF8AE3FF)][i % 3].withValues(alpha: (1 - q) * a);
-          canvas.drawOval(Rect.fromCenter(center: p, width: unit * .13, height: unit * .095), Paint()..color = col);
-          canvas.drawLine(p + Offset(unit * .06, 0), p + Offset(unit * .06, -unit * .2), Paint()..color = col..strokeWidth = 2);
-        }
+        final beat = (math.sin(t * math.pi * 8).abs());
+        canvas.drawCircle(c, unit * (.55 + .08 * beat), Paint()..color = const Color(0xFF8B1E1E).withValues(alpha: a));
+        canvas.drawCircle(c, unit * .28, Paint()..color = const Color(0xFFF2C14E).withValues(alpha: a));
+        final tp = TextPainter(text: TextSpan(text: 'DUM!', style: TextStyle(fontFamily: OkeyXFonts.number, fontSize: unit * .32, color: Colors.white.withValues(alpha: a))), textDirection: TextDirection.ltr)..layout();
+        _label(canvas, tp, c + Offset(-tp.width / 2, -unit * 1.1));
       }
       case 'fener': {
-        // Fener yavaşça yükselir, sıcak ışığı masaya yayılır.
-        final rise = Curves.easeOut.transform((t / .5).clamp(0.0, 1.0));
-        final p = c + Offset(0, unit * (.3 - .5 * rise));
-        canvas.drawCircle(p, unit * (1.1 + .1 * math.sin(t * 20)), Paint()..shader = RadialGradient(colors: [Color.fromRGBO(255, 190, 90, .45 * a), const Color(0x00FFB050)]).createShader(Rect.fromCircle(center: p, radius: unit * 1.2)));
-        _emoji(canvas, p, unit * 1.0, angle: math.sin(t * math.pi * 4) * .06, opacity: a);
+        canvas.drawCircle(c + Offset(0, -unit * .2), unit * .7, Paint()..color = const Color(0x55FFB020).withValues(alpha: a));
+        canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: c, width: unit * .42, height: unit * .7), Radius.circular(unit * .12)), Paint()..color = const Color(0xFFFF8A1E).withValues(alpha: a));
+        canvas.drawCircle(c + Offset(0, -unit * .55), unit * .08, Paint()..color = const Color(0xFFFFE7A0).withValues(alpha: a));
+      }
+      case 'duduk': {
+        final slide = Curves.easeOut.transform((t / .4).clamp(0.0, 1.0));
+        canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: c + Offset(unit * .2 * slide, 0), width: unit * 1.1, height: unit * .22), const Radius.circular(8)), Paint()..color = const Color(0xFFE8C56B).withValues(alpha: a));
+        for (var i = 0; i < 3; i++) {
+          final q = ((t * 1.4 + i * .2) % 1);
+          canvas.drawCircle(c + Offset(unit * (.4 + q), -unit * .35 * (i + 1) * .4), unit * .06, Paint()..color = Colors.white.withValues(alpha: (1 - q) * a));
+        }
       }
       case 'maytap': {
-        // Maytap yanar: uçtan dört yana kıvılcım saçılır.
-        _emoji(canvas, c, unit * 1.0, opacity: a);
-        for (var i = 0; i < 18; i++) {
+        for (var i = 0; i < 14; i++) {
           final b = _bits[i % _bits.length];
-          final q = ((t * 2.2 + i * .053) % 1);
-          final p = c + Offset(-unit * .3, -unit * .45) + Offset(b.dx, b.dy - .4) * unit * q * 1.2;
-          canvas.drawCircle(p, unit * .045 * (1 - q), Paint()..color = const [Color(0xFFFFFFFF), Color(0xFFFFD45A), Color(0xFFFF9A3A)][i % 3].withValues(alpha: (1 - q) * a));
+          final q = ((t * 1.8 + i * .07) % 1);
+          final p = c + Offset(b.dx * unit * q * 1.4, -q * unit * 1.3);
+          canvas.drawCircle(p, unit * .05 * (1 - q), Paint()..color = const [Color(0xFFFFD45A), Color(0xFFFF5A7A), Color(0xFF7CFF8A)][i % 3].withValues(alpha: (1 - q) * a));
+        }
+      }
+      case 'zurna': {
+        canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: c, width: unit * 1.3, height: unit * .18), const Radius.circular(8)), Paint()..color = const Color(0xFF8B1E1E).withValues(alpha: a));
+        canvas.drawCircle(c + Offset(unit * .62, 0), unit * .16, Paint()..color = const Color(0xFFF2C14E).withValues(alpha: a));
+        for (var i = 0; i < 3; i++) {
+          final q = ((t * 2 + i * .2) % 1);
+          canvas.drawCircle(c + Offset(unit * (.7 + q * .4), -unit * .2 * (i + 1)), unit * .05, Paint()..color = Colors.white.withValues(alpha: (1 - q) * a));
         }
       }
       case 'halay': {
-        // Halay başı mendil sallar: figürler zıplar, kırmızı mendil parçaları uçuşur.
-        final hop = math.sin(t * math.pi * 8).abs();
-        _emoji(canvas, c + Offset(0, -hop * unit * .12), unit * 1.1, opacity: a);
-        for (var i = 0; i < 8; i++) {
-          final b = _bits[i];
-          final q = ((t * 1.4 + i * .12) % 1);
-          canvas.drawRect(Rect.fromCenter(center: c + Offset(b.dx, b.dy) * unit * (.4 + q), width: unit * .07, height: unit * .045), Paint()..color = const Color(0xFFE2283A).withValues(alpha: (1 - q) * a));
-        }
+        final hop = math.sin(t * math.pi * 6).abs();
+        canvas.drawCircle(c + Offset(-unit * .35, -unit * .2 - hop * unit * .2), unit * .16, Paint()..color = const Color(0xFFFF8A1E).withValues(alpha: a));
+        canvas.drawCircle(c + Offset(unit * .35, -unit * .2 - (1 - hop) * unit * .2), unit * .16, Paint()..color = const Color(0xFF2FBF7A).withValues(alpha: a));
+        canvas.drawLine(c + Offset(-unit * .15, -unit * .1), c + Offset(unit * .15, -unit * .1), Paint()..color = Colors.white.withValues(alpha: a)..strokeWidth = 3);
       }
       case 'tesbih': {
-        // Tesbih el içinde döner, taneler tek tek parlar.
-        _emoji(canvas, c, unit * 1.0, angle: math.sin(t * math.pi * 2) * .25, opacity: a);
-        final k = (t * 22).floor() % 22;
-        final ang = -math.pi / 2 + k / 22 * math.pi * 2;
-        _drawSpark(canvas, c + Offset(math.cos(ang) * unit * .36, math.sin(ang) * unit * .28 - unit * .06), unit * .08, a);
+        for (var i = 0; i < 8; i++) {
+          final ang = i / 8 * math.pi * 2 + t;
+          canvas.drawCircle(c + Offset(math.cos(ang) * unit * .35, math.sin(ang) * unit * .22), unit * .07, Paint()..color = const Color(0xFF1E6B4A).withValues(alpha: a));
+        }
+      }
+      case 'kemence': {
+        canvas.drawOval(Rect.fromCenter(center: c, width: unit * .42, height: unit * .9), Paint()..color = const Color(0xFF6B3A1E).withValues(alpha: a));
+        canvas.drawLine(c + Offset(0, -unit * .7), c + Offset(0, unit * .55), Paint()..color = const Color(0xFFF2C14E).withValues(alpha: a)..strokeWidth = 2);
       }
       default:
         _emoji(canvas, c + Offset(0, -unit * .7 - t * unit * .4), unit * .75 * Curves.easeOutBack.transform((t / .25).clamp(0.0, 1.0)), opacity: a);

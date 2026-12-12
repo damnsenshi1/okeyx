@@ -70,35 +70,23 @@ class GameAudio {
   };
   static Future<void> voiceLine(String value,{bool enabled=true})=>voice(voiceLines[value]??'chat',enabled:enabled,volume:.98);
 
-  /// Android aynı anda sınırlı sayıda MediaPlayer açabilir. 1.1.14'te her hediye
-  /// sesi için havuz açılıyordu (60+ oynatıcı) → MEDIA_ERROR_UNKNOWN (-19) ve düşük
-  /// bellek kapanmaları. Artık en çok [_maxPools] havuz tutulur; en eski kullanılan kapanır.
-  // Açılışta önceden yüklenen 20 havuzdan fazla olmalı: açılış sırasında havuz kapatmak
-  // (hazırlanan oynatıcıyı serbest bırakmak) emülatörde sistemi kilitliyordu.
-  static const int _maxPools = 26;
-  static const Set<String> _corePools = {'ui_tap','tile_pick','tile_drop','discard','take_left','turn','warning'};
   static Future<AudioPool?> _pool(String name) async {
     final asset=_assetFor(name);final key='$_soundPack:$name:$asset';
-    final hit=_pools.remove(key);
-    if (hit!=null) { _pools[key]=hit; return hit; } // en son kullanılan sona
+    if (_pools[key]!=null) return _pools[key];
     try {
-      final p=await AudioPool.create(source:AssetSource('sfx/$asset'),maxPlayers: name.contains('tile')||name=='discard'?3:2,minPlayers:1,audioContext:_ctx);
-      _pools[key]=p;
-      while (_pools.length>_maxPools) {
-        final victim=_pools.keys.firstWhere((k)=>!_corePools.contains(k.split(':')[1]),orElse:()=>_pools.keys.first);
-        final old=_pools.remove(victim);
-        // Hemen değil: o an çalan/hazırlanan oynatıcı bitsin.
-        if (old!=null) unawaited(Future<void>.delayed(const Duration(seconds: 4), () => old.dispose().catchError((Object _){})));
-      }
-      return p;
+      final p=await AudioPool.create(source:AssetSource('sfx/$asset'),maxPlayers: name.contains('tile')||name=='discard'?4:2,minPlayers:1,audioContext:_ctx);
+      _pools[key]=p; return p;
     } catch(e){ debugPrint('OKEYX_AUDIO_POOL[$name/$asset] $e'); return null; }
   }
   static Future<void> prewarm({bool all=false}) async {
     for(final n in const ['ui_tap','tile_pick','tile_drop','discard','take_left','turn','countdown','warning','game_start','pair_open','series_open','reward','win','lose','gift_whoosh','gift_tomato','gift_slipper','glass_break','shockwave','coin_shower']) { await _pool(n); }
   }
-  /// Hediye sesleri artık önceden yüklenmez (60+ oynatıcı açıp telefonun ses
-  /// sınırını dolduruyordu). İlk atışta havuz kurulur; sınır [_maxPools].
-  static Future<void> prewarmGifts() async {}
+  /// Hediye sesleri: ilk atışta havuz kurulumu yüzünden ses gecikmesin/kaçmasın.
+  static Future<void> prewarmGifts() async {
+    for (final n in const ['gift_whoosh','gift_coffee','gift_rose','gift_kiss','gift_tomato','gift_egg','gift_splash','gift_slipper','gift_punch','gift_fish','gift_chicken','gift_honk','gift_boom','gift_tang','gift_bonk','gift_poof','gift_squeak','gift_stink','gift_sob','gift_pop','gift_applause','gift_glass','gift_sparkle','gift_fun','spawn_lightning','spawn_fire','coin_shower','shockwave']) {
+      await _pool(n);
+    }
+  }
   static Future<void> setVolumes({double? music,double? sfx,double? radio,double? ambience}) async {
     if(music!=null)_musicVolume=music.clamp(0,1).toDouble(); if(sfx!=null)_sfxVolume=sfx.clamp(0,1).toDouble();
     if(radio!=null)_radioVolume=radio.clamp(0,1).toDouble(); if(ambience!=null)_ambienceVolume=ambience.clamp(0,1).toDouble();
@@ -129,22 +117,8 @@ class GameAudio {
     }
   }
 
-  // Madde 34: sesler üst üste binmesin. Aynı ses 70 ms içinde ikinci kez çalmaz;
-  // 300 ms'lik pencerede en fazla 4 efekt başlar (bot hamleleri + hediye + uyarı aynı anda).
-  static final Map<String,int> _lastSfxAt = {};
-  static final List<int> _recentSfx = <int>[];
-  static bool _sfxAllowed(String name){
-    final now=DateTime.now().millisecondsSinceEpoch;
-    if(now-(_lastSfxAt[name]??0)<70)return false;
-    _recentSfx.removeWhere((t)=>now-t>300);
-    final important=name=='turn'||name=='warning'||name=='countdown'||name.startsWith('win')||name=='lose';
-    if(_recentSfx.length>=4&&!important)return false;
-    _lastSfxAt[name]=now;_recentSfx.add(now);
-    if(_lastSfxAt.length>200)_lastSfxAt.clear();
-    return true;
-  }
   static Future<void> sfx(String name,{bool enabled=true,double volume=1}) async {
-    if(!enabled||!_sfxAllowed(name))return; try { final p=await _pool(name); if(p!=null) await p.start(volume:(volume*_sfxVolume).clamp(.08,1).toDouble()); } catch(e){ debugPrint('OKEYX_AUDIO_SFX[$name] $e'); }
+    if(!enabled)return; try { final p=await _pool(name); if(p!=null) await p.start(volume:(volume*_sfxVolume).clamp(.08,1).toDouble()); } catch(e){ debugPrint('OKEYX_AUDIO_SFX[$name] $e'); }
   }
   static Future<void> voice(String name,{bool enabled=true,double volume=1}) async {
     if(!enabled||name.trim().isEmpty)return;
