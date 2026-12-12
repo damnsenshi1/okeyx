@@ -46,6 +46,12 @@ jobs:
         run: |
           OKEYX_GOLDENS=1 flutter test test/rack_golden_test.dart test/final_golden_test.dart --update-goldens 2>&1 | tail -20
           mkdir -p ../gorsel && cp -f test/goldens/*.png ../gorsel/ 2>/dev/null || true
+          # Yapıt indirilemeyen ortamlarda da görülebilsin: PNG'ler parça parça kayda yazılır.
+          for f in test/goldens/*.png; do
+            [ -f "$f" ] || continue
+            n=$(basename "$f")
+            base64 -w 3000 "$f" | sed "s/^/OKXPNG $n /"
+          done
 
       - uses: actions/setup-python@v5
         with:

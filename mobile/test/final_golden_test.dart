@@ -147,7 +147,7 @@ void main() {
   testWidgets('hediye çizimleri görsel', (tester) async {
     if (!Platform.environment.containsKey('OKEYX_GOLDENS')) return;
     await _loadFonts();
-    tester.view.physicalSize = const Size(1200, 760);
+    tester.view.physicalSize = const Size(1240, 900);
     tester.view.devicePixelRatio = 1;
     final ids = GiftArt.ids.toList();
     await tester.pumpWidget(MaterialApp(
@@ -158,10 +158,11 @@ void main() {
           for (final id in ids)
             SizedBox(
               width: 110,
-              height: 110,
-              child: Column(children: [
-                GiftArtIcon(id, size: 84),
-                Text(id, style: const TextStyle(color: Colors.white, fontSize: 11)),
+              height: 112,
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                GiftArtIcon(id, size: 80),
+                const SizedBox(height: 4),
+                Text(id, maxLines: 1, overflow: TextOverflow.clip, style: const TextStyle(color: Colors.white, fontSize: 11, height: 1.1)),
               ]),
             ),
         ]),
