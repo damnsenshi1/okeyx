@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import logging
+import re
 import time
 import uuid
 from collections import Counter, deque
@@ -23,7 +24,13 @@ SLOW: deque = deque(maxlen=50)   # son yavaş istekler
 ERRORS: deque = deque(maxlen=50)  # son 5xx / istisnalar
 ROUTE_MS: dict[str, deque] = {}
 ENDPOINT_IO: dict[str, dict] = {}
+WEBSOCKET_IO: dict[str, dict] = {}
 _ROUTE_KEYS = ('/lobby/rooms', '/lobby/quick', '/action', '/chat', '/spectate', '/manage')
+_WS_ROUTES = (
+    (re.compile(r'^/api/game/[^/]+/ws$'), '/api/game/{room_id}/ws'),
+    (re.compile(r'^/api/game/[^/]+/spectate/ws$'), '/api/game/{room_id}/spectate/ws'),
+    (re.compile(r'^/api/live/ws$'), '/api/live/ws'),
+)
 
 
 def _route_bucket(path: str) -> str | None:
@@ -61,7 +68,90 @@ def snapshot() -> dict:
             'duration_ms_avg': round(value['duration_ms_total'] / value['requests'], 2) if value['requests'] else 0,
             'status_counts': dict(value['status_counts']),
         } for key, value in ENDPOINT_IO.items()},
+        'websocket_io': {key: {
+            'connections': value['connections'],
+            'accepted': value['accepted'],
+            'messages_in': value['messages_in'],
+            'messages_out': value['messages_out'],
+            'bytes_in': value['bytes_in'],
+            'bytes_out': value['bytes_out'],
+            'duration_ms_total': round(value['duration_ms_total'], 2),
+            'close_codes': dict(value['close_codes']),
+        } for key, value in WEBSOCKET_IO.items()},
     }
+
+
+def _websocket_route(path: str) -> str:
+    for pattern, template in _WS_ROUTES:
+        if pattern.fullmatch(path):
+            return template
+    return '/unmatched'
+
+
+class WebSocketObservabilityMiddleware:
+    """Count application WebSocket frames and byte sizes without recording content or IDs."""
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope.get('type') != 'websocket':
+            await self.app(scope, receive, send)
+            return
+        route = _websocket_route(str(scope.get('path') or ''))
+        row = WEBSOCKET_IO.setdefault(route, {
+            'connections': 0, 'accepted': 0, 'messages_in': 0, 'messages_out': 0,
+            'bytes_in': 0, 'bytes_out': 0, 'duration_ms_total': 0.0,
+            'close_codes': Counter(),
+        })
+        started = time.perf_counter()
+        closed = False
+
+        def frame_size(message: dict) -> int:
+            value = message.get('text')
+            if isinstance(value, str):
+                return len(value.encode('utf-8'))
+            value = message.get('bytes')
+            return len(value) if isinstance(value, (bytes, bytearray, memoryview)) else 0
+
+        def record_close(code: int | str):
+            nonlocal closed
+            if closed:
+                return
+            row['close_codes'][str(code)] += 1
+            closed = True
+
+        async def counted_receive():
+            nonlocal closed
+            message = await receive()
+            kind = message.get('type')
+            if kind == 'websocket.connect':
+                row['connections'] += 1
+            elif kind == 'websocket.receive':
+                row['messages_in'] += 1
+                row['bytes_in'] += frame_size(message)
+            elif kind == 'websocket.disconnect':
+                record_close(int(message.get('code', 1000)))
+            return message
+
+        async def counted_send(message: dict):
+            nonlocal closed
+            kind = message.get('type')
+            if kind == 'websocket.accept':
+                row['accepted'] += 1
+            elif kind == 'websocket.send':
+                row['messages_out'] += 1
+                row['bytes_out'] += frame_size(message)
+            elif kind == 'websocket.close':
+                record_close(int(message.get('code', 1000)))
+            await send(message)
+
+        try:
+            await self.app(scope, counted_receive, counted_send)
+        finally:
+            if not closed:
+                row['close_codes']['abnormal'] += 1
+            row['duration_ms_total'] += (time.perf_counter() - started) * 1000.0
 
 
 def _endpoint_key(request: Request, status_code: int) -> str:

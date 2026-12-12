@@ -65,6 +65,24 @@ def _effective_price(item:dict)->int:
     d=max(0,min(90,int(item.get("discount_percent",0) or 0)))
     return int(round(price*(100-d)/100)) if d else price
 
+def _billing_products_view(cfg:dict)->list[dict]:
+    """Expose the monthly Elite product with its correct Play subscription SKU.
+
+    Keep a previously configured one-time Elite SKU out of the sale catalog while
+    retaining it internally for validation of already-owned historical receipts.
+    """
+    products=[deepcopy(x) for x in cfg.get("billing_products",[]) if x.get("sku")!="okeyx.elite.month" and x.get("enabled",True)]
+    subscription=next((x for x in DEFAULT_PHASE4_CONFIG["billing_products"] if x.get("sku")=="okeyx.elite.monthly"),None)
+    if subscription and not any(x.get("sku")==subscription["sku"] for x in products):
+        products.append(deepcopy(subscription))
+    for product in products:
+        if product.get("sku")=="okeyx.elite.monthly":
+            product["kind"]="subscription"
+    if not bool((cfg.get("chance_controls") or {}).get("purchasable_tickets",False)):
+        for product in products:
+            product["slot_vouchers"]={}
+    return products
+
 DEFAULT_PHASE4_CONFIG: dict[str, Any] = {
     "version": 1,
     "economy_test_mode": True,
@@ -123,8 +141,11 @@ DEFAULT_PHASE4_CONFIG: dict[str, Any] = {
         {"sku":"okeyx.daily.300k","kind":"consumable","title":"Günlük Mini • 300K","coins":300000,"diamonds":0,"slot_vouchers":{},"price_hint":"₺9,99","first_purchase":False,"daily_offer":True},
         {"sku":"okeyx.daily.400k","kind":"consumable","title":"Günlük Plus • 400K","coins":400000,"diamonds":10,"slot_vouchers":{},"price_hint":"₺19,99","first_purchase":False,"daily_offer":True},
         {"sku":"okeyx.daily.1m","kind":"consumable","title":"Günlük Mega • 1M","coins":1000000,"diamonds":20,"slot_vouchers":{},"price_hint":"₺39,99","first_purchase":False,"daily_offer":True},
-        {"sku":"okeyx.elite.month","kind":"consumable","title":"ELITE Üyelik • 30 Gün","coins":0,"diamonds":0,"slot_vouchers":{},"elite_days":30,"price_hint":"₺99,90","value_label":"ELITE","first_purchase":False},
+        {"sku":"okeyx.elite.monthly","kind":"subscription","title":"ELITE Üyelik • 30 Gün","coins":0,"diamonds":0,"slot_vouchers":{},"elite_days":30,"price_hint":"₺99,90","value_label":"ELITE","first_purchase":False},
+        {"sku":"okeyx.elite.month","kind":"consumable","title":"ELITE 30 Gün (eski fiş)","coins":0,"diamonds":0,"slot_vouchers":{},"elite_days":30,"price_hint":"₺99,90","enabled":False,"first_purchase":False},
         {"sku":"okeyx.pass.s1","kind":"non_consumable","title":"Okey Pass Premium","coins":0,"diamonds":0,"slot_vouchers":{},"premium_pass":True,"price_hint":"₺149,90","first_purchase":False},
+        {"sku":"okeyx.cosmetic.obsidian","kind":"non_consumable","title":"Obsidyen Kozmetik Seti","coins":0,"diamonds":0,"slot_vouchers":{},"inventory":["rack_obsidian","tiles_obsidian","cloth_obsidian"],"first_purchase":False},
+        {"sku":"okeyx.cosmetic.royal","kind":"non_consumable","title":"Kraliyet Kozmetik Seti","coins":0,"diamonds":0,"slot_vouchers":{},"inventory":["rack_royal","tiles_royal","cloth_royal","frame_royal"],"first_purchase":False},
     ],
     "offers": [
         {"id":"welcome_72h","sku":"okeyx.starter.1","title":"VIP'E HOŞ GELDİN","badge":"VIP 1 • TEK SEFER","duration_seconds":72*3600,"normal_price_hint":"₺29,99","enabled":True},
@@ -389,6 +410,15 @@ class Phase4Service:
                 if prod.get("sku")=="okeyx.elite.month" and "okeyx.elite.month" not in skus:
                     cfg.setdefault("billing_products",[]).append(deepcopy(prod))
             cfg["elite_member_version"]=1
+            cfg["version"]=int(cfg.get("version",1))+1
+        if int(cfg.get("billing_cosmetics_version", 0)) < 1:
+            # Existing persisted catalogs are upgraded additively: staff edits and
+            # players' ownership are preserved while the Play one-time products land.
+            skus={str(x.get("sku")) for x in cfg.get("billing_products",[]) if isinstance(x,dict)}
+            for product in DEFAULT_PHASE4_CONFIG["billing_products"]:
+                if str(product.get("sku", "")).startswith("okeyx.cosmetic.") and product["sku"] not in skus:
+                    cfg.setdefault("billing_products",[]).append(deepcopy(product))
+            cfg["billing_cosmetics_version"]=1
             cfg["version"]=int(cfg.get("version",1))+1
         if int(cfg.get("store_cleanup_version", 0)) < 1:
             # Oyunda görünür etkisi olmayan ürünler (avatar rozetleri, unvanlar)
@@ -726,7 +756,7 @@ class Phase4Service:
                 "vip": self._vip_view(a),
                 "elite_member": __import__("app.services.fun_world", fromlist=["FunWorld"]).FunWorld(self.store).elite_view(a),
                 "pass": self._pass_view(a),
-                "billing_products": [({**deepcopy(x),"slot_vouchers":{}} if not bool((cfg.get("chance_controls") or {}).get("purchasable_tickets",False)) else deepcopy(x)) for x in cfg.get("billing_products",[]) if x.get("enabled",True)],
+                "billing_products": _billing_products_view(cfg),
                 "offers": offers,
                 "first_purchase_done": first_purchase_done,
                 "cosmetics": cosmetics,
@@ -916,11 +946,13 @@ class Phase4Service:
             self.store._save()
             return {"ok": True, "equipped": deepcopy(a["equipped"])}
 
-    def grant_verified_purchase(self, player_id: str, sku: str, receipt_id: str, amount_minor: int, currency: str = "TRY", provider: str = "test") -> dict[str, Any]:
+    def grant_verified_purchase(self, player_id: str, sku: str, receipt_id: str, amount_minor: int, currency: str = "TRY", provider: str = "test", elite_expiry_epoch: int | None = None) -> dict[str, Any]:
         with self.store._lock:
             a = self._ensure_account(player_id)
             cfg = self._global()["config"]
             product = next((x for x in cfg.get("billing_products", []) if x["sku"] == sku), None)
+            if not product:
+                product = next((x for x in DEFAULT_PHASE4_CONFIG.get("billing_products", []) if x["sku"] == sku), None)
             if not product:
                 return {"ok": False, "code": "sku_not_found"}
             key = f"{provider}:{receipt_id}"
@@ -931,6 +963,15 @@ class Phase4Service:
             if product.get("first_purchase") and any(r.get("player_id") == player_id and r.get("status") == "verified" for r in receipts.values()):
                 return {"ok": False, "code": "first_purchase_only"}
             grant = {"coins": int(product.get("coins", 0)), "diamonds": int(product.get("diamonds", 0)), "tickets": int(product.get("tickets", 0)), "slot_vouchers":{str(k):int(v) for k,v in (product.get("slot_vouchers") or {}).items()}, "inventory": list(product.get("inventory", [])), "premium_pass": bool(product.get("premium_pass"))}
+            inventory_before = set(a.get("inventory") or [])
+            grant["inventory_preowned"] = [item for item in grant["inventory"] if item in inventory_before]
+            grant["inventory_added"] = [item for item in grant["inventory"] if item not in inventory_before]
+            if grant["coins"] > 0:
+                from app.services.account_store import CHIPS_CAP
+                if int(a.get("chips", 0) or 0) + grant["coins"] > CHIPS_CAP:
+                    # Do not acknowledge/consume a verified Play purchase until
+                    # its full catalog grant can be delivered without clipping.
+                    return {"ok": False, "code": "wallet_capacity_reached"}
             a["chips"] += grant["coins"]
             a["diamonds"] += grant["diamonds"]
             a["tickets"] += grant["tickets"]
@@ -944,7 +985,15 @@ class Phase4Service:
             if int(product.get("elite_days", 0) or 0) > 0:
                 from app.services.fun_world import FunWorld
                 grant["elite_days"] = int(product["elite_days"])
-                FunWorld(self.store).grant_elite(a, grant["elite_days"])
+                if elite_expiry_epoch is not None:
+                    now = _now()
+                    em = a.setdefault("elite_member", {"until": 0, "since": now, "months": 0})
+                    em["until"] = max(int(em.get("until", 0) or 0), int(elite_expiry_epoch))
+                    em["months"] = int(em.get("months", 0) or 0) + max(1, grant["elite_days"] // 30)
+                    em.setdefault("since", now)
+                    grant["elite_expiry_epoch"] = int(elite_expiry_epoch)
+                else:
+                    FunWorld(self.store).grant_elite(a, grant["elite_days"])
             vip = a["vip"]
             vip["lifetime_spend_minor"] = int(vip.get("lifetime_spend_minor", 0)) + max(0, int(amount_minor))
             old_level = int(vip.get("level", 0))
@@ -984,6 +1033,29 @@ class Phase4Service:
                 other_active = any(x is not r and x.get("player_id") == r["player_id"] and x.get("sku") == r["sku"] and x.get("status") == "verified" for x in self._global()["receipts"].values())
                 if not other_active:
                     a["okey_pass"]["premium"] = False
+            # Kalıcı kozmetik paketleri de Google iadesiyle geri alınır. Daha önce
+            # envanterde olan veya başka geçerli bir satın almanın verdiği ürün korunur.
+            other_receipt_items = {
+                item
+                for other in self._global()["receipts"].values()
+                if other is not r and other.get("player_id") == r["player_id"] and other.get("status") == "verified"
+                for item in (other.get("grant") or {}).get("inventory", [])
+            }
+            preowned = set(grant.get("inventory_preowned") or [])
+            for item_id in grant.get("inventory_added") or []:
+                if item_id in preowned or item_id in other_receipt_items or item_id not in a["inventory"]:
+                    continue
+                a["inventory"].remove(item_id)
+                cosmetic = next((x for x in self._global()["config"].get("cosmetics", []) if x.get("id") == item_id), None)
+                if cosmetic and a.get("equipped", {}).get(cosmetic.get("category")) == item_id:
+                    category = cosmetic.get("category")
+                    default = next((x.get("id") for x in self._global()["config"].get("cosmetics", []) if x.get("category") == category and x.get("default")), None)
+                    if default:
+                        if default not in a["inventory"]:
+                            a["inventory"].append(default)
+                        a["equipped"][category] = default
+                    else:
+                        a["equipped"].pop(category, None)
             vip = a["vip"]
             vip["lifetime_spend_minor"] = max(0, int(vip.get("lifetime_spend_minor", 0)) - int(r.get("amount_minor", 0)))
             self._recompute_vip(a)

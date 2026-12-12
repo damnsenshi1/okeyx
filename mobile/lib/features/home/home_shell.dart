@@ -24,6 +24,7 @@ import 'lobby_home.dart';
 import '../../widgets/reconnect_splash.dart';
 import '../../widgets/invite_toast.dart';
 import '../../core/live_hub.dart';
+import '../../core/network_poll_policy.dart';
 import '../../core/permissions_gate.dart';
 import '../live/live_screen.dart';
 import '../notifications/notifications_panel.dart';
@@ -87,6 +88,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   Timer? _socialTimer;
   Timer? _alertTimer;
   bool _alertBusy = false;
+  DateTime _lastAlertsPoll = DateTime.fromMillisecondsSinceEpoch(0);
   Timer? _activityTimer;
   final TextEditingController _playerSearchController = TextEditingController();
 
@@ -178,14 +180,13 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     _roomTimer = Timer.periodic(const Duration(seconds: 4), (_) {
       if (mounted && !_busy && _selected == 1) unawaited(_refreshRooms());
     });
-    // Davet / arkadaşlık bildirimleri için hızlı ve hafif yoklama (3 sn).
-    // Canlı hat bağlıyken davetler anında gelir; yoklama yalnız yedek
-    // (12 sn). Hat kopuksa eski hızlı yoklama (3 sn) sürer.
-    var alertTick = 0;
+    // WebSocket bildirimi anında taşır. HTTP yalnız yedektir: canlı hatta
+    // dakikada bir, kopuk hatta 12 saniyede bir yokla.
     _alertTimer = Timer.periodic(const Duration(seconds: 3), (_) {
-      alertTick++;
       if (!mounted) return;
-      if (LiveHub.instance.connected && alertTick % 4 != 0) return;
+      final now = DateTime.now();
+      if (now.difference(_lastAlertsPoll) < alertRefreshInterval(liveHubConnected: LiveHub.instance.connected)) return;
+      _lastAlertsPoll = now;
       unawaited(_pollAlerts());
     });
     _updateTimer = Timer.periodic(const Duration(minutes: 30), (_) {
@@ -234,6 +235,11 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   void _onLiveEvent(Map<String, dynamic> ev) {
     if (!mounted) return;
     final type = '${ev['type'] ?? ''}';
+    if (type == 'live_connected') {
+      _lastAlertsPoll = DateTime.now();
+      unawaited(_pollAlerts());
+      return;
+    }
     if (type == 'notification') {
       final n = _map(ev['notification']);
       if (n.isEmpty) return;
@@ -844,7 +850,11 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) LiveHub.instance.kick();
+    if (state == AppLifecycleState.resumed) {
+      LiveHub.instance.kick();
+      _lastAlertsPoll = DateTime.now();
+      unawaited(_pollAlerts());
+    }
     if (state != AppLifecycleState.resumed || _tableOpen || !mounted) return;
     unawaited(() async {
       try {
@@ -954,7 +964,6 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       // secondary subsystem while the player is sitting on an unrelated tab.
       final jobs = <String, Future<dynamic>>{
         'account': _api.account(),
-        'notifications': _api.notifications(),
         'social': _api.social(),
       };
       if (_resumeSession != null) jobs['reconnect'] = _api.reconnect();
@@ -968,7 +977,6 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       final data = <String, dynamic>{for (var i = 0; i < keys.length; i++) keys[i]: values[i]};
       setState(() {
         _account = {..._account, ..._map(data['account'])};
-        _notifications = _map(data['notifications']);
         _social = _map(data['social']);
         if (data.containsKey('reconnect')) _resumeSession = data['reconnect'] as GameSession?;
         if (data.containsKey('phase4')) _phase4Hub = _mergeStaffFallback(_map(data['phase4']));

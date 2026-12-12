@@ -133,7 +133,7 @@ class FunWorld:
                 {"id": "pet", "title": "Mutlu dostlar", "detail": "Evcil hayvan ödülü 1,5 kat"},
                 {"id": "badge", "title": "ELITE rozeti", "detail": "Masada ve profilde"},
             ],
-            "sku": "okeyx.elite.month",
+            "sku": "okeyx.elite.monthly",
         }
 
     def claim_elite_daily(self, pid: str, now: int | None = None) -> dict:

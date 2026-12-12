@@ -1,6 +1,8 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:crypto/crypto.dart';
 import '../../widgets/okx_kit.dart';
 import '../../design/okx_assets.dart';
 
@@ -52,8 +54,12 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
   void initState() {
     super.initState();
     _tab = widget.initialTab.clamp(0, 3);
+    _commerce.obfuscatedAccountId = sha256.convert(utf8.encode(widget.api.profile.userId)).toString();
     _commerce.serverVerify = widget.api.googleVerifyPurchase;
     unawaited(_commerce.initialize(
+      onProductsChanged: () {
+        if (mounted) setState(() {});
+      },
       onVerified: (_) async {
         if (!mounted) return;
         _toast('Satın alma doğrulandı, hesabına işlendi.');
@@ -85,7 +91,12 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
       // A billing failure must never take Store/Inventory/VIP/Okey Pass down.
       unawaited(Future<void>(() async {
         try {
-          await _commerce.loadProducts(products.map((x) => '${x['sku'] ?? ''}'));
+          await _commerce.loadProducts(
+            products.map((x) => '${x['sku'] ?? ''}'),
+            consumableIds: products
+                .where((x) => x['kind'] == 'consumable')
+                .map((x) => '${x['sku'] ?? ''}'),
+          );
         } catch (error, stack) {
           debugPrint('OKEYX_COMMERCE_PRODUCTS_ERROR: $error\n$stack');
         }
@@ -281,10 +292,9 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
               final sku = '${offer['sku'] ?? ''}';
               final product = bySku[sku] ?? const <String, dynamic>{};
               final play = _commerce.product(sku);
-              final price = play?.price ?? '${product['price_hint'] ?? 'Play Store'}';
-              final normalPrice = '${offer['normal_price_hint'] ?? ''}';
+              final price = play?.price ?? 'Google Play fiyatı';
               final isWelcome = '${offer['id']}' == 'welcome_72h';
-              final consumable = product['kind'] != 'non_consumable';
+              final consumable = product['kind'] == 'consumable';
               return Container(
                 width: widget.compact ? 286 : 328,
                 padding: const EdgeInsets.all(11),
@@ -312,8 +322,6 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
                       Text(product.isEmpty ? 'Süreli mağaza fırsatı' : _grantText(product), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 9.5, color: Colors.white70)),
                       const SizedBox(height: 3),
                       Row(children:[
-                        if(normalPrice.isNotEmpty) Text(normalPrice, style: const TextStyle(fontSize:9.0,color:Colors.white38,decoration:TextDecoration.lineThrough)),
-                        if(normalPrice.isNotEmpty) const SizedBox(width:5),
                         Text(price, style: const TextStyle(fontSize:10.5,color:OkeyXColors.gold,fontWeight:FontWeight.w900)),
                         const Spacer(),
                         Text('⏱ ${_offerRemaining(_int(offer['ends_at']))}', style: const TextStyle(fontSize: 10.5, color: Colors.white60)),
@@ -338,6 +346,14 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
       ],
       _title('GOOGLE PLAY PAKETLERİ'),
       Wrap(spacing: 8, runSpacing: 8, children: standardProducts.map(_billingCard).toList()),
+      Align(
+        alignment: Alignment.centerRight,
+        child: TextButton.icon(
+          onPressed: _busy ? null : _restorePurchases,
+          icon: const Icon(Icons.restore_rounded, size: 16),
+          label: const Text('ÖNCEKİ SATIN ALMALARI GERİ YÜKLE'),
+        ),
+      ),
       const SizedBox(height: 12),
       Row(children:[_titleWidget('KOZMETİK MAĞAZASI'),const Spacer(),_Badge('${allCosmetics.length} ÜRÜN')]),
       const SizedBox(height:6),
@@ -368,8 +384,8 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
   Widget _billingCard(Map<String, dynamic> product) {
     final sku = '${product['sku'] ?? ''}';
     final play = _commerce.product(sku);
-    final price = play?.price ?? '${product['price_hint'] ?? 'Play Store'}';
-    final consumable = product['kind'] != 'non_consumable';
+    final price = play?.price ?? 'Google Play fiyatı';
+    final consumable = product['kind'] == 'consumable';
     return _card(
       width: widget.compact ? 180 : 220,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -606,9 +622,9 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
             )
           : FilledButton.icon(
               style: FilledButton.styleFrom(backgroundColor: const Color(0xFFB48CFF), foregroundColor: const Color(0xFF1C1030)),
-              onPressed: _busy ? null : () => unawaited(_purchase('${elite['sku'] ?? 'okeyx.elite.month'}', true)),
+              onPressed: _busy ? null : () => unawaited(_purchase('${elite['sku'] ?? 'okeyx.elite.monthly'}', false)),
               icon: const Icon(Icons.diamond_rounded, size: 16),
-              label: Text('ELITE OL • ${_commerce.product('${elite['sku'] ?? 'okeyx.elite.month'}')?.price ?? '30 GÜN'}', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w900)),
+              label: Text('ELITE OL • ${_commerce.product('${elite['sku'] ?? 'okeyx.elite.monthly'}')?.price ?? '30 GÜN'}', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w900)),
             ),
     );
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -939,6 +955,20 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
   Future<void> _purchase(String sku, bool consumable) async {
     final out = await _commerce.buy(sku, consumable: consumable);
     if (!out.ok) _toast(out.message);
+  }
+
+  Future<void> _restorePurchases() async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      await _commerce.restore();
+      if (!mounted) return;
+      _toast('Google Play satın alma geçmişi denetleniyor.');
+    } catch (error) {
+      if (mounted) _toast('Satın almalar geri yüklenemedi: $error');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   Future<void> _buyCosmetic(String id) => _run(() async {

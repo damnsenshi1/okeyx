@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 import re
 import time
+from datetime import datetime, timezone
 from typing import Any
 
 import httpx
@@ -65,6 +66,42 @@ class GooglePlayClient:
     def acknowledge(self, product_id: str, purchase_token: str) -> None:
         url = f'{API}/{self.package}/purchases/products/{product_id}/tokens/{purchase_token}:acknowledge'
         self._http.post(url, headers={'Authorization': f'Bearer {self._access_token()}'}, json={})
+
+    def verify_subscription(self, product_id: str, purchase_token: str) -> dict[str, Any]:
+        """Verify a subscription token and return its current, Google-owned expiry."""
+        url = f'{API}/{self.package}/purchases/subscriptionsv2/tokens/{purchase_token}'
+        r = self._http.get(url, headers={'Authorization': f'Bearer {self._access_token()}'})
+        if r.status_code in (400, 404, 410):
+            raise GooglePlayError('purchase_not_found')
+        if r.status_code != 200:
+            raise GooglePlayError(f'google_error_{r.status_code}')
+        data = r.json()
+        if data.get('subscriptionState') not in {
+            'SUBSCRIPTION_STATE_ACTIVE',
+            'SUBSCRIPTION_STATE_IN_GRACE_PERIOD',
+            'SUBSCRIPTION_STATE_CANCELED',
+        }:
+            raise GooglePlayError('subscription_not_active')
+        line = next((x for x in data.get('lineItems', []) if x.get('productId') == product_id), None)
+        expiry_text = (line or {}).get('expiryTime')
+        if not expiry_text:
+            raise GooglePlayError('subscription_expiry_missing')
+        try:
+            expiry = datetime.fromisoformat(str(expiry_text).replace('Z', '+00:00')).timestamp()
+        except (TypeError, ValueError, OverflowError) as exc:
+            raise GooglePlayError('subscription_expiry_invalid') from exc
+        if expiry <= time.time():
+            raise GooglePlayError('subscription_expired')
+        order_id = data.get('latestOrderId') or (line or {}).get('latestSuccessfulOrderId')
+        if not order_id:
+            raise GooglePlayError('order_id_missing')
+        return {**data, 'orderId': str(order_id), 'expiryEpoch': int(expiry)}
+
+    def acknowledge_subscription(self, product_id: str, purchase_token: str) -> None:
+        url = f'{API}/{self.package}/purchases/subscriptions/{product_id}/tokens/{purchase_token}:acknowledge'
+        r = self._http.post(url, headers={'Authorization': f'Bearer {self._access_token()}'}, json={})
+        if r.status_code not in (200, 204):
+            raise GooglePlayError(f'google_error_{r.status_code}')
 
     def voided_purchases(self, start_time_ms: int) -> list[dict[str, Any]]:
         """İade/chargeback edilen siparişler (Google Play Voided Purchases API)."""

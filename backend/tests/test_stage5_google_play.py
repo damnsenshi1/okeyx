@@ -1,7 +1,9 @@
 import json
 import uuid
+from datetime import datetime, timedelta, timezone
 
 import httpx
+import hashlib
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
 from fastapi.testclient import TestClient
@@ -27,13 +29,25 @@ def _google(state):
             return httpx.Response(200, json={'access_token': 'at', 'expires_in': 3600})
         if req.url.path.endswith(':acknowledge'):
             state['acked'] = state.get('acked', 0) + 1
+            if '/subscriptions/' in req.url.path:
+                state['subscription_acked'] = state.get('subscription_acked', 0) + 1
             return httpx.Response(200, json={})
+        if '/subscriptionsv2/tokens/' in req.url.path:
+            state['subscription_verified'] = state.get('subscription_verified', 0) + 1
+            expiry = (datetime.now(timezone.utc) + timedelta(days=30)).isoformat().replace('+00:00', 'Z')
+            return httpx.Response(200, json={
+                'subscriptionState': 'SUBSCRIPTION_STATE_ACTIVE',
+                'lineItems': [{'productId': 'okeyx.elite.monthly', 'expiryTime': expiry,
+                               'latestSuccessfulOrderId': 'GPA.SUB.' + req.url.path.rsplit('/', 1)[-1]}],
+                'externalAccountIdentifiers': {'obfuscatedExternalAccountId': state.get('account_id')},
+            })
         tok = req.url.path.rsplit('/', 1)[-1]
         if tok == 'cancelled':
             return httpx.Response(200, json={'purchaseState': 1, 'orderId': 'GPA.1'})
         if tok == 'missing':
             return httpx.Response(404, json={})
-        return httpx.Response(200, json={'purchaseState': 0, 'orderId': 'GPA.' + tok})
+        return httpx.Response(200, json={'purchaseState': 0, 'orderId': 'GPA.' + tok,
+                                         'obfuscatedExternalAccountId': state.get('account_id')})
     return GooglePlayClient(_sa(), 'com.x', transport=httpx.MockTransport(handler))
 
 
@@ -43,7 +57,7 @@ def _player():
 
 
 def test_real_purchase_grants_once_from_catalog_not_client(monkeypatch):
-    state = {}
+    state = {'account_id': hashlib.sha256(b'gp-player').hexdigest()}
     monkeypatch.setattr(P4, '_GOOGLE_CLIENT', _google(state))
     monkeypatch.setattr(settings, 'google_play_service_account_json', 'configured')
     h = _player()
@@ -82,3 +96,75 @@ def test_not_configured_and_auth_required(monkeypatch):
 
 def test_price_hint_parsing():
     assert [price_hint_to_minor(x) for x in ('₺39,90', '₺4,99', '₺349,90', '', '₺10')] == [3990, 499, 34990, 0, 1000]
+
+
+def test_elite_is_a_google_play_subscription_and_uses_google_expiry(monkeypatch):
+    state = {}
+    monkeypatch.setattr(P4, '_GOOGLE_CLIENT', _google(state))
+    monkeypatch.setattr(settings, 'google_play_service_account_json', 'configured')
+    headers = _player()
+    state['account_id'] = hashlib.sha256(b'gp-player').hexdigest()
+    svc = P4._svc()
+    catalog = {x['sku']: x for x in svc.hub('gp-player')['billing_products']}
+    assert catalog['okeyx.elite.monthly']['kind'] == 'subscription'
+    assert 'okeyx.elite.month' not in catalog  # legacy consumable SKU is not sold anymore
+
+    before_months = (STORE.get('gp-player').get('elite_member') or {}).get('months', 0)
+    body = {'player_id': 'gp-player', 'product_id': 'okeyx.elite.monthly', 'purchase_token': 'elite-' + uuid.uuid4().hex}
+    response = client.post('/api/phase4/store/google-verify', json=body, headers=headers)
+    assert response.status_code == 200 and response.json()['ok'], response.text
+    elite = STORE.get('gp-player')['elite_member']
+    assert elite['until'] > int(datetime.now(timezone.utc).timestamp()) + 29 * 86_400
+    assert elite['months'] == before_months + 1
+
+    retry = client.post('/api/phase4/store/google-verify', json=body, headers=headers)
+    assert retry.status_code == 200 and retry.json()['code'] == 'already_processed'
+    assert STORE.get('gp-player')['elite_member']['months'] == before_months + 1
+    assert state['subscription_verified'] == 2
+    assert state['subscription_acked'] == 2
+
+
+def test_subscription_token_bound_to_other_game_account_is_rejected(monkeypatch):
+    state = {'account_id': hashlib.sha256(b'other-player').hexdigest()}
+    monkeypatch.setattr(P4, '_GOOGLE_CLIENT', _google(state))
+    monkeypatch.setattr(settings, 'google_play_service_account_json', 'configured')
+    headers = _player()
+    before = (STORE.get('gp-player').get('elite_member') or {}).get('until', 0)
+    response = client.post('/api/phase4/store/google-verify', json={
+        'player_id': 'gp-player', 'product_id': 'okeyx.elite.monthly', 'purchase_token': 'wrong-owner-token',
+    }, headers=headers)
+    assert response.status_code == 403
+    assert response.json()['detail'] == 'purchase_account_mismatch'
+    assert (STORE.get('gp-player').get('elite_member') or {}).get('until', 0) == before
+
+
+def test_unbound_new_purchase_is_not_granted(monkeypatch):
+    state = {}
+    monkeypatch.setattr(P4, '_GOOGLE_CLIENT', _google(state))
+    monkeypatch.setattr(settings, 'google_play_service_account_json', 'configured')
+    headers = _player()
+    before = STORE.get('gp-player')['chips']
+    response = client.post('/api/phase4/store/google-verify', json={
+        'player_id': 'gp-player', 'product_id': 'okeyx.gold.50000', 'purchase_token': 'unbound-' + uuid.uuid4().hex,
+    }, headers=headers)
+    assert response.status_code == 403
+    assert response.json()['detail'] == 'purchase_account_binding_required'
+    assert STORE.get('gp-player')['chips'] == before
+
+
+def test_inactive_elite_subscription_is_not_granted(monkeypatch):
+    class InactiveClient:
+        def verify_subscription(self, product_id, token):
+            from app.services.google_play import GooglePlayError
+            raise GooglePlayError('subscription_not_active')
+
+    monkeypatch.setattr(P4, '_GOOGLE_CLIENT', InactiveClient())
+    monkeypatch.setattr(settings, 'google_play_service_account_json', 'configured')
+    headers = _player()
+    before = (STORE.get('gp-player').get('elite_member') or {}).get('until', 0)
+    response = client.post('/api/phase4/store/google-verify', json={
+        'player_id': 'gp-player', 'product_id': 'okeyx.elite.monthly', 'purchase_token': 'expired-token',
+    }, headers=headers)
+    assert response.status_code == 402
+    assert response.json()['detail'] == 'subscription_not_active'
+    assert (STORE.get('gp-player').get('elite_member') or {}).get('until', 0) == before

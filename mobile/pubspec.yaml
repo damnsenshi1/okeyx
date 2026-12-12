@@ -10,10 +10,12 @@ dependencies:
   supabase_flutter: 2.9.1
   url_launcher: 6.3.2
   google_sign_in: 6.2.2
+  crypto: ^3.0.8
   shared_preferences: 2.5.5
   audioplayers: 6.2.0
   just_audio: ^0.9.46
   in_app_purchase: 3.3.0
+  in_app_purchase_android: 0.5.5
   google_mobile_ads: 9.1.0
   image_picker: 1.1.2
   image_cropper: 12.2.1

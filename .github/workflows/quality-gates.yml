@@ -6,6 +6,7 @@ on:
   push:
     branches:
       - main
+      - codex/okeyx-46-quality-completion
       - codex/okeyx-finalization
       - codex/okeyx-premium-ui-overhaul
 
