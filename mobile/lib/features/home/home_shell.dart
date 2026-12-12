@@ -177,8 +177,10 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     Future<void>.delayed(const Duration(seconds: 9), () {
       if (mounted) unawaited(_setupPush());
     });
+    // Masadayken lobi arkada açık kalır: oda listesi/canlı lobi yenilemesi yapılmaz
+    // (gereksiz trafik ve pil). Varlık nabzı sürer.
     _roomTimer = Timer.periodic(const Duration(seconds: 4), (_) {
-      if (mounted && !_busy && _selected == 1) unawaited(_refreshRooms());
+      if (mounted && !_busy && !_tableOpen && _selected == 1) unawaited(_refreshRooms());
     });
     // WebSocket bildirimi anında taşır. HTTP yalnız yedektir: canlı hatta
     // dakikada bir, kopuk hatta 12 saniyede bir yokla.
@@ -193,10 +195,10 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       if (mounted) unawaited(AppUpdater.checkAndPrompt(context));
     });
     _socialTimer = Timer.periodic(const Duration(seconds: 25), (_) {
-      if (mounted && !_busy) unawaited(_refreshLiveHub());
+      if (mounted && !_busy && !_tableOpen) unawaited(_refreshLiveHub());
       if (mounted) unawaited(_api.presencePing());
     });
-    _nowPlayingTimer = Timer.periodic(const Duration(seconds: 18), (_) { if (mounted && _preferences.radioEnabled) unawaited(_refreshNowPlaying()); });
+    _nowPlayingTimer = Timer.periodic(const Duration(seconds: 18), (_) { if (mounted && !_tableOpen && _preferences.radioEnabled) unawaited(_refreshNowPlaying()); });
     _activityTimer = Timer.periodic(const Duration(seconds: 4), (_) {
       if (mounted && _activity.isNotEmpty) setState(() => _activityIndex = (_activityIndex + 1) % _activity.length);
     });
