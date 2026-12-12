@@ -190,6 +190,9 @@ def _restore_runtime_once()->None:
         fetched=restore_from_remote(m.kv,settings.runtime_snapshot_path) if m else False
         rooms,meta=load_runtime(settings.runtime_snapshot_path,settings.effective_runtime_secret)
         ROOMS.update(rooms);ROOM_META.update(meta)
+        _restored_at=time.time()
+        for _rm in meta.values():
+            if isinstance(_rm,dict):_rm['touched']=_restored_at  # temizleyici oyunculara geri dönme süresi tanısın
         RUNTIME_RESTORE_INFO.update({'mirror':bool(m),'fetched_remote':bool(fetched),'restored_rooms':len(rooms),'error':None})
     except Exception as exc:
         RUNTIME_RESTORE_INFO.update({'error':str(exc)[:200]})
@@ -228,6 +231,7 @@ def _adopt_remote_rooms(rooms:dict,meta:dict)->list[str]:
             if rid in _HUMAN_ACTED:continue
             local=int((ROOM_META.get(rid) or {}).get('state_version',0) or 0)
             if int(rm.get('state_version',0) or 0)<=local:continue
+        rm['touched']=time.time()  # yeniden başlatma sonrası oyunculara geri dönme süresi tanı
         ROOMS[rid]=room;ROOM_META[rid]=rm;adopted.append(rid)
     return adopted
 
