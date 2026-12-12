@@ -184,6 +184,14 @@ class GameApiClient {
     return out;
   }
 
+  /// Son elin hamle hamle tekrarı (herkesin gördüğü hamleler).
+  Future<Map<String, dynamic>> handReplay() async {
+    final id = roomId;
+    final token = reconnectToken;
+    if (id == null || token == null) throw const GameApiException('game_session_missing');
+    return _get('/api/game/$id/replay', {'seat': '$seat', 'reconnect_token': token});
+  }
+
   /// Masa sohbetinin sayfalı geçmişi (ekrandaki görünüm sınırlı, kayıt kalıcı).
   Future<Map<String, dynamic>> chatHistory({String before = '', int limit = 30, String channel = 'table'}) async {
     final id = roomId;

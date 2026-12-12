@@ -229,6 +229,13 @@ def _public_id(player_id:str)->str:
     number=100000+(int.from_bytes(digest[:8],'big')%900000)
     return f'OX-{number:06d}'
 
+def _showcase(a:dict)->dict:
+    try:
+        from app.services.engagement import showcase_view
+        return showcase_view(a)
+    except Exception:
+        return {}
+
 def _league_tier(points:int)->str:
     if points>=1800:return 'Şampiyonlar'
     if points>=900:return 'Elmas'
@@ -293,7 +300,7 @@ WEEKLY_MISSIONS=[
 ]
 
 # Önemli bildirimler anında FCM ile gider (yedek yoklama Android'de 15+ dk gecikir).
-PUSH_KINDS={'friend_request','friend','invite','gift_received','canak','vip','support','season','referral','tournament','daily_ready','event','admin','moderation','social_transfer','club_reward'}
+PUSH_KINDS={'friend_request','friend','invite','friend_table','comeback','streak','gift_received','canak','vip','support','season','referral','tournament','daily_ready','event','admin','moderation','social_transfer','club_reward'}
 
 
 def _table_pet(a:dict)->dict|None:
@@ -554,6 +561,7 @@ class AccountStore:
             if a:
                 if not self.verify(player_id,session_token):return None
                 if name:a['name']=(name or a['name'])[:24]
+                self._comeback(a)
                 a['last_seen']=_now();self._normalize(a);self._save();return deepcopy(a)
             a=_base_account(player_id,name,is_guest=True);a['chips']=int(self.economy()['welcome_chips'])
             a['public_id']=self._ensure_unique_public_id(player_id,a.get('public_id'))
@@ -580,6 +588,7 @@ class AccountStore:
                     a['chips']=max(1_000_000,int(a.get('chips',0) or 0))
                     a['economy_schema_version']=2
                 a['public_id']=self._ensure_unique_public_id(player_id,a.get('public_id'))
+                self._comeback(a)
                 a['last_seen']=_now()
                 self._normalize(a)
             self._save()
@@ -639,11 +648,45 @@ class AccountStore:
         self._reset_missions_if_needed(a)
         league=a.setdefault('league',deepcopy(base['league']))
         if league.get('week')!=_week_key():
+            self._league_rollover(a)
             league.update({'week':_week_key(),'points':0,'tier':'Bronz'})
         league['tier']=_league_tier(int(league.get('points',0)))
         season=a.setdefault('season',deepcopy(base['season']))
         if season.get('id')!=SEASON_ID:season.update({'id':SEASON_ID,'points':0,'claimed':[]})
         a['level']=_level_for_xp(a.get('xp',0))
+
+    def _comeback(self,a:dict)->None:
+        try:
+            from .engagement import comeback_bonus
+            bonus=comeback_bonus(a)
+            if bonus:self.add_notification(a['id'],'Seni özledik! 💚',f"Geri dönüş hediyesi: +{bonus:,} altın hesabına eklendi.".replace(',','.'),'comeback',{'amount':bonus})
+        except Exception:
+            pass
+
+    def _league_rollover(self,a:dict)->None:
+        try:
+            from .engagement import league_rollover
+            r=league_rollover(a,_week_key())
+            if r:
+                gem=f" + {r['diamonds']} elmas" if r.get('diamonds') else ''
+                self.add_notification(a['id'],f"Lig haftası bitti • {r['tier']}",f"Haftalık lig ödülün hazır: {r['chips']:,} altın{gem}. Lig ekranından al.".replace(',','.'),'season',{'league_reward':True})
+        except Exception:
+            pass
+
+    def league_reward_claim(self,player_id:str)->dict:
+        from .engagement import claim_league_reward
+        with self._lock:
+            a=self._data['accounts'][player_id];out=claim_league_reward(a)
+            if out.get('ok'):self._save()
+            return {**out,'chips':int(a.get('chips',0)),'diamonds':int(a.get('diamonds',0))}
+
+    def chain_claim(self,player_id:str,bucket:str)->dict:
+        from .engagement import claim_chain
+        with self._lock:
+            a=self._data['accounts'][player_id];self._reset_missions_if_needed(a)
+            out=claim_chain(a,bucket,DAILY_MISSIONS,WEEKLY_MISSIONS)
+            if out.get('ok'):self._save()
+            return {**out,'chips':int(a.get('chips',0)),'diamonds':int(a.get('diamonds',0))}
 
     def get(self,player_id:str)->dict|None:
         with self._lock:
@@ -684,7 +727,7 @@ class AccountStore:
         return {
             'id':a['id'],'public_id':a.get('public_id') or _public_id(a['id']),'is_guest':bool(a.get('is_guest',False)),'name':a['name'],'avatar_url':a.get('avatar_url'),'level':a['level'],'xp':a['xp'],
             'stats':a['stats'],'stats_by_mode':deepcopy(a.get('stats_by_mode',{})),'achievements':a['achievements'][-8:],
-            'league':deepcopy(a.get('league',{})),'mode_leagues':deepcopy(a.get('mode_leagues',{})),'club_id':a.get('club_id'),'last_seen':float(a.get('last_seen',0) or 0),
+            'league':deepcopy(a.get('league',{})),'mode_leagues':deepcopy(a.get('mode_leagues',{})),'club_id':a.get('club_id'),'last_seen':max(float(a.get('last_seen',0) or 0),float(PRESENCE.get(player_id,0) or 0)),
             'gifts_received':deepcopy([x for x in a.get('gifts_received',[]) if bool(x.get('persistent',False))][:12]),
             'gift_badges':gift_badges(a),
             # Her yerden açılan profil kartı için (masa kartıyla aynı bilgiler).
@@ -692,6 +735,7 @@ class AccountStore:
             'name_color':str((a.get('vip') or {}).get('name_color') or ''),'elite':bool(a.get('elite')),
             'profile_frame':str((a.get('equipped') or {}).get('frame') or ''),'loadout':dict(a.get('equipped') or {}),
             'online':_now()-float(PRESENCE.get(player_id,0) or 0)<90,
+            'showcase':_showcase(a),
         }
 
     def touch_presence(self,player_id:str)->None:
@@ -766,12 +810,21 @@ class AccountStore:
                 cur['gifts_on']=on;cur['gift_friends_only']=fo
             self._save();return dict(cur)
 
-    def mark_notifications_read(self,player_id:str)->int:
+    def mark_notifications_read(self,player_id:str,ids:list[str]|None=None)->int:
+        """ids verilirse yalnız onları (açılan bildirim), yoksa hepsini okundu yapar."""
         with self._lock:
-            a=self._data['accounts'][player_id];count=0
+            a=self._data['accounts'][player_id];count=0;want=set(ids or [])
             for n in a['notifications']:
+                if want and n.get('id') not in want:continue
                 if not n.get('read'):n['read']=True;count+=1
             self._save();return count
+
+    def clear_notifications(self,player_id:str,only_read:bool=False)->int:
+        """Bildirimleri temizler (only_read: yalnız okunanları)."""
+        with self._lock:
+            a=self._data['accounts'][player_id];before=len(a['notifications'])
+            a['notifications']=[n for n in a['notifications'] if only_read and not n.get('read')]
+            self._save();return before-len(a['notifications'])
 
     def debit(self,player_id:str,amount:int,reason:str='',*,notify:bool=True,ignore_lock:bool=False)->bool:
         amount=max(0,int(amount))
@@ -1044,6 +1097,10 @@ class AccountStore:
         with self._lock:
             a=self._data['accounts'][player_id]
             out={'daily':self._mission_view(a,DAILY_MISSIONS,'daily'),'weekly':self._mission_view(a,WEEKLY_MISSIONS,'weekly')}
+            from .engagement import chain_status
+            out['chain']=chain_status(a,DAILY_MISSIONS,WEEKLY_MISSIONS)
+            out['league_reward']=deepcopy(a.get('league_reward'))
+            out['league_last']=deepcopy(a.get('league_last'))
             self._save();return deepcopy(out)
 
     def _advance_metric(self,a:dict,metric:str,amount:int):
@@ -1196,6 +1253,12 @@ class AccountStore:
                 won=pid==winner_id or pid in set((finish_meta or {}).get('winner_ids',[]))
                 if won:
                     a['stats']['wins']+=1;a['stats']['current_streak']+=1;a['stats']['best_streak']=max(a['stats']['best_streak'],a['stats']['current_streak'])
+                    try:
+                        from .engagement import streak_bonus
+                        bonus=streak_bonus(a)
+                        if bonus:self.add_notification(pid,f"🔥 {a['stats']['current_streak']} galibiyet serisi!",f"Seri bonusu: +{bonus:,} altın".replace(',','.'),'streak',{'amount':bonus})
+                    except Exception:
+                        pass
                     self._advance_metric(a,'wins',1)
                     a['salon_chips']=int(a.get('salon_chips',20000))+25000
                 else:
@@ -1216,7 +1279,9 @@ class AccountStore:
                 xp=max(1,int(round(xp_base*max(1.0,min(5.0,float(xp_multiplier or 1.0)))*elite_k)))
                 a['xp']+=xp;a['stats']['total_xp_earned']+=xp;a['level']=_level_for_xp(a['xp'])
                 league=a.setdefault('league',{'week':_week_key(),'points':0,'city':'Denizli','tier':'Bronz'})
-                if league.get('week')!=_week_key():league.update({'week':_week_key(),'points':0,'tier':'Bronz'})
+                if league.get('week')!=_week_key():
+                    self._league_rollover(a)
+                    league.update({'week':_week_key(),'points':0,'tier':'Bronz'})
                 league['points']=int(league.get('points',0))+(30 if won else 8);league['tier']=_league_tier(league['points'])
                 # Klasik Okey ve 101 Okey için AYRI lig: yalnız doğrulanmış
                 # rekabetçi maçlar (en az 2 gerçek oyuncu, bot/özel masa değil).

@@ -360,7 +360,7 @@ class _YanciTableScreenState extends State<YanciTableScreen> {
       if (!mounted) return;
       setState(() {
         _state = _map(out['state']);
-        _message = out['ok'] == true ? 'Tahminin kilitlendi. Doğruysa Yancı Puanı kazanacaksın.' : 'Bu el için tahmin süresi kapandı.';
+        _message = out['ok'] == true ? (_integer(_map(_map(out['state'])['spectator_prediction'])['stake']) > 0 ? 'Tahminin kilitlendi: 5.000 salon jetonu. Doğruysa katları senin!' : 'Tahminin kilitlendi (salon jetonun yetmedi; doğruysa izleyici puanı kazanırsın).') : 'Bu el için tahmin süresi kapandı.';
       });
       if (widget.vibrationEnabled && out['ok'] == true) unawaited(HapticFeedback.selectionClick());
     } catch (_) {
@@ -733,7 +733,13 @@ class _YanciTableScreenState extends State<YanciTableScreen> {
       Row(children: [
         Expanded(
           child: Text(
-            settled ? (prediction['correct'] == true ? '+${_integer(prediction['reward'])} İZLEYİCİ PUANI' : 'Bu kez olmadı') : canPredict ? 'Bu eli kim kazanır?' : 'Tahminler kilitlendi',
+            settled
+                ? (prediction['correct'] == true
+                    ? (_integer(prediction['payout']) > 0 ? '+${_money(_integer(prediction['payout']))} SALON JETONU • +${_integer(prediction['reward'])} puan' : '+${_integer(prediction['reward'])} İZLEYİCİ PUANI')
+                    : 'Bu kez olmadı')
+                : canPredict
+                    ? 'Bu eli kim kazanır? • 5.000 salon jetonu: kazanan 3 kat, okey/çift bitiş 5 kat'
+                    : 'Tahminler kilitlendi',
             style: TextStyle(fontSize: 11.5, color: settled && prediction['correct'] == true ? OkeyXColors.neon : OkeyXColors.cream, fontWeight: FontWeight.w900),
           ),
         ),

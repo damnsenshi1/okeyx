@@ -1295,6 +1295,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
           onClose: () => Navigator.pop(dialogContext),
           actions: [
             OkxButton.ghost(label: 'ANTRENMAN', icon: Icons.school_rounded, height: 42, fontSize: 12, onTap: () => Navigator.pop(dialogContext, 'practice')),
+            OkxButton.ghost(label: 'KODLA KATIL', icon: Icons.vpn_key_rounded, height: 42, fontSize: 12, onTap: () => Navigator.pop(dialogContext, 'code')),
             OkxButton(label: 'MASA KUR', icon: Icons.add_rounded, height: 42, fontSize: 12, onTap: () => Navigator.pop(dialogContext, 'create')),
             SizedBox(width: 170, child: OkxPlayButton(label: 'HIZLI OYNA', height: 44, onTap: () => Navigator.pop(dialogContext, 'quick'))),
           ],
@@ -1359,7 +1360,40 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         if (!_busy) await _practicePlay();
       case 'tutorial':
         _openTutorial();
+      case 'code':
+        await _joinByCode();
     }
+  }
+
+  /// Arkadaşın WhatsApp'tan paylaştığı masa koduyla katıl.
+  Future<void> _joinByCode() async {
+    final ctl = TextEditingController();
+    final code = await showDialog<String>(
+      context: context,
+      builder: (d) => OkxAlert(
+        title: const Text('Masa koduyla katıl'),
+        content: TextField(
+          controller: ctl,
+          autofocus: true,
+          textCapitalization: TextCapitalization.characters,
+          maxLength: 12,
+          decoration: const InputDecoration(counterText: '', hintText: 'Örn. 37E88FD7', prefixIcon: Icon(Icons.vpn_key_rounded)),
+          onSubmitted: (v) => Navigator.pop(d, v),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(d), child: const Text('VAZGEÇ')),
+          TextButton(onPressed: () => Navigator.pop(d, ctl.text), child: const Text('KATIL')),
+        ],
+      ),
+    );
+    ctl.dispose();
+    final roomId = (code ?? '').trim().toUpperCase();
+    if (roomId.isEmpty || !mounted) return;
+    await _runBusy(() async {
+      final session = await _api.joinRoom(roomId);
+      _resumeSession = session;
+      await _openTable(session);
+    });
   }
 
   Widget _page(int index, bool compact) => switch (index) {
@@ -3720,7 +3754,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
             ? (p['joinable'] == true ? 'Masada • ${p['room_name'] ?? 'OkeyX masası'} • ${_integer(p['occupied'])}/4 • yer var' : 'Oyunda • ${p['room_name'] ?? 'OkeyX masası'}${p['can_spectate'] == true ? ' • izlenebilir' : ''}')
             : '${p['status']}' == 'lobby'
                 ? 'Lobide • Çevrimiçi'
-                : (online ? 'Çevrimiçi' : 'Çevrimdışı');
+                : (online ? 'Çevrimiçi' : _lastSeenText(p['last_seen']));
     final color = request ? OkeyXColors.gold : inGame ? const Color(0xFFFFD98A) : (online ? OkeyXColors.mint : OkeyXColors.dim);
     final name = '${p['name'] ?? 'Oyuncu'}';
     return Container(
@@ -4200,7 +4234,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
 
   void _openTutorial() {
     Navigator.of(context).push(MaterialPageRoute<void>(
-      builder: (_) => TutorialScreen(onPractice: () => unawaited(_practicePlay())),
+      builder: (_) => TutorialScreen(mode: _variant == 'duz' ? 'duz' : '101', onPractice: () => unawaited(_practicePlay())),
     ));
   }
 
@@ -4896,6 +4930,19 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
 
   int _parseCoinTransferAmount(String raw) => okxParseAmount(raw);
 
+  /// "Son görülme: 5 dk önce / 3 sa önce / dün / 4 gün önce".
+  static String _lastSeenText(Object? at) {
+    final t = at is num ? at.toDouble() : double.tryParse('$at') ?? 0;
+    if (t <= 0) return 'Çevrimdışı';
+    final s = DateTime.now().millisecondsSinceEpoch / 1000 - t;
+    if (s < 120) return 'Az önce çevrimiçiydi';
+    if (s < 3600) return 'Son görülme: ${(s / 60).floor()} dk önce';
+    if (s < 86400) return 'Son görülme: ${(s / 3600).floor()} sa önce';
+    if (s < 172800) return 'Son görülme: dün';
+    if (s < 30 * 86400) return 'Son görülme: ${(s / 86400).floor()} gün önce';
+    return 'Uzun süredir görülmedi';
+  }
+
 
   Future<void> _showCoinTransfer(Map<String,dynamic> friend) async {
     if(_busy)return;
@@ -5119,8 +5166,36 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         }
         _notiTick.value++;
       },
+      onClear: () async {
+        try { await _api.clearNotifications(); } catch (_) {}
+        if (mounted) setState(() => _notifications = {..._notifications, 'unread': 0, 'notifications': const []});
+        _notiTick.value++;
+      },
       onAction: (n, action) async {
         final data = _map(n['data']);
+        final nid = '${n['id'] ?? ''}';
+        if (nid.isNotEmpty) {
+          // Açılan bildirim hemen okundu: sayaç anında düşer, sunucuya arkada yazılır.
+          if (mounted) {
+            setState(() => _notifications = {
+                  ..._notifications,
+                  'unread': (_integer(_notifications['unread']) - (n['read'] == true ? 0 : 1)).clamp(0, 999),
+                  'notifications': _notificationRows.map((x) => '${x['id']}' == nid ? {...x, 'read': true} : x).toList(),
+                });
+          }
+          unawaited(_api.markNotificationsRead(ids: [nid]).catchError((_) => <String, dynamic>{}));
+        }
+        if (action == 'open') {
+          final kind = '${n['kind']}';
+          if (kind == 'invite') action = 'join';
+          if (kind == 'support' && '${data['ticket_id'] ?? ''}'.isNotEmpty) action = 'ticket';
+          if (kind == 'dm' || kind == 'message') {
+            if (mounted) Navigator.of(context).pop();
+            _openDmInbox();
+            _notiTick.value++;
+            return;
+          }
+        }
         switch (action) {
           case 'join':
             final roomId = '${data['room_id'] ?? ''}';

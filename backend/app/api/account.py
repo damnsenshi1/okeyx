@@ -505,6 +505,20 @@ def missions(player_id:str,x_account_token:str|None=Header(None)):
     _require(player_id,x_account_token)
     return STORE.missions(player_id)
 
+@router.post('/account/{player_id}/missions/chain/{bucket}/claim')
+def claim_mission_chain(player_id:str,bucket:str,x_account_token:str|None=Header(None)):
+    """Görev zinciri: günün/haftanın 3 görevini bitirene bonus sandık."""
+    _require(player_id,x_account_token)
+    if bucket not in ('daily','weekly'):raise HTTPException(400,'bad_bucket')
+    return STORE.chain_claim(player_id,bucket)
+
+
+@router.post('/account/{player_id}/league/reward/claim')
+def claim_league_reward(player_id:str,x_account_token:str|None=Header(None)):
+    _require(player_id,x_account_token)
+    return STORE.league_reward_claim(player_id)
+
+
 @router.post('/account/{player_id}/missions/{mission_id}/claim')
 def claim_mission(player_id:str,mission_id:str,x_account_token:str|None=Header(None)):
     _require(player_id,x_account_token)
@@ -525,17 +539,28 @@ def notifications(player_id:str,x_account_token:str|None=Header(None)):
         if kind in hidden_kinds:continue
         data=n.get('data') or {}
         # Süresi geçmiş davet (15 dk) ya da kapanmış masaya davet gösterilmez.
-        if kind=='invite' and (now-float(n.get('created_at',0) or 0)>900 or not _room_live(data.get('room_id'))):continue
+        if kind in ('invite','friend_table') and (now-float(n.get('created_at',0) or 0)>900 or not _room_live(data.get('room_id'))):continue
         if kind=='event':
             if events is None:events=_active_event_ids()
             if str(data.get('event_id')) not in events:continue
         visible.append(n)
     return {'notifications':visible[:50],'unread':sum(1 for n in visible if not n.get('read'))}
 
+class NotifIn(BaseModel):
+    ids:list[str]=[]
+    only_read:bool=False
+
+
 @router.post('/account/{player_id}/notifications/read')
-def read_notifications(player_id:str,x_account_token:str|None=Header(None)):
+def read_notifications(player_id:str,body:NotifIn|None=None,x_account_token:str|None=Header(None)):
     _require(player_id,x_account_token)
-    return {'ok':True,'read':STORE.mark_notifications_read(player_id)}
+    return {'ok':True,'read':STORE.mark_notifications_read(player_id,(body.ids if body else None) or None)}
+
+
+@router.post('/account/{player_id}/notifications/clear')
+def clear_notifications(player_id:str,body:NotifIn|None=None,x_account_token:str|None=Header(None)):
+    _require(player_id,x_account_token)
+    return {'ok':True,'cleared':STORE.clear_notifications(player_id,bool(body.only_read) if body else False)}
 
 def _presence_map():
     out={}

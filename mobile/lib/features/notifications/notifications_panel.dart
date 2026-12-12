@@ -30,6 +30,7 @@ Future<void> showNotificationsPanel(
   required List<Map<String, dynamic>> Function() rows,
   required Future<void> Function() onMarkAllRead,
   required NotiAction onAction,
+  Future<void> Function()? onClear,
   ValueNotifier<int>? refresh,
 }) {
   return showGeneralDialog<void>(
@@ -46,16 +47,17 @@ Future<void> showNotificationsPanel(
       alignment: Alignment.centerRight,
       child: SizedBox(
         width: MediaQuery.sizeOf(ctx).width < 700 ? MediaQuery.sizeOf(ctx).width : 520,
-        child: _NotificationsPanel(rows: rows, onMarkAllRead: onMarkAllRead, onAction: onAction, refresh: refresh),
+        child: _NotificationsPanel(rows: rows, onMarkAllRead: onMarkAllRead, onAction: onAction, onClear: onClear, refresh: refresh),
       ),
     ),
   );
 }
 
 class _NotificationsPanel extends StatefulWidget {
-  const _NotificationsPanel({required this.rows, required this.onMarkAllRead, required this.onAction, this.refresh});
+  const _NotificationsPanel({required this.rows, required this.onMarkAllRead, required this.onAction, this.onClear, this.refresh});
   final List<Map<String, dynamic>> Function() rows;
   final Future<void> Function() onMarkAllRead;
+  final Future<void> Function()? onClear;
   final NotiAction onAction;
   final ValueNotifier<int>? refresh;
 
@@ -133,6 +135,15 @@ class _NotificationsPanelState extends State<_NotificationsPanel> {
                     },
                     icon: const Icon(Icons.done_all_rounded, size: 16, color: OkeyXColors.gold),
                     label: const Text('TÜMÜ OKUNDU', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: OkeyXColors.gold)),
+                  ),
+                if (all.isNotEmpty && widget.onClear != null)
+                  TextButton.icon(
+                    onPressed: () async {
+                      await widget.onClear!();
+                      if (mounted) setState(() {});
+                    },
+                    icon: const Icon(Icons.delete_sweep_rounded, size: 16, color: OkeyXColors.muted),
+                    label: const Text('TEMİZLE', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: OkeyXColors.muted)),
                   ),
                 IconButton(onPressed: () => Navigator.of(context).pop(), icon: const Icon(Icons.close_rounded, color: OkeyXColors.muted)),
               ]),
@@ -215,7 +226,7 @@ class _NotificationsPanelState extends State<_NotificationsPanel> {
       if (kind == 'friend_request') ...[('decline', 'REDDET', false), ('accept', 'KABUL ET', true)],
       if (kind == 'support' && '${_map(n['data'])['ticket_id'] ?? ''}'.isNotEmpty) ('ticket', 'TALEBİ AÇ', false),
     ];
-    return AnimatedContainer(
+    final card = AnimatedContainer(
       duration: const Duration(milliseconds: 200),
       margin: const EdgeInsets.only(bottom: 7),
       decoration: BoxDecoration(
@@ -272,6 +283,22 @@ class _NotificationsPanelState extends State<_NotificationsPanel> {
           ),
         ]),
       ),
+    );
+    // Dokun: anında okundu olur ve ilgili yer (davet, destek, mesaj…) açılır.
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: _busy.contains(id)
+          ? null
+          : () async {
+              n['read'] = true;
+              setState(() => _busy.add(id));
+              try {
+                await widget.onAction(n, 'open');
+              } finally {
+                if (mounted) setState(() => _busy.remove(id));
+              }
+            },
+      child: card,
     );
   }
 

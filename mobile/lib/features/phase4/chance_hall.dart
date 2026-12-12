@@ -10,6 +10,7 @@ import '../../core/app_theme.dart';
 import '../../core/game_audio.dart';
 import '../lobby/lobby_api.dart';
 import 'slot_social.dart';
+import '../community/player_profile_sheet.dart';
 import '../../design/okx_assets.dart';
 import '../../widgets/okx_ds.dart';
 import '../../widgets/okx_kit.dart';
@@ -334,12 +335,35 @@ class _SlotDialogState extends State<SlotDialog> with TickerProviderStateMixin {
     if (mounted) setState(() {});
   }
 
+  // Koltuğa dokun: masadaki gibi profil kartı (profil, arkadaş ekle, hediye gönder).
+  static const _slotGifts = [('tea', 'Çay', 'İkram'), ('coffee', 'Türk Kahvesi', 'İkram'), ('simit', 'Simit', 'İkram'), ('rose', 'Gül', 'Sevgi'), ('heart', 'Kalp', 'Sevgi'), ('nazar', 'Nazar Boncuğu', 'Sevgi'), ('cake', 'Pasta', 'Gösteri'), ('trophy', 'Altın Kupa', 'Gösteri'), ('fireworks', 'Havai Fişek', 'Gösteri'), ('money_rain', 'Para Yağmuru', 'Gösteri'), ('crown', 'Altın Taç', 'Gösteri'), ('tomato', 'Domates', 'Şaka')];
+
+  void _openSeatProfile(Map<String, dynamic> p) {
+    final pid = '${p['player_id'] ?? ''}';
+    if (pid.isEmpty) return;
+    unawaited(showPlayerProfileSheet(
+      context,
+      api: widget.api,
+      playerId: pid,
+      seed: {'name': p['name'], 'avatar_url': p['avatar_url'], 'level': p['level']},
+      gifts: [for (final g in _slotGifts) ProfileGift(g.$1, g.$2, g.$3, GiftArtIcon(g.$1, size: 38))],
+      onGift: (giftId) async {
+        try {
+          final out = await widget.api.socialGift(pid, giftId);
+          widget.onMessage(out['ok'] == true ? 'Hediye gönderildi 🎁' : 'Hediye gönderilemedi.');
+        } catch (_) {
+          widget.onMessage('Hediye gönderilemedi.');
+        }
+      },
+    ));
+  }
+
   Widget _seatColumn(List<Map<String, dynamic>?> seats, double h) {
     final size = (h / 2 - 50).clamp(30.0, 48.0);
     return SizedBox(
       width: size + 34,
       child: Column(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
-        for (final p in seats) FittedBox(fit: BoxFit.scaleDown, child: SlotSeat(player: p, size: size)),
+        for (final p in seats) FittedBox(fit: BoxFit.scaleDown, child: SlotSeat(player: p, size: size, onTap: _openSeatProfile)),
       ]),
     );
   }

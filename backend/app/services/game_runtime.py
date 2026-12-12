@@ -239,6 +239,21 @@ class Room:
         self.state.last_event=ev
         self.state.event_history.append(ev)
         self.state.event_history=self.state.event_history[-24:]
+        # El tekrarı: yalnız herkesin gördüğü hamleler (atılan/soldan alınan taş,
+        # açılış, bitiş). Desteden çekilen taş GİZLİ kalır.
+        try:
+            rep=getattr(self,'hand_replay',None)
+            if rep is None:rep=self.hand_replay=[]
+            row={'seq':ev['seq'],'type':event_type,'seat':seat,'message':message,'turn':int(getattr(self.state,'turn_no',0) or 0)}
+            if event_type in ('discard','useful_discard','okey_discard') and self.state.discard_piles.get(seat):
+                row['tile']=_serialize_tile(self.state.discard_piles[seat][-1],self.state.joker,self.state.turbo)
+            if (data or {}).get('tile'):row['tile']=data['tile']
+            if (data or {}).get('value') is not None:row['value']=data.get('value')
+            if (data or {}).get('mode'):row['mode']=data.get('mode')
+            rep.append(row)
+            if len(rep)>400:del rep[:-400]
+        except Exception:
+            pass
 
     def _set_turn_deadline(self):
         if self.state.phase in ('draw','discard') and self.state.started:
@@ -451,6 +466,9 @@ class Room:
         self.opponent_interest={}
         self.gosterge_shown=set()
         self._set_turn_deadline()
+        # Biten elin tekrarı saklanır; yeni el sıfırdan kaydedilir.
+        self.last_hand_replay=list(getattr(self,'hand_replay',None) or [])
+        self.hand_replay=[]
         self.state.log.append(f'{self.state.round_index}/{self.state.max_rounds}. el başladı.')
         return ActionResult(True,payload={'round_index':self.state.round_index})
 
@@ -621,7 +639,7 @@ class Room:
             nt=self.service.rules._norm(tile)
             self.opponent_interest[(nt.color.value if nt.color else 'x',int(nt.number or 0))]=self.opponent_interest.get((nt.color.value if nt.color else 'x',int(nt.number or 0)),0)+1
             self.state.log.append(f'{p.name}, soldaki taşı aldı; bu tur kullanmak zorunda.')
-            self._emit_table_event('take_left',seat,f'{p.name} soldan taş aldı')
+            self._emit_table_event('take_left',seat,f'{p.name} soldan taş aldı',{'tile':_serialize_tile(tile,self.state.joker,self.state.turbo)})
         else:
             if not self.state.stock:
                 self._finish_stock();return ActionResult(False,'stock_empty')

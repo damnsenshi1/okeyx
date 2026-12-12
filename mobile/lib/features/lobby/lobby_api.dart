@@ -362,10 +362,22 @@ class LobbyApiClient {
     return _get('/api/account/${profile.userId}/notifications', headers: _authHeaders);
   }
 
-  Future<Map<String, dynamic>> markNotificationsRead() async {
+  Future<Map<String, dynamic>> markNotificationsRead({List<String> ids = const []}) async {
     await ensureBootstrap();
-    return _post('/api/account/${profile.userId}/notifications/read', const {}, headers: _authHeaders);
+    return _post('/api/account/${profile.userId}/notifications/read', {'ids': ids}, headers: _authHeaders);
   }
+
+  /// Masa dışı hediye (profil kartından): ücretsiz sosyal hediyeler.
+  Future<Map<String, dynamic>> socialGift(String toId, String giftType) async {
+    await ensureBootstrap();
+    return _post('/api/social/gift', {'from_id': profile.userId, 'to_id': toId, 'gift_type': giftType, 'request_id': '${DateTime.now().microsecondsSinceEpoch}'}, headers: _authHeaders);
+  }
+
+  Future<Map<String, dynamic>> clearNotifications() async {
+    await ensureBootstrap();
+    return _post('/api/account/${profile.userId}/notifications/clear', const {'only_read': false}, headers: _authHeaders);
+  }
+
 
   Future<Map<String, dynamic>> social() async {
     // Supabase is the canonical friendship store. Read it first so the social

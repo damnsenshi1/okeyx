@@ -426,6 +426,28 @@ class _PlayerProfileSheetState extends State<_PlayerProfileSheet> {
           _statCard(Icons.workspace_premium_rounded, const Color(0xFFB48CFF), tier.toUpperCase(), 'LİG'),
         ],
       ),
+      // Profil vitrini: en büyük kazanç, okeyle bitiş, favori masa, geçen haftanın ligi.
+      if (_m(p['showcase']).isNotEmpty) ...[
+        const SizedBox(height: 8),
+        const Text('VİTRİN', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, letterSpacing: 1.4, color: OkeyXColors.gold)),
+        const SizedBox(height: 5),
+        GridView.count(
+          crossAxisCount: 3,
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          mainAxisSpacing: 7,
+          crossAxisSpacing: 7,
+          childAspectRatio: 2.3,
+          children: [
+            _statCard(Icons.savings_rounded, OkeyXColors.gold, okxShort(_i(_m(p['showcase'])['biggest_win'])), 'EN BÜYÜK KAZANÇ'),
+            _statCard(Icons.auto_awesome_rounded, const Color(0xFF5CF0A8), okxFormat(_i(_m(p['showcase'])['okey_finishes'])), 'OKEYLE BİTİŞ'),
+            _statCard(Icons.table_restaurant_rounded, const Color(0xFF6FC3FF), _m(p['showcase'])['favorite_fee'] == null ? '—' : okxShort(_i(_m(p['showcase'])['favorite_fee'])), 'FAVORİ MASA'),
+            if (_m(_m(p['showcase'])['league_last']).isNotEmpty)
+              _statCard(Icons.military_tech_rounded, const Color(0xFFB48CFF), '${_m(_m(p['showcase'])['league_last'])['tier']}', 'GEÇEN HAFTA'),
+            _statCard(Icons.verified_rounded, const Color(0xFFFF9A2E), okxFormat(_i(_m(p['showcase'])['achievements'])), 'BAŞARIM'),
+          ],
+        ),
+      ],
       if (okey.isNotEmpty || duz.isNotEmpty) ...[
         const SizedBox(height: 6),
         if (okey.isNotEmpty) modeBar('101 Okey', okey, const Color(0xFFFF5F7A)),

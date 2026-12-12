@@ -328,7 +328,30 @@ def _bind_human(room_id:str,seat:int,player_id:str,name:str)->str:
     m.setdefault('bot_seats',set()).discard(seat)
     room.set_player_identity(seat,player_id,STORE.get(player_id)['name'],bot=False)
     _touch(room_id)
+    _notify_friends_at_table(room_id,player_id)
     return token
+
+_FRIEND_TABLE_SENT:dict[str,float]={}
+
+def _notify_friends_at_table(room_id:str,player_id:str)->None:
+    """Arkadaşın masada: çevrimiçi arkadaşlara "katıl" bildirimi (kişi başı 30 dk'da bir)."""
+    try:
+        r=ROOMS.get(room_id);m=ROOM_META.get(room_id) or {}
+        if not r or r.state.phase!='waiting' or m.get('password_hash') or _human_count(room_id)>=4:return
+        me=STORE.get(player_id) or {}
+        from app.services.account_store import PRESENCE
+        now=_now()
+        for fid in (me.get('friends') or [])[:50]:
+            if now-float(PRESENCE.get(fid,0) or 0)>300:continue  # yalnız son 5 dk'da görünenler
+            key=f'{fid}|{player_id}'
+            if now-_FRIEND_TABLE_SENT.get(key,0)<1800:continue
+            _FRIEND_TABLE_SENT[key]=now
+            fee=int(r.state.entry_fee or 0)
+            STORE.add_notification(fid,f"{me.get('name','Arkadaşın')} masada 🎲",f"{r.state.room_name} • {fee:,} giriş • yer var, katılmak ister misin?".replace(',','.'),'friend_table',{'room_id':room_id,'from_id':player_id})
+        if len(_FRIEND_TABLE_SENT)>5000:
+            for k in sorted(_FRIEND_TABLE_SENT,key=_FRIEND_TABLE_SENT.get)[:2000]:_FRIEND_TABLE_SENT.pop(k,None)
+    except Exception:
+        pass
 
 def _auth(room_id:str,seat:int,token:str|None)->dict:
     room=ROOMS.get(room_id)
@@ -468,6 +491,11 @@ def _state(room_id:str,viewer:int)->dict:
     state['spectator_chat']=str(m.get('spectator_chat') or 'all')
     return state
 
+# İzleyici tahmini: 5.000 salon jetonu; doğru kazanan 3 kat, okey/çift bitişi 5 kat.
+SPECTATOR_STAKE=5_000
+SPECTATOR_WIN_MULT=3
+SPECTATOR_SPECIAL_MULT=5
+
 def _settle_spectator_predictions(room_id:str)->None:
     room=ROOMS.get(room_id);m=ROOM_META.get(room_id) or {}
     if not room or room.state.phase!='finished':return
@@ -482,7 +510,13 @@ def _settle_spectator_predictions(room_id:str)->None:
         correct=(value==f'winner:{winner}' or (value=='joker_finish' and flags.get('joker_finish') is True) or (value=='pair_finish' and flags.get('pair_finish') is True))
         reward=150 if correct and value in ('joker_finish','pair_finish') else (100 if correct else 0)
         row['points']=int(row.get('points',0) or 0)+reward
-        prediction.update({'settled':True,'correct':correct,'reward':reward})
+        stake=int(prediction.get('stake',0) or 0);payout=0
+        if correct and stake>0:
+            payout=stake*(SPECTATOR_SPECIAL_MULT if value in ('joker_finish','pair_finish') else SPECTATOR_WIN_MULT)
+            with STORE._lock:
+                acc=STORE._data['accounts'].get(str(row.get('player_id') or ''))
+                if acc:acc['salon_chips']=int(acc.get('salon_chips',0) or 0)+payout;STORE._save()
+        prediction.update({'settled':True,'correct':correct,'reward':reward,'payout':payout})
         row['prediction']=prediction;changed=True
     if changed:_persist_runtime()
 
@@ -674,6 +708,10 @@ def _required_balance(entry_fee:int,turbo:bool)->int:
     stake=max(0,int(entry_fee));return stake*(10 if turbo else 1)
 
 def _preflight_balance(account:dict,entry_fee:int,turbo:bool)->None:
+    # Yeni oyuncu koruması: ilk 20 maçta en fazla 10K'lık masalar (büyük kayıpla küsmesin).
+    from app.services.engagement import new_player_limited,NEW_PLAYER_MAX_FEE,NEW_PLAYER_GAMES
+    if new_player_limited(account,entry_fee):
+        raise HTTPException(403,f'new_player_limit:{NEW_PLAYER_MAX_FEE}:{NEW_PLAYER_GAMES}')
     required=_required_balance(entry_fee,turbo);current=spendable_chips(account)
     if current<required:raise HTTPException(402,f'insufficient_balance:{required}:{current}')
 
@@ -1071,6 +1109,15 @@ def _settle_match(room_id:str):
             STORE.credit(pid,delta,f'{room.state.room_name} • {rank_by_seat[seat]}. sıra • %{int(round(commission_rate*100))} masa komisyonu sonrası',notify=False)
             applied.append({'seat':seat,'delta':delta,'gross':gross_deltas[seat],'commission':commissions[seat],'ok':True})
         try:
+            from app.services.engagement import record_showcase
+            flags=dict(getattr(room.state,'round_finish_flags',None) or {})
+            for seat,pid in m['player_ids'].items():
+                acc=STORE._data['accounts'].get(pid)
+                if acc and not room.state.players[seat].bot:
+                    record_showcase(acc,int(net_deltas.get(seat,0)),int(room.state.entry_fee or 0),flags)
+        except Exception:
+            pass
+        try:
             STORE.record_pair_results([{'pid':pid,'delta':int(net_deltas.get(seat,0)),'rank':rank_by_seat[seat]}
                                        for seat,pid in m['player_ids'].items() if not room.state.players[seat].bot])
         except Exception:
@@ -1332,7 +1379,16 @@ async def spectate_room(room_id:str,body:SpectatorIn):
             return {'ok':False,'code':'prediction_closed','state':_spectator_state(room_id,body.player_id)}
         allowed={f'winner:{seat}' for seat in range(4)}|{'joker_finish','pair_finish'}
         if body.value not in allowed:raise HTTPException(400,'prediction_not_allowed')
-        spectator['prediction']={'round':int(room.state.round_index),'value':body.value,'settled':False,'created_at':int(_now())}
+        # 1.1.7: izleyici tahminine salon jetonuyla katılır (gerçek altın değil).
+        stake=0;prev=spectator.get('prediction') or {}
+        if int(prev.get('round',-1))==int(room.state.round_index) and int(prev.get('stake',0) or 0)>0:
+            stake=int(prev['stake'])  # aynı elde tahmin değiştirmek ücretsiz
+        else:
+            with STORE._lock:
+                acc=STORE._data['accounts'].get(body.player_id)
+                if acc and int(acc.get('salon_chips',0) or 0)>=SPECTATOR_STAKE:
+                    acc['salon_chips']=int(acc['salon_chips'])-SPECTATOR_STAKE;stake=SPECTATOR_STAKE;STORE._save()
+        spectator['prediction']={'round':int(room.state.round_index),'value':body.value,'settled':False,'created_at':int(_now()),'stake':stake}
         _touch(room_id)
         return {'ok':True,'state':_spectator_state(room_id,body.player_id)}
     raise HTTPException(400,'bad_spectator_action')
@@ -2062,6 +2118,20 @@ async def spectator_socket(ws:WebSocket,room_id:str,player_id:str='',token:str='
     finally:
         rows=(SPECTATOR_SOCKETS.get(room_id) or {}).get(player_id)
         if rows and ws in rows:rows.remove(ws)
+
+@router.get('/game/{room_id}/replay')
+def hand_replay(room_id:str,seat:int,reconnect_token:str|None=None,x_seat_token:str|None=Header(None)):
+    """Son elin hamle hamle tekrarı (yalnız herkesin gördüğü hamleler)."""
+    r=ROOMS.get(room_id)
+    if not r:raise HTTPException(404,'room_not_found')
+    _auth(room_id,seat,x_seat_token or reconnect_token)
+    st=r.state
+    ended=st.phase=='finished' or bool(getattr(st,'round_end_reason',None))
+    rows=list(getattr(r,'hand_replay',None) or []) if ended else []
+    if not rows:rows=list(getattr(r,'last_hand_replay',None) or [])
+    names={str(i):st.player(i).name for i in range(4)}
+    return {'ok':True,'rows':rows[-400:],'names':names,'round_index':int(st.round_index)}
+
 
 @router.get('/game/{room_id}/chat/history')
 def table_chat_history(room_id:str,seat:int,reconnect_token:str|None=None,before:str='',limit:int=30,channel:str='table',x_seat_token:str|None=Header(None)):

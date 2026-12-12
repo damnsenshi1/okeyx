@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
@@ -80,9 +81,11 @@ class SlotRoomController extends ChangeNotifier {
 
 /// Odadaki bir oyuncunun koltuğu: avatar, VIP, isim, salon jetonu; son kazanç parlar.
 class SlotSeat extends StatelessWidget {
-  const SlotSeat({super.key, required this.player, this.size = 48});
+  const SlotSeat({super.key, required this.player, this.size = 48, this.onTap});
   final Map<String, dynamic>? player;
   final double size;
+  /// Koltuğa dokun: oyuncunun profil kartı (profil, hediye, arkadaş ekle).
+  final ValueChanged<Map<String, dynamic>>? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -104,10 +107,26 @@ class SlotSeat extends StatelessWidget {
     }
     final vip = _i(p['vip']);
     final win = _i(p['last_win']);
-    return SizedBox(
+    final seat = SizedBox(
       width: size + 34,
       child: Column(mainAxisSize: MainAxisSize.min, children: [
-        Stack(clipBehavior: Clip.none, children: [
+        Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
+          // Kazanç anı: altın parlama + etrafa saçılan altınlar (2 sn).
+          if (win > 0)
+            Positioned.fill(
+              child: IgnorePointer(
+                child: OverflowBox(
+                  maxWidth: size * 2.6,
+                  maxHeight: size * 2.6,
+                  child: TweenAnimationBuilder<double>(
+                    key: ValueKey('burst-${p['player_id']}-$win'),
+                    tween: Tween(begin: 0, end: 1),
+                    duration: const Duration(milliseconds: 1900),
+                    builder: (context, v, _) => v >= 1 ? const SizedBox.shrink() : CustomPaint(size: Size.square(size * 2.6), painter: _CoinBurstPainter(v, big: win >= 100000)),
+                  ),
+                ),
+              ),
+            ),
           Container(
             padding: const EdgeInsets.all(2),
             decoration: BoxDecoration(
@@ -144,7 +163,42 @@ class SlotSeat extends StatelessWidget {
           ),
       ]),
     );
+    if (onTap == null || p['me'] == true) return seat;
+    return GestureDetector(behavior: HitTestBehavior.opaque, onTap: () => onTap!(p), child: seat);
   }
+}
+
+/// Kazanan koltuğun etrafına saçılan altınlar ve parlama halkası.
+class _CoinBurstPainter extends CustomPainter {
+  _CoinBurstPainter(this.t, {this.big = false});
+  final double t;
+  final bool big;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = size.center(Offset.zero);
+    final r0 = size.width * .22;
+    final fade = (1 - t).clamp(0.0, 1.0);
+    // Parlama halkası
+    canvas.drawCircle(c, r0 + size.width * .18 * t, Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3 * fade
+      ..color = const Color(0xFFFFD45A).withValues(alpha: .8 * fade));
+    canvas.drawCircle(c, r0 * 1.1, Paint()..color = const Color(0xFFFFE08A).withValues(alpha: .25 * fade)..maskFilter = const MaskFilter.blur(BlurStyle.normal, 10));
+    final n = big ? 16 : 10;
+    for (var i = 0; i < n; i++) {
+      final a = (i / n) * 6.283 + (i.isEven ? .2 : 0);
+      final dist = r0 + size.width * (big ? .32 : .24) * Curves.easeOut.transform(t);
+      final drop = 40 * t * t; // hafif yerçekimi
+      final pos = c + Offset(dist * math.cos(a), dist * math.sin(a) + drop);
+      final coin = 3.2 + (i % 3);
+      canvas.drawCircle(pos, coin, Paint()..color = const Color(0xFFFFC93A).withValues(alpha: fade));
+      canvas.drawCircle(pos, coin * .55, Paint()..color = const Color(0xFFFFF1B0).withValues(alpha: fade));
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _CoinBurstPainter old) => old.t != t;
 }
 
 /// Büyük kazanç şeridi: bütün salonlardaki son büyük kazançlar kayar.

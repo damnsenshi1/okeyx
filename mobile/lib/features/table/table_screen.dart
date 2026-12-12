@@ -318,6 +318,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    _reactTimer?.cancel();
     _rackTick.dispose();
     _dragIdN.dispose();
     _hoverSlotN.dispose();
@@ -644,6 +645,13 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
                     bottom: f.y(450 - 296) + 4,
                     child: _quickList(),
                   ),
+                // Rakip taş atınca 3 sn'lik hızlı tepki şeridi (dokun → emoji gider).
+                if (!_quickOpen && _reactVisible)
+                  Positioned(
+                    right: f.x(6) + f.x(86) + 6 + 44,
+                    top: f.y(296) + 2,
+                    child: _reactBar(),
+                  ),
               ],
               ..._chatBubbleWidgets(f),
             ],
@@ -665,6 +673,36 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
             boxShadow: const [BoxShadow(color: Color(0x66000000), blurRadius: 6, offset: Offset(0, 2))],
           ),
           child: Text(text, style: TextStyle(fontSize: main ? 11 : 10.5, fontWeight: FontWeight.w800, color: OkeyXColors.cream)),
+        ),
+      );
+
+  bool _reactVisible = false;
+  Timer? _reactTimer;
+
+  void _offerReaction() {
+    _reactTimer?.cancel();
+    if (!_reactVisible) setState(() => _reactVisible = true);
+    _reactTimer = Timer(const Duration(seconds: 3), () { if (mounted) setState(() => _reactVisible = false); });
+  }
+
+  Widget _reactBar() => TweenAnimationBuilder<double>(
+        tween: Tween(begin: 0, end: 1),
+        duration: const Duration(milliseconds: 220),
+        builder: (context, v, child) => Opacity(opacity: v, child: Transform.translate(offset: Offset(12 * (1 - v), 0), child: child)),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+          decoration: BoxDecoration(color: const Color(0xCC140E26), borderRadius: BorderRadius.circular(99), border: Border.all(color: const Color(0x55FFE08A))),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            for (final e in const ['👏', '😂', '😱', '🔥'])
+              GestureDetector(
+                onTap: () {
+                  _reactTimer?.cancel();
+                  setState(() => _reactVisible = false);
+                  unawaited(_sendChat('emoji', e));
+                },
+                child: Padding(padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2), child: Text(e, style: const TextStyle(fontSize: 19))),
+              ),
+          ]),
         ),
       );
 
@@ -3064,6 +3102,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
           case 'useful_discard':
           case 'okey_discard':
             unawaited(GameAudio.sfx('discard', enabled: _soundEnabled, volume: .86));
+            if (_state['chat_enabled'] != false) _offerReaction();
             break;
         }
       }
@@ -3934,6 +3973,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
 
     if (newHand) {
       _rackHandKey = handKey;
+      _maybeShowTip();
       // Taş kimlikleri her elde yeniden kullanılır: önceki elden kalan
       // gizleme/çevirme/kayma işaretleri yeni eldeki taşları görünmez yapmasın.
       _flyHidden.clear();
@@ -7207,6 +7247,22 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     setState(() => _error = 'Arkadaşlık ve masa daveti için Google veya e-posta hesabını bağla.');
   }
 
+  Future<void> _shareTableInvite() async {
+    final code = '${_state['room_id'] ?? _api.roomId ?? ''}'.toUpperCase();
+    if (code.isEmpty) return;
+    final fee = _integer(_state['entry_fee']);
+    final text = 'OKEYX\'te masama gel! 🎲\n'
+        'Masa kodu: $code${fee > 0 ? ' • ${okxShort(fee)} giriş' : ''}\n'
+        'Uygulamada Oyna › KODLA KATIL\'a kodu yaz.\n'
+        'Oyunu indir: https://github.com/damnsenshi1/okeyx/releases/latest';
+    try {
+      await const MethodChannel('com.senshilabs.okeyx_mobile/share').invokeMethod<bool>('shareText', {'text': text, 'chooserTitle': 'Masaya davet et'});
+    } catch (_) {
+      await Clipboard.setData(ClipboardData(text: text));
+      _tableNotice('Davet metni kopyalandı, istediğin yere yapıştır.');
+    }
+  }
+
   Future<void> _showInviteFriendDialog() async {
     try {
       final friends = await _api.friends();
@@ -7235,6 +7291,12 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
                       Text('ARKADAŞLARINI DAVET ET', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w900)),
                       Text('Masaya çağırmak istediğin arkadaşına dokun.', style: TextStyle(fontSize: 9, color: Colors.white54)),
                     ])),
+                    // Arkadaş listesinde olmayanı da çağır: WhatsApp vb. ile masa kodu paylaş.
+                    TextButton.icon(
+                      onPressed: () => unawaited(_shareTableInvite()),
+                      icon: const Icon(Icons.share_rounded, size: 16, color: OkeyXColors.mint),
+                      label: const Text('BAĞLANTI PAYLAŞ', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, color: OkeyXColors.mint)),
+                    ),
                     IconButton(onPressed: () => Navigator.pop(dialogContext), icon: const Icon(Icons.close_rounded, size: 19)),
                   ]),
                   const SizedBox(height: 7),
@@ -7905,6 +7967,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
                 ),
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
                   _menuRow(context, 'score', Icons.leaderboard_rounded, 'PUAN TABLOSU', 'El $roundIndex / $maxRounds'),
+                  _menuRow(context, 'replay', Icons.replay_rounded, 'EL TEKRARI', 'Son eli hamle hamle izle'),
                   _menuRow(context, 'settings', Icons.settings_rounded, 'MASA AYARLARI', 'Ses, titreşim, hediye, sohbet'),
                   if (_isOwner && !_isQuickMatch)
                     _menuRow(context, 'spectators', Icons.visibility_rounded, 'İZLEYİCİLER', '${_integer(_state['spectator_count'])} izleyici • ${_state['allow_spectators'] == true ? 'açık' : 'kapalı'}'),
@@ -7920,6 +7983,8 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     switch (choice) {
       case 'score':
         await _showScoreTable();
+      case 'replay':
+        await _showHandReplay();
       case 'settings':
         await _showTableMenu();
       case 'spectators':
@@ -7927,6 +7992,98 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       case 'leave':
         await _requestLeaveTable();
     }
+  }
+
+  /// El tekrarı: son elin hamleleri sırayla (oynat/duraklat, adım adım).
+  Future<void> _showHandReplay() async {
+    Map<String, dynamic> out;
+    try {
+      out = await _api.handReplay();
+    } catch (_) {
+      _tableNotice('El tekrarı alınamadı.');
+      return;
+    }
+    final rows = _list(out['rows']).map(_map).toList();
+    final names = _map(out['names']);
+    if (!mounted) return;
+    if (rows.isEmpty) {
+      _tableNotice('Henüz biten bir el yok. El bitince tekrarını izleyebilirsin.');
+      return;
+    }
+    var step = 0;
+    var playing = false;
+    Timer? timer;
+    await showDialog<void>(
+      context: context,
+      builder: (d) => StatefulBuilder(builder: (d, set) {
+        void play() {
+          timer?.cancel();
+          playing = true;
+          timer = Timer.periodic(const Duration(milliseconds: 900), (t) {
+            if (step >= rows.length - 1) {
+              t.cancel();
+              set(() => playing = false);
+              return;
+            }
+            set(() => step++);
+          });
+          set(() {});
+        }
+
+        final shown = rows.take(step + 1).toList().reversed.toList();
+        return OkxAlert(
+          backgroundColor: const Color(0xFF130D25),
+          title: Text('El tekrarı • ${step + 1}/${rows.length}'),
+          content: SizedBox(
+            width: 480,
+            height: 300,
+            child: ListView(children: [
+              for (final r in shown)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 3),
+                  child: Row(children: [
+                    SizedBox(width: 92, child: Text('${names['${r['seat']}'] ?? 'Oyuncu'}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w900, color: OkeyXColors.gold))),
+                    Expanded(child: Text('${r['message'] ?? ''}', style: TextStyle(fontSize: 11.5, color: identical(r, shown.first) ? Colors.white : Colors.white60))),
+                    if (r['tile'] is Map)
+                      SizedBox(width: 26, height: 36, child: TileWidget(tile: _tile(_map(r['tile'])), skinId: '${_map(_playerAtSeat(_viewerSeat)['loadout'])['tiles'] ?? 'tiles_ivory'}')),
+                  ]),
+                ),
+            ]),
+          ),
+          actions: [
+            TextButton(onPressed: step == 0 ? null : () => set(() => step--), child: const Text('◀ GERİ')),
+            TextButton(onPressed: () => playing ? set(() { timer?.cancel(); playing = false; }) : play(), child: Text(playing ? 'DURAKLAT' : 'OYNAT')),
+            TextButton(onPressed: step >= rows.length - 1 ? null : () => set(() => step++), child: const Text('İLERİ ▶')),
+            TextButton(onPressed: () => Navigator.pop(d), child: const Text('KAPAT')),
+          ],
+        );
+      }),
+    );
+    timer?.cancel();
+  }
+
+  // Yeni oyuncu ipuçları: ilk 20 maçta her elin başında kısa bir ipucu.
+  static const _tips101 = [
+    'İpucu: Perlerinin toplamı 101 olunca SERİ DİZ ile açabilirsin.',
+    'İpucu: 5 çiftin varsa ÇİFT DİZ ile açabilirsin; çift açanın cezası iki katıdır.',
+    'İpucu: İşlenebilecek taşı ya da okeyi atarsan +101 ceza yazılır.',
+    'İpucu: Soldan aldığın taşı o tur kullanmak zorundasın.',
+    'İpucu: Açtıktan sonra masadaki perlere taş işleyerek elini küçült.',
+    'İpucu: Maçta kimse açamazsa herkes masa ücretini geri alır.',
+  ];
+  static const _tipsDuz = [
+    'İpucu: 14 taşın hepsini per ya da 7 çift dizince BİTİR’e bas.',
+    'İpucu: Klasik Okey’de 12-13-1 geçerli bir seridir.',
+    'İpucu: Okeyi son taş olarak atıp bitirirsen puan katlanır.',
+  ];
+  int _tipIndex = 0;
+
+  void _maybeShowTip() {
+    final games = _integer(_map(_playerAtSeat(_viewerSeat)['public_stats'])['games'], fallback: 99);
+    if (games >= 20) return;
+    final list = _isDuz ? _tipsDuz : _tips101;
+    final tip = list[_tipIndex++ % list.length];
+    Future<void>.delayed(const Duration(seconds: 4), () { if (mounted) _tableNotice(tip); });
   }
 
   bool get _isOwner => _integer(_state['owner_seat']) == _viewerSeat;

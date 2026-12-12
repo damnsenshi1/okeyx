@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from copy import deepcopy
+import os
 import re
 import hashlib
 import secrets
@@ -437,7 +438,7 @@ class Phase4Service:
             "economy_test_mode", "billing_enabled", "ads_enabled", "interstitial_every_matches",
             "interstitial_min_seconds", "rewarded_daily_limit", "rewarded_cooldown_seconds",
             "rewarded_coin_amount", "rewarded_ticket_amount", "vip", "billing_products", "offers",
-            "cosmetics", "pass", "side_games", "voice_chat_enabled", "chance_controls",
+            "cosmetics", "pass", "side_games", "voice_chat_enabled", "chance_controls", "events_paused", "auto_events_enabled",
         }
         clean = {k: deepcopy(v) for k, v in patch.items() if k in allowed}
         with self.store._lock:
@@ -641,7 +642,24 @@ class Phase4Service:
             first.setdefault(str(ev.get("kind")), ev)  # her türden yalnız en yakını
         return sorted(first.values(), key=lambda e: int(e["starts_at"]))
 
+    def events_paused(self) -> bool:
+        """Sahip kararı (Aralık 2026): tüm etkinlikler (saatli otomatikler dahil)
+        varsayılan olarak KAPALI; oyuncular gelince yönetimden tek düğmeyle açılır."""
+        default = os.getenv("OKEYX_EVENTS_DEFAULT_PAUSED", "1") != "0"
+        return bool(self._global()["config"].get("events_paused", default))
+
+    def set_events_paused(self, paused: bool, actor: str) -> dict[str, Any]:
+        with self.store._lock:
+            g = self._global()
+            g["config"]["events_paused"] = bool(paused)
+            g["config"]["version"] = int(g["config"].get("version", 1)) + 1
+            g.setdefault("admin_audit", []).append({"id": uuid.uuid4().hex[:12], "actor": actor[:64], "action": "events_paused" if paused else "events_resumed", "created_at": _now()})
+            self.store._save()
+        return {"ok": True, "events_paused": bool(paused)}
+
     def _active_events(self, now: int | None = None) -> list[dict[str, Any]]:
+        if self.events_paused():
+            return []
         stamp = int(now or _now())
         return [
             ev for ev in list(self._global().get("live_events", [])) + self._auto_events(stamp)

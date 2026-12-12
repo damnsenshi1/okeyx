@@ -733,4 +733,19 @@ def staff_events(actor_id: str, x_account_token: str | None = Header(None)):
     for ev in g.get("live_events", []):
         state = "active" if ev.get("enabled", True) and int(ev.get("starts_at", 0) or 0) <= now < int(ev.get("ends_at", 0) or 0) else ("ended" if int(ev.get("ends_at", 0) or 0) <= now else ("scheduled" if ev.get("enabled", True) else "disabled"))
         rows.append({**ev, "state": state, "stats": stats.get(str(ev.get("id")), {"claims": 0, "coins": 0, "diamonds": 0})})
-    return {"ok": True, "events": rows, "archive": list(reversed(g.get("event_archive", [])))[:50]}
+    return {"ok": True, "events": rows, "archive": list(reversed(g.get("event_archive", [])))[:50], "events_paused": svc.events_paused()}
+
+
+class EventsPauseIn(BaseModel):
+    actor_id: str
+    paused: bool
+
+
+@router.post("/phase4/staff/events/pause")
+def staff_events_pause(body: EventsPauseIn, x_account_token: str | None = Header(None)):
+    """Tüm etkinlikleri tek düğmeyle kapat / aç (saatli otomatikler dahil)."""
+    _require(body.actor_id, x_account_token)
+    svc = _svc()
+    try:svc.require_staff(body.actor_id, "events")
+    except PermissionError:raise HTTPException(403, "staff_permission_denied")
+    return svc.set_events_paused(body.paused, body.actor_id)

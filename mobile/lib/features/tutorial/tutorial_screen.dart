@@ -9,7 +9,9 @@ import '../../widgets/okx_kit.dart';
 /// yönlendirir.
 class TutorialScreen extends StatefulWidget {
   final VoidCallback? onPractice;
-  const TutorialScreen({super.key, this.onPractice});
+  /// '101' ya da 'duz' (Klasik Okey). Ekranın üstünden değiştirilebilir.
+  final String mode;
+  const TutorialScreen({super.key, this.onPractice, this.mode = '101'});
 
   @override
   State<TutorialScreen> createState() => _TutorialScreenState();
@@ -30,7 +32,7 @@ GameTile _t(int n, int c, {bool joker = false, bool fake = false}) =>
 
 const _red = 0, _blue = 1, _black = 2, _yellow = 3;
 
-final _steps = <_Step>[
+final _steps101 = <_Step>[
   _Step('106 taş, 4 renk',
       'Her renkte 1–13 arası ikişer taş ve 2 sahte okey vardır. Masada herkes taş çeker, bir taş atar.',
       [_t(1, _red), _t(5, _blue), _t(9, _black), _t(13, _yellow), _t(0, 0, fake: true)]),
@@ -62,15 +64,37 @@ final _steps = <_Step>[
       [_t(5, _black), _t(6, _black), _t(7, _black), _t(8, _black)],
       question: 'Masada siyah 5-6-7 varken elindeki siyah 8’i atmak ceza mı?', answer: true,
       explain: 'Evet. Siyah 8 o seriye işlenebilir; atarsan +101 ceza.'),
-  _Step('Klasik Okey',
-      'Klasik Okey’de 14 taşla oynanır ve masaya açma yoktur. 15. taşı ortaya kapatıp elindeki 14 taşın TAMAMINI per ya da 7 çift olarak dizersen BİTİR’e bas.',
-      [_t(1, _blue), _t(2, _blue), _t(3, _blue), _t(7, _red), _t(7, _black), _t(7, _yellow)]),
   _Step('Bitiş ve puan',
-      '101’de eli bitiren -101 yazar, diğerleri elinde kalan taşların toplamını. Okeyle ya da çiftle bitirmek puanları katlar. En düşük toplam kazanır.',
+      'Eli bitiren −202 yazar (okeyle bitirirse −404). Açmış rakip elinde kalan taşların toplamını yazar (çift açtıysa iki katı); hiç açamayan +202 (okeyle bitişte +404) yazar. En düşük toplam kazanır. Maçta kimse açamazsa herkes masa ücretini geri alır.',
       [_t(0, 0, joker: true)]),
+];
+final _stepsDuz = <_Step>[
+  _Step('Klasik Okey: 14 taş',
+      'Herkese 14 taş dağıtılır, başlayan oyuncu 15 taşla başlar. Sıran gelince desteden ya da soldan bir taş alır, bir taş atarsın. Masaya açma yoktur.',
+      [_t(1, _blue), _t(2, _blue), _t(3, _blue), _t(7, _red), _t(7, _black), _t(7, _yellow)]),
+  _Step('Gösterge ve okey',
+      'Göstergenin aynı renkte bir fazlası OKEY’dir ve her taşın yerine geçer. Sahte okey, okeyin taşı gibi kullanılır.',
+      [_t(9, _red), _t(10, _red, joker: true)],
+      question: 'Gösterge kırmızı 9 ise okey kırmızı 10 mudur?', answer: true,
+      explain: 'Evet. Göstergenin aynı renkte bir fazlası okeydir.'),
+  _Step('Seri ve grup',
+      'Aynı renkte ardışık en az 3 taş SERİ, aynı sayıda farklı renkten 3–4 taş GRUP olur. Klasik Okey’de 12-13-1 de geçerli bir seridir.',
+      [_t(12, _black), _t(13, _black), _t(1, _black)],
+      question: 'Klasik Okey’de siyah 12-13-1 geçerli mi?', answer: true,
+      explain: 'Evet. Klasik Okey’de 1, 13’ün arkasına gelebilir (101’de gelemez).'),
+  _Step('Çiftle bitirme',
+      'Elindeki 14 taşı 7 çift (aynı renk, aynı sayı) olarak da dizebilirsin. Çiftle bitirmek daha değerlidir.',
+      [_t(4, _red), _t(4, _red), _t(11, _blue), _t(11, _blue)]),
+  _Step('Bitirme',
+      '15. taşı ortaya kapatıp elindeki 14 taşın TAMAMINI per ya da 7 çift olarak dizdiysen BİTİR’e bas. Okeyle bitirmek (son taşı okey atmak) puanı katlar.',
+      [_t(5, _yellow), _t(6, _yellow), _t(7, _yellow), _t(0, 0, joker: true)],
+      question: 'Elinde bir taş artık kalırken BİTİR’e basabilir misin?', answer: false,
+      explain: 'Hayır. 14 taşın hepsi per ya da çift olmalı; fazlalık tek taş ortaya kapatılır.'),
 ];
 
 class _TutorialScreenState extends State<TutorialScreen> {
+  late String _mode = widget.mode == 'duz' ? 'duz' : '101';
+  List<_Step> get _steps => _mode == 'duz' ? _stepsDuz : _steps101;
   int _index = 0;
   bool? _picked;
   int _correct = 0;
@@ -119,6 +143,22 @@ class _TutorialScreenState extends State<TutorialScreen> {
                 ),
                 const SizedBox(width: 4),
                 const Text('ÖĞRETİCİ MASA', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1.2, color: OkeyXColors.gold)),
+                const SizedBox(width: 12),
+                for (final m in const [('101', '101 OKEY'), ('duz', 'KLASİK OKEY')])
+                  Padding(
+                    padding: const EdgeInsets.only(right: 6),
+                    child: ChoiceChip(
+                      label: Text(m.$2, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w900)),
+                      selected: _mode == m.$1,
+                      visualDensity: VisualDensity.compact,
+                      onSelected: (_) => setState(() {
+                        _mode = m.$1;
+                        _index = 0;
+                        _picked = null;
+                        _correct = 0;
+                      }),
+                    ),
+                  ),
                 const Spacer(),
                 Text('${_index + 1}/${_steps.length}', style: const TextStyle(color: Colors.white60, fontWeight: FontWeight.w800)),
               ]),

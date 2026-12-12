@@ -196,6 +196,18 @@ class MainActivity : FlutterActivity() {
                     return@setMethodCallHandler
                 }
             }
+            if (call.method == "shareText") {
+                // Masa daveti: WhatsApp vb. ile metin paylaşımı.
+                try {
+                    val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                        type = "text/plain"
+                        putExtra(Intent.EXTRA_TEXT, call.argument<String>("text") ?: "OkeyX")
+                    }
+                    startActivity(Intent.createChooser(sendIntent, call.argument<String>("chooserTitle") ?: "Davet et"))
+                    result.success(true)
+                } catch (e: Exception) { result.error("share_failed", e.message, null) }
+                return@setMethodCallHandler
+            }
             if (call.method != "shareImage") {
                 result.notImplemented()
                 return@setMethodCallHandler
