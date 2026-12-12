@@ -43,15 +43,9 @@ abstract final class PushService {
         ),
       );
       FirebaseMessaging.onMessageOpenedApp.listen((m) => _taps.add(Map<String, dynamic>.from(m.data)));
-      FirebaseMessaging.onMessage.listen((m) {
-        _incoming.add(Map<String, dynamic>.from(m.data));
-        final n = m.notification;
-        if (n != null) {
-          unawaited(const MethodChannel('com.senshilabs.okeyx_mobile/share')
-              .invokeMethod<bool>('showNotification', {'title': n.title ?? 'OKEYX', 'body': n.body ?? ''})
-              .catchError((_) => false));
-        }
-      });
+      // Uygulama açıkken gelen push telefona ayrıca bildirim olarak düşmez:
+      // aynı haber zaten uygulama içindeki zile/açılır karta gelir (çift bildirim olmasın).
+      FirebaseMessaging.onMessage.listen((m) => _incoming.add(Map<String, dynamic>.from(m.data)));
       final initial = await FirebaseMessaging.instance.getInitialMessage();
       if (initial != null) _taps.add(Map<String, dynamic>.from(initial.data));
       _ready = true;

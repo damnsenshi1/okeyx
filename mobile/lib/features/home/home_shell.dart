@@ -3791,7 +3791,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       _shownInvites.add(id);
       if (now - _integer(n['created_at']) > 300) continue;
       changed = true;
-      if (mounted) {
+      if (mounted && !_tableOpen) {
         ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(
           behavior: SnackBarBehavior.floating,
           backgroundColor: const Color(0xFF1C1237),
@@ -3807,12 +3807,14 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     try {
       final account = await _api.account();
       if (mounted) setState(() => _account = {..._account, 'chips': _integer(account['chips'], fallback: _chips)});
-      unawaited(GameAudio.sfx('reward'));
+      if (!_tableOpen) unawaited(GameAudio.sfx('reward'));
     } catch (_) {}
   }
 
   void _checkInvites() {
-    if (!mounted || _inviteEntry != null) return;
+    // Masadayken açılır pencere/ses yok: oyunu bölmez. Bildirim zilde durur,
+    // masadan çıkınca son 2 dakikanın daveti yine gösterilir.
+    if (!mounted || _inviteEntry != null || _tableOpen) return;
     final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
     for (final n in _notificationRows) {
       final kind = '${n['kind']}';

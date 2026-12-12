@@ -318,6 +318,14 @@ def push_to_player(player_id: str, title: str, body: str, data: dict[str, str] |
         return 0
     acc = STORE.get(player_id) or {}
     kind = (data or {}).get('kind', '')
+    # Masada oyun sürerken (soket anlık kopsa bile) destek/yönetim dışında telefon çalmaz.
+    if kind not in ('support', 'moderation', 'admin'):
+        try:
+            from app.api.game import _seated_in_active_game
+            if _seated_in_active_game(player_id):
+                return 0
+        except Exception:
+            pass
     from app.services.account_store import push_allowed
     if not push_allowed(acc, kind):
         return 0

@@ -114,3 +114,30 @@ def test_list_endpoint_marks_push_eligibility(tmp_path, monkeypatch):
     assert account.read_notification('p1', by['friend']['id'], x_account_token=tok)['ok']
     assert account.delete_notification('p1', by['support']['id'], x_account_token=tok)['ok']
     assert account.clear_notifications('p1', only_read=False, x_account_token=tok)['ok']
+
+
+def test_friend_table_ping_skips_same_table_and_busy_friends(tmp_path, monkeypatch):
+    from app.api import game
+    from app.services.game_runtime import Room
+    s = _store(tmp_path)
+    s.ensure('p3', name='Can', is_guest=True)
+    s.ensure('p4', name='Deniz', is_guest=True)
+    for f in ('p2', 'p3', 'p4'):
+        s.request_friend('p1', f)
+        s.accept_friend(f, 'p1')
+    for pid in ('p2', 'p3', 'p4'):
+        s.get(pid)['notifications'] = []
+    monkeypatch.setattr(game, 'STORE', s)
+    game.ROOMS.clear(); game.ROOM_META.clear()
+    # p1 ve p2 aynı masada; p3 başka bir masada oynuyor; p4 boşta.
+    for rid, ids in (('masa-a', {0: 'p1', 1: 'p2'}), ('masa-b', {0: 'p3'})):
+        r = Room(seed=1, random_starter=False)
+        r.state.started = True
+        game.ROOMS[rid] = r
+        game._ensure_meta(rid)['player_ids'] = ids
+    game._ping_friends_table('p1', 'masa-a', 'playing', 'Ali oyunda', 'Ali oyuna girdi')
+    kinds = lambda pid: [n['kind'] for n in s.get(pid)['notifications'] if n['kind'] == 'friend_table']
+    assert kinds('p2') == []      # aynı masada: "Ali oyunda" gelmez
+    assert kinds('p3') == []      # başka masada oyunda: rahatsız edilmez
+    assert kinds('p4') == ['friend_table']
+    game.ROOMS.clear(); game.ROOM_META.clear()

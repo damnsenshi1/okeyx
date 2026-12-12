@@ -964,6 +964,23 @@ def _single_opener_seat(room):
     return opened[0] if len(opened)==1 else None
 
 
+def _seated_in_active_game(player_id:str)->str|None:
+    """Oyuncu şu an başlamış ve bitmemiş bir masada oturuyorsa o masanın kimliği."""
+    for rid,m in list(ROOM_META.items()):
+        if player_id not in ((m.get('player_ids') or {}).values()):continue
+        r=ROOMS.get(rid)
+        if r is not None and getattr(r.state,'started',False) and not getattr(r.state,'match_finished',False):
+            return rid
+    return None
+
+
+def _room_people(room_id:str)->set[str]:
+    m=ROOM_META.get(room_id) or {}
+    people={pid for pid in (m.get('player_ids') or {}).values() if pid}
+    people|={str(pid) for pid in (m.get('spectators') or {})}
+    return people
+
+
 def _ping_friends_table(actor_id:str, room_id:str, event:str, title:str, message:str):
     """Arkadaş masa kurunca / oturunca / başlatınca. Oyundaki kişiye telefon push'u gitmez
     (push_to_player çevrimiçiysen 0 döner); ikisine de uygulama içi kayıt düşer.
@@ -973,7 +990,11 @@ def _ping_friends_table(actor_id:str, room_id:str, event:str, title:str, message
     if not friends:return
     now=time.time()
     name=str(acc.get('name') or 'Arkadaşın')[:18]
+    same_room=_room_people(room_id)
     for fid in friends:
+        # Aynı masadaki (oyuncu ya da izleyici) arkadaşa "X oyunda" denmez; o zaten orada.
+        # Başka bir masada oyun oynayan arkadaş da rahatsız edilmez (oyun sonrası zilde de birikmez).
+        if fid in same_room or _seated_in_active_game(fid):continue
         other=STORE.get(fid)
         if not other:continue
         prefs=other.get('notification_prefs') or {}
