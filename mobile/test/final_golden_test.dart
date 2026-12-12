@@ -33,7 +33,7 @@ void main() {
   testWidgets('obsidyen set görsel', (tester) async {
     if (!Platform.environment.containsKey('OKEYX_GOLDENS')) return;
     await _loadFonts();
-    tester.view.physicalSize = const Size(1100, 520);
+    tester.view.physicalSize = const Size(1100, 640);
     tester.view.devicePixelRatio = 1;
     await tester.pumpWidget(MaterialApp(
       debugShowCheckedModeBanner: false,
@@ -58,13 +58,24 @@ void main() {
                   ),
                 ),
               ),
+            // Turbo yıldızlı taşlar: yıldız rakamı örtmemeli (madde 24/26).
+            SizedBox(
+              height: 90,
+              child: Row(children: [
+                for (final t in const [(11, 0, 'tiles_obsidian'), (1, 1, 'tiles_royal'), (13, 2, 'tiles_ivory'), (10, 3, 'tiles_obsidian'), (7, 0, 'tiles_ivory')])
+                  Padding(
+                    padding: const EdgeInsets.only(right: 10),
+                    child: AspectRatio(aspectRatio: .68, child: TileWidget(tile: GameTile(id: 's${t.$1}', number: t.$1, colorIndex: t.$2, turboStar: true), skinId: t.$3)),
+                  ),
+              ]),
+            ),
           ]),
         ),
       ),
     ));
     await tester.runAsync(() async {
       final ctx = tester.element(find.byType(Scaffold));
-      for (final a in const ['assets/textures/walnut.jpg', 'assets/tiles/blank_obsidian.webp', 'assets/tiles/blank_royal.webp']) {
+      for (final a in const ['assets/textures/walnut.jpg', 'assets/tiles/blank_obsidian.webp', 'assets/tiles/blank_royal.webp', 'assets/tiles/blank_ivory.webp']) {
         await precacheImage(AssetImage(a), ctx);
       }
     });

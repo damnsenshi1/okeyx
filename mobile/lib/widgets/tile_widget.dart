@@ -155,7 +155,9 @@ class TileWidget extends StatelessWidget {
               Positioned(right: fr + faceW * .02, top: ft + faceH * .02, child: _Gem(size: (w * .24).clamp(7.0, 13.0).toDouble())),
             // Turbo yıldızı sağ üstte, rakamın ve renginin üstüne binmez. Yıldızdır, çarpı değil.
             if (!tile.faceDown && tile.turboStar)
-              Positioned(left: fl - (w * .04), top: ft - (h * .01), child: _TurboStar(size: (w * .46).clamp(14.0, 24.0))),
+              // Köşeye taşan küçük altın yıldız: rakamın üstüne binmez (eskiden sol üstte
+              // rakamın ilk hanesini örtüyordu, "11" → "★1" gibi okunuyordu).
+              Positioned(right: fr - (w * .10), top: ft - (h * .07), child: _TurboStar(size: (w * .36).clamp(11.0, 19.0))),
           ],
         );
       },
@@ -267,21 +269,38 @@ class _TurboStar extends StatelessWidget {
   const _TurboStar({required this.size});
 
   @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: size,
-      height: size,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: const Color(0xFF3A2504),
-          border: Border.all(color: const Color(0xFFFFF1A8), width: math.max(1.0, size * .06)),
-          boxShadow: const [BoxShadow(color: Color(0xE6FFD000), blurRadius: 6, spreadRadius: .4)],
-        ),
-        child: Icon(Icons.star_rounded, size: size * .92, color: const Color(0xFFFFD000)),
-      ),
-    );
+  Widget build(BuildContext context) => SizedBox(width: size, height: size, child: const CustomPaint(painter: _TurboStarPainter()));
+}
+
+/// Premium turbo yıldızı: koyu kontur, altın degrade, parlama noktası, hafif ışık halesi.
+class _TurboStarPainter extends CustomPainter {
+  const _TurboStarPainter();
+
+  Path _star(Offset c, double r) {
+    final p = Path();
+    for (var i = 0; i < 10; i++) {
+      final a = -math.pi / 2 + i * math.pi / 5;
+      final rr = i.isEven ? r : r * .48;
+      final pt = c + Offset(math.cos(a) * rr, math.sin(a) * rr);
+      i == 0 ? p.moveTo(pt.dx, pt.dy) : p.lineTo(pt.dx, pt.dy);
+    }
+    return p..close();
   }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = size.center(Offset.zero);
+    final r = size.shortestSide / 2;
+    canvas.drawCircle(c, r * 1.05, Paint()..shader = RadialGradient(colors: const [Color(0x88FFD54A), Color(0x00FFD54A)]).createShader(Rect.fromCircle(center: c, radius: r * 1.05)));
+    final star = _star(c, r * .92);
+    canvas.drawPath(star.shift(Offset(0, r * .08)), Paint()..color = const Color(0x66000000));
+    canvas.drawPath(star, Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFFF4B8), Color(0xFFFFC83A), Color(0xFFD08A12)]).createShader(Rect.fromCircle(center: c, radius: r)));
+    canvas.drawPath(star, Paint()..style = PaintingStyle.stroke..strokeWidth = math.max(.8, r * .12)..strokeJoin = StrokeJoin.round..color = const Color(0xFF5A3405));
+    canvas.drawCircle(c + Offset(-r * .22, -r * .25), r * .14, Paint()..color = const Color(0xCCFFFFFF));
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
 /// Sahte okey: taşa işlenmiş dört yapraklı yonca.

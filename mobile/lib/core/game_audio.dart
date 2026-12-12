@@ -126,8 +126,22 @@ class GameAudio {
     }
   }
 
+  // Madde 34: sesler üst üste binmesin. Aynı ses 70 ms içinde ikinci kez çalmaz;
+  // 300 ms'lik pencerede en fazla 4 efekt başlar (bot hamleleri + hediye + uyarı aynı anda).
+  static final Map<String,int> _lastSfxAt = {};
+  static final List<int> _recentSfx = <int>[];
+  static bool _sfxAllowed(String name){
+    final now=DateTime.now().millisecondsSinceEpoch;
+    if(now-(_lastSfxAt[name]??0)<70)return false;
+    _recentSfx.removeWhere((t)=>now-t>300);
+    final important=name=='turn'||name=='warning'||name=='countdown'||name.startsWith('win')||name=='lose';
+    if(_recentSfx.length>=4&&!important)return false;
+    _lastSfxAt[name]=now;_recentSfx.add(now);
+    if(_lastSfxAt.length>200)_lastSfxAt.clear();
+    return true;
+  }
   static Future<void> sfx(String name,{bool enabled=true,double volume=1}) async {
-    if(!enabled)return; try { final p=await _pool(name); if(p!=null) await p.start(volume:(volume*_sfxVolume).clamp(.08,1).toDouble()); } catch(e){ debugPrint('OKEYX_AUDIO_SFX[$name] $e'); }
+    if(!enabled||!_sfxAllowed(name))return; try { final p=await _pool(name); if(p!=null) await p.start(volume:(volume*_sfxVolume).clamp(.08,1).toDouble()); } catch(e){ debugPrint('OKEYX_AUDIO_SFX[$name] $e'); }
   }
   static Future<void> voice(String name,{bool enabled=true,double volume=1}) async {
     if(!enabled||name.trim().isEmpty)return;
