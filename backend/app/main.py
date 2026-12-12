@@ -49,6 +49,8 @@ app.include_router(health_router)
 app.include_router(legal_router)
 
 _radio_cache: dict[str, tuple[float, dict]] = {}
+_RADIO_CACHE_TTL_SECONDS = 30
+_RADIO_FAILURE_CACHE_TTL_SECONDS = 8
 
 @app.get('/api/radio/now-playing')
 async def radio_now_playing(station: str = Query('kral_pop')):
@@ -66,7 +68,8 @@ async def radio_now_playing(station: str = Query('kral_pop')):
         raise HTTPException(404, 'radio_station_not_found')
     cached = _radio_cache.get(station)
     now = time.monotonic()
-    if cached and now - cached[0] < 12:
+    cache_ttl = _RADIO_CACHE_TTL_SECONDS if cached and cached[1].get('ok') else _RADIO_FAILURE_CACHE_TTL_SECONDS
+    if cached and now - cached[0] < cache_ttl:
         return cached[1]
     try:
         async with httpx.AsyncClient(
@@ -101,13 +104,18 @@ async def radio_now_playing(station: str = Query('kral_pop')):
         payload = {'ok': bool(artist or title), 'station': station, 'artist': artist, 'title': title}
         if artist or title:
             _radio_cache[station] = (now, payload)
-        elif cached:
-            return cached[1]
+        else:
+            # Cache empty results briefly too: provider outages or markup changes
+            # must not turn every active client poll into another outbound fetch.
+            _radio_cache[station] = (now, payload)
         return payload
     except Exception as exc:
-        if cached:
+        if cached and cached[1].get('ok'):
+            _radio_cache[station] = (now, cached[1])
             return cached[1]
-        return {'ok': False, 'station': station, 'artist': '', 'title': '', 'error': type(exc).__name__}
+        payload = {'ok': False, 'station': station, 'artist': '', 'title': '', 'error': type(exc).__name__}
+        _radio_cache[station] = (now, payload)
+        return payload
 
 
 # Google/Supabase auth is optional for local guest development.
