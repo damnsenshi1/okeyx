@@ -1,5 +1,5 @@
 """16 kedi + 16 köpek pozu. Yüz deseni her pozda aynı kalır.
-Fotoğraf yok; tarif: tekir kedi (beyaz yüz/göğüs/pati, sarı-yeşil göz, pembe burun,
+ESKİ çizim aracı — artık kullanılmıyor; maskotlar sahibin gönderdiği kedi/köpek setlerinden kesildi. Tarif: tekir kedi (beyaz yüz/göğüs/pati, sarı-yeşil göz, pembe burun,
 kırmızı tasma, altın çan) ve krem köpek (koyu kulak ve maske, kahverengi göz,
 koyu tasma, altın pati madalyası).
 """

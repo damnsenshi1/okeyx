@@ -237,7 +237,6 @@ jobs:
           script: bash mobile/tool/emulator_gate.sh --archive-first-attempt
 
       - name: Emülatör ve gerçek sunucu bağlantı kapısı
-        continue-on-error: true
         run: |
           echo "## Emülatör ve gerçek sunucu bağlantısı" >> "$GITHUB_STEP_SUMMARY"
           echo "" >> "$GITHUB_STEP_SUMMARY"
@@ -251,8 +250,8 @@ jobs:
             echo "- Sonuç: **BAŞARILI**." >> "$GITHUB_STEP_SUMMARY"
             echo "Emülatör kapısı geçti"
           else
-            echo "- Sonuç: **BAŞARISIZ**; bu doğrulama yayın engeli değildir." >> "$GITHUB_STEP_SUMMARY"
-            echo "::warning::Emülatör/oyun içi bağlantı doğrulaması başarısız; bu kapı yayın için engelleyici değil."
+            echo "- Sonuç: **BAŞARISIZ** — APK paylaşılmaz, sürüm yayınlanmaz." >> "$GITHUB_STEP_SUMMARY"
+            echo "::error::Emülatör/oyun içi bağlantı kapısı KALDI — sürüm yayınlanmayacak"
             exit 1
           fi
 
