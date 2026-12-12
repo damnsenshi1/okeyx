@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:in_app_purchase_android/in_app_purchase_android.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -18,6 +19,7 @@ class CommerceService {
   final Set<String> _consumableProductIds = {};
   void Function(Map<String, dynamic>)? onVerified;
   void Function(String)? onStatus;
+  VoidCallback? onProductsChanged;
   String? obfuscatedAccountId;
   /// Oyun sunucusu doğrulaması (cüzdan orada tutulur). Verilmezse eski Supabase fonksiyonuna düşer.
   Future<Map<String, dynamic>> Function(String productId, String purchaseToken)? serverVerify;
@@ -25,9 +27,11 @@ class CommerceService {
   Future<void> initialize({
     void Function(Map<String, dynamic>)? onVerified,
     void Function(String)? onStatus,
+    VoidCallback? onProductsChanged,
   }) async {
     this.onVerified = onVerified;
     this.onStatus = onStatus;
+    this.onProductsChanged = onProductsChanged;
     _subscription ??= _iap.purchaseStream.listen(
       _handlePurchases,
       onError: (Object error) => onStatus?.call('Satın alma akışı: $error'),
@@ -52,6 +56,7 @@ class CommerceService {
     for (final product in response.productDetails) {
       _products[product.id] = product;
     }
+    onProductsChanged?.call();
     return Map.unmodifiable(_products);
   }
 
@@ -150,5 +155,6 @@ class CommerceService {
   Future<void> dispose() async {
     await _subscription?.cancel();
     _subscription = null;
+    onProductsChanged = null;
   }
 }

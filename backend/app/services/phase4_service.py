@@ -966,6 +966,12 @@ class Phase4Service:
             inventory_before = set(a.get("inventory") or [])
             grant["inventory_preowned"] = [item for item in grant["inventory"] if item in inventory_before]
             grant["inventory_added"] = [item for item in grant["inventory"] if item not in inventory_before]
+            if grant["coins"] > 0:
+                from app.services.account_store import CHIPS_CAP
+                if int(a.get("chips", 0) or 0) + grant["coins"] > CHIPS_CAP:
+                    # Do not acknowledge/consume a verified Play purchase until
+                    # its full catalog grant can be delivered without clipping.
+                    return {"ok": False, "code": "wallet_capacity_reached"}
             a["chips"] += grant["coins"]
             a["diamonds"] += grant["diamonds"]
             a["tickets"] += grant["tickets"]

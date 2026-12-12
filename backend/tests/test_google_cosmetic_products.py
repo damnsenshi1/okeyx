@@ -80,3 +80,29 @@ def test_refunding_one_cosmetic_receipt_preserves_shared_active_entitlement(tmp_
     service.refund_purchase('google_play', 'order-a')
 
     assert 'rack_obsidian' in store.get('buyer')['inventory']
+
+
+def test_verified_coin_purchase_waits_at_wallet_cap_without_partial_grant(tmp_path):
+    service, store = _service(tmp_path)
+    from app.services.account_store import CHIPS_CAP
+
+    account = store._data['accounts']['buyer']
+    account['chips'] = CHIPS_CAP - 1
+    receipt_key = 'google_play:cap-order'
+    before_vip_spend = account['vip']['lifetime_spend_minor']
+
+    blocked = service.grant_verified_purchase(
+        'buyer', 'okeyx.gold.50000', 'cap-order', 3990, provider='google_play',
+    )
+
+    assert blocked == {'ok': False, 'code': 'wallet_capacity_reached'}
+    assert account['chips'] == CHIPS_CAP - 1
+    assert account['vip']['lifetime_spend_minor'] == before_vip_spend
+    assert receipt_key not in service._global()['receipts']
+
+    account['chips'] = 0
+    retry = service.grant_verified_purchase(
+        'buyer', 'okeyx.gold.50000', 'cap-order', 3990, provider='google_play',
+    )
+    assert retry['ok'] is True
+    assert account['chips'] == 750_000

@@ -57,6 +57,9 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
     _commerce.obfuscatedAccountId = sha256.convert(utf8.encode(widget.api.profile.userId)).toString();
     _commerce.serverVerify = widget.api.googleVerifyPurchase;
     unawaited(_commerce.initialize(
+      onProductsChanged: () {
+        if (mounted) setState(() {});
+      },
       onVerified: (_) async {
         if (!mounted) return;
         _toast('Satın alma doğrulandı, hesabına işlendi.');
