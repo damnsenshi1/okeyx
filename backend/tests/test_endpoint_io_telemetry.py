@@ -2,7 +2,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from fastapi.testclient import TestClient
 
-from app.core.observability import ENDPOINT_IO, WEBSOCKET_IO, WebSocketObservabilityMiddleware, observability_middleware, snapshot
+from app.core.observability import ENDPOINT_IO, WEBSOCKET_IO, WebSocketObservabilityMiddleware, _websocket_route, observability_middleware, snapshot
 
 
 def test_observability_counts_route_bytes_without_retaining_player_id():
@@ -70,3 +70,5 @@ def test_websocket_telemetry_counts_frames_and_hides_room_id():
     assert row['bytes_out'] == len(b'pong')
     assert row['close_codes'] == {'1000': 1}
     assert 'private-room-identifier' not in str(snapshot()['websocket_io'])
+    assert _websocket_route('/api/game/another-private-id/spectate/ws') == '/api/game/{room_id}/spectate/ws'
+    assert _websocket_route('/api/live/ws') == '/api/live/ws'

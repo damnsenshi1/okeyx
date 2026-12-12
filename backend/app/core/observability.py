@@ -28,7 +28,8 @@ WEBSOCKET_IO: dict[str, dict] = {}
 _ROUTE_KEYS = ('/lobby/rooms', '/lobby/quick', '/action', '/chat', '/spectate', '/manage')
 _WS_ROUTES = (
     (re.compile(r'^/api/game/[^/]+/ws$'), '/api/game/{room_id}/ws'),
-    (re.compile(r'^/api/game/[^/]+/spectator/ws$'), '/api/game/{room_id}/spectator/ws'),
+    (re.compile(r'^/api/game/[^/]+/spectate/ws$'), '/api/game/{room_id}/spectate/ws'),
+    (re.compile(r'^/api/live/ws$'), '/api/live/ws'),
 )
 
 
