@@ -76,8 +76,9 @@ def test_social_transfer_goes_through_core_and_groups(tmp_path):
 def test_push_policy_prefs_and_quiet_hours():
     acc = {'notification_prefs': {}}
     assert push_allowed(acc, 'invite', _ts(2))          # sosyal: gece de çalar
-    assert not push_allowed(acc, 'event', _ts(2))       # tanıtım: gece susar
-    assert push_allowed(acc, 'event', _ts(14))
+    assert not push_allowed(acc, 'season', _ts(2))      # tanıtım: gece susar
+    assert push_allowed(acc, 'season', _ts(14))
+    assert push_allowed(acc, 'daily_ready', _ts(2))     # kendi penceresiyle gönderilir
     assert not push_allowed(acc, 'level', _ts(14))      # push türü değil
     acc = {'notification_prefs': {'gift': False}}
     assert not push_allowed(acc, 'gift_received', _ts(14))
@@ -86,7 +87,7 @@ def test_push_policy_prefs_and_quiet_hours():
     assert not push_allowed(acc, 'invite', _ts(3)) and push_allowed(acc, 'invite', _ts(12))
     assert push_allowed(acc, 'support', _ts(3))         # destek yanıtı hep gelir
     acc = {'notification_prefs': {'quiet': False}}
-    assert push_allowed(acc, 'event', _ts(2))
+    assert push_allowed(acc, 'season', _ts(2))
     acc = {'notification_prefs': {'push': False}}
     assert not push_allowed(acc, 'friend_request', _ts(14))
 

@@ -341,7 +341,9 @@ def push_allowed(acc:dict,kind:str,ts:float|None=None)->bool:
     if key and prefs.get(key) is False:return False
     h=_istanbul_hour(ts)
     # Gece sessiz (varsayılan açık): tanıtım/ödül hatırlatmaları 23:00–09:00 arası susar.
-    if kind in NOTI_PROMO_KINDS and prefs.get('quiet',True) is not False and (h>=23 or h<9):return False
+    # Günlük çağrı ve etkinlik duyurusu kendi zaman penceresiyle (sabah/akşam) gönderilir;
+    # burada duvar saatine bakmak zamanlayıcının saatini ezer.
+    if kind in NOTI_PROMO_KINDS and kind not in ('daily_ready','event') and prefs.get('quiet',True) is not False and (h>=23 or h<9):return False
     # Rahatsız etme (varsayılan kapalı): 00:00–09:00 arası destek dışında hiçbir şey çalmaz.
     if prefs.get('dnd') is True and h<9:return False
     return True
