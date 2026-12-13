@@ -3,6 +3,9 @@ name: OKEYX quality gates
 on:
   pull_request:
     branches: [main]
+  # Yayın öncesi tam kontrol bir çalışma dalında da elle başlatılabilsin
+  # (ana dala gönderip canlı sunucuyu güncellemeden).
+  workflow_dispatch:
   push:
     branches:
       - main

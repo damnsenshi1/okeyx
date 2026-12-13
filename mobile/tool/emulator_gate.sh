@@ -39,6 +39,15 @@ sleep 10
 if [[ -s mobile/build/upgrade-test/okeyx.apk ]]; then
   adb install -r mobile/build/upgrade-test/okeyx.apk
 fi
+# Yayınlanacak APK'nın kendisi gerçekten kurulabiliyor mu (eski sürümün üstüne yükseltme)?
+if [[ -n "${OKEYX_GATE_APK:-}" && -s mobile/build/app/outputs/flutter-apk/app-release.apk ]]; then
+  if adb install -r mobile/build/app/outputs/flutter-apk/app-release.apk; then
+    echo "yayin_apk_kurulum: OK" | tee -a "$WORKSPACE/tour_out/olcum.txt"
+  else
+    echo "yayin_apk_kurulum: KALDI" | tee -a "$WORKSPACE/tour_out/olcum.txt"
+    exit 1
+  fi
+fi
 adb install -r "${OKEYX_GATE_APK:-mobile/build/app/outputs/flutter-apk/app-release.apk}"
 
 OKEYX_NETWORK_ONLY=1 OUT="$WORKSPACE/tour_out" bash mobile/tool/screen_tour.sh
