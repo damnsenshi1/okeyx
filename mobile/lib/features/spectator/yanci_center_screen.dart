@@ -211,12 +211,41 @@ class _YanciTableScreenState extends State<YanciTableScreen> {
   final TextEditingController _chatCtrl = TextEditingController();
   final ScrollController _chatScroll = ScrollController();
   String _tab = 'chat';
+  // Sunucu ile cihaz saati farkı: süre halkası iki tarafta aynı saniyeyi gösterir.
+  int _skewMs = 0;
+  Timer? _noticeTimer;
+
+  /// Gelen durumu uygular: saat farkını düzeltir, eksik alanları korur.
+  void _apply(Map<String, dynamic> next, {bool merge = false}) {
+    final server = _integer(next['server_ms']);
+    if (server > 0) {
+      final skew = server - DateTime.now().millisecondsSinceEpoch;
+      // Ani sıçramaları yumuşat (ağ gecikmesi dalgalanması).
+      _skewMs = _skewMs == 0 ? skew : (_skewMs * 3 + skew) ~/ 4;
+    }
+    _state = merge
+        ? {
+            ..._state,
+            ...next,
+            'spectator_points': next['spectator_points'] ?? _state['spectator_points'],
+            'can_predict': next['can_predict'] ?? _state['can_predict'],
+          }
+        : next;
+  }
+
+  void _say(String text) {
+    _message = text;
+    _noticeTimer?.cancel();
+    _noticeTimer = Timer(const Duration(milliseconds: 2800), () {
+      if (mounted) setState(() => _message = '');
+    });
+  }
 
   @override
   void initState() {
     super.initState();
     unawaited(_join());
-    _clock = Timer.periodic(const Duration(seconds: 1), (_) {
+    _clock = Timer.periodic(const Duration(milliseconds: 500), (_) {
       if (mounted) setState(() => _nowMs = DateTime.now().millisecondsSinceEpoch);
     });
   }
@@ -226,6 +255,7 @@ class _YanciTableScreenState extends State<YanciTableScreen> {
     _leaving = true;
     _poll?.cancel();
     _clock?.cancel();
+    _noticeTimer?.cancel();
     _ping?.cancel();
     unawaited(_socket?.close());
     _chatCtrl.dispose();
@@ -238,10 +268,10 @@ class _YanciTableScreenState extends State<YanciTableScreen> {
     try {
       final out = await widget.api.spectate(widget.roomId, action: 'join');
       if (!mounted) return;
-      setState(() { _state = _map(out['state']); _loading = false; });
+      setState(() { _apply(_map(out['state'])); _loading = false; });
       // Canlı akış soketten gelir; soket koparsa yedek yoklama devreye girer.
       unawaited(_connectSocket());
-      _poll = Timer.periodic(const Duration(seconds: 5), (_) {
+      _poll = Timer.periodic(const Duration(seconds: 2), (_) {
         if (_socket?.readyState != WebSocket.open) unawaited(_refresh());
       });
     } catch (error) {
@@ -273,6 +303,8 @@ class _YanciTableScreenState extends State<YanciTableScreen> {
       final ws = await WebSocket.connect(uri.toString(), headers: {'x-account-token': widget.api.accountToken ?? ''}).timeout(const Duration(seconds: 6));
       if (_leaving) { await ws.close(); return; }
       _socket = ws;
+      // Kopukluk sırasında kaçan hamleler: bağlanır bağlanmaz tam durumu çek.
+      unawaited(_refresh());
       _ping?.cancel();
       _ping = Timer.periodic(const Duration(seconds: 15), (_) { try { _socket?.add('ping'); } catch (_) {} });
       ws.listen((raw) {
@@ -280,9 +312,9 @@ class _YanciTableScreenState extends State<YanciTableScreen> {
         try {
           final ev = jsonDecode(raw);
           if (ev is! Map || !mounted) return;
-          if (ev['type'] == 'spectator_state') setState(() => _state = {..._map(ev['state']), 'spectator_points': _state['spectator_points'], 'can_predict': _map(ev['state'])['can_predict'] ?? _state['can_predict']});
+          if (ev['type'] == 'spectator_state') setState(() => _apply(_map(ev['state']), merge: true));
           if (ev['type'] == 'kicked') {
-            setState(() => _message = '${ev['code']}' == 'spectating_closed' ? 'Masa sahibi izlemeyi kapattı.' : 'İzleme sona erdi.');
+            setState(() => _say('${ev['code']}' == 'spectating_closed' ? 'Masa sahibi izlemeyi kapattı.' : 'İzleme sona erdi.'));
             Future<void>.delayed(const Duration(seconds: 2), () { if (mounted) Navigator.of(context).maybePop(); });
           }
         } catch (_) {}
@@ -307,17 +339,17 @@ class _YanciTableScreenState extends State<YanciTableScreen> {
       final out = await widget.api.spectatorChat(widget.roomId, text);
       if (!mounted) return;
       _chatCtrl.clear();
-      if (out['ok'] == true) setState(() => _state = _map(out['state']));
+      if (out['ok'] == true) setState(() => _apply(_map(out['state'])));
     } catch (error) {
       final code = '$error';
       if (mounted) {
-        setState(() => _message = code.contains('account_muted')
+        setState(() => _say(code.contains('account_muted')
             ? 'Susturulduğun için mesaj gönderemezsin.'
             : code.contains('spectator_chat_off')
                 ? 'İzleyici sohbeti bu masada kapalı.'
                 : code.contains('slow_down') || code.contains('duplicate')
                     ? 'Biraz yavaş: aynı mesajı tekrar gönderemezsin.'
-                    : 'Mesaj gönderilemedi.');
+                    : 'Mesaj gönderilemedi.'));
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -328,9 +360,9 @@ class _YanciTableScreenState extends State<YanciTableScreen> {
     if (_busy) return;
     try {
       final out = await widget.api.spectate(widget.roomId, action: 'state');
-      if (mounted && out['ok'] == true) setState(() => _state = _map(out['state']));
+      if (mounted && out['ok'] == true) setState(() => _apply(_map(out['state'])));
     } catch (_) {
-      if (mounted) setState(() => _message = 'Canlı bağlantı yenileniyor…');
+      if (mounted) setState(() => _say('Canlı bağlantı yenileniyor…'));
     }
   }
 
@@ -341,12 +373,12 @@ class _YanciTableScreenState extends State<YanciTableScreen> {
       final out = await widget.api.spectate(widget.roomId, action: 'react', value: value, toSeat: _targetSeat);
       if (!mounted) return;
       if (out['ok'] == true) {
-        setState(() { _state = _map(out['state']); _message = 'Totemin masaya ulaştı!'; });
+        setState(() { _apply(_map(out['state'])); _say('Totemin masaya ulaştı!'); });
         unawaited(GameAudio.sfx(value == 'tea' || value == 'coffee' ? 'gift_coffee' : 'reaction', enabled: widget.soundEnabled, volume: .82));
         if (widget.vibrationEnabled) unawaited(HapticFeedback.mediumImpact());
       }
     } catch (error) {
-      if (mounted) setState(() => _message = '$error'.contains('cooldown') ? 'Totem için bir an bekle.' : 'Totem gönderilemedi.');
+      if (mounted) setState(() => _say('$error'.contains('cooldown') ? 'Totem için bir an bekle.' : 'Totem gönderilemedi.'));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -359,12 +391,12 @@ class _YanciTableScreenState extends State<YanciTableScreen> {
       final out = await widget.api.spectate(widget.roomId, action: 'predict', value: value);
       if (!mounted) return;
       setState(() {
-        _state = _map(out['state']);
-        _message = out['ok'] == true ? 'Tahminin kilitlendi. Doğruysa Yancı Puanı kazanacaksın.' : 'Bu el için tahmin süresi kapandı.';
+        _apply(_map(out['state']));
+        _say(out['ok'] == true ? 'Tahminin kilitlendi. Doğruysa Yancı Puanı kazanacaksın.' : 'Bu el için tahmin süresi kapandı.');
       });
       if (widget.vibrationEnabled && out['ok'] == true) unawaited(HapticFeedback.selectionClick());
     } catch (_) {
-      if (mounted) setState(() => _message = 'Tahmin kaydedilemedi.');
+      if (mounted) setState(() => _say('Tahmin kaydedilemedi.'));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -372,8 +404,9 @@ class _YanciTableScreenState extends State<YanciTableScreen> {
 
   int get _secondsLeft {
     final deadline = _integer(_state['turn_deadline_ms']);
-    if (deadline <= _nowMs) return 0;
-    return ((deadline - _nowMs) / 1000).ceil().clamp(0, 99).toInt();
+    final now = _nowMs + _skewMs;
+    if (deadline <= now) return 0;
+    return ((deadline - now) / 1000).ceil().clamp(0, 99).toInt();
   }
 
   Map<String, dynamic> _player(int seat) => _list(_state['players']).map(_map).firstWhere((p) => _integer(p['seat']) == seat, orElse: () => const <String, dynamic>{});
@@ -386,7 +419,7 @@ class _YanciTableScreenState extends State<YanciTableScreen> {
             : _state.isEmpty
                 ? SafeArea(child: Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(_message, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70)))))
                 : LayoutBuilder(builder: (context, constraints) {
-                    final side = (constraints.maxWidth * .3).clamp(230.0, 320.0);
+                    final side = (constraints.maxWidth * .25).clamp(200.0, 268.0);
                     return Stack(children: [
                       // Loş salon ışığı: masanın üstünde sıcak bir spot.
                       const Positioned.fill(
@@ -407,7 +440,20 @@ class _YanciTableScreenState extends State<YanciTableScreen> {
                                 _statusPill(Icons.visibility_rounded, '${_integer(_state['spectator_count'])} İZLEYİCİ', OkeyXColors.gold),
                               ])),
                               Positioned(top: 8, left: 0, right: 0, child: Center(child: _timerPill())),
-                              if (_message.isNotEmpty) Positioned(left: 0, right: 0, bottom: 10, child: Center(child: _notice())),
+                              // Bildirim üstte, süre altında kısa görünür; alttaki oyuncu kartını kapatmaz.
+                              Positioned(
+                                left: 0,
+                                right: 0,
+                                top: 46,
+                                child: IgnorePointer(
+                                  child: Center(
+                                    child: AnimatedSwitcher(
+                                      duration: const Duration(milliseconds: 220),
+                                      child: _message.isEmpty ? const SizedBox.shrink() : KeyedSubtree(key: ValueKey(_message), child: _notice()),
+                                    ),
+                                  ),
+                                ),
+                              ),
                             ]),
                           ),
                           SizedBox(width: side, child: _sideDrawer()),
@@ -439,10 +485,10 @@ class _YanciTableScreenState extends State<YanciTableScreen> {
             ),
           ),
           // Oyuncular masanın kenarında, ekran düzleminde (okunaklı kalsın).
-          Positioned(top: h * .0, left: 0, right: 0, child: Center(child: _seatCard(_player(2), scale: .82))),
-          Positioned(left: w * .005, top: h * .36, child: _seatCard(_player(3), scale: .92)),
-          Positioned(right: w * .005, top: h * .36, child: _seatCard(_player(1), scale: .92)),
-          Positioned(bottom: 2, left: 0, right: 0, child: Center(child: _seatCard(_player(0), scale: 1))),
+          Positioned(top: h * .0, left: 0, right: 0, child: Center(child: _seatCard(_player(2), scale: .78))),
+          Positioned(left: w * .005, top: h * .38, child: _seatCard(_player(3), scale: .84)),
+          Positioned(right: w * .005, top: h * .38, child: _seatCard(_player(1), scale: .84)),
+          Positioned(bottom: 2, left: 0, right: 0, child: Center(child: _seatCard(_player(0), scale: .9))),
         ]);
       });
 
@@ -494,12 +540,19 @@ class _YanciTableScreenState extends State<YanciTableScreen> {
                 constraints: BoxConstraints(maxWidth: seat.isEven ? w * .62 : w * .24),
                 child: Wrap(alignment: WrapAlignment.center, spacing: 4, runSpacing: 3, children: [
                   for (final m in melds.where((m) => _integer(m['owner_seat']) == seat))
-                    Container(
+                    TweenAnimationBuilder<double>(
+                      key: ValueKey('meld:${_list(m['tiles']).map((t) => _map(t)['id']).join(',')}'),
+                      tween: Tween(begin: 0, end: 1),
+                      duration: const Duration(milliseconds: 320),
+                      curve: Curves.easeOutBack,
+                      builder: (c, v, child) => Opacity(opacity: v.clamp(0.0, 1.0), child: Transform.scale(scale: .8 + .2 * v, child: child)),
+                      child: Container(
                       padding: const EdgeInsets.all(1.5),
                       decoration: BoxDecoration(color: const Color(0x40000000), borderRadius: BorderRadius.circular(4)),
                       child: Row(mainAxisSize: MainAxisSize.min, children: [
                         for (final t in _list(m['tiles']).map(_map)) SizedBox(width: w * .024, height: w * .034, child: TileWidget(tile: _tile(t))),
                       ]),
+                    ),
                     ),
                 ]),
               ),
@@ -509,7 +562,15 @@ class _YanciTableScreenState extends State<YanciTableScreen> {
             if (_map(_map(_state['discards'])['$seat']).isNotEmpty)
               Align(
                 alignment: const [Alignment(.55, .78), Alignment(.86, .55), Alignment(-.55, -.78), Alignment(-.86, -.55)][seat],
-                child: Transform.rotate(angle: const [.08, -.1, .05, .12][seat], child: SizedBox(width: w * .036, height: w * .05, child: TileWidget(tile: _tile(_map(_map(_state['discards'])['$seat']))))),
+                child: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 260),
+                  transitionBuilder: (c, a) => FadeTransition(opacity: a, child: ScaleTransition(scale: Tween(begin: 1.35, end: 1.0).animate(CurvedAnimation(parent: a, curve: Curves.easeOutCubic)), child: c)),
+                  child: Transform.rotate(
+                    key: ValueKey('${_map(_map(_state['discards'])['$seat'])['id']}'),
+                    angle: const [.08, -.1, .05, .12][seat],
+                    child: SizedBox(width: w * .036, height: w * .05, child: TileWidget(tile: _tile(_map(_map(_state['discards'])['$seat'])))),
+                  ),
+                ),
               ),
           if (melds.isEmpty)
             const Align(alignment: Alignment(0, .3), child: Text('Henüz açılan per yok', style: TextStyle(fontSize: 11, color: Colors.white38, fontWeight: FontWeight.w800))),
@@ -742,12 +803,14 @@ class _YanciTableScreenState extends State<YanciTableScreen> {
       const SizedBox(height: 8),
       for (var seat = 0; seat < 4; seat++) ...[
         _predictionButton('${_player(seat)['name'] ?? 'Oyuncu'}', 'winner:$seat', prediction, canPredict),
-        const SizedBox(height: 5),
+        const SizedBox(height: 4),
       ],
       const SizedBox(height: 4),
-      _predictionButton('OKEYLE BİTER', 'joker_finish', prediction, canPredict, accent: OkeyXColors.gold),
-      const SizedBox(height: 5),
-      _predictionButton('ÇİFTTEN BİTER', 'pair_finish', prediction, canPredict, accent: OkeyXColors.mint),
+      Row(children: [
+        Expanded(child: _predictionButton('OKEYLE', 'joker_finish', prediction, canPredict, accent: OkeyXColors.gold)),
+        const SizedBox(width: 5),
+        Expanded(child: _predictionButton('ÇİFTTEN', 'pair_finish', prediction, canPredict, accent: OkeyXColors.mint)),
+      ]),
       const SizedBox(height: 8),
       const Text('Gerçek altın yok; yalnız izleyici puanı. Tahmin elin ilk iki turunda açıktır.', textAlign: TextAlign.center, style: TextStyle(fontSize: 10.5, color: Colors.white38)),
     ]);
@@ -757,7 +820,7 @@ class _YanciTableScreenState extends State<YanciTableScreen> {
     final selected = '${prediction['value'] ?? ''}' == value;
     return SizedBox(
       width: double.infinity,
-      height: 34,
+      height: 30,
       child: OutlinedButton(
         style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 8), side: BorderSide(color: selected ? accent : Colors.white12), backgroundColor: selected ? accent.withValues(alpha: .13) : Colors.transparent, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(11))),
         onPressed: enabled && !_busy ? () => _predict(value) : null,
@@ -817,11 +880,22 @@ class _YanciTableScreenState extends State<YanciTableScreen> {
   Widget _timerPill() {
     final left = _secondsLeft;
     final color = left <= 5 ? OkeyXColors.danger : left <= 12 ? OkeyXColors.gold : OkeyXColors.mint;
+    if (_state['started'] != true) return const SizedBox.shrink();
+    final turn = _player(_integer(_state['current_seat']));
     return AnimatedContainer(
       duration: const Duration(milliseconds: 220),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(color: const Color(0xEE191031), borderRadius: BorderRadius.circular(18), border: Border.all(color: color, width: left <= 5 ? 2 : 1), boxShadow: left <= 5 ? [BoxShadow(color: color.withValues(alpha: .28), blurRadius: 13)] : null),
-      child: Row(mainAxisSize: MainAxisSize.min, children: [Icon(Icons.timer_rounded, size: 14, color: color), const SizedBox(width: 5), Text('$left', style: TextStyle(fontSize: 13, color: color, fontWeight: FontWeight.w900)), const SizedBox(width: 5), const Text('SANİYE', style: TextStyle(fontSize: 10.5, color: Colors.white38, fontWeight: FontWeight.w900))]),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        Icon(Icons.timer_rounded, size: 13, color: color),
+        const SizedBox(width: 4),
+        SizedBox(width: 18, child: Text('$left', textAlign: TextAlign.center, style: TextStyle(fontSize: 13, color: color, fontWeight: FontWeight.w900, fontFeatures: const [FontFeature.tabularFigures()]))),
+        const SizedBox(width: 6),
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 120),
+          child: Text('${turn['name'] ?? ''}'.isEmpty ? 'SIRA' : 'SIRA: ${turn['name']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10, color: Colors.white60, fontWeight: FontWeight.w900)),
+        ),
+      ]),
     );
   }
 

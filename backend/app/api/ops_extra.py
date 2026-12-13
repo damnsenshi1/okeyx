@@ -10,6 +10,7 @@ from __future__ import annotations
 import base64
 import hashlib
 import json
+from pathlib import Path
 import time
 from collections import deque
 from typing import Any
@@ -228,6 +229,26 @@ def admin_support_update(body: TicketUpdateIn, x_admin_key: str | None = Header(
 
 
 # ---------------------------------------------------------------- push (FCM v1)
+_NOTIFY_LOGO = Path(__file__).resolve().parent.parent / 'assets' / 'notify_logo.jpg'
+
+
+def notify_logo_url() -> str:
+    """Bildirim logosunun herkese açık adresi (Render dış adresi biliniyorsa)."""
+    import os
+    base = (os.environ.get('OKEYX_PUBLIC_URL') or os.environ.get('RENDER_EXTERNAL_URL') or '').strip().rstrip('/')
+    if not base.startswith('https://') or not _NOTIFY_LOGO.exists():
+        return ''
+    return f'{base}/api/brand/notify-logo.jpg'
+
+
+@router.get('/brand/notify-logo.jpg', include_in_schema=False)
+def brand_notify_logo():
+    from fastapi.responses import Response
+    if not _NOTIFY_LOGO.exists():
+        raise HTTPException(404, 'not_found')
+    return Response(_NOTIFY_LOGO.read_bytes(), media_type='image/jpeg', headers={'Cache-Control': 'public, max-age=86400'})
+
+
 class FcmSender:
     SCOPE = 'https://www.googleapis.com/auth/firebase.messaging'
 
@@ -250,9 +271,14 @@ class FcmSender:
         return self._token[0]
 
     def send(self, token: str, title: str, body: str, data: dict[str, str] | None = None) -> bool:
+        android_n = {'icon': 'ic_stat_okeyx', 'color': '#FFC845', 'channel_id': 'okeyx_genel', 'sound': 'default'}
+        logo = notify_logo_url()
+        if logo:
+            # Bildirimin sağında orijinal OKEYX logosu görünür (oyunculardan gelenler dahil).
+            android_n['image'] = logo
         msg = {'message': {'token': token, 'notification': {'title': title[:80], 'body': body[:200]},
                            'data': {k: str(v) for k, v in (data or {}).items()},
-                           'android': {'priority': 'high', 'notification': {'icon': 'ic_stat_okeyx', 'color': '#FFC845', 'channel_id': 'okeyx_genel', 'sound': 'default'}}}}
+                           'android': {'priority': 'high', 'notification': android_n}}}
         r = self._http.post(f'https://fcm.googleapis.com/v1/projects/{self.project}/messages:send', json=msg,
                             headers={'Authorization': f'Bearer {self._access()}'})
         return r.status_code == 200

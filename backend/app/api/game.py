@@ -643,6 +643,11 @@ def _spectator_public_state(room_id:str)->dict:
     # Masa sohbeti izleyiciye yalnız "herkes" ayarında görünür.
     if str(m.get('spectator_chat') or 'all')!='all':state['chat']=[]
     state['spectator_chat_log']=[x for x in m.setdefault('spectator_messages',[])[-30:] if not x.get('deleted')]
+    # Senkron: izleyici saati sunucu saatine göre düzeltir; tahmin penceresi de
+    # her yayında güncel gelir (eskiden yalnız HTTP yanıtında vardı, soket eski kalıyordu).
+    room=ROOMS.get(room_id)
+    state['server_ms']=int(time.time()*1000)
+    state['can_predict']=bool(room and room.state.started and room.state.phase not in ('waiting','finished') and int(room.state.turn_no)<=2)
     return state
 
 def _kick_spectator(room_id:str,player_id:str,code:str)->None:
