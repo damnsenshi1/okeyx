@@ -608,6 +608,18 @@ def _selftest_worker(actor_id: str, games: int, push: bool) -> None:
             checks.extend(run_feature_checks())
         except Exception as exc:  # noqa: BLE001
             checks.append({'group': 'Sistem', 'name': 'Özellik testleri', 'ok': False, 'detail': f'{type(exc).__name__}: {str(exc)[:140]}'})
+        # 0b) 4 kişi testi: 4 sanal oyuncu gerçek uçlarla maç + sosyal + eğlence
+        # akışını oynar. Ayrı süreçte, geçici veriyle (canlı veriye dokunmaz).
+        try:
+            from app.services import sim4
+            sim = sim4.run_isolated(timeout=180)
+            for r in sim.get('results', []):
+                checks.append({'group': '4 Kişi Testi • ' + str(r.get('group', '')), 'name': r.get('name', ''), 'ok': r.get('status') == sim4.PASS,
+                               'detail': f"{r.get('status')} — {r.get('detail', '')}"})
+            if not sim.get('results'):
+                checks.append({'group': '4 Kişi Testi', 'name': 'Simülasyon', 'ok': False, 'detail': str(sim.get('code') or sim.get('stderr', ''))[:200]})
+        except Exception as exc:  # noqa: BLE001
+            checks.append({'group': '4 Kişi Testi', 'name': 'Simülasyon', 'ok': False, 'detail': f'{type(exc).__name__}: {str(exc)[:140]}'})
         # 1) Botlarla maç simülasyonu (canlı masalara dokunmaz). Her maçtan sonra
         # kısa mola: testi çalıştırmak gerçek oyuncuların hamlelerini bekletmesin.
         base = _r.randrange(1, 9_000_000)
