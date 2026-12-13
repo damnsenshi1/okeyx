@@ -1831,12 +1831,17 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
         padding: const EdgeInsets.all(6),
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 180),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(tw * .18),
-            color: armed ? const Color(0x33FFD45A) : const Color(0x22000000),
-            border: Border.all(color: armed ? const Color(0xFFFFD45A) : const Color(0x40FFE3A0), width: armed ? 2 : 1.2),
-            boxShadow: armed ? const [BoxShadow(color: Color(0x66FFC24A), blurRadius: 16)] : null,
-          ),
+          // Boş yuva yalnız taş sürüklenirken (atılabilir) belirir; diğer zamanlarda
+          // görünmez. Eskiden silik bir çerçeve hep duruyordu ve ıstakanın üstünde
+          // "gölge" gibi görünüyordu (rakip taşı alınca / taş uçarken ara ara).
+          decoration: armed
+              ? BoxDecoration(
+                  borderRadius: BorderRadius.circular(tw * .18),
+                  color: const Color(0x33FFD45A),
+                  border: Border.all(color: const Color(0xFFFFD45A), width: 2),
+                  boxShadow: const [BoxShadow(color: Color(0x66FFC24A), blurRadius: 16)],
+                )
+              : const BoxDecoration(),
           alignment: Alignment.center,
           child: Text(armed ? 'AT' : '', style: TextStyle(fontFamily: OkeyXFonts.number, fontSize: tw * .34, color: const Color(0xFFFFE7A0))),
         ),
