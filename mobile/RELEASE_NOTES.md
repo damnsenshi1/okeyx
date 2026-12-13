@@ -18,7 +18,7 @@ OKEYX 1.1.15 (build 369)
 • Süre halkası avatarın dışına taşmaz.
 • Süren dolunca oyun senin yerine hamle yapar; üst üste 3 kez dolarsa bot devralır, dokununca kontrol sana döner.
 • Hazır mesaj düğmesi ıstakanın üstünden alındı, mikrofonun üstüne taşındı; ıstakanın tamamı taşlara kaldı.
-• Taş sürükleme akıcı: ıstakada sarı çerçeve ve soluk kopya izi kalmaz; taşı sürükleyip atınca iki kez uçmaz, bıraktığın yerden yığına süzülür.
+• Taş sürükleme akıcı: ıstakada sarı çerçeve ve soluk kopya izi kalmaz; taşı sürükleyip atınca iki kez uçmaz, bıraktığın yerden yığına süzülür. Istakanın sağ üstünde ara ara beliren boş yuva gölgesi kalktı; yuva yalnız taş sürüklerken görünür.
 • Uygulama arka plandan dönünce masa bağlantısı beklemeden yenilenir.
 • Seyirci ekranı: süre sunucu saatine göre gösterilir (oyuncuyla aynı saniye), tahmin penceresi canlı güncellenir, bağlantı koparsa kaçan hamleler hemen alınır. Yerleşim daha kompakt; atılan taşlar ve açılan perler akıcı biçimde belirir, uyarılar alttaki oyuncunun üstünü kapatmaz.
 • Bildirimlerde orijinal OKEYX logosu: küçük simge logonun silüeti, telefon bildiriminin yanında renkli logo görünür.
