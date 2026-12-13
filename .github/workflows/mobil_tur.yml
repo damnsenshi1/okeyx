@@ -6,13 +6,10 @@ name: OKEYX mobil kur + APK + gerçek ekran turu
 # Oyun içi ödül/alışveriş adımları bu ağ smoke testinde atlanır.
 # APK artifact'i yalnız tüm emülatör/ağ kapıları geçince yüklenir. Release için
 # workflow_dispatch üzerinden publish_release=true ayrıca seçilmelidir.
+# Yalnız elle başlatılır (sahibin onayıyla). Ana dala gönderimde artık çalışmaz:
+# gönderim derlemesini "OKEYX quality gates" yapar. Sürüm yalnız
+# publish_release=true seçilip kapılar geçince yayınlanır.
 on:
-  push:
-    branches: [main, codex/okeyx-finalization]
-    paths:
-      - 'okeyx_mobil_yukle*.zip'
-      - 'mobile/**'
-      - '.github/workflows/mobil_tur.yml'
   workflow_dispatch:
     inputs:
       publish_release:
@@ -23,6 +20,11 @@ on:
 
 permissions:
   contents: write
+
+# Aynı dalda iki tur/yayın üst üste binmesin; çalışan iş iptal edilmez, sıra bekler.
+concurrency:
+  group: mobil-tur-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   mobil:
