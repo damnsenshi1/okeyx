@@ -677,6 +677,31 @@ def _selftest_worker(actor_id: str, games: int, push: bool) -> None:
         _SELFTEST['running'] = False
 
 
+class StaffSim4In(BaseModel):
+    actor_id: str
+
+
+_SIM4_LOCK = __import__('threading').Lock()
+
+
+@router.post("/phase4/staff/sim4")
+def staff_sim4(body: StaffSim4In, x_account_token: str | None = Header(None)):
+    """4 kişi testi: yalıtılmış süreçte 4 sanal oyuncu (birkaç saniye sürer)."""
+    _require(body.actor_id, x_account_token)
+    try:
+        _svc().require_staff(body.actor_id, "moderate")
+    except PermissionError:
+        raise HTTPException(403, "staff_permission_denied")
+    if not _SIM4_LOCK.acquire(blocking=False):
+        return {'ok': False, 'code': 'sim4_running'}
+    try:
+        from app.services import sim4
+        out = sim4.run_isolated(timeout=180)
+        return {'ok': True, **out, 'report': sim4.format_report(out)}
+    finally:
+        _SIM4_LOCK.release()
+
+
 @router.post("/phase4/staff/selftest")
 def staff_selftest_start(body: StaffSelfTestIn, x_account_token: str | None = Header(None)):
     _require(body.actor_id, x_account_token)

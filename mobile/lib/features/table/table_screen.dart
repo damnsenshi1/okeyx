@@ -9990,7 +9990,7 @@ class _PlayerCardBodyState extends State<_PlayerCardBody> {
   static const _favDefaults = ['tea', 'rose', 'heart', 'simit', 'slipper', 'tomato', 'davul', 'kiss'];
 
   List<String> get _quickIds {
-    final known = {for (final g in _kGifts) g.id};
+    final known = {for (final g in _kGifts) if (g.style != 'big') g.id};
     final out = <String>[];
     for (final id in [..._recent, ..._favDefaults]) {
       if (known.contains(id) && !out.contains(id)) out.add(id);
@@ -10303,7 +10303,7 @@ class _PlayerCardBodyState extends State<_PlayerCardBody> {
     ]);
   }
 
-  static const _giftCats = <(String, IconData)>[('Şaka', Icons.sports_handball_rounded), ('İkram', Icons.local_cafe_rounded), ('Sevgi', Icons.favorite_rounded), ('Gösteri', Icons.auto_awesome_rounded), ('Yöresel', Icons.music_note_rounded)];
+  static const _giftCats = <(String, IconData)>[('Şaka', Icons.sports_handball_rounded), ('İkram', Icons.local_cafe_rounded), ('Sevgi', Icons.favorite_rounded), ('Yöresel', Icons.music_note_rounded)];
   static const _treatIds = {'tea', 'coffee', 'simit', 'lokum', 'doner', 'ayran'};
   int _cat = 0;
 
@@ -10311,8 +10311,7 @@ class _PlayerCardBodyState extends State<_PlayerCardBody> {
         0 => g.style == 'stick',
         1 => _treatIds.contains(g.id),
         2 => g.style == 'float' && !_treatIds.contains(g.id),
-        // Büyük gösteriler (taç, ejderha, havai fişek…) hiçbir sekmede görünmüyordu.
-        3 => g.style == 'big',
+        // Gösteri sekmesi sahibin kararıyla kaldırıldı (büyük ekran gösterileri panelde yok).
         _ => g.style == 'fun',
       }).toList();
 

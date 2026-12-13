@@ -890,6 +890,7 @@ class LobbyApiClient {
   Future<Map<String,dynamic>> staffWallet(String id,String currency,int amount,String reason) async { await ensureBootstrap(); return _post('/api/phase4/staff/wallet',{'actor_id':profile.userId,'player_id':id,'currency':currency,'amount':amount,'reason':reason},headers:_authHeaders); }
   Future<Map<String,dynamic>> staffRtp(String game,double percent,{String title=''}) async { await ensureBootstrap(); return _post('/api/phase4/staff/rtp',{'actor_id':profile.userId,'game':game,'percent':percent,'event_title':title},headers:_authHeaders); }
   Future<Map<String,dynamic>> staffSelfTestStart({int games=200,bool push=true}) async { await ensureBootstrap(); return _post('/api/phase4/staff/selftest',{'actor_id':profile.userId,'games':games,'push':push},headers:_authHeaders); }
+  Future<Map<String,dynamic>> staffSim4() async { await ensureBootstrap(); return _post('/api/phase4/staff/sim4',{'actor_id':profile.userId},headers:_authHeaders); }
   Future<Map<String,dynamic>> staffSelfTestStatus() async { await ensureBootstrap(); return _get('/api/phase4/staff/${profile.userId}/selftest',headers:_authHeaders); }
   Future<Map<String,dynamic>> staffMarket() async { await ensureBootstrap(); return _get('/api/phase4/staff/${profile.userId}/market',headers:_authHeaders); }
   Future<Map<String,dynamic>> staffPatch(String kind,String target,Map<String,dynamic> patch) async { await ensureBootstrap(); return _post('/api/phase4/staff/$kind',{'actor_id':profile.userId,'target':target,'patch':patch},headers:_authHeaders); }
