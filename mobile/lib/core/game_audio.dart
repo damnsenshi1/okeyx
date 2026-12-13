@@ -9,7 +9,13 @@ class GameAudio {
   static final AudioContext _musicCtx = AudioContext(android: AudioContextAndroid(contentType: AndroidContentType.music, usageType: AndroidUsageType.game, audioFocus: AndroidAudioFocus.none));
   static final Map<String, AudioPool> _pools = {};
   static final AudioPlayer _music = AudioPlayer(playerId:'okeyx_music');
-  static final ja.AudioPlayer _radio = ja.AudioPlayer();
+  // handleInterruptions:false — sesli sohbet (WebRTC) ses odağını alınca radyo
+  // kendini kalıcı olarak durdurmasın (13.12: "oyun bitince radyo susuyor").
+  // Sohbet sırasında radyo zaten setVoiceDucked ile kısılıyor.
+  static final ja.AudioPlayer _radio = ja.AudioPlayer(handleInterruptions: false);
+  /// Radyoyu en son kim açtı ('lobby' / 'table'). Masa kapanırken yalnız kendi
+  /// açtığı radyoyu durdurur; lobi yeniden açtıysa ona dokunmaz.
+  static String _radioOwner = '';
   static final AudioPlayer _ambience = AudioPlayer(playerId:'okeyx_ambience');
   static final AudioPlayer _victory = AudioPlayer(playerId:'okeyx_victory');
   static final AudioPlayer _voicePrompt = AudioPlayer(playerId:'okeyx_voice_prompt');
@@ -180,10 +186,11 @@ class GameAudio {
     if(!enabled||_musicPlaying||_radioPlaying)return; try { if(!_musicPrepared){await _music.setAudioContext(_musicCtx);await _music.setReleaseMode(ReleaseMode.loop);var ok=false;if(_lobbyTrack.startsWith('https://')){try{await _music.setSource(UrlSource(_lobbyTrack));ok=true;}catch(e){debugPrint('OKEYX_MUSIC_KIT_TRACK $e');}}else if(_lobbyTrack.startsWith('asset:')){try{await _music.setSource(AssetSource(_lobbyTrack.substring(6)));ok=true;}catch(e){debugPrint('OKEYX_MUSIC_KIT_ASSET $e');}}if(!ok){try{await _music.setSource(AssetSource('music/lobby_theme.mp3'));}catch(_){await _music.setSource(AssetSource('sfx/lobby_loop_v2.ogg'));}}_musicPrepared=true;} await _music.setVolume(_musicVolume);await _music.resume();_musicPlaying=true;}catch(e){debugPrint('OKEYX_MUSIC $e');}
   }
   static Future<void> stopLobby() async { if(_musicPlaying){try{await _music.pause();}catch(_){}} _musicPlaying=false; }
-  static Future<void> startRadio({required String source,bool remote=false,bool enabled=true}) async {
+  static Future<void> startRadio({required String source,bool remote=false,bool enabled=true,String owner='app'}) async {
     if(!enabled||source.trim().isEmpty)return;
     final clean=source.trim();
     final key='${remote?'u':'a'}:$clean';
+    _radioOwner=owner;
     if(_radioPlaying&&key==_radioKey&&_radio.playing)return;
     await stopLobby();
     try{
@@ -231,7 +238,9 @@ class GameAudio {
     }catch(e){debugPrint('OKEYX_RADIO_RECONNECT_FAIL $e');}
   }
 
-  static Future<void> stopRadio({bool resumeLobby=false}) async { try{await _radio.pause();}catch(_){} _radioPlaying=false;if(resumeLobby)await startLobby(); }
+  /// [owner] verilirse radyo yalnız onu o açtıysa durur (masa kapanırken lobi
+  /// radyosunu kesmesin). Verilmezse her durumda durur.
+  static Future<void> stopRadio({bool resumeLobby=false,String? owner}) async { if(owner!=null&&owner!=_radioOwner)return; try{await _radio.pause();}catch(_){} _radioPlaying=false;_radioOwner='';if(resumeLobby)await startLobby(); }
   static Future<void> startAmbience({String asset='table_ambience.ogg',bool enabled=true}) async { if(!enabled)return;if(_ambiencePlaying&&_ambienceKey==asset)return;try{await _ambience.stop();await _ambience.setAudioContext(_musicCtx);await _ambience.setReleaseMode(ReleaseMode.loop);await _ambience.setSource(AssetSource('sfx/$asset'));await _ambience.setVolume(_ambienceVolume);await _ambience.resume();_ambiencePlaying=true;_ambienceKey=asset;}catch(e){debugPrint('OKEYX_AMBIENCE $e');}}
   static Future<void> stopAmbience() async {if(_ambiencePlaying){try{await _ambience.pause();}catch(_){}}_ambiencePlaying=false;}
   // Uygulama arka plana atılınca müzik/radyo/ortam sesi durur, dönünce kaldığı yerden devam eder.

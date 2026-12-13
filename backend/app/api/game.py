@@ -1772,6 +1772,7 @@ def reconnect_game(body:ReconnectIn):
     token=meta['seat_tokens'].get(seat) or _token()
     meta['seat_tokens'][seat]=token
     ROOMS[room_id].restore_human(seat)
+    meta.setdefault('afk_takeover',set()).discard(seat);meta['afk_strikes'][seat]=0
     _touch(room_id)
     return {'ok':True,'room_id':room_id,'seat':seat,'reconnect_token':token,'state':_state(room_id,seat)}
 
@@ -1791,6 +1792,7 @@ async def _execute_action(room_id:str,body:ActionIn):
     # A valid reconnect token restores a human seat if a disconnect bot had taken it.
     if body.seat in m['player_ids'] and r.state.player(body.seat).bot:
         r.restore_human(body.seat)
+    m.setdefault('afk_takeover',set()).discard(body.seat)
 
     if body.kind=='rematch' and not m.get('quick_match') and not m.get('practice'):
         # Özel masada maç sonu doğrudan yeni maça değil bekleme odasına döner:
@@ -2350,8 +2352,12 @@ async def game_ws(ws:WebSocket,room_id:str,seat:int=0,reconnect_token:str|None=N
         if not expected or not reconnect_token or not secrets.compare_digest(expected,reconnect_token):
             await ws.close(code=4401);return
     await ws.accept()
-    if seat in m['player_ids'] and r.state.player(seat).bot:r.restore_human(seat)
-    m['connected'][seat]=True;m['disconnect_at'].pop(seat,None);m['afk_strikes'][seat]=0
+    # Bağlantının yenilenmesi "oyuncu döndü" sayılmaz (mobil veride sık olur):
+    # yalnız KOPMA yüzünden devralınan koltuk geri verilir; süre dolumu sayacı
+    # yalnız oyuncunun gerçek hamlesinde sıfırlanır (_execute_action).
+    if seat in m['player_ids'] and r.state.player(seat).bot and seat not in m.setdefault('afk_takeover',set()):
+        r.restore_human(seat);m['afk_strikes'][seat]=0
+    m['connected'][seat]=True;m['disconnect_at'].pop(seat,None)
     SOCKETS.setdefault(room_id,{}).setdefault(seat,[]).append(ws)
     _touch(room_id)
     await _broadcast(room_id)
@@ -2443,7 +2449,11 @@ async def room_watchdog():
                         if result.ok:
                             m['afk_strikes'][seat]=m['afk_strikes'].get(seat,0)+1
                             # Sahip kararı: üst üste 3 sırada süre dolarsa bot devralır (öncesinde otomatik hamle).
-                            if m['afk_strikes'][seat]>=AFK_STRIKES_FOR_BOT:room.takeover_by_bot(seat,'afk')
+                            if m['afk_strikes'][seat]>=AFK_STRIKES_FOR_BOT:
+                                room.takeover_by_bot(seat,'afk')
+                                # Oyuncu masada ama oynamıyor: bot, soket yenilense de kalır;
+                                # yalnız oyuncunun kendi hamlesi / OYUNA DÖN ile bırakır.
+                                m.setdefault('afk_takeover',set()).add(seat)
                         else:
                             room.state.log.append(f'WATCHDOG_TIMEOUT_RETRY seat={seat} code={result.code}')
                             room._set_turn_deadline()

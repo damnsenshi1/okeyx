@@ -368,7 +368,8 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     unawaited(_voiceChat?.dispose());
     unawaited(GameAudio.setVoiceDucked(false));
     unawaited(GameAudio.stopAmbience());
-    unawaited(GameAudio.stopRadio());
+    // Yalnız masanın açtığı radyo kapanır; lobiye dönüşte lobi kendi radyosunu açar.
+    unawaited(GameAudio.stopRadio(owner: 'table'));
     super.dispose();
   }
 
@@ -1558,7 +1559,9 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
                         child: CustomPaint(painter: _TurnRingPainter(fraction: left / total, danger: danger)),
                       ),
                     Transform.translate(
-                      // Üstteki oyuncunun sayacı ekranın dışına taşmasın diye avatarın altında.
+                      // Sayaç avatarın üstünde: altında isim/altın satırı var, oraya
+                      // çizilince "7,8 Mr" ile üst üste biniyordu (13.12). timerBelow
+                      // yalnız üstte kenara yapışık bir koltuk için kullanılır.
                       offset: Offset(0, timerBelow ? chipOffset : -chipOffset),
                       child: _timerChip(left),
                     ),
@@ -1726,7 +1729,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     final coins = _integer(_state['viewer_chips'], fallback: widget.profile.coins);
     final me = _viewer.isEmpty ? <String, dynamic>{'name': widget.profile.displayName, 'seat': _viewerSeat} : _viewer;
     return Column(mainAxisSize: MainAxisSize.min, children: [
-      GestureDetector(onTap: () => unawaited(_showPlayerProfile(me)), child: _seatAvatar(me, size, timerBelow: true)),
+      GestureDetector(onTap: () => unawaited(_showPlayerProfile(me)), child: _seatAvatar(me, size)),
       const SizedBox(height: 2),
       FittedBox(
         fit: BoxFit.scaleDown,
@@ -1749,7 +1752,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     final coins = _integer(_state['viewer_chips'], fallback: widget.profile.coins);
     final me = _viewer.isEmpty ? <String, dynamic>{'name': widget.profile.displayName, 'seat': _viewerSeat} : _viewer;
     return Column(mainAxisSize: MainAxisSize.min, children: [
-      GestureDetector(onTap: () => unawaited(_showPlayerProfile(me)), child: _seatAvatar(me, size, timerBelow: true)),
+      GestureDetector(onTap: () => unawaited(_showPlayerProfile(me)), child: _seatAvatar(me, size)),
       SizedBox(height: size * .2),
       OkxLeather(
         radius: 12,
@@ -2713,7 +2716,9 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
   Offset _fxPileAnchor(int seat) {
     final relative = (seat - _viewerSeat + 4) % 4;
     return switch (relative) {
-      0 => const Offset(.866, .644),
+      // Kendi yığınımız _positionedDiscard(cx: 815, cy: 262) ile aynı yerde
+      // (eskiden .866/.644 kalmıştı: uçuş yığının sağına inip iz bırakıyordu).
+      0 => const Offset(.815, 262 / 450),
       1 => const Offset(.923, .231),
       2 => const Offset(.127, .231),
       _ => const Offset(.188, .60),
@@ -2740,7 +2745,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       await GameAudio.stopAmbience();
       final station = _liveFeatures.station(_tableRadioStation);
       try {
-        await GameAudio.startRadio(source: station.source, remote: station.remote);
+        await GameAudio.startRadio(source: station.source, remote: station.remote, owner: 'table');
       } catch (_) {
         _radioEnabled = false;
       }
@@ -2829,7 +2834,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     setState(() { _radioEnabled = true; _tableRadioStation = stationId; });
     await GameAudio.stopAmbience();
     try {
-      await GameAudio.startRadio(source: station.source, remote: station.remote);
+      await GameAudio.startRadio(source: station.source, remote: station.remote, owner: 'table');
       _tableNotice('${station.title} açıldı.');
       _notifyTablePreferences();
     } catch (_) {
@@ -2969,18 +2974,9 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       case 'duz_okey':
         final latest = _map(_map(next['discards'])['$seat']);
         if (latest.isEmpty) return;
-        if (seat == _viewerSeat) {
-          // Kendi atışımız: ıstakadan ıskarta yığınına yumuşak kayış.
-          _fx.flyTileFrac(
-            tile: _tile({...latest, 'face_down': false}),
-            skinId: _tileSkinForSeat(seat),
-            from: _fxSeatAnchor(seat),
-            to: _fxPileAnchor(seat),
-            puffOnLand: true,
-            duration: const Duration(milliseconds: 420),
-          );
-          return;
-        }
+        // Kendi atışımız: taş zaten _discardTile içinde ıstakadan gerçek
+        // yığına uçuyor. İkinci bir uçuş (yanlış yere inip "iz" bırakan) yok.
+        if (seat == _viewerSeat) return;
         _fx.flyTileFrac(
           tile: _tile({...latest, 'face_down': false}),
           skinId: _tileSkinForSeat(seat),
@@ -3953,33 +3949,41 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     await _closeTable();
   }
 
+  /// Bot devraldı. Ekranın rastgele bir yerine dokunmak kontrolü geri ALMAZ
+  /// (yanlışlıkla dönüp yine süre doldurmasın); yalnız OYUNA DÖN düğmesi.
   Widget _afkOverlay() => Material(
         color: const Color(0xB0040010),
-        child: InkWell(
-          onTap: () async {
-            await _act('return_to_game');
-            _tableNotice('Kontrol tekrar sende.');
-          },
-          child: Center(
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-              decoration: BoxDecoration(
-                color: const Color(0xF220153E),
-                borderRadius: BorderRadius.circular(22),
-                border: Border.all(color: OkeyXColors.gold),
-              ),
-              child: const Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.smart_toy_rounded, color: OkeyXColors.gold, size: 38),
-                  SizedBox(height: 8),
-                  Text('BOT SENİN YERİNE OYNUYOR', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
-                  SizedBox(height: 4),
-                  Text('Bot yalnızca çekip taş atar. Açma/işleme yapmaz.', style: TextStyle(fontSize: 9, color: Colors.white60)),
-                  SizedBox(height: 8),
-                  Text('OYUNA DÖNMEK İÇİN DOKUN', style: TextStyle(fontSize: 10, color: OkeyXColors.mint, fontWeight: FontWeight.w900)),
-                ],
-              ),
+        child: Center(
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(24, 16, 24, 14),
+            decoration: BoxDecoration(
+              color: const Color(0xF220153E),
+              borderRadius: BorderRadius.circular(22),
+              border: Border.all(color: OkeyXColors.gold),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.smart_toy_rounded, color: OkeyXColors.gold, size: 38),
+                const SizedBox(height: 8),
+                const Text('BOT SENİN YERİNE OYNUYOR', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
+                const SizedBox(height: 4),
+                const Text('Süren üst üste 3 kez doldu. Bot yalnızca çekip taş atar.', style: TextStyle(fontSize: 9, color: Colors.white60)),
+                const SizedBox(height: 12),
+                OkxButton.green(
+                  label: 'OYUNA DÖN',
+                  icon: Icons.play_arrow_rounded,
+                  height: 40,
+                  fontSize: 13,
+                  padding: const EdgeInsets.symmetric(horizontal: 18),
+                  onTap: _busy
+                      ? null
+                      : () async {
+                          await _act('return_to_game');
+                          _tableNotice('Kontrol tekrar sende.');
+                        },
+                ),
+              ],
             ),
           ),
         ),
