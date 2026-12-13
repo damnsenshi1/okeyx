@@ -175,6 +175,10 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       if (mounted && _preferences.soundEnabled) unawaited(GameAudio.prewarm());
     });
     unawaited(_loadHub(first: true));
+    // Önceki oturumda gösterilemeyen maç ödülü varsa lobiye girişte göster.
+    Future<void>.delayed(const Duration(seconds: 5), () {
+      if (mounted && !_tableOpen) unawaited(_showMatchFood());
+    });
     Future<void>.delayed(const Duration(seconds: 9), () {
       if (mounted) unawaited(_setupPush());
     });
@@ -4652,6 +4656,9 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     _tableOpen = true;
     final tableResult = await Navigator.of(context).push<String>(MaterialPageRoute<String>(builder: (_) => TableScreen(profile: _profile, preferences: _preferences, initialSession: session, autoBotLevel: autoBotLevel, autoStart: autoStart, onClose: () async {}, onPreferencesChanged: (next) { if (mounted) setState(() => _preferences = next); unawaited(widget.repository.savePreferences(next)); widget.onBundleChanged(PlayerBundle(_profile, next)); })));
     _tableOpen = false;
+    // Maç ödülü (mama/yem) ekranı hemen: aşağıdaki reklam/yenileme adımları
+    // hata verse ya da uzun sürse de kaçmasın.
+    Future<void>.delayed(const Duration(milliseconds: 600), () => unawaited(_showMatchFood()));
     if (mounted) {
       if (tableResult == 'store') setState(() => _selected = 6);
       unawaited(GameAudio.startLobby(enabled: _preferences.musicEnabled));
@@ -4675,11 +4682,13 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     await _refreshAccountBits();
     await _refreshRooms();
     if (mounted) setState(() {});
-    unawaited(_showMatchFood());
   }
 
   /// Maçlarda kazanılan mama/yem lobiye dönünce tek bir "kazandın" ekranıyla gösterilir.
+  bool _matchFoodBusy = false;
   Future<void> _showMatchFood() async {
+    if (_matchFoodBusy) return;
+    _matchFoodBusy = true;
     try {
       final out = await _api.takeMatchFood();
       if (!mounted || _tableOpen) return;
@@ -4687,7 +4696,10 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       if (got.isEmpty) return;
       unawaited(GameAudio.sfx('reward', enabled: _preferences.soundEnabled, volume: .8));
       await showFoodRewardSplash(context, got, title: 'MAÇ ÖDÜLÜ!', subtitle: 'Dostun ve çiftliğin için envantere eklendi.');
-    } catch (_) {}
+    } catch (_) {
+    } finally {
+      _matchFoodBusy = false;
+    }
   }
 
   Future<void> _claimDaily() => _runBusy(() async {
