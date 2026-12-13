@@ -275,15 +275,29 @@ class Sim:
 
         def finish_and_settle():
             room = ROOMS[self.room_id]
-            for s in range(4):
-                room.takeover_by_bot(s, 'medium')
-            room.bot_pace_ms = 0
-            for _ in range(6000):
-                st = room.state
-                if st.phase == 'finished':
-                    break
-                room.bot_turn(st.current_seat)
-            assert room.state.phase == 'finished', 'el bitmedi'
+
+            def play_out():
+                for s in range(4):
+                    room.takeover_by_bot(s, 'medium')
+                room.bot_pace_ms = 0
+                for _ in range(6000):
+                    st = room.state
+                    if st.phase == 'finished':
+                        break
+                    room.bot_turn(st.current_seat)
+
+            # Eli sunucunun kendi olay döngüsünde oynat: arka plan bekçisi
+            # (0,12 sn'de bir bot adımı) aynı masayı başka iş parçacığından aynı
+            # anda oynatamaz. Ayrı iş parçacığında nadiren el bozulup "el bitmedi"
+            # diye kalıyordu (gerçek sunucu tek iş parçacığıdır, orada bu yarış yok).
+            portal = getattr(self.c, 'portal', None)
+            if portal is not None:
+                portal.call(play_out)
+            else:
+                play_out()
+            st = room.state
+            p = st.player(st.current_seat)
+            assert st.phase == 'finished', f'el bitmedi (aşama={st.phase}, sıra={st.current_seat}, bot={p.bot}, deste={len(st.stock)})'
             from app.api import game as G
             import asyncio
             fin = getattr(G, '_settle_if_finished', None) or getattr(G, '_maybe_settle', None)
