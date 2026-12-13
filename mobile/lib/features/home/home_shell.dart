@@ -180,13 +180,13 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     });
     // Masadayken lobi arkada açık kalır: oda listesi/canlı lobi yenilemesi yapılmaz
     // (gereksiz trafik ve pil). Varlık nabzı sürer.
-    _roomTimer = Timer.periodic(const Duration(seconds: 4), (_) {
-      if (mounted && !_busy && !_tableOpen && _selected == 1) unawaited(_refreshRooms());
+    _roomTimer = Timer.periodic(const Duration(seconds: 6), (_) {
+      if (mounted && _fg && !_busy && !_tableOpen && _selected == 1) unawaited(_refreshRooms());
     });
     // WebSocket bildirimi anında taşır. HTTP yalnız yedektir: canlı hatta
     // dakikada bir, kopuk hatta 12 saniyede bir yokla.
     _alertTimer = Timer.periodic(const Duration(seconds: 3), (_) {
-      if (!mounted) return;
+      if (!mounted || !_fg) return;
       final now = DateTime.now();
       if (now.difference(_lastAlertsPoll) < alertRefreshInterval(liveHubConnected: LiveHub.instance.connected)) return;
       _lastAlertsPoll = now;
@@ -196,10 +196,11 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       if (mounted) unawaited(AppUpdater.checkAndPrompt(context));
     });
     _socialTimer = Timer.periodic(const Duration(seconds: 25), (_) {
+      if (!_fg) return; // arka plandayken lobi yoklaması yok (trafik/pil)
       if (mounted && !_busy && !_tableOpen) unawaited(_refreshLiveHub());
       if (mounted) unawaited(_api.presencePing());
     });
-    _nowPlayingTimer = Timer.periodic(const Duration(seconds: 18), (_) { if (mounted && !_tableOpen && _preferences.radioEnabled) unawaited(_refreshNowPlaying()); });
+    _nowPlayingTimer = Timer.periodic(const Duration(seconds: 18), (_) { if (mounted && _fg && !_tableOpen && _preferences.radioEnabled) unawaited(_refreshNowPlaying()); });
     _activityTimer = Timer.periodic(const Duration(seconds: 4), (_) {
       if (mounted && _activity.isNotEmpty) setState(() => _activityIndex = (_activityIndex + 1) % _activity.length);
     });
@@ -848,6 +849,8 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   // Uygulama kapanıp açıldığında ya da arka plandan dönüldüğünde, süren bir
   // maç varsa oyuncu doğrudan masasına geri girer.
   bool _tableOpen = false;
+  /// Uygulama ön plandayken true; arka planda lobi yoklamaları durur.
+  bool get _fg => WidgetsBinding.instance.lifecycleState == null || WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed;
   bool _autoResuming = false;
   ReconnectKind? _resumeSplash;
 

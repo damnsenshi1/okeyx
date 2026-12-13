@@ -4,6 +4,7 @@ import time
 from html import unescape
 import httpx
 from fastapi.middleware.cors import CORSMiddleware
+from starlette.middleware.gzip import GZipMiddleware
 from app.core.config import settings
 from app.api.health import router as health_router
 from app.api.game import router as game_router, start_watchdog
@@ -25,6 +26,10 @@ app.add_middleware(
     allow_methods=['*'],
     allow_headers=['*'],
 )
+# Sunucu trafiği: JSON yanıtları gzip ile (uygulamanın HttpClient'ı gzip ister ve
+# kendisi açar). 800 bayttan küçükler sıkıştırılmaz. Gözlem ara katmanı dışta
+# kaldığı için ölçülen bayt sayısı gerçekten giden (sıkıştırılmış) boyuttur.
+app.add_middleware(GZipMiddleware, minimum_size=800, compresslevel=6)
 app.add_middleware(WebSocketObservabilityMiddleware)
 app.middleware('http')(rate_limit_middleware)
 
@@ -51,6 +56,13 @@ app.include_router(legal_router)
 _radio_cache: dict[str, tuple[float, dict]] = {}
 _RADIO_CACHE_TTL_SECONDS = 30
 _RADIO_FAILURE_CACHE_TTL_SECONDS = 8
+
+@app.get('/api/radio/health')
+async def radio_health_view():
+    """Çalışan/çalışmayan radyo kanalları (uygulama ölüleri gizler)."""
+    from app.services import radio_health
+    return radio_health.summary(await radio_health.check_all())
+
 
 @app.get('/api/radio/now-playing')
 async def radio_now_playing(station: str = Query('kral_pop')):
@@ -157,6 +169,22 @@ async def _start_background_ops():
             asyncio.create_task(room_janitor_loop())
     except Exception as exc:  # temizleyici olmasa da sunucu açılır
         print(f'OKEYX_ROOM_JANITOR_FAIL {exc}', flush=True)
+    if not os.environ.get('PYTEST_CURRENT_TEST'):
+        asyncio.create_task(_radio_health_loop())
+
+
+async def _radio_health_loop():
+    """Radyo kanallarını açılıştan 30 sn sonra, sonra 6 saatte bir denetle."""
+    import asyncio
+    from app.services import radio_health
+    await asyncio.sleep(30)
+    while True:
+        try:
+            out = radio_health.summary(await radio_health.check_all(force=True))
+            print(f"OKEYX_RADIO_HEALTH ok={len(out['ok_ids'])} dead={','.join(out['dead_ids'])}", flush=True)
+        except Exception as exc:
+            print(f'OKEYX_RADIO_HEALTH_FAIL {exc}', flush=True)
+        await asyncio.sleep(radio_health.TTL_OK)
 
 @app.on_event('startup')
 async def _startup_watchdog():

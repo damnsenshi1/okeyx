@@ -40,7 +40,10 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
   void initState() {
     super.initState();
     unawaited(_load());
-    _timer = Timer.periodic(const Duration(seconds: 5), (_) => unawaited(_load()));
+    _timer = Timer.periodic(const Duration(seconds: 6), (_) {
+      final st = WidgetsBinding.instance.lifecycleState;
+      if (st == null || st == AppLifecycleState.resumed) unawaited(_load());
+    });
     _sub = LiveHub.instance.events.listen((ev) {
       if ('${ev['type']}' == 'live_connected') unawaited(_load());
     });
