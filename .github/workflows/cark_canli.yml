@@ -1,0 +1,25 @@
+name: OKEYX canlı çark doğrulaması (tek çevirme)
+
+# Yalnız cark-canli-testi dalına gönderimle çalışır; ana dal ve yayın akışları etkilenmez.
+on:
+  push:
+    branches: [cark-canli-testi]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cark-canli
+  cancel-in-progress: false
+
+jobs:
+  cark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Tek canlı çevirme + temizlik
+        run: python tools/cark_canli_test.py
