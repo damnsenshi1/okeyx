@@ -53,10 +53,10 @@ abstract final class OkeyXColors {
   static const wood = Color(0xFF5A3520);
 
   // Taş renkleri: canlı ve kolay okunur.
-  static const tileRed = Color(0xFFE5392F);
+  static const tileRed = Color(0xFFD62C22); // fildişi taşta daha net (eski E5392F)
   static const tileBlue = Color(0xFF1E63E9);
   static const tileBlack = Color(0xFF17181A);
-  static const tileYellow = Color(0xFFF29A0E);
+  static const tileYellow = Color(0xFFE08600); // fildişi taşta daha net (eski F29A0E)
 }
 
 /// Yazı tipleri (pubspec.yaml'da paketlenir).

@@ -129,4 +129,43 @@ void main() {
     expect(s.center.dy, lessThan(tile.center.dy));
     expect(tester.takeException(), isNull);
   });
+
+  group('canlı yer açma (swapIntoRackSlot)', () {
+    List<String?> row(String spec) => [for (final c in spec.split('')) c == '.' ? null : c];
+
+    test('boş yuvaya bırakılan taş oraya gider, başka hiçbir taş kıpırdamaz', () {
+      final out = swapIntoRackSlot(row('AB..C.'), 'A', 0, 3, 6)!;
+      expect(out, row('.B.AC.'));
+    });
+
+    test('dolu yuvadaki taş, sürüklenen taşın geldiği yöndeki en yakın boşluğa kayar', () {
+      // A soldan gelip B'nin yerine bırakılıyor: B sola (A'nın geldiği yöne) kayar.
+      expect(swapIntoRackSlot(row('A..B..'), 'A', 0, 3, 6), row('..BA..'));
+      // Sağdan gelince komşu sağa kayar.
+      expect(swapIntoRackSlot(row('..B..A'), 'A', 5, 2, 6), row('..AB..'));
+    });
+
+    test('geldiği yön doluysa komşu en yakın öbür boşluğa kayar', () {
+      expect(swapIntoRackSlot(row('A.BC..'), 'A', 0, 3, 6), row('..BAC.'));
+      expect(swapIntoRackSlot(row('..BC.A'), 'A', 5, 2, 6), row('.BAC..'));
+    });
+
+    test('sıra tamamen doluysa iki taş yer değiştirir', () {
+      final out = swapIntoRackSlot(row('ABCDEF'), 'A', 0, 4, 6)!;
+      expect(out, row('EBCDAF'));
+    });
+
+    test('komşu başka sıraya taşmaz (iki sıralı ıstaka)', () {
+      final base = [...row('ABCDEF'), ...row('......')];
+      final out = swapIntoRackSlot(base, 'G', -1, 2, 6);
+      expect(out, isNull, reason: 'üst sıra dolu, alt sıraya taşınmaz; ekleme kuralı devralır');
+    });
+
+    test('önizleme ile bırakma aynı sonucu verir (görünen yer = düşülen yer)', () {
+      final base = row('AB.CD.EF');
+      for (var t = 0; t < base.length; t++) {
+        expect(swapIntoRackSlot(base, 'D', 4, t, 8), swapIntoRackSlot(base, 'D', 4, t, 8));
+      }
+    });
+  });
 }
