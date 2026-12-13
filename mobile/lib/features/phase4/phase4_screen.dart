@@ -1113,7 +1113,16 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
 
   Future<void> _rewardAd(String kind) => _run(() async {
         final out = await _ads.showRewarded(widget.api, rewardKind: kind);
-        _toast(out['ok'] == true ? 'Reklam ödülü hesabına eklendi.' : '${out['code'] ?? 'Reklam hazır değil.'}');
+        final code = '${out['code'] ?? ''}';
+        _toast(out['ok'] == true
+            ? 'Reklam ödülü hesabına eklendi.'
+            : switch (code) {
+                'ad_not_verified_yet' => 'Google reklam doğrulaması gelmedi; ödül verilmedi. Biraz sonra tekrar dene.',
+                'ad_not_completed' => 'Reklam sonuna kadar izlenmedi; ödül verilmedi.',
+                'ad_rate_limited' => 'Bugünlük reklam ödülü hakkın doldu.',
+                'ad_load_failed' || 'ad_show_failed' || 'ad_timeout' => 'Şu an reklam yüklenemedi. Biraz sonra tekrar dene.',
+                _ => code.isEmpty ? 'Reklam hazır değil.' : 'Reklam ödülü alınamadı (kod: $code).',
+              });
         if (out['ok'] == true) { unawaited(GameAudio.sfx('coin_count', enabled: widget.soundEnabled, volume: .86)); Future<void>.delayed(const Duration(milliseconds: 120), () => unawaited(GameAudio.sfx('reward', enabled: widget.soundEnabled, volume: .80))); }
         await _load(); widget.onWalletChanged?.call();
       });

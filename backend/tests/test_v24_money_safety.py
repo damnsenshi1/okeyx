@@ -162,9 +162,10 @@ def test_concurrent_cosmetic_buy_charges_once(store):
 
 def test_ad_token_single_use(store, monkeypatch):
     from app.core import config as C
-    monkeypatch.setattr(C.settings, 'admob_ssv_required', False, raising=False)
     svc = Phase4Service(store)
     tok = svc.start_ad_session('a', 'coins')['token']
+    assert svc.claim_ad_reward('a', tok)['code'] == 'ad_not_verified_yet'
+    assert svc.mark_ad_ssv(tok, 'tx-single', user_id='a')['ok']
     assert svc.claim_ad_reward('a', tok)['ok']
     assert svc.claim_ad_reward('a', tok)['code'] == 'ad_session_used'
     assert svc.claim_ad_reward('b', tok)['code'] == 'ad_session_invalid'

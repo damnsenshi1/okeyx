@@ -1205,9 +1205,9 @@ class Phase4Service:
                 return {"ok": False, "code": "ad_session_used"}
             if _now() - int(s.get("created_at", 0)) > 15 * 60:
                 return {"ok": False, "code": "ad_session_expired"}
-            from app.core.config import settings as _settings
-            if _settings.admob_ssv_required and not s.get("ssv_verified"):
-                # Google'ın imzalı geri çağrısı henüz gelmedi; istemci birkaç saniye sonra tekrar dener.
+            # Ödül YALNIZ Google AdMob'un imzalı sunucu doğrulaması (SSV) geldikten
+            # sonra verilir. İmza yoksa reklam izlenmiş sayılmaz (istemci yanıtına güvenilmez).
+            if not s.get("ssv_verified"):
                 return {"ok": False, "code": "ad_not_verified_yet", "retry_after": 3}
             state = self.ad_state(player_id, _locked=True)
             if not state["can_rewarded"]:
@@ -1224,14 +1224,23 @@ class Phase4Service:
             self.store._save()
             return {"ok": True, "kind": kind, "reward": reward, "wallet": {"coins": a["chips"], "diamonds": a["diamonds"], "tickets": a["tickets"]}, "ads": self.ad_state(player_id, _locked=True)}
 
-    def mark_ad_ssv(self, token: str, transaction_id: str, reward_item: str = "") -> dict[str, Any]:
+    def mark_ad_ssv(self, token: str, transaction_id: str, reward_item: str = "", user_id: str = "") -> dict[str, Any]:
         with self.store._lock:
             sessions = self._global()["ad_sessions"]
             s = sessions.get(token)
             if not s:
                 return {"ok": False, "code": "ad_session_invalid"}
+            # Uygulama SSV'ye oyuncu kimliğini (user_id) yollar: başka oyuncunun
+            # oturumunu doğrulatmak mümkün olmasın.
+            if user_id and user_id != s.get("player_id"):
+                return {"ok": False, "code": "ad_user_mismatch"}
+            if not transaction_id:
+                return {"ok": False, "code": "ad_transaction_missing"}
             seen = self._global().setdefault("ad_ssv_tx", [])
-            if transaction_id and transaction_id in seen:
+            if transaction_id in seen:
+                # Aynı Google işlemi ikinci kez gelirse yeni bir oturumu doğrulamaz.
+                return {"ok": True, "duplicate": True}
+            if s.get("ssv_verified"):
                 return {"ok": True, "duplicate": True}
             s["ssv_verified"] = True; s["ssv_tx"] = transaction_id; s["ssv_at"] = _now()
             if transaction_id:

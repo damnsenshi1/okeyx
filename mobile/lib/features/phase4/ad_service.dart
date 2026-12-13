@@ -45,8 +45,9 @@ class AdService {
             earned = true;
             try {
               var out = await api.claimAdReward(token);
-              // SSV açıksa Google'ın geri çağrısı birkaç saniye gecikebilir.
-              for (var i = 0; i < 5 && out['code'] == 'ad_not_verified_yet'; i++) {
+              // Ödül yalnız Google'ın imzalı sunucu doğrulamasıyla (SSV) verilir;
+              // geri çağrı birkaç saniye gecikebilir: en fazla ~30 sn beklenir.
+              for (var i = 0; i < 10 && out['code'] == 'ad_not_verified_yet'; i++) {
                 await Future<void>.delayed(const Duration(seconds: 3));
                 out = await api.claimAdReward(token);
               }
