@@ -218,13 +218,15 @@ jobs:
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 33
-          emulator-build: 11237101
           target: google_apis
           arch: x86_64
           profile: pixel_6
           disable-animations: true
           emulator-boot-timeout: 900
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -memory 2048 -cores 2 -feature -Vulkan
+          # swiftshader_indirect (GLES 3.0 çevirici) uygulama ilk kareyi çizerken
+          # "bad color buffer handle" verip emülatörü düşürüyordu (Aralık 2026,
+          # 1.1.14 dahil her sürümde). İlk deneme ANGLE+SwiftShader ile koşar.
+          emulator-options: -no-window -gpu swangle_indirect -no-snapshot -noaudio -no-boot-anim -memory 3072 -cores 2
           script: bash mobile/tool/emulator_gate.sh
 
       - name: Emülatör turu (2. deneme)
