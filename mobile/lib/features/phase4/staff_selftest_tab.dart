@@ -30,6 +30,93 @@ class _StaffSelfTestTabState extends State<StaffSelfTestTab> {
   Timer? _poll;
   List<Map<String, dynamic>> _device = const [];
   bool _showAll = false;
+  // 4 kişi testi (ayrı, hızlı: birkaç saniye)
+  bool _simBusy = false;
+  Map<String, dynamic>? _sim;
+
+  Future<void> _runSim() async {
+    setState(() {
+      _simBusy = true;
+      _sim = null;
+    });
+    try {
+      final out = await widget.api.staffSim4();
+      if (mounted) setState(() => _sim = out);
+    } catch (e) {
+      if (mounted) setState(() => _sim = {'ok': false, 'code': '$e'});
+    } finally {
+      if (mounted) setState(() => _simBusy = false);
+    }
+  }
+
+  Widget _simCard() {
+    final s = _sim;
+    final rows = s == null ? const <Map<String, dynamic>>[] : _l(s['results']).map(_m).toList();
+    final counts = s == null ? const <String, dynamic>{} : _m(s['counts']);
+    Color tone(String st) => st == 'GEÇTİ' ? OkeyXColors.mint : st == 'EKSİK' ? OkeyXColors.gold : OkeyXColors.danger;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(colors: [Color(0x2234D399), Color(0x10FFFFFF)]),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: OkeyXColors.mint.withValues(alpha: .45)),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Row(children: [
+          Icon(Icons.groups_rounded, color: OkeyXColors.mint, size: 20),
+          SizedBox(width: 6),
+          Text('4 KİŞİ TESTİ', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13, letterSpacing: 1)),
+        ]),
+        const SizedBox(height: 4),
+        const Text('4 sanal oyuncu gerçek uçlarla masa kurar, katılır, maç oynar; gizli el, sıra, çift hamle, seyirci, sohbet/hediye bekleme süresi, yeniden bağlanma, ayrılma, maç ödülü, arkadaşlık, bildirim, altın gönderme, dostum, çiftlik/komşu, slot sandığı, radyo ve sıkıştırmayı dener. Geçici veriyle, ayrı süreçte: gerçek oyunculara dokunmaz. Birkaç saniye sürer.', style: TextStyle(fontSize: 10, color: Colors.white70, height: 1.35)),
+        const SizedBox(height: 8),
+        SizedBox(
+          width: double.infinity,
+          child: FilledButton.icon(
+            style: FilledButton.styleFrom(backgroundColor: OkeyXColors.mint, foregroundColor: const Color(0xFF06241A)),
+            onPressed: _simBusy ? null : () => unawaited(_runSim()),
+            icon: Icon(_simBusy ? Icons.hourglass_top_rounded : Icons.play_arrow_rounded),
+            label: Text(_simBusy ? '4 OYUNCU OYNUYOR…' : '4 KİŞİ TESTİNİ BAŞLAT', style: const TextStyle(fontWeight: FontWeight.w900)),
+          ),
+        ),
+        if (s != null) ...[
+          const SizedBox(height: 8),
+          Row(children: [
+            Expanded(child: Text(rows.isEmpty ? 'Çalışmadı: ${s['code'] ?? s['stderr'] ?? 'bilinmeyen hata'}' : 'GEÇTİ ${counts['GEÇTİ'] ?? 0} • KALDI ${counts['KALDI'] ?? 0} • EKSİK ${counts['EKSİK'] ?? 0} • ${s['seconds'] ?? '?'} sn', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 12, color: s['ok'] == true ? OkeyXColors.mint : OkeyXColors.danger))),
+            TextButton.icon(
+              onPressed: () {
+                Clipboard.setData(ClipboardData(text: '${s['report'] ?? ''}'));
+                ScaffoldMessenger.maybeOf(context)?.showSnackBar(const SnackBar(content: Text('4 kişi testi raporu kopyalandı.')));
+              },
+              icon: const Icon(Icons.copy_rounded, size: 16),
+              label: const Text('KOPYALA'),
+            ),
+          ]),
+          for (final r in rows)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Container(
+                  width: 54,
+                  padding: const EdgeInsets.symmetric(vertical: 2),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(color: tone('${r['status']}').withValues(alpha: .16), borderRadius: BorderRadius.circular(6), border: Border.all(color: tone('${r['status']}').withValues(alpha: .6))),
+                  child: Text('${r['status']}', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w900, color: tone('${r['status']}'))),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text.rich(TextSpan(children: [
+                    TextSpan(text: '${r['group']} • ${r['name']}\n', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 11.5)),
+                    TextSpan(text: '${r['detail']}', style: const TextStyle(fontSize: 10.5, color: Colors.white60)),
+                  ])),
+                ),
+              ]),
+            ),
+        ],
+      ]),
+    );
+  }
 
   @override
   void initState() {
@@ -151,6 +238,7 @@ class _StaffSelfTestTabState extends State<StaffSelfTestTab> {
   Widget build(BuildContext context) {
     final r = _result;
     return ListView(padding: const EdgeInsets.all(4), children: [
+      _simCard(),
       Container(
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(color: const Color(0x14FFFFFF), borderRadius: BorderRadius.circular(14), border: Border.all(color: OkeyXColors.gold.withValues(alpha: .25))),

@@ -257,6 +257,7 @@ class FcmSender:
         self.project = project_id or self.sa.get('project_id', '')
         self._http = httpx.Client(timeout=10.0, transport=transport)
         self._token: tuple[str, float] | None = None
+        self.last_error = ''
 
     def _access(self) -> str:
         from jose import jwt
@@ -281,6 +282,9 @@ class FcmSender:
                            'android': {'priority': 'high', 'notification': android_n}}}
         r = self._http.post(f'https://fcm.googleapis.com/v1/projects/{self.project}/messages:send', json=msg,
                             headers={'Authorization': f'Bearer {self._access()}'})
+        if r.status_code != 200:
+            # Son hata (test raporunda gösterilir; anahtar içermez).
+            self.last_error = f'{r.status_code} {r.text[:160]}'
         return r.status_code == 200
 
 
@@ -332,17 +336,28 @@ def _push_rate_ok(player_id: str, kind: str, key: str = '') -> bool:
     return True
 
 
-def push_to_player(player_id: str, title: str, body: str, data: dict[str, str] | None = None) -> int:
-    """Oyuncunun kayıtlı cihazlarına push gönderir; push kapalıysa 0 döner."""
+def push_to_player(player_id: str, title: str, body: str, data: dict[str, str] | None = None, force: bool = False) -> int:
+    """Oyuncunun kayıtlı cihazlarına push gönderir; push kapalıysa 0 döner.
+
+    force=True yalnız yönetici test bildirimi içindir: oyuncu o an uygulamadaysa da,
+    sessiz saat/sınır kuralları olsa da gönderir (testi yapan zaten uygulamada)."""
     sender = fcm()
     if not sender:
         return 0
+    acc = STORE.get(player_id) or {}
+    if force:
+        sent = 0
+        for tok in list(acc.get('push_tokens') or [])[-3:]:
+            try:
+                sent += 1 if sender.send(tok, title, body, data) else 0
+            except Exception:
+                pass
+        return sent
     # Oyuncu şu an oyundaysa (lobi canlı bağlantısı ya da masa soketi açık) telefonuna
     # push gönderme: bildirim zaten oyun içinde görünür. Oyun oynarken gelen davet
     # bildirimi rahatsız ediyordu.
     if player_online(player_id):
         return 0
-    acc = STORE.get(player_id) or {}
     kind = (data or {}).get('kind', '')
     # Masada oyun sürerken (soket anlık kopsa bile) destek/yönetim dışında telefon çalmaz.
     if kind not in ('support', 'moderation', 'admin'):
@@ -377,7 +392,7 @@ def admin_push_test(body: PushTestIn, x_admin_key: str | None = Header(None)):
     _admin(x_admin_key)
     if not fcm():
         raise HTTPException(503, 'push_not_configured')
-    return {'sent': push_to_player(body.player_id, body.title, body.body, {'kind': 'admin'})}
+    return {'sent': push_to_player(body.player_id, body.title, body.body, {'kind': 'admin'}, force=True)}
 
 
 class PrefsIn(BaseModel):

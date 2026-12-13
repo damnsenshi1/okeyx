@@ -17,3 +17,10 @@ def test_isolated_env_strips_secrets(monkeypatch, tmp_path):
     env = sim4._isolated_env(str(tmp_path))
     assert env['SUPABASE_SERVICE_ROLE_KEY'] == '' and env['FCM_SERVICE_ACCOUNT_JSON'] == ''
     assert env['OKEYX_DATA_PATH'].startswith(str(tmp_path))
+
+
+def test_staff_sim4_requires_staff(tmp_path):
+    from fastapi.testclient import TestClient
+    from app.main import app
+    r = TestClient(app).post('/api/phase4/staff/sim4', json={'actor_id': 'yok'})
+    assert r.status_code in (401, 403, 404)
