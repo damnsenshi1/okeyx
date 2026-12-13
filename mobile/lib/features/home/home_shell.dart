@@ -175,18 +175,22 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       if (mounted && _preferences.soundEnabled) unawaited(GameAudio.prewarm());
     });
     unawaited(_loadHub(first: true));
+    // Önceki oturumda gösterilemeyen maç ödülü varsa lobiye girişte göster.
+    Future<void>.delayed(const Duration(seconds: 5), () {
+      if (mounted && !_tableOpen) unawaited(_showMatchFood());
+    });
     Future<void>.delayed(const Duration(seconds: 9), () {
       if (mounted) unawaited(_setupPush());
     });
     // Masadayken lobi arkada açık kalır: oda listesi/canlı lobi yenilemesi yapılmaz
     // (gereksiz trafik ve pil). Varlık nabzı sürer.
-    _roomTimer = Timer.periodic(const Duration(seconds: 4), (_) {
-      if (mounted && !_busy && !_tableOpen && _selected == 1) unawaited(_refreshRooms());
+    _roomTimer = Timer.periodic(const Duration(seconds: 6), (_) {
+      if (mounted && _fg && !_busy && !_tableOpen && _selected == 1) unawaited(_refreshRooms());
     });
     // WebSocket bildirimi anında taşır. HTTP yalnız yedektir: canlı hatta
     // dakikada bir, kopuk hatta 12 saniyede bir yokla.
     _alertTimer = Timer.periodic(const Duration(seconds: 3), (_) {
-      if (!mounted) return;
+      if (!mounted || !_fg) return;
       final now = DateTime.now();
       if (now.difference(_lastAlertsPoll) < alertRefreshInterval(liveHubConnected: LiveHub.instance.connected)) return;
       _lastAlertsPoll = now;
@@ -196,10 +200,11 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       if (mounted) unawaited(AppUpdater.checkAndPrompt(context));
     });
     _socialTimer = Timer.periodic(const Duration(seconds: 25), (_) {
+      if (!_fg) return; // arka plandayken lobi yoklaması yok (trafik/pil)
       if (mounted && !_busy && !_tableOpen) unawaited(_refreshLiveHub());
       if (mounted) unawaited(_api.presencePing());
     });
-    _nowPlayingTimer = Timer.periodic(const Duration(seconds: 18), (_) { if (mounted && !_tableOpen && _preferences.radioEnabled) unawaited(_refreshNowPlaying()); });
+    _nowPlayingTimer = Timer.periodic(const Duration(seconds: 18), (_) { if (mounted && _fg && !_tableOpen && _preferences.radioEnabled) unawaited(_refreshNowPlaying()); });
     _activityTimer = Timer.periodic(const Duration(seconds: 4), (_) {
       if (mounted && _activity.isNotEmpty) setState(() => _activityIndex = (_activityIndex + 1) % _activity.length);
     });
@@ -848,6 +853,8 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   // Uygulama kapanıp açıldığında ya da arka plandan dönüldüğünde, süren bir
   // maç varsa oyuncu doğrudan masasına geri girer.
   bool _tableOpen = false;
+  /// Uygulama ön plandayken true; arka planda lobi yoklamaları durur.
+  bool get _fg => WidgetsBinding.instance.lifecycleState == null || WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed;
   bool _autoResuming = false;
   ReconnectKind? _resumeSplash;
 
@@ -4649,6 +4656,9 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     _tableOpen = true;
     final tableResult = await Navigator.of(context).push<String>(MaterialPageRoute<String>(builder: (_) => TableScreen(profile: _profile, preferences: _preferences, initialSession: session, autoBotLevel: autoBotLevel, autoStart: autoStart, onClose: () async {}, onPreferencesChanged: (next) { if (mounted) setState(() => _preferences = next); unawaited(widget.repository.savePreferences(next)); widget.onBundleChanged(PlayerBundle(_profile, next)); })));
     _tableOpen = false;
+    // Maç ödülü (mama/yem) ekranı hemen: aşağıdaki reklam/yenileme adımları
+    // hata verse ya da uzun sürse de kaçmasın.
+    Future<void>.delayed(const Duration(milliseconds: 600), () => unawaited(_showMatchFood()));
     if (mounted) {
       if (tableResult == 'store') setState(() => _selected = 6);
       unawaited(GameAudio.startLobby(enabled: _preferences.musicEnabled));
@@ -4672,11 +4682,13 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     await _refreshAccountBits();
     await _refreshRooms();
     if (mounted) setState(() {});
-    unawaited(_showMatchFood());
   }
 
   /// Maçlarda kazanılan mama/yem lobiye dönünce tek bir "kazandın" ekranıyla gösterilir.
+  bool _matchFoodBusy = false;
   Future<void> _showMatchFood() async {
+    if (_matchFoodBusy) return;
+    _matchFoodBusy = true;
     try {
       final out = await _api.takeMatchFood();
       if (!mounted || _tableOpen) return;
@@ -4684,7 +4696,10 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       if (got.isEmpty) return;
       unawaited(GameAudio.sfx('reward', enabled: _preferences.soundEnabled, volume: .8));
       await showFoodRewardSplash(context, got, title: 'MAÇ ÖDÜLÜ!', subtitle: 'Dostun ve çiftliğin için envantere eklendi.');
-    } catch (_) {}
+    } catch (_) {
+    } finally {
+      _matchFoodBusy = false;
+    }
   }
 
   Future<void> _claimDaily() => _runBusy(() async {

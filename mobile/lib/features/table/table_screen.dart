@@ -936,12 +936,74 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
         }
         unawaited(_act('layoff', payload));
       },
-      builder: (context, cand, _) => AnimatedContainer(
-        duration: const Duration(milliseconds: 120),
-        decoration: cand.isNotEmpty ? BoxDecoration(borderRadius: BorderRadius.circular(9), boxShadow: const [BoxShadow(color: Color(0xAAFFD45A), blurRadius: 14, spreadRadius: 1)]) : null,
+      builder: (context, cand, _) => ValueListenableBuilder<String?>(
+        valueListenable: _dragIdN,
         child: _meldChipBody(meld, tiles, owner, meldKey, tw),
+        builder: (context, dragId, body) {
+          // Taş tutulurken: bu taşın işlenebileceği perler yeşil parlar.
+          final fits = dragId != null && meldId.isNotEmpty && _canLayoffHere(dragId, meld, tiles);
+          final over = cand.isNotEmpty;
+          return AnimatedContainer(
+            duration: const Duration(milliseconds: 120),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(9),
+              border: Border.all(color: over ? const Color(0xFFFFD45A) : (fits ? const Color(0xFF5DF2A6) : Colors.transparent), width: 1.6),
+              boxShadow: over
+                  ? const [BoxShadow(color: Color(0xAAFFD45A), blurRadius: 14, spreadRadius: 1)]
+                  : (fits ? const [BoxShadow(color: Color(0x885DF2A6), blurRadius: 12, spreadRadius: .5)] : null),
+            ),
+            child: body,
+          );
+        },
       ),
     ));
+  }
+
+  /// Okey taşının (gösterge +1) rengi ve sayısı.
+  (String, int)? get _okeyFace {
+    final ind = _map(_state['indicator']);
+    if (ind.isEmpty) return null;
+    final n = _integer(ind['n']);
+    return ('${ind['c']}', n >= 13 ? 1 : n + 1);
+  }
+
+  /// İstemci ön kontrolü (yalnız ışık için; asıl karar sunucuda): sürüklenen taş
+  /// bu perin başına/sonuna ya da (dörtlüye tamamlamak için) gruba eklenebilir mi?
+  bool _canLayoffHere(String dragId, Map<String, dynamic> meld, List<Map<String, dynamic>> tiles) {
+    if (!_myTurn || _viewer['opened'] != true || '${_state['phase']}' != 'discard' || dragId.startsWith('__')) return false;
+    if (meld['pairs'] == true || '${meld['kind'] ?? meld['type'] ?? ''}'.contains('pair') || tiles.length < 3) return false;
+    final t = _serverHand.firstWhere((x) => '${x['id']}' == dragId, orElse: () => const <String, dynamic>{});
+    if (t.isEmpty) return false;
+    if (t['joker'] == true) return true;
+    var c = '${t['c']}', n = _integer(t['n']);
+    if (t['fake'] == true) {
+      final o = _okeyFace;
+      if (o == null) return false;
+      c = o.$1;
+      n = o.$2;
+    }
+    (String, int)? face(Map<String, dynamic> x) {
+      if (x['joker'] == true) return null;
+      if (x['fake'] == true) return _okeyFace;
+      return ('${x['c']}', _integer(x['n']));
+    }
+    final faces = tiles.map(face).toList();
+    final known = faces.whereType<(String, int)>().toList();
+    if (known.isEmpty) return false;
+    final kind = '${meld['kind'] ?? ''}';
+    final sameNumber = known.every((f) => f.$2 == known.first.$2);
+    final sameColor = known.every((f) => f.$1 == known.first.$1);
+    final isSet = kind == 'set' || (kind != 'run' && sameNumber && !sameColor);
+    if (isSet) {
+      // Grup (aynı sayı, farklı renk): en fazla 4 taş.
+      return tiles.length < 4 && n == known.first.$2 && !known.any((f) => f.$1 == c);
+    }
+    if (!sameColor || c != known.first.$1) return false;
+    // Seri: ilk bilinen taştan başlangıç değeri çıkarılır (okeyler aradaki boşlukları doldurur).
+    final i = faces.indexWhere((f) => f != null);
+    final start = faces[i]!.$2 - i;
+    final end = start + tiles.length - 1;
+    return (n == start - 1 && n >= 1) || (n == end + 1 && n <= 13);
   }
 
   /// Açmış (eş olmayan) bir rakip varsa masadaki okeyim alınabilir.
@@ -11084,20 +11146,52 @@ class _MeldStripState extends State<_MeldStrip> {
     if (more != _more) setState(() => _more = more);
   }
 
+  // Taş sürüklenirken şeridin kenarına gelinirse alan kendiliğinden kayar.
+  Timer? _edgeTimer;
+  int _edgeDir = 0;
+
+  void _edge(int dir) {
+    if (dir == _edgeDir) return;
+    _edgeDir = dir;
+    _edgeTimer?.cancel();
+    if (dir == 0) return;
+    _edgeTimer = Timer.periodic(const Duration(milliseconds: 16), (_) {
+      if (!mounted || !_sc.hasClients) return;
+      final p = _sc.position;
+      final next = (_sc.offset + dir * 6).clamp(p.minScrollExtent, p.maxScrollExtent);
+      if (next == _sc.offset) return;
+      _sc.jumpTo(next);
+    });
+  }
+
+  Widget _edgeZone(int dir) => DragTarget<String>(
+        onWillAcceptWithDetails: (_) => false,
+        onMove: (_) => _edge(dir),
+        onLeave: (_) => _edge(0),
+        builder: (context, _, __) => const SizedBox(width: 26),
+      );
+
   @override
   void dispose() {
+    _edgeTimer?.cancel();
     _sc.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) => Stack(children: [
-        SingleChildScrollView(
-          controller: _sc,
-          scrollDirection: Axis.horizontal,
-          physics: const BouncingScrollPhysics(),
-          child: Row(mainAxisSize: MainAxisSize.min, children: widget.children),
+        Listener(
+          onPointerUp: (_) => _edge(0),
+          onPointerCancel: (_) => _edge(0),
+          child: SingleChildScrollView(
+            controller: _sc,
+            scrollDirection: Axis.horizontal,
+            physics: const BouncingScrollPhysics(),
+            child: Row(mainAxisSize: MainAxisSize.min, children: widget.children),
+          ),
         ),
+        Positioned(left: 0, top: 0, bottom: 0, child: _edgeZone(-1)),
+        Positioned(right: 0, top: 0, bottom: 0, child: _edgeZone(1)),
         if (_more)
           Positioned(
             right: 0, top: 0, bottom: 0,

@@ -292,6 +292,19 @@ for bekle in 10 60; do
   CANLI=0
   for _ in 1 2 3 4 5; do if seen "Sunucuya gidiş-dönüş:" "CANLI"; then CANLI=1; break; fi; sleep 2; done
   echo "arka_plan_donus_${bekle}sn: masa_canli=$CANLI" | tee -a "$OUT/olcum.txt"
+  # Teşhis: dönüşte ekranda görünen ilk yazılar (masada mıyız, lobide mi, uyarı mı?)
+  python3 -c "
+import sys,xml.etree.ElementTree as ET
+try:
+  r=ET.parse(sys.argv[1]).getroot()
+except Exception:
+  print('  ekran_dokumu_yok'); sys.exit(0)
+seen=[]
+for n in r.iter('node'):
+  t=((n.get('content-desc') or '')+' '+(n.get('text') or '')).strip().replace(chr(10),' ')
+  if t and t not in seen: seen.append(t[:70])
+print('  ekranda: '+' | '.join(seen[:14]))
+" "$OUT/ui/son.xml" | tee -a "$OUT/olcum.txt"
 done
 tap "Oyun menüsü" "Menü" >/dev/null && { sleep 2; shot oyun_menusu; a 10 shell input keyevent 4; sleep 2; }
 for i in 4 5 6; do sleep 8; shot "masa_101_$i"; done

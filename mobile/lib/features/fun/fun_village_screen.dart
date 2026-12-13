@@ -92,6 +92,43 @@ class _Fx {
   final Key key = UniqueKey();
 }
 
+/// Sulama kabı animasyonu: süzülerek gelir, 1 sn eğik durup su döker, gider.
+class _WateringCanFx extends StatefulWidget {
+  const _WateringCanFx();
+  @override
+  State<_WateringCanFx> createState() => _WateringCanFxState();
+}
+
+class _WateringCanFxState extends State<_WateringCanFx> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1600))..forward();
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+        animation: _c,
+        builder: (context, child) {
+          final t = _c.value;
+          final inT = Curves.easeOutBack.transform((t / .2).clamp(0.0, 1.0));
+          final out = ((t - .82) / .18).clamp(0.0, 1.0);
+          final tilt = t < .2 ? 0.0 : (t < .3 ? (t - .2) / .1 : (t > .8 ? 1 - (t - .8) / .2 : 1.0));
+          final wobble = t > .3 && t < .8 ? math.sin(t * math.pi * 14) * .03 : 0.0;
+          return Opacity(
+            opacity: (1 - out).clamp(0.0, 1.0),
+            child: Transform.translate(
+              offset: Offset(-30 * (1 - inT), -20 * (1 - inT) - 10 * out),
+              child: Transform.rotate(angle: .55 * tilt + wobble, alignment: Alignment.center, child: child),
+            ),
+          );
+        },
+        child: const FunArt('watering_can', size: 110),
+      );
+}
+
 const _cardBg = Color(0xE6122019);
 const _gold = Color(0xFFFFD86A);
 const _mint = Color(0xFF6CF2B4);
@@ -664,6 +701,7 @@ class _FunVillageScreenState extends State<FunVillageScreen> with TickerProvider
                   right: 10,
                   top: 10,
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    _poseGalleryButton(kind),
                     for (final p in pets)
                       _petSwitch('${p['kind']}', '${p['kind']}' == kind),
                     for (final k in const ['cat', 'dog'])
@@ -679,6 +717,88 @@ class _FunVillageScreenState extends State<FunVillageScreen> with TickerProvider
         SizedBox(width: 290, child: _petPanel(pet, sleeping)),
       ]),
     );
+  }
+
+  static const _poseNames = <String, String>{
+    'happy': 'Mutlu', 'love': 'Sevgi', 'play': 'Oyun', 'surprised': 'Şaşkın', 'wink': 'Göz kırpma', 'sad': 'Üzgün',
+    'eating': 'Yemek', 'sleep': 'Uyku', 'yawn': 'Esneme', 'celebrate': 'Kutlama', 'curious': 'Meraklı', 'attention': 'Dikkat',
+    'clean': 'Banyo', 'angry': 'Kızgın', 'content': 'Memnun', 'request': 'İstek',
+  };
+
+  /// Dostun 16 pozu (kedi + köpek = 32): dokununca dost o pozu yapar.
+  Widget _poseGalleryButton(String kind) => GestureDetector(
+        onTap: () => unawaited(_openPoseGallery(kind)),
+        child: Container(
+          height: 44,
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          decoration: BoxDecoration(color: const Color(0xCC1A0F06), borderRadius: BorderRadius.circular(99), border: Border.all(color: _gold.withValues(alpha: .7))),
+          child: const Row(mainAxisSize: MainAxisSize.min, children: [
+            Icon(Icons.photo_library_rounded, color: _gold, size: 18),
+            SizedBox(width: 5),
+            Text('POZLAR', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 12, color: Colors.white, letterSpacing: .6)),
+          ]),
+        ),
+      );
+
+  Future<void> _openPoseGallery(String kind) async {
+    var showKind = kind;
+    final picked = await showDialog<String>(
+      context: context,
+      builder: (c) => StatefulBuilder(builder: (c, setD) {
+        final size = MediaQuery.of(c).size;
+        return Dialog(
+          backgroundColor: const Color(0xFF1E0B45),
+          insetPadding: const EdgeInsets.all(16),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22), side: const BorderSide(color: _gold)),
+          child: SizedBox(
+            width: math.min(size.width - 32, 720),
+            height: math.min(size.height - 32, 420),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(14, 10, 8, 10),
+              child: Column(children: [
+                Row(children: [
+                  const Text('POZLAR', style: TextStyle(fontFamily: OkeyXFonts.number, fontSize: 18, color: _gold, letterSpacing: 1)),
+                  const SizedBox(width: 10),
+                  for (final k in const ['cat', 'dog'])
+                    Padding(
+                      padding: const EdgeInsets.only(right: 6),
+                      child: ChoiceChip(label: Text(k == 'cat' ? 'KEDİ' : 'KÖPEK'), selected: showKind == k, onSelected: (_) => setD(() => showKind = k)),
+                    ),
+                  const Spacer(),
+                  IconButton(onPressed: () => Navigator.pop(c), icon: const Icon(Icons.close_rounded)),
+                ]),
+                Expanded(
+                  child: GridView.count(
+                    crossAxisCount: size.width > 600 ? 8 : 4,
+                    mainAxisSpacing: 6,
+                    crossAxisSpacing: 6,
+                    childAspectRatio: .82,
+                    children: [
+                      for (final pose in mascotPoses)
+                        GestureDetector(
+                          onTap: showKind == kind ? () => Navigator.pop(c, pose) : null,
+                          child: Container(
+                            decoration: BoxDecoration(color: const Color(0x22FFFFFF), borderRadius: BorderRadius.circular(14), border: Border.all(color: _gold.withValues(alpha: .35))),
+                            padding: const EdgeInsets.all(4),
+                            child: Column(children: [
+                              Expanded(child: Image.asset(mascotPoseAsset(showKind, pose), fit: BoxFit.contain, cacheHeight: 220, errorBuilder: (_, __, ___) => const Icon(Icons.pets_rounded, color: Colors.white38))),
+                              Text(_poseNames[pose] ?? pose, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800)),
+                            ]),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                Text(showKind == kind ? 'Bir poza dokun: dostun o pozu yapsın.' : 'Diğer dostun pozları (sahiplenince oynatabilirsin).', style: const TextStyle(fontSize: 10.5, color: Colors.white60)),
+              ]),
+            ),
+          ),
+        );
+      }),
+    );
+    if (picked == null || !mounted) return;
+    _sfx(picked == 'sleep' || picked == 'yawn' ? 'pet_yawn' : (kind == 'cat' ? 'pet_meow' : 'pet_bark'), .55);
+    _stage('pose:$picked');
   }
 
   Widget _petSwitch(String kind, bool on) => GestureDetector(
@@ -957,9 +1077,15 @@ class _FunVillageScreenState extends State<FunVillageScreen> with TickerProvider
     if (plot['watered'] != true) {
       final out = await _run(() => widget.api.farmOp('water', slot: slot));
       if (out != null) {
-        _sfx('gift_splash', .6);
-        _particles('farm', at, 'drops', count: 16, size: 150);
-        _floater('farm', at, '%20 HIZLI', color: const Color(0xFF8AD8FF));
+        // Sulama kabı tarlanın üstüne gelir, eğilir, su döker; gerçek su sesi.
+        _sfx('farm_water', .75);
+        _addFx('farm', at - const Offset(.035, .09), const _WateringCanFx(), size: const Size(150, 150));
+        Future<void>.delayed(const Duration(milliseconds: 380), () {
+          if (mounted) _particles('farm', at, 'drops', count: 18, size: 150);
+        });
+        Future<void>.delayed(const Duration(milliseconds: 900), () {
+          if (mounted) _floater('farm', at, '%20 HIZLI', color: const Color(0xFF8AD8FF));
+        });
         await _load(silent: true);
       }
     } else {
@@ -1148,7 +1274,7 @@ class _FunVillageScreenState extends State<FunVillageScreen> with TickerProvider
     final out = await _run(() => widget.api.farmOp('help', friendId: id));
     if (out != null) {
       final animals = out['kind'] == 'animals';
-      _sfx(animals ? 'pet_purr' : 'gift_splash');
+      _sfx(animals ? 'pet_purr' : 'farm_water');
       _floater('farm', const Offset(.5, .5), '+${_money(_i(out['salon_chips_gained']))}', icon: 'chip', color: _violet);
       _toast(animals ? 'Komşunun hayvanlarına baktın, ürünleri erken gelecek.' : 'Komşunun tarlasını suladın.');
     }
@@ -1446,7 +1572,7 @@ class _PetStageState extends State<_PetStage> with TickerProviderStateMixin {
   String _pose = '';
   Timer? _idleTimer;
   int _idleStep = 0;
-  static const _idleCycle = ['happy', 'wink', 'happy', 'curious', 'happy', 'attention', 'content', 'yawn'];
+  static const _idleCycle = ['happy', 'wink', 'curious', 'happy', 'attention', 'love', 'content', 'surprised', 'happy', 'celebrate', 'yawn'];
 
   @override
   void initState() {
@@ -1475,7 +1601,7 @@ class _PetStageState extends State<_PetStage> with TickerProviderStateMixin {
     }
   }
 
-  String _sequencePose(String action, double a) => switch (action) {
+  String _sequencePose(String action, double a) => action.startsWith('pose:') ? action.substring(5) : switch (action) {
         'feed' => a < .14 ? 'request' : (a < .80 ? 'eating' : 'content'),
         'play' => a < .18 ? 'attention' : (a < .78 ? 'play' : 'celebrate'),
         'bath' => a < .12 ? 'surprised' : (a < .82 ? 'clean' : 'content'),
@@ -1508,7 +1634,7 @@ class _PetStageState extends State<_PetStage> with TickerProviderStateMixin {
     }
     if (old.actionKey != widget.actionKey && widget.action.isNotEmpty) {
       _running = widget.action;
-      _act.duration = Duration(milliseconds: switch (widget.action) { 'feed' => 2800, 'play' => 2200, 'bath' => 2200, 'tap' => 900, _ => 1700 });
+      _act.duration = Duration(milliseconds: widget.action.startsWith('pose:') ? 3200 : switch (widget.action) { 'feed' => 2800, 'play' => 2200, 'bath' => 2200, 'tap' => 900, _ => 1700 });
       _act.forward(from: 0).whenComplete(_syncPose);
       final kind = switch (widget.action) { 'bath' => 'bubbles', 'pet' || 'love' => 'hearts', 'play' => 'sparkles', _ => '' };
       if (kind.isNotEmpty) {

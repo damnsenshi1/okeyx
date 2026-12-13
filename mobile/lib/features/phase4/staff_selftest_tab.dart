@@ -157,7 +157,7 @@ class _StaffSelfTestTabState extends State<StaffSelfTestTab> {
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           const Text('SİSTEM TESTİ', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13, letterSpacing: 1)),
           const SizedBox(height: 4),
-          const Text('Önce özellik testleri çalışır: oyun kuralları (soldan per, seri/çift), izleyici gizliliği, roller ve cezalar, şikâyet ve destek merkezi, sohbetler, mağaza, müzik, canlı hat ve bildirimler. Sonra botlarla maçlar oynatılıp her hamlede kural bütünlüğü denetlenir. Gerçek veriye ve canlı masalara dokunmaz. Bu cihazın bağlantısı da ölçülür.', style: TextStyle(fontSize: 10, color: Colors.white70, height: 1.35)),
+          const Text('4 KİŞİ TESTİ: 4 sanal oyuncu gerçek uçlarla masa kurar, maç oynar, sohbet/hediye/arkadaşlık/bildirim/altın gönderme, seyirci, yeniden bağlanma, ayrılma, dostum/çiftlik/komşu, slot sandığı ve radyo denetimini dener (ayrı süreçte, geçici veriyle). Ardından özellik testleri çalışır: oyun kuralları (soldan per, seri/çift), izleyici gizliliği, roller ve cezalar, şikâyet ve destek merkezi, sohbetler, mağaza, müzik, canlı hat ve bildirimler. Sonra botlarla maçlar oynatılıp her hamlede kural bütünlüğü denetlenir. Gerçek veriye ve canlı masalara dokunmaz. Bu cihazın bağlantısı da ölçülür.', style: TextStyle(fontSize: 10, color: Colors.white70, height: 1.35)),
           const SizedBox(height: 10),
           Wrap(spacing: 8, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
             const Text('Maç sayısı:', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),

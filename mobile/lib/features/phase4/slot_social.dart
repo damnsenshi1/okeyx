@@ -36,7 +36,10 @@ class SlotRoomController extends ChangeNotifier {
         notifyListeners();
       }
     } catch (_) {}
-    _timer = Timer.periodic(const Duration(seconds: 3), (_) => unawaited(refresh()));
+    _timer = Timer.periodic(const Duration(seconds: 4), (_) {
+      final st = WidgetsBinding.instance.lifecycleState;
+      if (st == null || st == AppLifecycleState.resumed) unawaited(refresh());
+    });
   }
 
   Future<void> refresh() async {

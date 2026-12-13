@@ -43,6 +43,19 @@ jobs:
           python -m pytest -q
         working-directory: backend
 
+      # 4 sanal oyuncu gerçek uçlarla tam maç + sosyal + eğlence akışını oynar
+      # (geçici veriyle, canlıya dokunmadan). Kalırsa sürüm çıkmaz.
+      - name: 4 kişi testi
+        working-directory: backend
+        run: |
+          set -o pipefail
+          echo "## 4 kişi testi" >> "$GITHUB_STEP_SUMMARY"
+          echo '```text' >> "$GITHUB_STEP_SUMMARY"
+          rc=0
+          python -m app.services.sim4 2>&1 | tee -a "$GITHUB_STEP_SUMMARY" || rc=$?
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          exit $rc
+
       - name: Zip'i mobile/ klasörüne aç
         run: |
           ZIP=$(ls -1 okeyx_mobil_yukle*.zip 2>/dev/null | tail -n 1 || true)

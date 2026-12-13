@@ -511,7 +511,11 @@ class GameApiClient {
     }
     _connectingSocket = true;
     try {
-      await _socket?.close();
+      // Önce bırak, sonra kapat: kapanış olayı "güncel soket" sanılıp yeni bir
+      // yeniden bağlanma döngüsü başlatmasın.
+      final prev = _socket;
+      _socket = null;
+      await prev?.close();
       final base = Uri.parse(ApiEndpoint.baseUrl);
       final uri = base.replace(
         scheme: base.scheme == 'https' ? 'wss' : 'ws',
@@ -587,8 +591,11 @@ class GameApiClient {
             return;
           }
         },
-        onError: (_) => _scheduleReconnect(),
-        onDone: _scheduleReconnect,
+        // Yalnız GÜNCEL soket kapanınca yeniden bağlan. Arka plandan dönüşte eski
+        // soketi biz kapatıyoruz; onun kapanışı yeni bağlantıyı "YENİDEN BAĞLANIYOR"a
+        // düşürüp gereksiz ikinci bir yenileme + soket açıyordu.
+        onError: (_) { if (identical(_socket, socket)) _scheduleReconnect(); },
+        onDone: () { if (identical(_socket, socket)) _scheduleReconnect(); },
         cancelOnError: true,
       );
     } catch (_) {

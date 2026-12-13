@@ -162,10 +162,27 @@ def munch():
     return out
 
 
+def water():
+    # Sulama: süzgeçten akan su — yumuşak hışırtı + damla tıkırtıları + toprağa düşüş.
+    d = 1.6; n = int(SR * d); tt = t(d)
+    shape = np.clip(tt / .18, 0, 1) * np.clip((d - tt) / .35, 0, 1)
+    stream = bp(noise(d), 900, 5200) * .55 + bp(noise(d), 300, 900) * .25
+    stream *= (0.75 + 0.25 * np.sin(2 * np.pi * 7 * tt + np.sin(2 * np.pi * 1.3 * tt)))
+    out = stream * shape
+    for k in range(26):
+        at = .2 + rng.random() * 1.2
+        dd = .03
+        f0 = 900 + rng.random() * 1600
+        m = int(SR * dd)
+        drop = np.sin(2 * np.pi * np.cumsum(f0 * (1 + .8 * np.linspace(0, 1, m))) / SR) * env(m, .001, .015, 6)
+        place(out, drop * (.12 + rng.random() * .18), at)
+    return out
+
+
 SOUNDS = {
     'pet_purr': purr, 'pet_meow': meow, 'pet_bark': bark_happy, 'pet_crunch': crunch,
     'pet_lap': lap, 'pet_bubbles': bubbles, 'pet_squeak': squeak, 'pet_yawn': yawn,
-    'pet_snore': snore, 'pet_love': love, 'farm_moo': moo, 'farm_cluck': cluck, 'farm_munch': munch,
+    'pet_snore': snore, 'pet_love': love, 'farm_moo': moo, 'farm_cluck': cluck, 'farm_munch': munch, 'farm_water': water,
 }
 
 if __name__ == '__main__':

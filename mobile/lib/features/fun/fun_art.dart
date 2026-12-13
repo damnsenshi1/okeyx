@@ -73,6 +73,8 @@ class FunArtPainter extends CustomPainter {
         paintSoil(canvas, Offset.zero & s, wet: wet);
       case 'ball':
         _ball(canvas, w, h);
+      case 'watering_can':
+        _wateringCan(canvas, w, h);
       case 'heart':
         paintHeart(canvas, Offset(w / 2, h / 2), w * .42, const Color(0xFFFF4D7A));
       case 'coin':
@@ -229,6 +231,48 @@ class FunArtPainter extends CustomPainter {
     final hp = Paint()..style = PaintingStyle.stroke..strokeWidth = w * .045..color = const Color(0xFF827C95)..strokeCap = StrokeCap.round;
     c.drawArc(Rect.fromCenter(center: Offset(w * .2, h * .58), width: w * .18, height: h * .2), math.pi * .5, math.pi, false, hp);
     c.drawArc(Rect.fromCenter(center: Offset(w * .8, h * .58), width: w * .18, height: h * .2), -math.pi * .5, math.pi, false, hp);
+  }
+
+  /// Yeşil emaye sulama kabı: gövde, sap, uzun emzik ve delikli süzgeç başlığı.
+  void _wateringCan(Canvas c, double w, double h) {
+    final body = Rect.fromLTWH(w * .18, h * .34, w * .46, h * .46);
+    _shadow(c, Rect.fromLTWH(w * .14, h * .78, w * .56, h * .1));
+    // emzik (sağa uzanan boru)
+    final spout = Path()
+      ..moveTo(w * .58, h * .62)
+      ..lineTo(w * .84, h * .30)
+      ..lineTo(w * .89, h * .35)
+      ..lineTo(w * .62, h * .70)
+      ..close();
+    c.drawPath(spout, _fill(Rect.fromLTWH(w * .58, h * .3, w * .31, h * .4), const [Color(0xFF7FD08A), Color(0xFF2E8B4A)]));
+    // süzgeç başlığı
+    c.save();
+    c.translate(w * .885, h * .315);
+    c.rotate(-.75);
+    final rose = RRect.fromRectAndRadius(Rect.fromCenter(center: Offset.zero, width: w * .14, height: h * .10), Radius.circular(w * .03));
+    c.drawRRect(rose, _fill(rose.outerRect, const [_gold1, _gold2, _gold3], begin: Alignment.centerLeft, end: Alignment.centerRight));
+    final hole = Paint()..color = const Color(0xFF5A3A08);
+    for (var i = -1; i <= 1; i++) {
+      c.drawCircle(Offset(w * .05, i * h * .025), w * .008, hole);
+    }
+    c.restore();
+    // sap (arkada halka)
+    final handle = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = w * .06
+      ..strokeCap = StrokeCap.round
+      ..shader = const LinearGradient(colors: [Color(0xFF6CC47A), Color(0xFF2A7A40)]).createShader(Rect.fromLTWH(0, 0, w, h));
+    c.drawArc(Rect.fromLTWH(w * .06, h * .22, w * .36, h * .5), math.pi * .55, math.pi * 1.25, false, handle);
+    // gövde
+    final rr = RRect.fromRectAndCorners(body, topLeft: Radius.circular(w * .06), topRight: Radius.circular(w * .06), bottomLeft: Radius.circular(w * .1), bottomRight: Radius.circular(w * .1));
+    c.drawRRect(rr, _fill(body, const [Color(0xFF8BE09A), Color(0xFF3FA65C), Color(0xFF23733C)], stops: const [0, .55, 1]));
+    // altın bantlar
+    final band = _fill(body, const [_gold1, _gold2, _gold3], begin: Alignment.centerLeft, end: Alignment.centerRight);
+    c.drawRect(Rect.fromLTWH(body.left, body.top + h * .05, body.width, h * .035), band);
+    c.drawRect(Rect.fromLTWH(body.left, body.bottom - h * .08, body.width, h * .035), band);
+    // üst ağız
+    c.drawOval(Rect.fromLTWH(body.left + w * .04, body.top - h * .035, body.width - w * .08, h * .07), _fill(body, const [Color(0xFF2A6A3A), Color(0xFF184A28)]));
+    _gloss(c, Rect.fromLTWH(body.left + w * .05, body.top + h * .1, w * .12, h * .26), alpha: .45);
   }
 
   void _ball(Canvas c, double w, double h) {

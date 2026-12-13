@@ -55,7 +55,31 @@ const _officialTurkishRadioFallback = <OkeyXRadioStation>[
   OkeyXRadioStation('soma_lush', 'SomaFM Lush', 'https://ice2.somafm.com/lush-128-mp3', category: 'Lo-fi & Caz'),
   OkeyXRadioStation('soma_secret', 'SomaFM Secret Agent', 'https://ice2.somafm.com/secretagent-128-mp3', category: 'Lo-fi & Caz'),
   OkeyXRadioStation('jazz24', 'Jazz24', 'https://live.wostreaming.net/direct/ppm-jazz24mp3-ibc1', category: 'Lo-fi & Caz'),
+  // 1.1.16 yedekler: sunucu denetimi (/api/radio/health) geçerse görünür.
+  OkeyXRadioStation('best_fm', 'Best FM', 'https://bestfm.turkhosted.com/;stream.mp3', category: 'Pop'),
+  OkeyXRadioStation('alem_fm', 'Alem FM', 'https://turkmedya.radyotvonline.net/alemfmaac', category: 'Pop'),
+  OkeyXRadioStation('radyo_7', 'Radyo 7', 'https://moondigitaledge.radyotvonline.net/radyo7/playlist.m3u8', category: 'Türkü & Fasıl'),
+  OkeyXRadioStation('soma_bossa', 'SomaFM Bossa Beyond', 'https://ice2.somafm.com/bossa-128-mp3', category: 'Lo-fi & Caz'),
+  OkeyXRadioStation('soma_folkfwd', 'SomaFM Folk Forward', 'https://ice2.somafm.com/folkfwd-128-mp3', category: 'Yabancı'),
 ];
+
+/// Sunucunun kanal denetimi: çalışmayan kanalların kimlikleri. Alınamazsa boş
+/// (o zaman hiçbir kanal gizlenmez; çalmayan kanal "yayında değil" der).
+Future<Set<String>> fetchDeadRadioIds() async {
+  final client = HttpClient()..connectionTimeout = const Duration(seconds: 4);
+  try {
+    final req = await client.getUrl(Uri.parse('${ApiEndpoint.baseUrl}/api/radio/health')).timeout(const Duration(seconds: 5));
+    final res = await req.close().timeout(const Duration(seconds: 12));
+    if (res.statusCode != 200) return <String>{};
+    final body = jsonDecode(await res.transform(utf8.decoder).join()) as Map<String, dynamic>;
+    final dead = body['dead_ids'];
+    return dead is List ? dead.map((e) => '$e').toSet() : <String>{};
+  } catch (_) {
+    return <String>{};
+  } finally {
+    client.close(force: true);
+  }
+}
 
 /// Sunucudaki liste yerleşik listeyle birleşir: aynı kimlik sunucudakini kullanır,
 /// yerleşik ek kanallar eklenir; 'disabled_ids' ile bozuk yayın gizlenir.
@@ -109,12 +133,14 @@ class LiveFeatureService {
         return row == null ? null : Map<String, dynamic>.from(row);
       }
 
+      final deadFuture = fetchDeadRadioIds();
       final rows = await Future.wait([
         flag('chance_hall'),
         flag('radio'),
         flag('music_kits'),
         flag('animated_gifts'),
       ]);
+      final dead = await deadFuture;
       bool on(Map<String, dynamic>? row) =>
           row == null ? true : row['enabled'] == true && row['store_build_enabled'] != false;
       final rawConfig = rows[1]?['config'];
@@ -134,7 +160,10 @@ class LiveFeatureService {
         animatedGiftsEnabled: on(rows[3]),
         radioStations: mergeRadioStations(
           stations,
-          disabled: (config['disabled_ids'] is List ? (config['disabled_ids'] as List).map((e) => '$e').toSet() : <String>{}),
+          disabled: {
+            ...(config['disabled_ids'] is List ? (config['disabled_ids'] as List).map((e) => '$e') : const <String>[]),
+            ...dead,
+          },
           onlyListed: config['only_listed'] == true,
         ),
       );

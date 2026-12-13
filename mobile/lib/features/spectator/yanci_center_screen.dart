@@ -422,10 +422,14 @@ class _YanciTableScreenState extends State<YanciTableScreen> {
                     final side = (constraints.maxWidth * .25).clamp(200.0, 268.0);
                     return Stack(children: [
                       // Loş salon ışığı: masanın üstünde sıcak bir spot.
+                      // Oyuncu masasıyla aynı salon: lamba ışıklı çuha fotoğrafı + koyu kenar.
+                      const Positioned.fill(child: OkxFelt(photo: true, theme: 'navy')),
                       const Positioned.fill(
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            gradient: RadialGradient(center: Alignment(-.25, -.1), radius: 1.05, colors: [Color(0xFF241747), Color(0xFF100B1F), Color(0xFF04050B)]),
+                        child: IgnorePointer(
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              gradient: RadialGradient(center: Alignment(-.2, -.15), radius: 1.1, colors: [Color(0x22000000), Color(0x99070312), Color(0xE6030208)], stops: [.35, .75, 1]),
+                            ),
                           ),
                         ),
                       ),
@@ -438,15 +442,16 @@ class _YanciTableScreenState extends State<YanciTableScreen> {
                                 _roundButton(Icons.arrow_back_rounded, () => Navigator.pop(context)),
                                 const SizedBox(width: 6),
                                 _statusPill(Icons.visibility_rounded, '${_integer(_state['spectator_count'])} İZLEYİCİ', OkeyXColors.gold),
+                                const SizedBox(width: 6),
+                                _timerPill(),
                               ])),
-                              Positioned(top: 8, left: 0, right: 0, child: Center(child: _timerPill())),
-                              // Bildirim üstte, süre altında kısa görünür; alttaki oyuncu kartını kapatmaz.
+                              // Bildirim sağ üstte kısa görünür; hiçbir oyuncu kartını kapatmaz.
                               Positioned(
-                                left: 0,
-                                right: 0,
-                                top: 46,
+                                right: 8,
+                                top: 8,
                                 child: IgnorePointer(
-                                  child: Center(
+                                  child: Align(
+                                    alignment: Alignment.topRight,
                                     child: AnimatedSwitcher(
                                       duration: const Duration(milliseconds: 220),
                                       child: _message.isEmpty ? const SizedBox.shrink() : KeyedSubtree(key: ValueKey(_message), child: _notice()),
@@ -498,17 +503,28 @@ class _YanciTableScreenState extends State<YanciTableScreen> {
     return Container(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(h * .28),
-        gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF8A5A2B), Color(0xFF5A3714), Color(0xFF3B230C)]),
-        boxShadow: const [BoxShadow(color: Color(0xCC000000), blurRadius: 40, offset: Offset(0, 30))],
+        // Cilalı ceviz kenar + altın kakma
+        gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFB07A3E), Color(0xFF6E431A), Color(0xFF3B220B)]),
+        border: Border.all(color: const Color(0xFFFFD98A), width: 1.4),
+        boxShadow: const [BoxShadow(color: Color(0xCC000000), blurRadius: 40, offset: Offset(0, 30)), BoxShadow(color: Color(0x33FFC24A), blurRadius: 26)],
       ),
       padding: EdgeInsets.all(h * .045),
       child: Container(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(h * .24),
-          gradient: const RadialGradient(radius: .9, colors: [Color(0xFF1C9A70), Color(0xFF2D1277), Color(0xFF1C0C4A)]),
-          border: Border.all(color: const Color(0xFFD9A85A), width: 2),
+          border: Border.all(color: const Color(0xFFE9C277), width: 2.2),
+          boxShadow: const [BoxShadow(color: Color(0x66000000), blurRadius: 10, spreadRadius: -2)],
         ),
         child: Stack(children: [
+          Positioned.fill(child: OkxFelt(theme: 'cloth_royal', borderRadius: BorderRadius.circular(h * .24))),
+          // Ortada silik OKEYX amblemi
+          Positioned.fill(
+            child: IgnorePointer(
+              child: Center(
+                child: Opacity(opacity: .10, child: Image.asset('assets/okx/ui/logo_royal.webp', width: w * .34, filterQuality: FilterQuality.medium)),
+              ),
+            ),
+          ),
           // Istakalar (ters taşlar): her oyuncunun önünde, eldeki taş sayısı kadar.
           Positioned(left: 0, right: 0, bottom: h * .04, child: Center(child: _rackBacks(_player(0), horizontal: true, tileW: w * .03))),
           Positioned(left: 0, right: 0, top: h * .04, child: Center(child: _rackBacks(_player(2), horizontal: true, tileW: w * .026))),
@@ -535,9 +551,9 @@ class _YanciTableScreenState extends State<YanciTableScreen> {
           // Yere açılan perler: her oyuncunun kendi tarafına doğru.
           for (final seat in const [0, 1, 2, 3])
             Align(
-              alignment: const [Alignment(0, .5), Alignment(.62, 0), Alignment(0, -.52), Alignment(-.62, 0)][seat],
+              alignment: const [Alignment(0, .44), Alignment(.46, 0), Alignment(0, -.46), Alignment(-.46, 0)][seat],
               child: ConstrainedBox(
-                constraints: BoxConstraints(maxWidth: seat.isEven ? w * .62 : w * .24),
+                constraints: BoxConstraints(maxWidth: seat.isEven ? w * .58 : w * .22),
                 child: Wrap(alignment: WrapAlignment.center, spacing: 4, runSpacing: 3, children: [
                   for (final m in melds.where((m) => _integer(m['owner_seat']) == seat))
                     TweenAnimationBuilder<double>(
@@ -608,10 +624,10 @@ class _YanciTableScreenState extends State<YanciTableScreen> {
         duration: const Duration(milliseconds: 200),
         padding: EdgeInsets.fromLTRB(5, 4, 10 * scale, 4),
         decoration: BoxDecoration(
-          color: const Color(0xE6120C23),
+          gradient: LinearGradient(colors: active ? const [Color(0xF2163A2C), Color(0xF20E1424)] : const [Color(0xF2221544), Color(0xF20E0A1E)]),
           borderRadius: BorderRadius.circular(av),
-          border: Border.all(color: selected ? OkeyXColors.gold : active ? OkeyXColors.neon.withValues(alpha: .7) : Colors.white12, width: selected || active ? 1.6 : 1),
-          boxShadow: [const BoxShadow(color: Color(0x99000000), blurRadius: 12, offset: Offset(0, 5)), if (active) BoxShadow(color: OkeyXColors.neon.withValues(alpha: .18), blurRadius: 14)],
+          border: Border.all(color: selected ? OkeyXColors.gold : active ? OkeyXColors.neon.withValues(alpha: .85) : const Color(0x66E9C277), width: selected || active ? 1.8 : 1.1),
+          boxShadow: [const BoxShadow(color: Color(0x99000000), blurRadius: 12, offset: Offset(0, 5)), if (active) BoxShadow(color: OkeyXColors.neon.withValues(alpha: .30), blurRadius: 18)],
         ),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           Stack(clipBehavior: Clip.none, children: [
@@ -644,10 +660,10 @@ class _YanciTableScreenState extends State<YanciTableScreen> {
   Widget _sideDrawer() => Container(
         margin: const EdgeInsets.fromLTRB(0, 6, 6, 6),
         decoration: BoxDecoration(
-          color: const Color(0xF2110B22),
+          gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xF2241548), Color(0xF2120B26), Color(0xF20A0617)]),
           borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: OkeyXColors.gold.withValues(alpha: .22)),
-          boxShadow: const [BoxShadow(color: Color(0x88000000), blurRadius: 18)],
+          border: Border.all(color: OkeyXColors.gold.withValues(alpha: .55), width: 1.2),
+          boxShadow: const [BoxShadow(color: Color(0x88000000), blurRadius: 18), BoxShadow(color: Color(0x22FFC24A), blurRadius: 22)],
         ),
         child: Column(children: [
           Padding(
@@ -851,14 +867,19 @@ class _YanciTableScreenState extends State<YanciTableScreen> {
       ]);
 
   Widget _totemButton(String art, String title, String value) => Material(
-        color: Colors.white.withValues(alpha: .035),
+        color: Colors.transparent,
         borderRadius: BorderRadius.circular(13),
         child: InkWell(
           onTap: _busy ? null : () => _react(value),
           borderRadius: BorderRadius.circular(13),
           child: Container(
             padding: const EdgeInsets.all(5),
-            decoration: BoxDecoration(borderRadius: BorderRadius.circular(13), border: Border.all(color: Colors.white10)),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(13),
+              gradient: const RadialGradient(radius: .9, colors: [Color(0x33FFD98A), Color(0x0AFFFFFF)]),
+              border: Border.all(color: OkeyXColors.gold.withValues(alpha: .45)),
+              boxShadow: const [BoxShadow(color: Color(0x55000000), blurRadius: 8, offset: Offset(0, 3))],
+            ),
             child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
               GiftArtIcon(art, size: 34),
               const SizedBox(height: 4),
@@ -908,9 +929,9 @@ class _YanciTableScreenState extends State<YanciTableScreen> {
       );
 
   Widget _notice() => Container(
-        constraints: const BoxConstraints(maxWidth: 430),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-        decoration: BoxDecoration(color: const Color(0xF21C1237), borderRadius: BorderRadius.circular(14), border: Border.all(color: OkeyXColors.ruby.withValues(alpha: .35)), boxShadow: const [BoxShadow(color: Colors.black45, blurRadius: 10)]),
+        constraints: const BoxConstraints(maxWidth: 260),
+        decoration: BoxDecoration(gradient: const LinearGradient(colors: [Color(0xF22A1852), Color(0xF2160C2E)]), borderRadius: BorderRadius.circular(14), border: Border.all(color: OkeyXColors.gold.withValues(alpha: .6)), boxShadow: const [BoxShadow(color: Colors.black45, blurRadius: 10)]),
         child: Text(_message, textAlign: TextAlign.center, style: const TextStyle(fontSize: 11, color: Colors.white70, fontWeight: FontWeight.w800)),
       );
 }
