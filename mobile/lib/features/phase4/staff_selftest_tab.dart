@@ -162,6 +162,12 @@ class _StaffSelfTestTabState extends State<StaffSelfTestTab> {
     rows.add({'group': 'Bu cihaz', 'name': 'Canlı hat bağlantısı', 'ok': LiveHub.instance.connected, 'detail': LiveHub.instance.connected ? 'bağlı • davet ve sohbet anında gelir' : 'bağlı değil • yedek yoklama çalışıyor'});
     final cause = await NetProbe.diagnose();
     final ms = NetProbe.lastServerMs;
+    // Android 13+: bildirim izni verilmemişse sunucu gönderse de telefon göstermez.
+    try {
+      final perm = await const MethodChannel('com.senshilabs.okeyx_mobile/share').invokeMethod<Map<dynamic, dynamic>>('permState');
+      final on = perm?['notifications'] == true;
+      rows.add({'group': 'Bu cihaz', 'name': 'Bildirim izni', 'ok': on, 'detail': on ? 'verilmiş • test bildirimi telefonda görünür' : 'KAPALI • Ayarlar > Uygulamalar > OKEYX > Bildirimler\'den aç'});
+    } catch (_) {}
     rows.add({'group': 'Bu cihaz', 'name': 'Sunucu erişimi ve gecikme', 'ok': cause == NetCause.ok, 'detail': cause == NetCause.ok ? 'sunucu yanıt veriyor • $ms ms${ms > 800 ? ' (yavaş)' : ''}' : NetProbe.explain(cause)});
     if (mounted) setState(() => _device = rows);
   }
