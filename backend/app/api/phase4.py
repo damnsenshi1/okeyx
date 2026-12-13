@@ -666,9 +666,11 @@ def _selftest_worker(actor_id: str, games: int, push: bool) -> None:
                 else:
                     acc = STORE.get(actor_id) or {}
                     tokens = len(acc.get('push_tokens') or [])
-                    sent = push_to_player(actor_id, 'OKEYX test bildirimi', 'Bu bildirimi görüyorsan anlık bildirim çalışıyor.', {'kind': 'admin'})
+                    # Testi yapan uygulamada olduğu için "çevrimiçiyken push yok" kuralı atlanır.
+                    sent = push_to_player(actor_id, 'OKEYX test bildirimi', 'Bu bildirimi görüyorsan anlık bildirim çalışıyor.', {'kind': 'admin'}, force=True)
+                    err = getattr(fcm(), 'last_error', '')
                     checks.append({'name': 'Anlık bildirim', 'ok': sent > 0,
-                                   'detail': f'{sent} cihaza gönderildi' if sent else (f'{tokens} kayıtlı cihaz var ama gönderilemedi' if tokens else 'Bu hesapta kayıtlı cihaz yok (oyunu açıp bildirim izni ver)')})
+                                   'detail': f'{sent} cihaza gönderildi' if sent else (f'{tokens} kayıtlı cihaz var ama gönderilemedi • {err or "neden bilinmiyor"}' if tokens else 'Bu hesapta kayıtlı cihaz yok (oyunu açıp bildirim izni ver)')})
             except Exception as exc:  # noqa: BLE001
                 checks.append({'name': 'Anlık bildirim', 'ok': False, 'detail': f'{type(exc).__name__}: {str(exc)[:120]}'})
     finally:
