@@ -142,3 +142,22 @@ def test_friend_table_ping_skips_same_table_and_busy_friends(tmp_path, monkeypat
     assert kinds('p3') == []      # başka masada oyunda: rahatsız edilmez
     assert kinds('p4') == ['friend_table']
     game.ROOMS.clear(); game.ROOM_META.clear()
+
+
+def test_friend_table_ping_once_per_six_hours_across_rooms(tmp_path, monkeypatch):
+    from app.api import game
+    from app.services.game_runtime import Room
+    s = _store(tmp_path)
+    s.request_friend('p1', 'p2')
+    s.accept_friend('p2', 'p1')
+    s.get('p2')['notifications'] = []
+    monkeypatch.setattr(game, 'STORE', s)
+    game.ROOMS.clear(); game.ROOM_META.clear()
+    for rid in ('oda-1', 'oda-2', 'oda-3'):
+        r = Room(seed=1, random_starter=False)
+        game.ROOMS[rid] = r
+        game._ensure_meta(rid)['player_ids'] = {0: 'p1'}
+        game._ping_friends_table('p1', rid, 'playing', 'Ali oyunda', 'Ali oyuna girdi')
+    rows = [n for n in s.get('p2')['notifications'] if n['kind'] == 'friend_table']
+    assert len(rows) == 1      # yeni masalara girmek tekrar bildirim göndermez
+    game.ROOMS.clear(); game.ROOM_META.clear()

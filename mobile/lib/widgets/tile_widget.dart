@@ -157,7 +157,8 @@ class TileWidget extends StatelessWidget {
             if (!tile.faceDown && tile.turboStar)
               // Köşeye taşan küçük altın yıldız: rakamın üstüne binmez (eskiden sol üstte
               // rakamın ilk hanesini örtüyordu, "11" → "★1" gibi okunuyordu).
-              Positioned(right: fr - (w * .10), top: ft - (h * .07), child: _TurboStar(size: (w * .36).clamp(11.0, 19.0))),
+              // Sahip kararı: taşın İÇİNDE sağ üst köşe; dışarı taşmaz.
+              Positioned(right: fr + faceW * .02, top: ft + faceH * .015, child: _TurboStar(size: (w * .26).clamp(8.0, 14.0))),
           ],
         );
       },

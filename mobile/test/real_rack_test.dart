@@ -121,11 +121,12 @@ void main() {
     expect(find.text('11'), findsOneWidget);
     final star = find.byWidgetPredicate((w) => w is CustomPaint && w.painter.runtimeType.toString() == '_TurboStarPainter');
     expect(star, findsOneWidget);
-    // Yıldız köşeye taşar: rakamın üst kenarının üstünde başlar ve taşın sağ yarısındadır.
+    // Yıldız taşın içinde, sağ üst köşede: taştan taşmaz.
     final s = tester.getRect(star);
     final tile = tester.getRect(find.byType(TileWidget));
-    expect(s.top, lessThan(tester.getRect(find.text('11')).top));
+    expect(tile.contains(s.topLeft) && tile.contains(s.bottomRight - const Offset(.1, .1)), isTrue);
     expect(s.center.dx, greaterThan(tile.center.dx));
+    expect(s.center.dy, lessThan(tile.center.dy));
     expect(tester.takeException(), isNull);
   });
 }
