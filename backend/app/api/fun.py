@@ -78,6 +78,12 @@ def farm(player_id: str, owner_id: str = "", x_account_token: str | None = Heade
     return _fw().farm_view(owner, viewer=player_id)
 
 
+@router.get("/fun/{player_id}/neighbors")
+def neighbors(player_id: str, x_account_token: str | None = Header(None)):
+    _require(player_id, x_account_token)
+    return _fw().neighbors(player_id)
+
+
 @router.post("/fun/farm/{op}")
 def farm_op(op: str, body: FarmIn, x_account_token: str | None = Header(None)):
     _require_active(body.player_id, x_account_token)
@@ -129,6 +135,18 @@ def food(player_id: str, x_account_token: str | None = Header(None)):
 def food_free(body: FoodIn, x_account_token: str | None = Header(None)):
     _require_active(body.player_id, x_account_token)
     return _fw().claim_free_food(body.player_id)
+
+
+@router.post("/fun/food/chest")
+def food_chest(body: FoodIn, x_account_token: str | None = Header(None)):
+    _require_active(body.player_id, x_account_token)
+    return _fw().claim_food_chest(body.player_id)
+
+
+@router.post("/fun/food/match_seen")
+def food_match_seen(body: FoodIn, x_account_token: str | None = Header(None)):
+    _require_active(body.player_id, x_account_token)
+    return _fw().take_match_food(body.player_id)
 
 
 @router.post("/fun/food/buy")

@@ -73,7 +73,9 @@ class GameAudio {
   /// Android aynı anda sınırlı sayıda MediaPlayer açabilir. 1.1.14'te her hediye
   /// sesi için havuz açılıyordu (60+ oynatıcı) → MEDIA_ERROR_UNKNOWN (-19) ve düşük
   /// bellek kapanmaları. Artık en çok [_maxPools] havuz tutulur; en eski kullanılan kapanır.
-  static const int _maxPools = 18;
+  // Açılışta önceden yüklenen 20 havuzdan fazla olmalı: açılış sırasında havuz kapatmak
+  // (hazırlanan oynatıcıyı serbest bırakmak) emülatörde sistemi kilitliyordu.
+  static const int _maxPools = 26;
   static const Set<String> _corePools = {'ui_tap','tile_pick','tile_drop','discard','take_left','turn','warning'};
   static Future<AudioPool?> _pool(String name) async {
     final asset=_assetFor(name);final key='$_soundPack:$name:$asset';
@@ -85,7 +87,8 @@ class GameAudio {
       while (_pools.length>_maxPools) {
         final victim=_pools.keys.firstWhere((k)=>!_corePools.contains(k.split(':')[1]),orElse:()=>_pools.keys.first);
         final old=_pools.remove(victim);
-        if (old!=null) unawaited(old.dispose().catchError((Object _){}));
+        // Hemen değil: o an çalan/hazırlanan oynatıcı bitsin.
+        if (old!=null) unawaited(Future<void>.delayed(const Duration(seconds: 4), () => old.dispose().catchError((Object _){})));
       }
       return p;
     } catch(e){ debugPrint('OKEYX_AUDIO_POOL[$name/$asset] $e'); return null; }

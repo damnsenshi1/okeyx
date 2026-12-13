@@ -53,8 +53,12 @@ def test_same_gift_has_short_cooldown(tmp_path, monkeypatch):
     with pytest.raises(HTTPException) as err:
         send('slipper')
     assert err.value.detail == 'gift_cooldown'
-    # Başka bir hediye serbest (genel 0.7 sn sınırı geçti).
+    # 1.1.15: kişi başı genel bekleme — başka hediyeye basarak art arda atılamaz.
+    with pytest.raises(HTTPException) as err:
+        send('tea')
+    assert err.value.detail == 'gift_cooldown'
+    clock[0] += 4   # ilk hediyeden 5,5 sn sonra serbest
     assert send('tea')['ok'] is True
-    clock[0] += 2
+    clock[0] += 5.1
     assert send('slipper')['ok'] is True
     _reset()

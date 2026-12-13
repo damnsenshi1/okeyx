@@ -57,6 +57,7 @@ ANIMALS = {
 FARM_DAILY_CAP = 60_000  # salon jetonu / gün
 HELP_REWARD = 150  # salon jetonu, arkadaşa yardım edene
 HELP_PER_DAY = 10
+HELP_ANIMAL_BOOST_S = 600
 
 DAILY_CHEST = {"coins": 6_000, "salon_chips": 2_500}
 
@@ -415,7 +416,7 @@ class FunWorld:
             a["salon_chips"] = int(a["salon_chips"]) + give
             f["xp"] = int(f["xp"]) + xp
             self.store._save()
-            feed_added = FOOD.add(a, "feed", feed_got) if feed_got else 0
+            feed_added = FOOD.on_harvest(a, feed_got, now)
             return {"ok": True, "harvested": count, "salon_chips_gained": give, "feed_gained": feed_added, "capped": give < got, "wallet": self._wallet(a), "food": FOOD.view(a, now)}
 
     def buy_plot(self, pid: str, now: int | None = None) -> dict:
@@ -527,19 +528,62 @@ class FunWorld:
                 return {"ok": False, "code": "help_daily_limit"}
             fb = self._farm(b, now)
             target = next((i for i, p in enumerate(fb["plots"]) if p and not p.get("watered") and int(p["ready_at"]) > now), None)
+            kind = "water"
             if target is None:
-                return {"ok": False, "code": "nothing_to_help"}
-            self._water(fb["plots"][target], now)
-            fb["plots"][target]["helped_by"] = a.get("name", "Arkadaş")
+                # Sulanacak tarla yoksa tok hayvanlarına bakar: bir sonraki ürün 10 dk erken gelir.
+                pet = [an for an in fb["animals"] if self._animal_state(an, now)[0] > 0]
+                if not pet:
+                    return {"ok": False, "code": "nothing_to_help"}
+                for an in pet:
+                    an["fed_at"] = int(an["fed_at"]) - HELP_ANIMAL_BOOST_S
+                kind = "animals"
+            else:
+                self._water(fb["plots"][target], now)
+                fb["plots"][target]["helped_by"] = a.get("name", "Arkadaş")
             h["friends"].append(friend_id)
             give = self._cap(a, "farm", FARM_DAILY_CAP, HELP_REWARD, now)
             a["salon_chips"] = int(a["salon_chips"]) + give
             try:
-                self.store.add_notification(friend_id, "Çiftliğine yardım geldi 🌱", f"{a.get('name', 'Arkadaşın')} tarlanı suladı; ürünün daha erken olgunlaşacak.", "farm_help", {"from_id": pid})
+                msg = "tarlanı suladı; ürünün daha erken olgunlaşacak." if kind == "water" else "hayvanlarına baktı; ürünleri daha erken gelecek."
+                self.store.add_notification(friend_id, "Çiftliğine yardım geldi 🌱", f"{a.get('name', 'Arkadaşın')} {msg}", "farm_help", {"from_id": pid})
             except Exception:
                 pass
             self.store._save()
-            return {"ok": True, "slot": target, "salon_chips_gained": give, "wallet": self._wallet(a)}
+            return {"ok": True, "slot": target, "kind": kind, "salon_chips_gained": give, "wallet": self._wallet(a)}
+
+    def neighbors(self, pid: str, now: int | None = None) -> dict:
+        """Komşu listesi: her arkadaşın çiftlik durumu ve bugün yardım edilip edilemeyeceği."""
+        now = int(now or _now())
+        with self.store._lock:
+            a = self._acc(pid)
+            h = self._farm(a, now)["help"]
+            helped = set(h.get("friends") or []) if h.get("day") == _day_key(now) else set()
+            out = []
+            for fid in list(a.get("friends") or [])[:60]:
+                b = self.store._data["accounts"].get(fid)
+                if not b:
+                    continue
+                fb = self._farm(b, now)
+                plots = [p for p in fb["plots"] if p]
+                growing = sum(1 for p in plots if int(p["ready_at"]) > now)
+                thirsty = sum(1 for p in plots if not p.get("watered") and int(p["ready_at"]) > now)
+                ready = sum(1 for p in plots if int(p["ready_at"]) <= now)
+                fed = sum(1 for an in fb["animals"] if self._animal_state(an, now)[0] > 0)
+                if fid in helped:
+                    state = "helped"
+                elif thirsty:
+                    state = "water"
+                elif fed:
+                    state = "animals"
+                else:
+                    state = "idle"
+                out.append({"id": fid, "name": b.get("name", "Oyuncu"), "avatar_url": b.get("avatar_url"),
+                            "level": 1 + int(fb["xp"]) // 100, "plots": len(fb["plots"]), "growing": growing,
+                            "thirsty": thirsty, "ready": ready, "animals": len(fb["animals"]), "fed_animals": fed,
+                            "state": state, "can_help": state in ("water", "animals")})
+            order = {"water": 0, "animals": 1, "idle": 2, "helped": 3}
+            out.sort(key=lambda x: (order[x["state"]], -x["level"]))
+            return {"ok": True, "neighbors": out, "helped_today": len(helped), "limit": HELP_PER_DAY, "reward": HELP_REWARD}
 
     # ───────── Mama / yem ─────────
     def food(self, pid: str, now: int | None = None) -> dict:
@@ -556,6 +600,24 @@ class FunWorld:
             if out.get("ok"):
                 self.store._save()
             return {**out, "food": FOOD.view(a, now)}
+
+    def claim_food_chest(self, pid: str, now: int | None = None) -> dict:
+        now = int(now or _now())
+        with self.store._lock:
+            a = self._acc(pid)
+            out = FOOD.claim_chest(a)
+            if out.get("ok"):
+                self.store._save()
+            return {**out, "food": FOOD.view(a, now)}
+
+    def take_match_food(self, pid: str, now: int | None = None) -> dict:
+        now = int(now or _now())
+        with self.store._lock:
+            a = self._acc(pid)
+            got = FOOD.take_match_unseen(a)
+            if got:
+                self.store._save()
+            return {"ok": True, "got": got, "food": FOOD.view(a, now)}
 
     def buy_food(self, pid: str, pack_id: str, now: int | None = None) -> dict:
         now = int(now or _now())

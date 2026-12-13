@@ -661,18 +661,20 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
                 height: f.y(76),
                 child: _tallButton('SERİ', 'DİZ', Icons.view_week_rounded, started ? () => _sortRackLocal(true) : null, f),
               ),
-              // Hazır mesajlar: küçük bir düğme, açılınca 5 kısa söz (ekranı kaplamaz).
+              // Hazır mesajlar: mikrofon + emoji sütununun hemen ÜSTÜNDE (sahip kararı:
+              // ıstakanın sağ ucunu kapatmasın, ıstakanın tamamı taşlara kalsın).
               if (_state['chat_enabled'] != false && started) ...[
                 Positioned(
-                  right: f.x(6) + f.x(86) + 6,
-                  top: f.y(296),
-                  child: _quickToggle(),
+                  right: f.x(6),
+                  width: f.x(86),
+                  top: f.y(296) - f.s(34).clamp(30.0, 48.0) - 8,
+                  child: Center(child: _quickToggle()),
                 ),
                 // Liste düğmenin ÜSTÜNE doğru açılır: ekranın altından taşmaz.
                 if (_quickOpen)
                   Positioned(
-                    right: f.x(6) + f.x(86) + 6,
-                    bottom: f.y(450 - 296) + 4,
+                    right: f.x(6),
+                    bottom: f.y(450 - 296) + f.s(34).clamp(30.0, 48.0) + 14,
                     child: _quickList(),
                   ),
               ],
@@ -1123,7 +1125,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
         rootOverlay: true,
         hitTestBehavior: HitTestBehavior.opaque,
         feedback: Material(color: Colors.transparent, child: SizedBox(width: tw, height: th, child: const TileWidget(tile: back))),
-        childWhenDragging: Opacity(opacity: .4, child: pile(true)),
+        childWhenDragging: pile(true), // deste yerinde durur; soluk iz yok
         onDragEnd: (details) => _handleExternalDragEnd('__stock__', details, tw, th),
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
@@ -1473,8 +1475,9 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
                   final total = _integer(_state['turn_seconds'], fallback: 35).clamp(5, 300);
                   final left = _secondsLeftAt(now);
                   final danger = left <= 5;
-                  final ringBox = framed ? size * 1.72 : size * 1.12;
-                  final chipOffset = (framed ? size * .86 : size * .56) + 9;
+                  // Süre halkası çerçeveye oturur; dışarı taşmaz (eskiden 1,72× ile ekran kenarından taşıyordu).
+                  final ringBox = framed ? size * 1.30 : size * 1.10;
+                  final chipOffset = (framed ? size * .70 : size * .56) + 9;
                   return Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
                     if (framed)
                       SizedBox(
@@ -1811,7 +1814,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
                 color: Colors.transparent,
                 child: SizedBox(width: tw, height: th, child: TileWidget(tile: _tile({...value, 'useful': false}), skinId: _tileSkinForSeat(seat), bigNumber: _bigNumbers)),
               ),
-              childWhenDragging: Opacity(opacity: .28, child: pile),
+              childWhenDragging: const SizedBox.shrink(), // alınan taşın soluk kopyası kalmaz
               onDragEnd: (details) => _handleExternalDragEnd('__left__', details, tw, th),
               child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: () => _takeLeftInto(null), child: pile),
             )
@@ -1828,12 +1831,17 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
         padding: const EdgeInsets.all(6),
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 180),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(tw * .18),
-            color: armed ? const Color(0x33FFD45A) : const Color(0x22000000),
-            border: Border.all(color: armed ? const Color(0xFFFFD45A) : const Color(0x40FFE3A0), width: armed ? 2 : 1.2),
-            boxShadow: armed ? const [BoxShadow(color: Color(0x66FFC24A), blurRadius: 16)] : null,
-          ),
+          // Boş yuva yalnız taş sürüklenirken (atılabilir) belirir; diğer zamanlarda
+          // görünmez. Eskiden silik bir çerçeve hep duruyordu ve ıstakanın üstünde
+          // "gölge" gibi görünüyordu (rakip taşı alınca / taş uçarken ara ara).
+          decoration: armed
+              ? BoxDecoration(
+                  borderRadius: BorderRadius.circular(tw * .18),
+                  color: const Color(0x33FFD45A),
+                  border: Border.all(color: const Color(0xFFFFD45A), width: 2),
+                  boxShadow: const [BoxShadow(color: Color(0x66FFC24A), blurRadius: 16)],
+                )
+              : const BoxDecoration(),
           alignment: Alignment.center,
           child: Text(armed ? 'AT' : '', style: TextStyle(fontFamily: OkeyXFonts.number, fontSize: tw * .34, color: const Color(0xFFFFE7A0))),
         ),
@@ -2258,9 +2266,13 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
   // ───────────── Oyuncu kartı ve hediyeler ─────────────
 
   int _giftCooldownLeft(String id, int nowMs) {
-    final until = _giftCooldownUntil[id] ?? 0;
+    // Hediyeye özel bekleme ve gönderen başına genel bekleme (sunucuyla aynı kural):
+    // bir hediye atınca 5 sn (gösteri 10 sn) hiçbir hediye atılamaz.
+    final until = math.max(_giftCooldownUntil[id] ?? 0, _giftGlobalUntil);
     return until > nowMs ? ((until - nowMs) / 1000).ceil() : 0;
   }
+
+  int _giftGlobalUntil = 0;
 
   Future<void> _showPlayerCard(Map<String, dynamic> player) async {
     final seat = _integer(player['seat']);
@@ -2342,6 +2354,9 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     );
   }
 
+  /// En son hediye atılan koltuk: hızlı şerit o kişiyle açılır.
+  int _lastGiftSeat = -99;
+
   Future<void> _openGiftPicker({int? targetSeat}) async {
     final others = [_relativeSeat(1), _relativeSeat(2), _relativeSeat(3)].map(_playerAtSeat).where((p) => p.isNotEmpty).toList();
     if (others.isEmpty) {
@@ -2352,19 +2367,20 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       context: context,
       barrierDismissible: true,
       barrierLabel: 'kapat',
-      barrierColor: const Color(0x66000000),
-      transitionDuration: _reducedFx ? Duration.zero : const Duration(milliseconds: 200),
+      transitionDuration: _reducedFx ? Duration.zero : const Duration(milliseconds: 160),
       transitionBuilder: (context, anim, _, child) => FadeTransition(opacity: anim, child: child),
+      barrierColor: const Color(0x22000000),
       pageBuilder: (dialogContext, _, __) => SafeArea(
         child: Align(
-          alignment: Alignment.bottomRight,
+          // Hızlı şerit masanın ortasında, ıstakanın üstünde açılır; masa görünür kalır.
+          alignment: const Alignment(0, .30),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
             child: Material(
               color: Colors.transparent,
               child: _PlayerCardBody(
                 state: this,
-                player: others.firstWhere((p) => targetSeat != null && _integer(p['seat']) == targetSeat, orElse: () => others.first),
+                player: others.firstWhere((p) => targetSeat != null ? _integer(p['seat']) == targetSeat : _integer(p['seat']) == _lastGiftSeat, orElse: () => others.first),
                 giftMode: true,
                 targets: others,
                 onClose: () => Navigator.of(dialogContext).pop(),
@@ -2379,13 +2395,17 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
   Future<bool> _sendGift(String giftId, int toSeat) async {
     final now = DateTime.now().millisecondsSinceEpoch;
     if (_giftCooldownLeft(giftId, now) > 0) {
-      _tableNotice('Bu hediyeyi ${_giftCooldownLeft(giftId, now)} sn sonra tekrar atabilirsin.');
+      _tableNotice('Yeni hediye için ${_giftCooldownLeft(giftId, now)} sn bekle.');
       return false;
     }
     final ok = await _sendChat('gift', giftId, toSeat: toSeat);
     if (ok) {
+      if (toSeat >= 0) _lastGiftSeat = toSeat;
       final big = _kGifts.any((g) => g.id == giftId && g.style == 'big');
-      _giftCooldownUntil[giftId] = DateTime.now().millisecondsSinceEpoch + (big ? 6000 : 3000);
+      final at = DateTime.now().millisecondsSinceEpoch;
+      _giftCooldownUntil[giftId] = at + (big ? 6000 : 3000);
+      final wait = big ? 10000 : 5000;
+      _giftGlobalUntil = at + (toSeat == -1 ? math.min(10000, (wait * 1.5).round()) : wait);
       if (mounted) setState(() {});
     }
     return ok;
@@ -4614,29 +4634,9 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
           _moveRackTileToSlot(data, slot, insertAfter: after);
         }
       },
-      builder: (context, candidates, rejected) => Stack(
-        fit: StackFit.expand,
-        clipBehavior: Clip.none,
-        children: [
-          content,
-          IgnorePointer(
-            child: ValueListenableBuilder<int>(
-              valueListenable: _hoverSlotN,
-              builder: (context, hover, _) {
-                final active = candidates.isNotEmpty || hover == slot;
-                if (!active) return const SizedBox.shrink();
-                return DecoratedBox(
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(9),
-                    border: Border.all(color: const Color(0xFFFFD45A), width: 1.6),
-                    color: const Color(0xFFFFD45A).withValues(alpha: .10),
-                  ),
-                );
-              },
-            ),
-          ),
-        ],
-      ),
+      // Sahip geri bildirimi (13 Aralık): sürüklerken ıstakada sarı çerçeve/iz kalmaz.
+      // Hedefi parmaktaki taşın kendisi gösterir; bırakınca taş yerine yumuşakça oturur.
+      builder: (context, candidates, rejected) => content,
     );
   }
 
@@ -9924,17 +9924,124 @@ class _PlayerCardBodyState extends State<_PlayerCardBody> {
 
   String? _sentFlash;
   static final List<String> _recent = <String>[];
+  bool _all = false;
+  static const _favDefaults = ['tea', 'rose', 'heart', 'simit', 'slipper', 'tomato', 'davul', 'kiss'];
+
+  List<String> get _quickIds {
+    final known = {for (final g in _kGifts) g.id};
+    final out = <String>[];
+    for (final id in [..._recent, ..._favDefaults]) {
+      if (known.contains(id) && !out.contains(id)) out.add(id);
+      if (out.length == 8) break;
+    }
+    return out;
+  }
+
+  Widget _quickGiftStrip() {
+    final targets = widget.targets.isNotEmpty ? widget.targets : [widget.player];
+    final byId = {for (final g in _kGifts) g.id: g};
+    return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Row(children: [
+        const OkxIconView(OkxIcon.gift, size: 20),
+        const SizedBox(width: 6),
+        const Text('Hediye', style: TextStyle(fontFamily: OkeyXFonts.number, fontSize: 14, color: OkeyXColors.gold)),
+        const SizedBox(width: 10),
+        // Kime: küçük avatarlar (seçili altın halkalı).
+        Expanded(
+          child: SizedBox(
+            height: 40,
+            child: ListView(scrollDirection: Axis.horizontal, children: [
+              if (targets.length > 1)
+                _miniTarget(const Icon(Icons.groups_rounded, size: 18, color: OkeyXColors.gold), 'Herkese', _everyone, () => setState(() => _everyone = true)),
+              for (final p in targets)
+                _miniTarget(
+                  OkxAvatar(name: '${p['name'] ?? 'Oyuncu'}', imageUrl: t._avatarUrlOf(p), size: 30),
+                  '${p['name'] ?? 'Oyuncu'}',
+                  !_everyone && _i(p['seat']) == _i(_target['seat']),
+                  () => setState(() {
+                    _everyone = false;
+                    _target = p;
+                  }),
+                ),
+            ]),
+          ),
+        ),
+        _closeButton(),
+      ]),
+      const SizedBox(height: 6),
+      SizedBox(
+        height: 66,
+        child: ValueListenableBuilder<int>(
+          valueListenable: t._nowMsNotifier,
+          builder: (context, _, __) {
+            final now = DateTime.now().millisecondsSinceEpoch;
+            return Row(children: [
+              for (final id in _quickIds)
+                if (byId[id] != null)
+                  Expanded(child: Padding(padding: const EdgeInsets.symmetric(horizontal: 2.5), child: _giftCell(byId[id]!, t._giftCooldownLeft(id, now)))),
+              const SizedBox(width: 4),
+              GestureDetector(
+                onTap: () => setState(() => _all = true),
+                child: Container(
+                  width: 52,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(14),
+                    gradient: const LinearGradient(colors: [Color(0xFFFFE08A), Color(0xFFE9A93A)]),
+                  ),
+                  child: const Column(mainAxisSize: MainAxisSize.min, children: [
+                    Icon(Icons.apps_rounded, size: 20, color: Color(0xFF2A1A05)),
+                    Text('TÜMÜ', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w900, color: Color(0xFF2A1A05))),
+                  ]),
+                ),
+              ),
+            ]);
+          },
+        ),
+      ),
+    ]);
+  }
+
+  Widget _miniTarget(Widget child, String label, bool selected, VoidCallback onTap) => GestureDetector(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.only(right: 6),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 140),
+            padding: const EdgeInsets.fromLTRB(3, 3, 9, 3),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(20),
+              color: selected ? OkeyXColors.gold.withValues(alpha: .22) : Colors.white.withValues(alpha: .05),
+              border: Border.all(color: selected ? OkeyXColors.gold : Colors.white12, width: selected ? 1.6 : 1),
+            ),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              SizedBox(width: 30, height: 30, child: ClipOval(child: Center(child: child))),
+              const SizedBox(width: 5),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 70),
+                child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, color: selected ? OkeyXColors.gold : OkeyXColors.muted)),
+              ),
+            ]),
+          ),
+        ),
+      );
 
   @override
   Widget build(BuildContext context) {
     final screen = MediaQuery.sizeOf(context);
-    final width = _gifts ? math.min(520.0, math.max(340.0, screen.width * .46)) : math.min(340.0, math.max(270.0, screen.width * .40));
+    final width = _gifts ? math.min(440.0, math.max(320.0, screen.width * .40)) : math.min(340.0, math.max(270.0, screen.width * .40));
+    if (_gifts && !_all) {
+      // Hızlı şerit (sahip kararı): kime + son/sevilen 8 hediye + Tümü. Masayı kapatmaz.
+      return SizedBox(
+        width: math.min(620.0, screen.width * .62),
+        child: OkxPanel(padding: const EdgeInsets.fromLTRB(12, 8, 10, 10), child: _quickGiftStrip()),
+      );
+    }
     if (_gifts) {
-      // Hediye paneli: ekranın sağında tam boy; ızgara kalan alanı doldurur ve kayar
-      // (eskiden 150 px'lik kutuda üçüncü sıra yarım kalıyordu).
+      // Tümü: ekranın ~1/3'ü kadar küçük panel; ızgara içinde kayar.
       return SizedBox(
         width: width,
-        height: screen.height - 24,
+        height: math.min(screen.height * .66, 400.0),
         child: OkxPanel(padding: const EdgeInsets.fromLTRB(12, 10, 12, 10), child: _giftView()),
       );
     }
@@ -10153,8 +10260,8 @@ class _PlayerCardBodyState extends State<_PlayerCardBody> {
     final targetName = _everyone ? 'masadaki herkese' : '${_target['name'] ?? 'Oyuncu'} adlı oyuncuya';
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Row(children: [
-        if (!widget.giftMode) ...[
-          OkxRoundIconButton(icon: OkxIcon.back, size: 30, onTap: () => setState(() => _gifts = false)),
+        if (!widget.giftMode || _all) ...[
+          OkxRoundIconButton(icon: OkxIcon.back, size: 30, onTap: () => setState(() => _all ? _all = false : _gifts = false)),
           const SizedBox(width: 8),
         ],
         const OkxIconView(OkxIcon.gift, size: 26),
@@ -11222,7 +11329,7 @@ class _TurnRingPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final r = Offset.zero & size;
-    final stroke = size.width * .045;
+    final stroke = (size.width * .035).clamp(2.0, 4.0);
     final rect = r.deflate(stroke);
     final color = danger ? const Color(0xFFFF4D5E) : const Color(0xFF7CF2B8);
     canvas.drawArc(rect, 0, math.pi * 2, false, Paint()

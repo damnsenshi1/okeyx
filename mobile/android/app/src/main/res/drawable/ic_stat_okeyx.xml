@@ -1,12 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Bildirim simgesi: OkeyX logosu (kırmızı taş + altın X) tek renk silüet. Android beyaza boyar. -->
+<!-- Bildirim simgesi: orijinal OKEYX logosunun silüeti — üstte "1 0 1" üç taş,
+     altta kalın X. Android küçük simgeyi tek renge boyar; renkli logo ise
+     bildirimin sağında (büyük simge / görsel) görünür. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
     android:viewportWidth="24"
     android:viewportHeight="24">
-    <path
-        android:fillColor="#FFFFFFFF"
-        android:fillType="evenOdd"
-        android:pathData="M6.2,1.6h11.6c1.7,0 3,1.3 3,3v14.8c0,1.7 -1.3,3 -3,3H6.2c-1.7,0 -3,-1.3 -3,-3V4.6c0,-1.7 1.3,-3 3,-3zM6.2,3.4c-0.7,0 -1.2,0.5 -1.2,1.2v14.8c0,0.7 0.5,1.2 1.2,1.2h11.6c0.7,0 1.2,-0.5 1.2,-1.2V4.6c0,-0.7 -0.5,-1.2 -1.2,-1.2zM8.1,6.3l1.5,-1.5 2.4,2.4 2.4,-2.4 1.5,1.5 -2.4,2.4 2.4,2.4 -1.5,1.5 -2.4,-2.4 -2.4,2.4 -1.5,-1.5 2.4,-2.4z" />
+    <!-- Sol taş (hafif sola yatık) -->
+    <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd"
+        android:pathData="M3.1,3.4l4.6,-0.8c0.5,-0.1 0.9,0.2 1,0.7l1,5.6c0.1,0.5 -0.2,0.9 -0.7,1l-4.6,0.8c-0.5,0.1 -0.9,-0.2 -1,-0.7l-1,-5.6c-0.1,-0.5 0.2,-0.9 0.7,-1zM6.2,7.6a0.8,0.8 0,1 0,0.28 1.58a0.8,0.8 0,1 0,-0.28 -1.58z" />
+    <!-- Orta taş -->
+    <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd"
+        android:pathData="M9.6,1h4.8c0.5,0 0.9,0.4 0.9,0.9v6.4c0,0.5 -0.4,0.9 -0.9,0.9H9.6c-0.5,0 -0.9,-0.4 -0.9,-0.9V1.9C8.7,1.4 9.1,1 9.6,1zM12,5.9a0.85,0.85 0,1 0,0.01 0z" />
+    <!-- Sağ taş (hafif sağa yatık) -->
+    <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd"
+        android:pathData="M16.3,2.6l4.6,0.8c0.5,0.1 0.8,0.5 0.7,1l-1,5.6c-0.1,0.5 -0.5,0.8 -1,0.7l-4.6,-0.8c-0.5,-0.1 -0.8,-0.5 -0.7,-1l1,-5.6c0.1,-0.5 0.5,-0.8 1,-0.7zM17.8,7.6a0.8,0.8 0,1 0,-0.28 1.58a0.8,0.8 0,1 0,0.28 -1.58z" />
+    <!-- Kalın X -->
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M4.6,11.2h4.3l3.1,3.6l3.1,-3.6h4.3l-5.2,5.9l5.4,6.1h-4.3l-3.3,-3.8l-3.3,3.8H4.4l5.4,-6.1z" />
 </vector>

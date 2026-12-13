@@ -1280,6 +1280,8 @@ class Phase4Service:
                     from .food import on_slot as _food_on_slot
                     drop=_food_on_slot(a,float(out.get("multiplier",0) or 0),int(time.time()))
                     if drop:out["food_drop"]=drop
+                    from .food import chest as _food_chest
+                    out["food_chest"]=_food_chest(a)
                 except Exception:
                     pass
                 # Sosyal salon: odaya kazanç, büyük kazanç duyurusu, günlük sıralama.

@@ -26,7 +26,7 @@ permissions:
 
 jobs:
   mobil:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04  # 26.04 imajında emülatör uygulama açılınca çöküyor (9 Aralık'tan beri tur 0/12)
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
@@ -133,6 +133,33 @@ jobs:
           name: okeyx-derleme-kayitlari
           path: tour_out/
 
+      # Emülatörün yazılım GPU'su (gfxstream/SwiftShader) uygulamanın Impeller-OpenGLES
+      # çizimini kaldıramıyor: uygulama ilk kareyi çizerken emülatörün kendisi düşüyor
+      # ("bad color buffer handle"). Aralık 2026 teşhisi: aynı uygulama Impeller kapalıyken
+      # emülatörde sorunsuz açılıyor, boş bir Flutter uygulaması da Impeller ile açılıyor.
+      # Bu yüzden emülatör turu, yayın APK'sıyla AYNI kodun yalnız çizim motoru Skia'ya
+      # alınmış x64 kopyasıyla koşar. Yayınlanan APK değişmez; gerçek cihaz testi ayrıca yapılır.
+      - name: Emülatör turu için APK (aynı kod, Impeller kapalı)
+        working-directory: mobile
+        shell: bash
+        run: |
+          set -e
+          mkdir -p build/emu
+          cp build/app/outputs/flutter-apk/app-release.apk build/emu/yayin.apk
+          cp android/app/src/main/AndroidManifest.xml build/emu/AndroidManifest.yedek
+          python3 -c "p='android/app/src/main/AndroidManifest.xml';s=open(p).read();s=s.replace('</application>','<meta-data android:name=\"io.flutter.embedding.android.EnableImpeller\" android:value=\"false\" />\n</application>',1);open(p,'w').write(s)"
+          BUILD=$(grep '^version:' pubspec.yaml | sed 's/.*+//'); VNAME=$(grep '^version:' pubspec.yaml | awk '{print $2}' | sed 's/+.*//')
+          ok=0
+          for i in 1 2 3; do
+            flutter build apk --release --target-platform android-x64 --dart-define-from-file=app_config.json --dart-define=OKEYX_BUILD=$BUILD --dart-define=OKEYX_VERSION=$VNAME --dart-define=OKEYX_PREVIEW=${{ github.ref != 'refs/heads/main' }} >> ../tour_out/derleme_emu.txt 2>&1 && ok=1 && break
+            sleep $((i*45))
+          done
+          cp build/app/outputs/flutter-apk/app-release.apk build/emu/emulator.apk
+          cp build/emu/AndroidManifest.yedek android/app/src/main/AndroidManifest.xml
+          cp build/emu/yayin.apk build/app/outputs/flutter-apk/app-release.apk
+          [ "$ok" = 1 ] || { echo "::error::Emülatör APK'sı derlenemedi"; exit 1; }
+          echo "OKEYX_GATE_APK=mobile/build/emu/emulator.apk" >> "$GITHUB_ENV"
+
       - name: APK boyutu
         run: |
           ls -la mobile/build/app/outputs/flutter-apk/app-release.apk | tee tour_out/apk_boyutu.txt
@@ -196,6 +223,13 @@ jobs:
           path: mobile/build/sembol/
           retention-days: 90
 
+      # Deneme APK'sı: yayından önce sahibin kendi telefonunda denemesi için (yayın değildir).
+      - uses: actions/upload-artifact@v4
+        with:
+          name: okeyx-deneme-apk
+          path: mobile/build/app/outputs/flutter-apk/app-release.apk
+          retention-days: 14
+
       - name: KVM aç (emülatör hızı için)
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -211,13 +245,12 @@ jobs:
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 33
-          emulator-build: 11237101
           target: google_apis
           arch: x86_64
           profile: pixel_6
           disable-animations: true
           emulator-boot-timeout: 900
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -memory 2048 -cores 2 -feature -Vulkan
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -memory 3072 -cores 2 -feature -Vulkan
           script: bash mobile/tool/emulator_gate.sh
 
       - name: Emülatör turu (2. deneme)
@@ -240,6 +273,7 @@ jobs:
         run: |
           echo "## Emülatör ve gerçek sunucu bağlantısı" >> "$GITHUB_STEP_SUMMARY"
           echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Not: tur, yayın APK'sıyla aynı kodun Impeller kapalı (Skia) x64 kopyasıyla koşar; emülatör GPU'su Impeller-GLES'te düşüyor. Yayın APK'sının Impeller yolu gerçek cihazda ayrıca denenir." >> "$GITHUB_STEP_SUMMARY"
           cat tour_out/kapi.txt 2>/dev/null || true
           echo '```text' >> "$GITHUB_STEP_SUMMARY"
           cat tour_out/kapi.txt 2>/dev/null >> "$GITHUB_STEP_SUMMARY" || true

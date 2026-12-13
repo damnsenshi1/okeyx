@@ -76,8 +76,9 @@ def test_social_transfer_goes_through_core_and_groups(tmp_path):
 def test_push_policy_prefs_and_quiet_hours():
     acc = {'notification_prefs': {}}
     assert push_allowed(acc, 'invite', _ts(2))          # sosyal: gece de çalar
-    assert not push_allowed(acc, 'event', _ts(2))       # tanıtım: gece susar
-    assert push_allowed(acc, 'event', _ts(14))
+    assert not push_allowed(acc, 'season', _ts(2))      # tanıtım: gece susar
+    assert push_allowed(acc, 'season', _ts(14))
+    assert push_allowed(acc, 'daily_ready', _ts(2))     # kendi penceresiyle gönderilir
     assert not push_allowed(acc, 'level', _ts(14))      # push türü değil
     acc = {'notification_prefs': {'gift': False}}
     assert not push_allowed(acc, 'gift_received', _ts(14))
@@ -86,7 +87,7 @@ def test_push_policy_prefs_and_quiet_hours():
     assert not push_allowed(acc, 'invite', _ts(3)) and push_allowed(acc, 'invite', _ts(12))
     assert push_allowed(acc, 'support', _ts(3))         # destek yanıtı hep gelir
     acc = {'notification_prefs': {'quiet': False}}
-    assert push_allowed(acc, 'event', _ts(2))
+    assert push_allowed(acc, 'season', _ts(2))
     acc = {'notification_prefs': {'push': False}}
     assert not push_allowed(acc, 'friend_request', _ts(14))
 
@@ -140,4 +141,23 @@ def test_friend_table_ping_skips_same_table_and_busy_friends(tmp_path, monkeypat
     assert kinds('p2') == []      # aynı masada: "Ali oyunda" gelmez
     assert kinds('p3') == []      # başka masada oyunda: rahatsız edilmez
     assert kinds('p4') == ['friend_table']
+    game.ROOMS.clear(); game.ROOM_META.clear()
+
+
+def test_friend_table_ping_once_per_six_hours_across_rooms(tmp_path, monkeypatch):
+    from app.api import game
+    from app.services.game_runtime import Room
+    s = _store(tmp_path)
+    s.request_friend('p1', 'p2')
+    s.accept_friend('p2', 'p1')
+    s.get('p2')['notifications'] = []
+    monkeypatch.setattr(game, 'STORE', s)
+    game.ROOMS.clear(); game.ROOM_META.clear()
+    for rid in ('oda-1', 'oda-2', 'oda-3'):
+        r = Room(seed=1, random_starter=False)
+        game.ROOMS[rid] = r
+        game._ensure_meta(rid)['player_ids'] = {0: 'p1'}
+        game._ping_friends_table('p1', rid, 'playing', 'Ali oyunda', 'Ali oyuna girdi')
+    rows = [n for n in s.get('p2')['notifications'] if n['kind'] == 'friend_table']
+    assert len(rows) == 1      # yeni masalara girmek tekrar bildirim göndermez
     game.ROOMS.clear(); game.ROOM_META.clear()

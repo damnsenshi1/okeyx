@@ -643,6 +643,11 @@ def _spectator_public_state(room_id:str)->dict:
     # Masa sohbeti izleyiciye yalnız "herkes" ayarında görünür.
     if str(m.get('spectator_chat') or 'all')!='all':state['chat']=[]
     state['spectator_chat_log']=[x for x in m.setdefault('spectator_messages',[])[-30:] if not x.get('deleted')]
+    # Senkron: izleyici saati sunucu saatine göre düzeltir; tahmin penceresi de
+    # her yayında güncel gelir (eskiden yalnız HTTP yanıtında vardı, soket eski kalıyordu).
+    room=ROOMS.get(room_id)
+    state['server_ms']=int(time.time()*1000)
+    state['can_predict']=bool(room and room.state.started and room.state.phase not in ('waiting','finished') and int(room.state.turn_no)<=2)
     return state
 
 def _kick_spectator(room_id:str,player_id:str,code:str)->None:
@@ -1039,6 +1044,21 @@ def _room_people(room_id:str)->set[str]:
     return people
 
 
+AFK_STRIKES_FOR_BOT=3
+GIFT_GLOBAL_S=5.0        # küçük hediyeden sonra herhangi bir hediye için bekleme
+GIFT_GLOBAL_BIG_S=10.0   # tam ekran gösteriden sonra
+
+
+def gift_global_wait(gift_id:str,everyone:bool=False)->float:
+    big=str(GIFT_CATALOG.get(gift_id,{}).get('style'))=='big'
+    wait=GIFT_GLOBAL_BIG_S if big else GIFT_GLOBAL_S
+    # Sahip: bekleme 5–10 sn arası olsun, fazla uzun olmasın.
+    return min(10.0,wait*1.5) if everyone else wait
+
+
+FRIEND_TABLE_PING_GAP=6*3600
+
+
 def _ping_friends_table(actor_id:str, room_id:str, event:str, title:str, message:str):
     """Arkadaş masa kurunca / oturunca / başlatınca. Oyundaki kişiye telefon push'u gitmez
     (push_to_player çevrimiçiysen 0 döner); ikisine de uygulama içi kayıt düşer.
@@ -1053,7 +1073,9 @@ def _ping_friends_table(actor_id:str, room_id:str, event:str, title:str, message
         # Aynı masadaki (oyuncu ya da izleyici) arkadaşa "X oyunda" denmez; o zaten orada.
         # Başka bir masada oyun oynayan arkadaş da rahatsız edilmez (oyun sonrası zilde de birikmez).
         if fid in same_room or _seated_in_active_game(fid):continue
-        other=STORE.get(fid)
+        # STORE.get kopya döndürür: kısıtlama kaydı kalıcı olsun diye asıl kayıt kullanılır
+        # (eskiden kayıt kopyaya yazılıyordu, 20 dk sınırı hiç işlemiyordu → her girişte bildirim).
+        other=(STORE._data.get('accounts') or {}).get(fid)
         if not other:continue
         prefs=other.get('notification_prefs') or {}
         if prefs.get('friend') is False or prefs.get('friend_table') is False:
@@ -1061,9 +1083,12 @@ def _ping_friends_table(actor_id:str, room_id:str, event:str, title:str, message
         meta=other.setdefault('notif_meta',{})
         recent=meta.setdefault('friend_table',{})
         key=f'{event}:{room_id}:{actor_id}'
-        if now-float(recent.get(key,0) or 0)<20*60:
+        # Aynı arkadaştan en fazla 6 saatte bir: her masaya girişte/oyuna başlayışta
+        # arkadaşlara tekrar tekrar "X oyunda" gitmesin (sahip geri bildirimi 13 Aralık).
+        actor_key=f'actor:{actor_id}'
+        if now-float(recent.get(actor_key,0) or 0)<FRIEND_TABLE_PING_GAP:
             continue
-        recent[key]=now
+        recent[key]=now;recent[actor_key]=now
         if len(recent)>40:
             for old in list(recent)[:10]:
                 recent.pop(old,None)
@@ -2208,6 +2233,10 @@ async def table_chat(room_id:str,body:ChatIn):
         gift_cd=m.setdefault('gift_cooldowns',{});cd_key=f"{body.seat}:{value}"
         if _now()-float(gift_cd.get(cd_key,0.0))<float(GIFT_CATALOG[value].get('cooldown_s',GIFT_COOLDOWN_S)):
             raise HTTPException(429,'gift_cooldown')
+        # Kişi başı genel bekleme (hangi hediye olursa olsun): bir hediye atınca
+        # başka hediyeye basarak 20 tane art arda atılamaz (sunucu ve masa akıcılığı için).
+        if _now()<float(gift_cd.get(f"{body.seat}:*",0.0)):
+            raise HTTPException(429,'gift_cooldown')
         _chat_rate_limit(m,body.reconnect_token,body.kind)
         gift_id=value
         from_id=m['player_ids'].get(body.seat);to_id=None if table_gift else m['player_ids'].get(body.to_seat)
@@ -2243,6 +2272,7 @@ async def table_chat(room_id:str,body:ChatIn):
     event=_append_chat(room_id,body.seat,body.kind,value,body.to_seat)
     if body.kind=='gift':
         m.setdefault('gift_cooldowns',{})[f"{body.seat}:{gift_id}"]=_now()
+        m['gift_cooldowns'][f"{body.seat}:*"]=_now()+gift_global_wait(gift_id,body.to_seat==-1)
         event['gift_id']=gift_id
         event['style']=str(GIFT_CATALOG[gift_id].get('style','float'))
     _touch(room_id)
@@ -2412,7 +2442,8 @@ async def room_watchdog():
                         changed=True
                         if result.ok:
                             m['afk_strikes'][seat]=m['afk_strikes'].get(seat,0)+1
-                            if m['afk_strikes'][seat]>=2:room.takeover_by_bot(seat,'afk')
+                            # Sahip kararı: üst üste 3 sırada süre dolarsa bot devralır (öncesinde otomatik hamle).
+                            if m['afk_strikes'][seat]>=AFK_STRIKES_FOR_BOT:room.takeover_by_bot(seat,'afk')
                         else:
                             room.state.log.append(f'WATCHDOG_TIMEOUT_RETRY seat={seat} code={result.code}')
                             room._set_turn_deadline()

@@ -11,6 +11,7 @@ import 'package:flutter/services.dart';
 import '../../core/app_theme.dart';
 import '../../core/game_audio.dart';
 import '../lobby/lobby_api.dart';
+import 'neighbor_help_sheet.dart';
 import 'fun_art.dart';
 import 'fun_fx.dart';
 import 'mascot_poses.dart';
@@ -58,7 +59,7 @@ String _err(String code) => switch (code) {
       'nothing_ready' => 'Toplanacak ürün yok.',
       'already_watered' => 'Bu tarla zaten sulandı.',
       'already_helped_today' => 'Bu arkadaşına bugün zaten yardım ettin.',
-      'nothing_to_help' => 'Arkadaşının sulanacak tarlası yok.',
+      'nothing_to_help' => 'Komşunun şu an yardıma ihtiyacı yok; biraz sonra tekrar bak.',
       'friends_only' => 'Yalnız arkadaşlarının çiftliğine yardım edebilirsin.',
       'animal_max' => 'Bu hayvandan en fazla sayıya ulaştın.',
       'plot_max' => 'Bütün tarlalar açık.',
@@ -102,9 +103,11 @@ const _plotRects = <List<double>>[
   [.1722, .4697, .3917, .6408], [.3989, .4697, .6112, .6408], [.6178, .4697, .8373, .6408],
   [.1029, .6567, .3660, .8927], [.3738, .6567, .6292, .8927], [.6382, .6567, .8959, .8927],
 ];
-// Hayvan yerleri (merkez x, ayak y): tavuklar kümesin önünde, inekler ahırın yanında.
-const _chickenSpots = <Offset>[Offset(.885, .50), Offset(.935, .585), Offset(.845, .615)];
-const _cowSpots = <Offset>[Offset(.075, .66), Offset(.115, .50)];
+// Hayvan yerleri (merkez x, ayak y). Her hayvanın kendi şeridi var, gövdeler
+// üst üste binmez: tavuklar kümesin altında sağ kenarda kademeli, inekler ahırın
+// yanında biri arkada (küçük) biri önde. Çizim sırası ayak y'sine göre (öndeki üstte).
+const _chickenSpots = <Offset>[Offset(.947, .555), Offset(.968, .725), Offset(.944, .895)];
+const _cowSpots = <Offset>[Offset(.098, .575), Offset(.058, .985)];
 const _sceneAspect = 1672 / 941;
 
 class _FunVillageScreenState extends State<FunVillageScreen> with TickerProviderStateMixin {
@@ -113,6 +116,9 @@ class _FunVillageScreenState extends State<FunVillageScreen> with TickerProvider
   Map<String, dynamic> _pets = const {};
   Map<String, dynamic> _farm = const {};
   Map<String, dynamic> _food = const {};
+  // Çiftlik hayvanı kısa animasyonları: id -> (eat|joy|talk, başlangıç).
+  final Map<String, (String, DateTime)> _animalFx = {};
+  void _animalAct(Object? id, String act) => setState(() => _animalFx['$id'] = (act, DateTime.now()));
   String _petKind = '';
   bool _busy = false;
   bool _loaded = false;
@@ -545,17 +551,21 @@ class _FunVillageScreenState extends State<FunVillageScreen> with TickerProvider
     if (out == null) return;
     HapticFeedback.lightImpact();
     _stage(action);
+    final cat = kind == 'cat';
     switch (action) {
       case 'feed':
-        _sfx('gift_coffee', .6);
-        Future<void>.delayed(const Duration(milliseconds: 500), () => _sfx('gift_pop', .45));
+        // Kap yere konur, çıtır çıtır yer, sonra memnun bir ses.
+        _sfx('pet_crunch', .75);
+        Future<void>.delayed(const Duration(milliseconds: 1500), () => _sfx(cat ? 'pet_purr' : 'pet_lap', .55));
         _floater('stage', const Offset(.5, .28), '-1', icon: 'pet_food', color: Colors.white);
       case 'play':
-        _sfx('drop_bounce', .7);
+        _sfx('pet_squeak', .7);
+        Future<void>.delayed(const Duration(milliseconds: 650), () => _sfx(cat ? 'pet_meow' : 'pet_bark', .6));
       case 'bath':
-        _sfx('gift_splash', .65);
+        _sfx('pet_bubbles', .7);
       default:
-        _sfx('gift_kiss', .6);
+        _sfx('pet_love', .7);
+        Future<void>.delayed(const Duration(milliseconds: 900), () => _sfx(cat ? 'pet_purr' : 'pet_bark', cat ? .6 : .45));
     }
     final pet = _m(out['pet']);
     if (pet.isNotEmpty) {
@@ -622,7 +632,7 @@ class _FunVillageScreenState extends State<FunVillageScreen> with TickerProvider
                     actionKey: _stageKey,
                     onTap: () {
                       _lastTouch = DateTime.now();
-                      _sfx(kind == 'cat' ? 'gift_squeak' : 'gift_pop', .5);
+                      _sfx(sleeping ? 'pet_yawn' : (kind == 'cat' ? 'pet_meow' : 'pet_bark'), .5);
                       HapticFeedback.selectionClick();
                       _stage('tap');
                       _particles('stage', const Offset(.4, .42), 'hearts', count: 6, size: 200);
@@ -1038,7 +1048,9 @@ class _FunVillageScreenState extends State<FunVillageScreen> with TickerProvider
       if (out == null) return;
       final items = _m(out['items']);
       HapticFeedback.mediumImpact();
-      _sfx(kind == 'chicken' ? 'gift_egg' : 'coin_count', .75);
+      _animalAct(a['id'], 'joy');
+      _sfx(kind == 'chicken' ? 'farm_cluck' : 'farm_moo', .7);
+      Future<void>.delayed(const Duration(milliseconds: 380), () => _sfx(kind == 'chicken' ? 'gift_egg' : 'coin_count', .6));
       _particles('farm', at, kind == 'chicken' ? 'feathers' : 'sparkles', count: 12, size: 180);
       _floater('farm', at - const Offset(0, .06), '+${_i(items['egg']) + _i(items['milk'])}', icon: kind == 'chicken' ? 'egg' : 'milk', color: Colors.white);
       Future<void>.delayed(const Duration(milliseconds: 280), () {
@@ -1052,16 +1064,18 @@ class _FunVillageScreenState extends State<FunVillageScreen> with TickerProvider
       final out = await _run(() => widget.api.farmOp('feed_animals', kind: '${a['id']}'));
       if (out == null) return;
       HapticFeedback.lightImpact();
-      _sfx(kind == 'chicken' ? 'gift_chicken' : 'gift_pop', .7);
-      Future<void>.delayed(const Duration(milliseconds: 240), () {
-        if (mounted) _sfx('gift_pop', .4);
+      _animalAct(a['id'], 'eat');
+      _sfx('farm_munch', .75);
+      Future<void>.delayed(const Duration(milliseconds: 1400), () {
+        if (mounted) _sfx(kind == 'chicken' ? 'farm_cluck' : 'farm_moo', .55);
       });
       _particles('farm', at, 'crumbs', count: 14, size: 150);
       _floater('farm', at - const Offset(0, .05), '-1', icon: 'feed', color: Colors.white);
       await _load(silent: true);
       return;
     }
-    _sfx(kind == 'chicken' ? 'gift_chicken' : 'gift_pop', .5);
+    _animalAct(a['id'], 'talk');
+    _sfx(kind == 'chicken' ? 'farm_cluck' : 'farm_moo', .6);
     _particles('farm', at, 'hearts', count: 5, size: 120);
     final next = math.max(0, _i(a['seconds_to_next']) - _since);
     _toast('${a['name']}: sıradaki ${kind == 'chicken' ? 'yumurta' : 'süt'} ${_dur(next)} sonra • yemde ${_i(a['left_in_feed'])} ürün kaldı');
@@ -1071,7 +1085,11 @@ class _FunVillageScreenState extends State<FunVillageScreen> with TickerProvider
     final out = await _run(() => widget.api.farmOp('feed_animals'));
     if (out == null) return;
     HapticFeedback.lightImpact();
-    _sfx('gift_chicken', .7);
+    for (final id in _l(out['fed'])) {
+      _animalAct(id is Map ? id['id'] : id, 'eat');
+    }
+    _sfx('farm_munch', .75);
+    Future<void>.delayed(const Duration(milliseconds: 1300), () => _sfx('farm_moo', .45));
     _floater('farm', const Offset(.5, .5), '-${_l(out['fed']).length}', icon: 'feed', color: Colors.white);
     await _load(silent: true);
   }
@@ -1097,7 +1115,8 @@ class _FunVillageScreenState extends State<FunVillageScreen> with TickerProvider
     final out = await _run(() => widget.api.farmOp('buy_animal', kind: kind));
     if (out == null) return;
     HapticFeedback.mediumImpact();
-    _sfx(kind == 'chicken' ? 'gift_chicken' : 'reward', .8);
+    _sfx(kind == 'chicken' ? 'farm_cluck' : 'farm_moo', .8);
+    Future<void>.delayed(const Duration(milliseconds: 500), () => _sfx('reward', .6));
     widget.onWalletChanged?.call();
     await _load(silent: true);
   }
@@ -1124,31 +1143,14 @@ class _FunVillageScreenState extends State<FunVillageScreen> with TickerProvider
   }
 
   Future<void> _helpFriend() async {
-    if (widget.friends.isEmpty) {
-      _toast('Komşu yardımı için önce arkadaş ekle.');
-      return;
-    }
-    final id = await showModalBottomSheet<String>(
-      context: context,
-      backgroundColor: const Color(0xFF1E0B45),
-      builder: (c) => SafeArea(
-        child: ListView(shrinkWrap: true, padding: const EdgeInsets.all(12), children: [
-          const Text('KİMİN TARLASINI SULAYALIM?', style: TextStyle(fontWeight: FontWeight.w900, color: _gold)),
-          for (final f in widget.friends)
-            ListTile(
-              leading: const Icon(Icons.water_drop_rounded, color: Color(0xFF7FD3FF)),
-              title: Text('${f['name'] ?? 'Arkadaş'}'),
-              onTap: () => Navigator.pop(c, '${f['id'] ?? f['player_id'] ?? ''}'),
-            ),
-        ]),
-      ),
-    );
+    final id = await showNeighborHelp(context, widget.api, fallbackFriends: [for (final f in widget.friends) _m(f)]);
     if (id == null || id.isEmpty) return;
     final out = await _run(() => widget.api.farmOp('help', friendId: id));
     if (out != null) {
-      _sfx('gift_splash');
+      final animals = out['kind'] == 'animals';
+      _sfx(animals ? 'pet_purr' : 'gift_splash');
       _floater('farm', const Offset(.5, .5), '+${_money(_i(out['salon_chips_gained']))}', icon: 'chip', color: _violet);
-      _toast('Arkadaşının tarlasını suladın.');
+      _toast(animals ? 'Komşunun hayvanlarına baktın, ürünleri erken gelecek.' : 'Komşunun tarlasını suladın.');
     }
   }
 
@@ -1229,18 +1231,22 @@ class _FunVillageScreenState extends State<FunVillageScreen> with TickerProvider
   List<Widget> _animalWidgets(List<Map<String, dynamic>> animals, Size box) {
     final out = <Widget>[];
     final shop = {for (final s in _l(_farm['shop']).map(_m)) '${s['id']}': s};
+    final layers = <(double, Widget)>[];
     for (final kind in const ['cow', 'chicken']) {
       final mine = animals.where((a) => a['kind'] == kind).toList();
       final spots = kind == 'cow' ? _cowSpots : _chickenSpots;
-      final hFrac = kind == 'cow' ? .21 : .14;
       for (var j = 0; j < spots.length; j++) {
         final spot = spots[j];
+        // Arkadaki (yukarıdaki) hayvan biraz küçük: derinlik hissi.
+        final depth = (.82 + (spot.dy - .5) * .45).clamp(.8, 1.05);
+        final hFrac = (kind == 'cow' ? .21 : .14) * depth;
         final ah = box.height * hFrac;
         final aw = ah * (kind == 'cow' ? 484 / 560 : 444 / 560);
         if (j < mine.length) {
           final a = mine[j];
           final at = Offset(spot.dx, spot.dy - hFrac * .55);
-          out.add(Positioned(
+          final fx = _animalFx['${a['id']}'];
+          layers.add((spot.dy, Positioned(
             left: spot.dx * box.width - aw / 2 - 20,
             top: spot.dy * box.height - ah - 34,
             width: aw + 40,
@@ -1258,13 +1264,15 @@ class _FunVillageScreenState extends State<FunVillageScreen> with TickerProvider
                 every: _i(a['every'], fallback: 3600),
                 width: aw,
                 height: ah,
+                act: fx?.$1 ?? '',
+                actAt: fx?.$2,
               ),
             ),
-          ));
+          )));
         } else if (j == mine.length && shop[kind] != null) {
           final s = shop[kind]!;
           final price = _i(s['price']);
-          out.add(Positioned(
+          layers.add((spot.dy, Positioned(
             left: spot.dx * box.width - aw / 2 - 40,
             top: spot.dy * box.height - ah - 6,
             width: aw + 80,
@@ -1301,10 +1309,12 @@ class _FunVillageScreenState extends State<FunVillageScreen> with TickerProvider
                 ]),
               ),
             ),
-          ));
+          )));
         }
       }
     }
+    layers.sort((a, b) => a.$1.compareTo(b.$1));
+    out.addAll(layers.map((e) => e.$2));
     return out;
   }
 
@@ -1428,17 +1438,78 @@ class _PetStage extends StatefulWidget {
 }
 
 class _PetStageState extends State<_PetStage> with TickerProviderStateMixin {
-  late final AnimationController _act = AnimationController(vsync: this, duration: const Duration(milliseconds: 1800));
+  late final AnimationController _act = AnimationController(vsync: this, duration: const Duration(milliseconds: 1800))..addListener(_syncPose);
   String _running = '';
   final List<_Fx> _local = [];
+  // Gerçek animasyon: her eylem bir poz dizisi oynatır; boşta dost kendi kendine
+  // göz kırpar, etrafı merak eder, esner. Poz değişince görsel yumuşak geçer.
+  String _pose = '';
+  Timer? _idleTimer;
+  int _idleStep = 0;
+  static const _idleCycle = ['happy', 'wink', 'happy', 'curious', 'happy', 'attention', 'content', 'yawn'];
+
+  @override
+  void initState() {
+    super.initState();
+    _idleTimer = Timer.periodic(const Duration(milliseconds: 3200), (_) {
+      if (!mounted || _act.isAnimating) return;
+      _idleStep = (_idleStep + 1) % _idleCycle.length;
+      _syncPose();
+    });
+  }
+
+  String _precached = '';
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _precache();
+  }
+
+  void _precache() {
+    if (_precached == widget.kind) return;
+    _precached = widget.kind;
+    // Poz geçişleri takılmasın: dostun tüm pozları önceden belleğe alınır.
+    for (final pose in mascotPoses) {
+      unawaited(precacheImage(ResizeImage(AssetImage(mascotPoseAsset(widget.kind, pose)), height: 700), context, onError: (_, __) {}));
+    }
+  }
+
+  String _sequencePose(String action, double a) => switch (action) {
+        'feed' => a < .14 ? 'request' : (a < .80 ? 'eating' : 'content'),
+        'play' => a < .18 ? 'attention' : (a < .78 ? 'play' : 'celebrate'),
+        'bath' => a < .12 ? 'surprised' : (a < .82 ? 'clean' : 'content'),
+        'tap' => widget.sleeping ? 'yawn' : (a < .5 ? 'surprised' : 'wink'),
+        _ => a < .65 ? 'love' : 'content',
+      };
+
+  void _syncPose() {
+    String next;
+    if (_act.isAnimating && _running.isNotEmpty) {
+      next = _sequencePose(_running, _act.value);
+    } else if (widget.sleeping) {
+      next = 'sleep';
+    } else if (widget.mood == 'hungry') {
+      next = _idleStep.isEven ? 'request' : 'sad';
+    } else if (widget.mood == 'sad') {
+      next = 'sad';
+    } else {
+      next = _idleCycle[_idleStep];
+    }
+    if (next != _pose && mounted) setState(() => _pose = next);
+  }
 
   @override
   void didUpdateWidget(covariant _PetStage old) {
     super.didUpdateWidget(old);
+    if (old.sleeping != widget.sleeping || old.mood != widget.mood || old.kind != widget.kind) {
+      if (old.kind != widget.kind) _precache();
+      WidgetsBinding.instance.addPostFrameCallback((_) => _syncPose());
+    }
     if (old.actionKey != widget.actionKey && widget.action.isNotEmpty) {
       _running = widget.action;
-      _act.duration = Duration(milliseconds: switch (widget.action) { 'feed' => 2200, 'play' => 1800, 'bath' => 1800, 'tap' => 650, _ => 1300 });
-      _act.forward(from: 0);
+      _act.duration = Duration(milliseconds: switch (widget.action) { 'feed' => 2800, 'play' => 2200, 'bath' => 2200, 'tap' => 900, _ => 1700 });
+      _act.forward(from: 0).whenComplete(_syncPose);
       final kind = switch (widget.action) { 'bath' => 'bubbles', 'pet' || 'love' => 'hearts', 'play' => 'sparkles', _ => '' };
       if (kind.isNotEmpty) {
         final fx = _Fx('stage', const Offset(.4, .5), FunParticles(kind: kind, count: kind == 'bubbles' ? 22 : 12, duration: const Duration(milliseconds: 1600)), const Size(320, 320));
@@ -1462,23 +1533,14 @@ class _PetStageState extends State<_PetStage> with TickerProviderStateMixin {
 
   @override
   void dispose() {
+    _idleTimer?.cancel();
     _act.dispose();
     super.dispose();
   }
 
   String get _image {
-    final pose = _running == 'feed'
-        ? 'eating'
-        : _running == 'play'
-            ? 'play'
-            : widget.sleeping
-                ? 'sleep'
-                : widget.mood == 'hungry'
-                    ? 'request'
-                    : widget.mood == 'sad'
-                        ? 'sad'
-                        : 'happy';
-    return mascotPoseAsset(widget.kind, pose);
+    if (_pose.isEmpty) WidgetsBinding.instance.addPostFrameCallback((_) => _syncPose());
+    return mascotPoseAsset(widget.kind, _pose.isEmpty ? (widget.sleeping ? 'sleep' : 'happy') : _pose);
   }
 
   @override
@@ -1565,8 +1627,10 @@ class _PetStageState extends State<_PetStage> with TickerProviderStateMixin {
                 );
               },
               child: AnimatedSwitcher(
-                duration: const Duration(milliseconds: 420),
-                transitionBuilder: (c, a) => FadeTransition(opacity: a, child: ScaleTransition(scale: Tween(begin: .94, end: 1.0).animate(a), child: c)),
+                duration: const Duration(milliseconds: 240),
+                switchInCurve: Curves.easeOut,
+                layoutBuilder: (cur, prev) => Stack(alignment: Alignment.bottomCenter, children: [...prev, if (cur != null) cur]),
+                transitionBuilder: (c, a) => FadeTransition(opacity: a, child: ScaleTransition(scale: Tween(begin: .97, end: 1.0).animate(a), alignment: Alignment.bottomCenter, child: c)),
                 child: Image.asset(
                   _image,
                   key: ValueKey(_image),
@@ -1875,7 +1939,9 @@ class _LockedPlot extends StatelessWidget {
 
 // ═══════════════════════ Çiftlik hayvanı ═══════════════════════
 class _AnimalView extends StatelessWidget {
-  const _AnimalView({required this.kind, required this.clock, required this.phase, required this.hungry, required this.stored, required this.nextIn, required this.every, required this.width, required this.height});
+  const _AnimalView({required this.kind, required this.clock, required this.phase, required this.hungry, required this.stored, required this.nextIn, required this.every, required this.width, required this.height, this.act = '', this.actAt});
+  final String act;
+  final DateTime? actAt;
   final String kind;
   final Animation<double> clock;
   final double phase;
@@ -1893,12 +1959,23 @@ class _AnimalView extends StatelessWidget {
       animation: clock,
       builder: (context, child) {
         final t = clock.value * math.pi * 2;
-        // gezinme: ileri-geri, yön değiştirirken döner
+        // Kısa eylem animasyonu: yem yeme (baş eğip kemirme), sevinç (zıplama), ses (gerinme).
+        final ms = actAt == null ? 99999 : DateTime.now().difference(actAt!).inMilliseconds;
+        final dur = switch (act) { 'eat' => 2600, 'joy' => 1100, 'talk' => 900, _ => 0 };
+        final active = ms < dur;
+        final p = active ? ms / dur : 0.0;
+        final eating = active && act == 'eat';
+        // gezinme: ileri-geri, yön değiştirirken döner (eylem sırasında durur)
+        final still = hungry || active;
         final walk = math.sin(t + phase);
         final dir = math.cos(t + phase) >= 0 ? 1.0 : -1.0;
-        final dx = hungry ? 0.0 : walk * width * (chicken ? .18 : .1);
-        final step = hungry ? 0.0 : (math.sin(t * (chicken ? 14 : 8) + phase)).abs();
-        final peck = chicken && !hungry && ((clock.value * 3 + phase) % 1) < .12;
+        final dx = still ? 0.0 : walk * width * (chicken ? .14 : .05);
+        final step = still ? 0.0 : (math.sin(t * (chicken ? 14 : 8) + phase)).abs();
+        final peck = chicken && !still && ((clock.value * 3 + phase) % 1) < .12;
+        final env = active ? math.sin(math.pi * p) : 0.0;
+        final eatTilt = eating ? (chicken ? .42 : .16) * math.min(1.0, env * 2.2) + .05 * math.sin(ms / 1000 * math.pi * 2 * (chicken ? 5 : 2.4)) * env : 0.0;
+        final hop = active && act == 'joy' ? (math.sin(p * math.pi * 3)).abs() * height * .16 * (1 - p) : 0.0;
+        final stretch = active && act == 'talk' ? 1 + .08 * math.sin(p * math.pi) : 1.0;
         return Stack(clipBehavior: Clip.none, children: [
           // gölge
           Positioned(
@@ -1910,21 +1987,29 @@ class _AnimalView extends StatelessWidget {
           ),
           Positioned(
             left: 20 + dx,
-            bottom: height * .02 + step * height * .035,
+            bottom: height * .02 + step * height * .035 + hop,
             width: width,
             height: height,
             child: Transform.rotate(
-              angle: peck ? .35 * dir : (hungry ? -.04 : 0),
+              angle: eating ? eatTilt * dir : (peck ? .35 * dir : (hungry ? -.04 : 0)),
               alignment: Alignment.bottomCenter,
               child: Transform(
-                alignment: Alignment.center,
-                transform: Matrix4.diagonal3Values(dir, 1, 1),
+                alignment: Alignment.bottomCenter,
+                transform: Matrix4.diagonal3Values(dir * (2 - stretch), stretch, 1),
                 child: hungry
                     ? ColorFiltered(colorFilter: const ColorFilter.matrix(<double>[.75, .2, .05, 0, 0, .1, .8, .05, 0, 0, .1, .2, .65, 0, 0, 0, 0, 0, 1, 0]), child: child)
                     : child,
               ),
             ),
           ),
+          if (eating)
+            Positioned(
+              left: 20 + width * (dir > 0 ? .62 : .08),
+              bottom: 0,
+              width: width * .32,
+              height: width * .32,
+              child: Opacity(opacity: math.min(1.0, env * 3), child: FunArt('feed', size: width * .32)),
+            ),
           // durum balonu
           Positioned(
             left: 20 + dx + width / 2 - 26,

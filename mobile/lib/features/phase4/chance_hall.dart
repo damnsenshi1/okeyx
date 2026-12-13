@@ -10,6 +10,7 @@ import '../../core/app_theme.dart';
 import '../../core/game_audio.dart';
 import '../lobby/lobby_api.dart';
 import 'slot_social.dart';
+import '../fun/food_reward.dart';
 import '../../design/okx_assets.dart';
 import '../../widgets/okx_ds.dart';
 import '../../widgets/okx_kit.dart';
@@ -308,6 +309,36 @@ class _SlotDialogState extends State<SlotDialog> with TickerProviderStateMixin {
     _poolRules = pools.isNotEmpty ? pools : _map(widget.config['pool_rules']);
     _room = SlotRoomController(widget.api)..addListener(_onRoom);
     unawaited(_room.start());
+    unawaited(_loadChest());
+  }
+
+  // Slottan düşen mama/yem önce bu sandıkta birikir; dokununca envantere geçer.
+  Map<String, dynamic> _chest = const {};
+  bool _chestBusy = false;
+
+  Future<void> _loadChest() async {
+    try {
+      final f = await widget.api.food();
+      if (mounted && f['ok'] != false) setState(() => _chest = _map(f['chest']));
+    } catch (_) {}
+  }
+
+  Future<void> _openChest() async {
+    if (_chestBusy) return;
+    _chestBusy = true;
+    try {
+      final out = await widget.api.claimFoodChest();
+      if (!mounted) return;
+      setState(() => _chest = _map(_map(out['food'])['chest']));
+      if (out['ok'] == true) {
+        _sfx('reward', .85);
+        if (widget.vibrationEnabled) unawaited(HapticFeedback.mediumImpact());
+        await showFoodRewardSplash(context, _map(out['got']), title: 'SANDIK AÇILDI!', subtitle: 'Slottan biriken ödüller dostuna ve çiftliğine gitti.');
+      }
+    } catch (_) {
+    } finally {
+      _chestBusy = false;
+    }
   }
 
   // Sosyal salon: odadaki oyuncular, sohbet, büyük kazanç şeridi, günlük sıralama.
@@ -480,6 +511,7 @@ class _SlotDialogState extends State<SlotDialog> with TickerProviderStateMixin {
 
   String _resultNote(Map<String, dynamic> out, List<Map<String, dynamic>> wins, Map<String, dynamic> jackpot, int payout, double mult) {
     final food = _foodDrop(_map(out['food_drop']));
+    if (out['food_chest'] is Map) _chest = _map(out['food_chest']);
     if (jackpot.isNotEmpty) {
       final pool = jackpot['pool'] == 'mini' ? 'MİNİ HAVUZ' : 'SÜPER HAVUZ';
       return '$pool! ${_int(jackpot['count'])} × ${_slotSymbolNames['${jackpot['symbol']}']} • havuzun %${_decimal((_d(jackpot['percent']) * 100))}\'i • +${_compact(payout)} JETON$food';
@@ -495,7 +527,7 @@ class _SlotDialogState extends State<SlotDialog> with TickerProviderStateMixin {
       if (_int(drop['pet_food']) > 0) '+${_int(drop['pet_food'])} MAMA',
       if (_int(drop['feed']) > 0) '+${_int(drop['feed'])} YEM',
     ];
-    return parts.isEmpty ? '' : '  •  ${parts.join('  ')}';
+    return parts.isEmpty ? '' : '  •  SANDIĞA ${parts.join('  ')}';
   }
 
   void _showBig(String kind, int amount) {
@@ -668,6 +700,16 @@ class _SlotDialogState extends State<SlotDialog> with TickerProviderStateMixin {
                       _seatColumn(side(2), outer.maxHeight),
                     ]),
                     Positioned(top: 0, left: 90, right: 90, child: IgnorePointer(child: Center(child: SlotTicker(rows: _room.ticker)))),
+                    Positioned(
+                      left: 0,
+                      bottom: 0,
+                      child: FoodChestButton(
+                        food: _int(_chest['pet_food']),
+                        feed: _int(_chest['feed']),
+                        size: 48,
+                        onTap: () => unawaited(_openChest()),
+                      ),
+                    ),
                   ]);
                 }),
               ),
