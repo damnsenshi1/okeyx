@@ -49,6 +49,7 @@ import '../tutorial/tutorial_screen.dart';
 import '../tournament/tournament_screen.dart';
 import '../phase4/phase4_screen.dart';
 import '../phase4/chance_hall.dart';
+import '../fun/food_reward.dart';
 import '../fun/fun_village_screen.dart';
 import '../fun/daily_hub_widgets.dart';
 import '../../widgets/animated_frame.dart';
@@ -4671,6 +4672,19 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     await _refreshAccountBits();
     await _refreshRooms();
     if (mounted) setState(() {});
+    unawaited(_showMatchFood());
+  }
+
+  /// Maçlarda kazanılan mama/yem lobiye dönünce tek bir "kazandın" ekranıyla gösterilir.
+  Future<void> _showMatchFood() async {
+    try {
+      final out = await _api.takeMatchFood();
+      if (!mounted || _tableOpen) return;
+      final got = _map(out['got']);
+      if (got.isEmpty) return;
+      unawaited(GameAudio.sfx('reward', enabled: _preferences.soundEnabled, volume: .8));
+      await showFoodRewardSplash(context, got, title: 'MAÇ ÖDÜLÜ!', subtitle: 'Dostun ve çiftliğin için envantere eklendi.');
+    } catch (_) {}
   }
 
   Future<void> _claimDaily() => _runBusy(() async {

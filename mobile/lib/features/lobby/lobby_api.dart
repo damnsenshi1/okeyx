@@ -695,6 +695,21 @@ class LobbyApiClient {
     return _post('/api/fun/food/free', {'player_id': profile.userId}, headers: _authHeaders);
   }
 
+  Future<Map<String, dynamic>> claimFoodChest() async {
+    await ensureBootstrap();
+    return _post('/api/fun/food/chest', {'player_id': profile.userId}, headers: _authHeaders);
+  }
+
+  Future<Map<String, dynamic>> takeMatchFood() async {
+    await ensureBootstrap();
+    return _post('/api/fun/food/match_seen', {'player_id': profile.userId}, headers: _authHeaders);
+  }
+
+  Future<Map<String, dynamic>> neighbors() async {
+    await ensureBootstrap();
+    return _get('/api/fun/${profile.userId}/neighbors', headers: _authHeaders);
+  }
+
   Future<Map<String, dynamic>> buyFood(String packId) async {
     await ensureBootstrap();
     return _post('/api/fun/food/buy', {'player_id': profile.userId, 'pack_id': packId}, headers: _authHeaders);

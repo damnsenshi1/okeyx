@@ -52,25 +52,40 @@ def test_match_rewards_capped_per_day(env):
         for k, v in FOOD.on_match(a, True, T0).items():
             got[k] += v
     assert sum(got.values()) == FOOD.MATCH_DAILY_CAP
-    assert FOOD.on_match(a, False, T0 + 86_400) == {'pet_food': 1}
+    assert got == {'pet_food': 2, 'feed': 2}  # kazanana sırayla mama/yem
+    assert FOOD.take_match_unseen(a) == {'pet_food': 2, 'feed': 2}
+    assert FOOD.take_match_unseen(a) == {}
+    # Kaybeden: düşük şans
+    b = s._data['accounts']['b']
+    rng = random.Random(3)
+    hits = sum(1 for d in range(200) if FOOD.on_match(b, False, T0 + 86_400 * (d + 2), rng))
+    assert 30 <= hits <= 90
 
 
 def test_settle_match_grants_food(env):
     s, fw = env
     s.settle_match([{'id': 'a', 'name': 'A'}, {'id': 'b', 'name': 'B'}], 'a', 0, 1)
-    assert s.get('a')['food']['pet_food'] == 1 and s.get('a')['food']['feed'] == 1
-    assert s.get('b')['food']['pet_food'] == 1 and s.get('b')['food']['feed'] == 0
+    assert s.get('a')['food']['pet_food'] == 1
+    assert s.get('b')['food']['feed'] == 0
 
 
 def test_slot_drops_big_win_and_cap(env):
     s, fw = env
     a = s._data['accounts']['a']
     rng = random.Random(1)
-    assert sum(FOOD.on_slot(a, 12.0, T0, rng).values()) == FOOD.SLOT_BIG_WIN_DROP
-    total = FOOD.SLOT_BIG_WIN_DROP
+    assert FOOD.on_slot(a, 12.0, T0, random.Random(5)) in ({}, {'pet_food': 1}, {'feed': 1})
+    FOOD._inv(a)['earned'] = {}
+    total = 0
     for _ in range(100):
         total += sum(FOOD.on_slot(a, 50.0, T0, rng).values())
     assert total == FOOD.SLOT_DAILY_CAP
+    # Sandığa düşer, envantere değil; dokununca geçer.
+    assert a['food']['pet_food'] == 0 and a['food']['feed'] == 0
+    assert sum(FOOD.chest(a).values()) == FOOD.SLOT_DAILY_CAP
+    out = fw.claim_food_chest('a', now=T0)
+    assert out['ok'] and sum(out['got'].values()) == FOOD.SLOT_DAILY_CAP
+    assert sum(out['food']['chest'].values()) == 0
+    assert fw.claim_food_chest('a', now=T0)['code'] == 'chest_empty'
     # Normal çevirmede düşme seyrek.
     b = s._data['accounts']['b']
     drops = sum(1 for _ in range(1000) if FOOD.on_slot(b, 0.0, T0 + 86_400 * 2, rng))
@@ -86,6 +101,7 @@ def test_slot_spin_through_service_never_breaks(env, tmp_path):
         assert out.get('ok', True) is not False
         if out.get('food_drop'):
             assert set(out['food_drop']) <= {'pet_food', 'feed'}
+        assert set(out.get('food_chest', {})) <= {'pet_food', 'feed'}
     assert s.get('a')['chips'] == 100_000  # gerçek altın değişmez
 
 
@@ -187,3 +203,9 @@ def test_summary_badge_counts_free_food(env):
     assert fw.summary('a', now=T0)['free_food'] == 1
     fw.claim_free_food('a', now=T0)
     assert fw.summary('a', now=T0)['free_food'] == 0
+
+
+def test_harvest_feed_capped(env):
+    s, fw = env
+    a = s._data['accounts']['a']
+    assert sum(FOOD.on_harvest(a, 4, T0) for _ in range(5)) == FOOD.HARVEST_FEED_CAP

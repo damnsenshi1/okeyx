@@ -270,3 +270,18 @@ def test_upcoming_auto_events_listed_with_countdown(env):
     assert up and up[0]['id'].startswith('auto-evening-') and up[0]['active'] is False and up[0]['starts_in'] == 11 * 3600
     kinds = {e['kind'] for e in up}
     assert {'evening', 'canak', 'weekend'} <= kinds
+
+
+def test_neighbors_and_animal_help(env):
+    s, fw = env
+    # b: sulanacak tarla yok ama tok hayvanı var → hayvanlarına bakılır
+    assert fw.buy_animal('b', 'chicken', now=T0)['ok']
+    n = fw.neighbors('a', now=T0 + 5)
+    row = next(x for x in n['neighbors'] if x['id'] == 'b')
+    assert row['state'] == 'animals' and row['can_help'] and row['animals'] == 1
+    before = s._data['accounts']['b']['farm']['animals'][0]['fed_at']
+    r = fw.help_friend('a', 'b', now=T0 + 10)
+    assert r['ok'] and r['kind'] == 'animals'
+    assert s._data['accounts']['b']['farm']['animals'][0]['fed_at'] == before - 600
+    row = next(x for x in fw.neighbors('a', now=T0 + 20)['neighbors'] if x['id'] == 'b')
+    assert row['state'] == 'helped' and not row['can_help']
