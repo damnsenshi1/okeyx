@@ -426,6 +426,19 @@ class Sim:
             return 'radyo denetim ucu yanıt veriyor (yayınlar bu ortamda denenmez)'
         self.check('Radyo', 'Kanal denetim ucu', radio)
 
+        def ad_requires_ssv():
+            r = self.post('/api/phase4/ads/start', {'player_id': b['id'], 'reward_kind': 'coins'}, token=b['token'])
+            assert r.status_code == 200, r.status_code
+            st = r.json()
+            if not st.get('ok'):
+                return f'reklam oturumu açılmadı ({st.get("code")}) — günlük sınır'
+            before = int(self.get(f'/api/account/{b["id"]}', token=b['token']).json().get('chips', 0))
+            out = self.post('/api/phase4/ads/claim', {'player_id': b['id'], 'token': st['token']}, token=b['token']).json()
+            after = int(self.get(f'/api/account/{b["id"]}', token=b['token']).json().get('chips', 0))
+            assert out.get('code') == 'ad_not_verified_yet' and after == before, f'SSV olmadan ödül verildi: {out}'
+            return 'Google doğrulaması olmadan reklam ödülü verilmedi'
+        self.check('Güvenlik', 'Reklam ödülü SSV zorunlu', ad_requires_ssv)
+
         def gzip():
             r = self.c.get('/openapi.json', headers={'Accept-Encoding': 'gzip'})
             assert r.headers.get('content-encoding') == 'gzip', 'sıkıştırma yok'

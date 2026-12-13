@@ -697,7 +697,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     if (_preferences.radioEnabled && _liveFeatures.radioEnabled) {
       final st = _liveFeatures.station(_preferences.radioStation);
       try {
-        await GameAudio.startRadio(source: st.source, remote: st.remote);
+        await GameAudio.startRadio(source: st.source, remote: st.remote, owner: 'lobby');
       } catch (_) {
         await GameAudio.startLobby(enabled: _preferences.musicEnabled);
       }
@@ -4661,7 +4661,9 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     Future<void>.delayed(const Duration(milliseconds: 600), () => unawaited(_showMatchFood()));
     if (mounted) {
       if (tableResult == 'store') setState(() => _selected = 6);
-      unawaited(GameAudio.startLobby(enabled: _preferences.musicEnabled));
+      // Lobiye dönüş: yalnız lobi müziği değil, oyuncunun ses ayarı neyse o
+      // (radyo açıksa radyo) yeniden başlar. Eskiden radyo hiç geri gelmiyordu.
+      unawaited(_applyAudio());
     }
     if (tableResult == 'left' || tableResult == 'lobby') {
       // Bilinçli ayrılış: aynı masaya otomatik geri girme.

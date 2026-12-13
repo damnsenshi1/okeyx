@@ -27,7 +27,8 @@ class Settings(BaseSettings):
     android_package:str='com.senshilabs.okeyx_mobile'
     # AdMob ödüllü reklam sunucu doğrulaması (SSV). true iken ödül yalnız Google
     # imzalı geri çağrı geldikten sonra verilir.
-    admob_ssv_required:bool=False
+    # 1.1.18: artık kullanılmıyor — SSV her zaman zorunlu (eski ortam değişkeni bozmasın diye alan duruyor).
+    admob_ssv_required:bool=True
     # Firebase Cloud Messaging (HTTP v1) için servis hesabı JSON'u; boşsa push kapalı.
     fcm_service_account_json:str=''
     fcm_project_id:str=''

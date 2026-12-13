@@ -45,7 +45,17 @@ abstract final class PushService {
       FirebaseMessaging.onMessageOpenedApp.listen((m) => _taps.add(Map<String, dynamic>.from(m.data)));
       // Uygulama açıkken gelen push telefona ayrıca bildirim olarak düşmez:
       // aynı haber zaten uygulama içindeki zile/açılır karta gelir (çift bildirim olmasın).
-      FirebaseMessaging.onMessage.listen((m) => _incoming.add(Map<String, dynamic>.from(m.data)));
+      FirebaseMessaging.onMessage.listen((m) {
+        _incoming.add(Map<String, dynamic>.from(m.data));
+        // İstisna: yönetici test bildirimi uygulama açıkken de telefona düşer
+        // (Sistem testi uygulamanın içinden başlatılıyor; görülmezse test anlamsız).
+        if ('${m.data['kind'] ?? ''}' == 'admin') {
+          unawaited(const MethodChannel('com.senshilabs.okeyx_mobile/share').invokeMethod('showNotification', {
+            'title': m.notification?.title ?? 'OKEYX',
+            'body': m.notification?.body ?? '',
+          }).catchError((_) => null));
+        }
+      });
       final initial = await FirebaseMessaging.instance.getInitialMessage();
       if (initial != null) _taps.add(Map<String, dynamic>.from(initial.data));
       _ready = true;

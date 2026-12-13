@@ -32,6 +32,37 @@ double rackContentScale({
 }
 
 /// Finds the nearest rack slot without querying render objects during a drag.
+/// Taşı ıstakada hedef yuvaya koyar. Hedefteki taş aynı sıradaki en yakın
+/// boşluğa kayar (önce sürüklenen taşın geldiği yöne). Sıra doluysa iki taş
+/// yer değiştirir. İkisi de olmazsa null döner (çağıran ekleme kuralına düşer).
+/// Sürüklerken canlı yer açma önizlemesi ve bırakma AYNI sonucu buradan alır.
+List<String?>? swapIntoRackSlot(List<String?> base, String id, int from, int target, int columns) {
+  if (target < 0 || target >= base.length || columns <= 0) return null;
+  final next = List<String?>.from(base);
+  if (from >= 0 && from < next.length) next[from] = null;
+  final occupant = next[target];
+  next[target] = id;
+  if (occupant == null) return next;
+  final rowStart = (target ~/ columns) * columns;
+  final rowEnd = rowStart + columns - 1;
+  final towardFrom = from >= 0 && from < target ? -1 : 1;
+  for (var d = 1; d < columns; d++) {
+    for (final dir in [towardFrom, -towardFrom]) {
+      final i = target + dir * d;
+      if (i < rowStart || i > rowEnd || i >= next.length) continue;
+      if (next[i] == null) {
+        next[i] = occupant;
+        return next;
+      }
+    }
+  }
+  if (from >= 0 && from < next.length && next[from] == null) {
+    next[from] = occupant;
+    return next;
+  }
+  return null;
+}
+
 int nearestRackSlotIndex({
   required List<Rect> slotRects,
   required Offset globalOffset,

@@ -136,7 +136,7 @@ def admob_ssv(request: Request):
     except httpx.HTTPError:
         raise HTTPException(503, 'admob_keys_unavailable')
     token = params.get('custom_data', '')
-    out = _svc().mark_ad_ssv(token, params.get('transaction_id', ''), params.get('reward_item', ''))
+    out = _svc().mark_ad_ssv(token, params.get('transaction_id', ''), params.get('reward_item', ''), params.get('user_id', ''))
     if not out.get('ok'):
         raise HTTPException(404, out.get('code', 'ad_session_invalid'))
     return out

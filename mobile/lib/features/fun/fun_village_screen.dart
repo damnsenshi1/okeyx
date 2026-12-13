@@ -701,7 +701,6 @@ class _FunVillageScreenState extends State<FunVillageScreen> with TickerProvider
                   right: 10,
                   top: 10,
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    _poseGalleryButton(kind),
                     for (final p in pets)
                       _petSwitch('${p['kind']}', '${p['kind']}' == kind),
                     for (final k in const ['cat', 'dog'])
@@ -719,87 +718,8 @@ class _FunVillageScreenState extends State<FunVillageScreen> with TickerProvider
     );
   }
 
-  static const _poseNames = <String, String>{
-    'happy': 'Mutlu', 'love': 'Sevgi', 'play': 'Oyun', 'surprised': 'Şaşkın', 'wink': 'Göz kırpma', 'sad': 'Üzgün',
-    'eating': 'Yemek', 'sleep': 'Uyku', 'yawn': 'Esneme', 'celebrate': 'Kutlama', 'curious': 'Meraklı', 'attention': 'Dikkat',
-    'clean': 'Banyo', 'angry': 'Kızgın', 'content': 'Memnun', 'request': 'İstek',
-  };
-
-  /// Dostun 16 pozu (kedi + köpek = 32): dokununca dost o pozu yapar.
-  Widget _poseGalleryButton(String kind) => GestureDetector(
-        onTap: () => unawaited(_openPoseGallery(kind)),
-        child: Container(
-          height: 44,
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          decoration: BoxDecoration(color: const Color(0xCC1A0F06), borderRadius: BorderRadius.circular(99), border: Border.all(color: _gold.withValues(alpha: .7))),
-          child: const Row(mainAxisSize: MainAxisSize.min, children: [
-            Icon(Icons.photo_library_rounded, color: _gold, size: 18),
-            SizedBox(width: 5),
-            Text('POZLAR', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 12, color: Colors.white, letterSpacing: .6)),
-          ]),
-        ),
-      );
-
-  Future<void> _openPoseGallery(String kind) async {
-    var showKind = kind;
-    final picked = await showDialog<String>(
-      context: context,
-      builder: (c) => StatefulBuilder(builder: (c, setD) {
-        final size = MediaQuery.of(c).size;
-        return Dialog(
-          backgroundColor: const Color(0xFF1E0B45),
-          insetPadding: const EdgeInsets.all(16),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22), side: const BorderSide(color: _gold)),
-          child: SizedBox(
-            width: math.min(size.width - 32, 720),
-            height: math.min(size.height - 32, 420),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(14, 10, 8, 10),
-              child: Column(children: [
-                Row(children: [
-                  const Text('POZLAR', style: TextStyle(fontFamily: OkeyXFonts.number, fontSize: 18, color: _gold, letterSpacing: 1)),
-                  const SizedBox(width: 10),
-                  for (final k in const ['cat', 'dog'])
-                    Padding(
-                      padding: const EdgeInsets.only(right: 6),
-                      child: ChoiceChip(label: Text(k == 'cat' ? 'KEDİ' : 'KÖPEK'), selected: showKind == k, onSelected: (_) => setD(() => showKind = k)),
-                    ),
-                  const Spacer(),
-                  IconButton(onPressed: () => Navigator.pop(c), icon: const Icon(Icons.close_rounded)),
-                ]),
-                Expanded(
-                  child: GridView.count(
-                    crossAxisCount: size.width > 600 ? 8 : 4,
-                    mainAxisSpacing: 6,
-                    crossAxisSpacing: 6,
-                    childAspectRatio: .82,
-                    children: [
-                      for (final pose in mascotPoses)
-                        GestureDetector(
-                          onTap: showKind == kind ? () => Navigator.pop(c, pose) : null,
-                          child: Container(
-                            decoration: BoxDecoration(color: const Color(0x22FFFFFF), borderRadius: BorderRadius.circular(14), border: Border.all(color: _gold.withValues(alpha: .35))),
-                            padding: const EdgeInsets.all(4),
-                            child: Column(children: [
-                              Expanded(child: Image.asset(mascotPoseAsset(showKind, pose), fit: BoxFit.contain, cacheHeight: 220, errorBuilder: (_, __, ___) => const Icon(Icons.pets_rounded, color: Colors.white38))),
-                              Text(_poseNames[pose] ?? pose, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800)),
-                            ]),
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-                Text(showKind == kind ? 'Bir poza dokun: dostun o pozu yapsın.' : 'Diğer dostun pozları (sahiplenince oynatabilirsin).', style: const TextStyle(fontSize: 10.5, color: Colors.white60)),
-              ]),
-            ),
-          ),
-        );
-      }),
-    );
-    if (picked == null || !mounted) return;
-    _sfx(picked == 'sleep' || picked == 'yawn' ? 'pet_yawn' : (kind == 'cat' ? 'pet_meow' : 'pet_bark'), .55);
-    _stage('pose:$picked');
-  }
+  // Sahip kararı (13.12): pozları oyuncu seçmez; dostlar 16 pozu duruma göre
+  // kendileri yapar (_PetStage boşta döngüsü). Eski POZLAR galerisi kaldırıldı.
 
   Widget _petSwitch(String kind, bool on) => GestureDetector(
         onTap: () => setState(() {
@@ -1572,14 +1492,17 @@ class _PetStageState extends State<_PetStage> with TickerProviderStateMixin {
   String _pose = '';
   Timer? _idleTimer;
   int _idleStep = 0;
-  static const _idleCycle = ['happy', 'wink', 'curious', 'happy', 'attention', 'love', 'content', 'surprised', 'happy', 'celebrate', 'yawn'];
+  // Boşta: dost 16 pozun hepsini kendi kendine yapar (oyuncu seçmez).
+  static const _idleCycle = ['happy', 'wink', 'curious', 'play', 'happy', 'attention', 'love', 'clean', 'content', 'surprised', 'happy', 'celebrate', 'curious', 'yawn'];
+  static const _hungryCycle = ['request', 'sad', 'request', 'angry'];
+  static const _nightCycle = ['content', 'yawn', 'happy', 'yawn', 'love', 'sleep'];
 
   @override
   void initState() {
     super.initState();
     _idleTimer = Timer.periodic(const Duration(milliseconds: 3200), (_) {
       if (!mounted || _act.isAnimating) return;
-      _idleStep = (_idleStep + 1) % _idleCycle.length;
+      _idleStep = (_idleStep + 1) % 84; // 14, 6, 4 ve 3 uzunluklu döngülerin ortak katı
       _syncPose();
     });
   }
@@ -1616,11 +1539,14 @@ class _PetStageState extends State<_PetStage> with TickerProviderStateMixin {
     } else if (widget.sleeping) {
       next = 'sleep';
     } else if (widget.mood == 'hungry') {
-      next = _idleStep.isEven ? 'request' : 'sad';
+      next = _hungryCycle[_idleStep % _hungryCycle.length];
     } else if (widget.mood == 'sad') {
-      next = 'sad';
+      next = _idleStep % 3 == 2 ? 'angry' : 'sad';
+    } else if (DateTime.now().hour >= 23 || DateTime.now().hour < 7) {
+      // Gece: esner, uyuklar.
+      next = _nightCycle[_idleStep % _nightCycle.length];
     } else {
-      next = _idleCycle[_idleStep];
+      next = _idleCycle[_idleStep % _idleCycle.length];
     }
     if (next != _pose && mounted) setState(() => _pose = next);
   }

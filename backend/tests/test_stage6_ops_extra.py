@@ -38,8 +38,8 @@ def test_crash_report_grouped_and_rate_limited(monkeypatch):
     assert last == {'ok': False, 'code': 'rate_limited'}
 
 
-def _signed_query(priv, token, tx):
-    msg = f'ad_network=541&ad_unit=123&custom_data={token}&reward_amount=1&reward_item=coins&timestamp={int(time.time()*1000)}&transaction_id={tx}&user_id=u1'
+def _signed_query(priv, token, tx, user='u1'):
+    msg = f'ad_network=541&ad_unit=123&custom_data={token}&reward_amount=1&reward_item=coins&timestamp={int(time.time()*1000)}&transaction_id={tx}&user_id={user}'
     sig = priv.sign(msg.encode(), ec.ECDSA(hashes.SHA256()))
     sig_b64 = base64.urlsafe_b64encode(sig).decode().rstrip('=')
     return msg + f'&signature={sig_b64}&key_id=42'
@@ -49,7 +49,6 @@ def test_admob_ssv_required_flow(monkeypatch):
     priv = ec.generate_private_key(ec.SECP256R1())
     pem = priv.public_key().public_bytes(serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo).decode()
     monkeypatch.setattr(OX, '_fetch_admob_keys', lambda: {'42': pem})
-    monkeypatch.setattr(settings, 'admob_ssv_required', True)
     pid = 'ssv-' + uuid.uuid4().hex[:6]
     h = _player(pid)
     start = client.post('/api/phase4/ads/start', json={'player_id': pid, 'reward_kind': 'coins'}, headers=h).json()
@@ -61,7 +60,10 @@ def test_admob_ssv_required_flow(monkeypatch):
     # Sahte imza reddedilir
     bad = _signed_query(ec.generate_private_key(ec.SECP256R1()), tok, 'tx1')
     assert client.get('/api/ads/admob-ssv?' + bad).status_code == 400
-    good = _signed_query(priv, tok, 'tx-' + uuid.uuid4().hex)
+    # Başka oyuncunun kimliğiyle gelen imza oturumu doğrulamaz
+    other = _signed_query(priv, tok, 'tx-' + uuid.uuid4().hex, user='baskasi')
+    assert client.get('/api/ads/admob-ssv?' + other).status_code == 404
+    good = _signed_query(priv, tok, 'tx-' + uuid.uuid4().hex, user=pid)
     assert client.get('/api/ads/admob-ssv?' + good).json()['ok']
     r = client.post('/api/phase4/ads/claim', json={'player_id': pid, 'token': tok}, headers=h).json()
     assert r['ok'] and r['reward'] > 0

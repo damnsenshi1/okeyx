@@ -3,6 +3,9 @@ name: OKEYX quality gates
 on:
   pull_request:
     branches: [main]
+  # Yayın öncesi tam kontrol bir çalışma dalında da elle başlatılabilsin
+  # (ana dala gönderip canlı sunucuyu güncellemeden).
+  workflow_dispatch:
   push:
     branches:
       - main
@@ -76,9 +79,23 @@ jobs:
         working-directory: mobile
         shell: bash
         run: |
+          set -o pipefail
           BUILD=$(grep '^version:' pubspec.yaml | sed 's/.*+//')
           VERSION=$(grep '^version:' pubspec.yaml | awk '{print $2}' | sed 's/+.*//')
-          flutter build apk --release --dart-define-from-file=app_config.json --dart-define=OKEYX_BUILD="$BUILD" --dart-define=OKEYX_VERSION="$VERSION"
+          # Maven Central ara sıra 429 (çok istek) döner. Sınırlı ve beklemeli tekrar:
+          # en fazla 4 deneme, 60/120/180 sn bekleme. Hata gizlenmez: 4. de kalırsa iş kalır.
+          for i in 1 2 3 4; do
+            if flutter build apk --release --dart-define-from-file=app_config.json --dart-define=OKEYX_BUILD="$BUILD" --dart-define=OKEYX_VERSION="$VERSION" 2>&1 | tee build.log; then
+              exit 0
+            fi
+            if ! grep -qiE "429|Too Many Requests|Could not (HEAD|GET|download)|Repository .* is disabled" build.log; then
+              echo "::error::Derleme ağ dışı bir nedenle kaldı (tekrar denenmiyor)"; exit 1
+            fi
+            [ "$i" = 4 ] && break
+            echo "::warning::Maven ağ hatası (deneme $i/4), $((i*60)) sn bekleniyor"
+            sleep $((i*60))
+          done
+          echo "::error::Android derlemesi 4 denemede de ağ hatasıyla kaldı"; exit 1
       - uses: actions/upload-artifact@v4
         with:
           name: okeyx-android-release-${{ github.sha }}

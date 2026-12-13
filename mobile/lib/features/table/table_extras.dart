@@ -462,7 +462,7 @@ class DrawFeelOverlay extends StatefulWidget {
 
 class _DrawFeelOverlayState extends State<DrawFeelOverlay> with SingleTickerProviderStateMixin {
   static const _frames = ['assets/fx/okey_feel_1.webp', 'assets/fx/okey_feel_2.webp', 'assets/fx/okey_feel_3.webp'];
-  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1450));
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1100));
   bool _done = false;
   bool _revealed = false;
 

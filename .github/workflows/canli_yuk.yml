@@ -1,0 +1,38 @@
+name: OKEYX canlı yük testi (kontrollü)
+
+# Yalnız sahibin onayıyla, "canli-yuk-testi" dalına gönderimle çalışır.
+# tools/live_load.py: e2e-yuk-* misafir hesapları, yalnız antrenman masaları,
+# 10→20→25→50 oyuncu × 2 dk, %2 hata / p95 1,5 sn / kanarya eşiğinde durur,
+# sonunda bütün test hesaplarını siler. Sunucu ayarlarına dokunmaz.
+on:
+  push:
+    branches: [canli-yuk-testi]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: canli-yuk
+  cancel-in-progress: false
+
+jobs:
+  yuk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -q httpx websockets
+      - name: Kontrollü yük testi
+        run: |
+          set -o pipefail
+          python tools/live_load.py --base https://okeyx-mp-eu.onrender.com 2>&1 | tee yuk.txt
+      - name: Özet
+        if: always()
+        run: |
+          echo "## Canlı yük testi" >> "$GITHUB_STEP_SUMMARY"
+          echo '```text' >> "$GITHUB_STEP_SUMMARY"
+          grep -E "^(KADEME|RAPOR)" yuk.txt >> "$GITHUB_STEP_SUMMARY" || true
+          echo '```' >> "$GITHUB_STEP_SUMMARY"

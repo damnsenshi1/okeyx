@@ -130,7 +130,8 @@ class TileWidget extends StatelessWidget {
                                 fontFamily: OkeyXFonts.number,
                                 // Tek ve çift haneli sayılar AYNI yükseklikte:
                                 // 10-13 küçültülmez, gerekirse yalnız yatayda daraltılır.
-                                fontSize: math.min(faceH * (bigNumber ? .56 : .48), faceW * (bigNumber ? .92 : .80)),
+                                // Okunurluk (13.12): normal rakam .48 → .53; büyük rakam ayarı aynı kalır.
+                                fontSize: math.min(faceH * (bigNumber ? .56 : .53), faceW * (bigNumber ? .92 : .86)),
                                 height: 1,
                                 letterSpacing: tile.number >= 10 ? -1.4 : -.8,
                                 color: color,
