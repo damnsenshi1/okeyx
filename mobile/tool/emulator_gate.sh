@@ -42,3 +42,13 @@ fi
 adb install -r mobile/build/app/outputs/flutter-apk/app-release.apk
 
 OKEYX_NETWORK_ONLY=1 OUT="$WORKSPACE/tour_out" bash mobile/tool/screen_tour.sh
+RC=$?
+# Teşhis: ekran görüntülerini ve uygulama kayıtlarını iş kaydına yaz (yapıt indirilemeyen ortam için).
+O="$WORKSPACE/tour_out"
+grep -E "flutter|OKEYX|okeyx|FATAL|AndroidRuntime" "$O/logcat.txt" 2>/dev/null | tail -60 | sed 's/^/TESHIS_LOG /'
+n=0
+for f in $(ls "$O"/ekran/*.png 2>/dev/null | head -8); do
+  ffmpeg -nostdin -loglevel error -y -i "$f" -vf scale=520:-1 -q:v 8 "/tmp/k$n.jpg" && base64 -w 3000 "/tmp/k$n.jpg" | sed "s/^/OKXSHOT $n_$(basename "$f" .png) /"
+  n=$((n+1))
+done
+exit $RC
