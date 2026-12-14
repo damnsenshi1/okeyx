@@ -103,16 +103,19 @@ def test_item18_public_profile_relationship():
     store._data['accounts'][b['id']]['friends'] = [x for x in store._data['accounts'][b['id']].get('friends') or [] if x != a['id']]
     store._data['accounts'][a['id']]['sent_friend_requests'] = []
     store._data['accounts'][b['id']]['friend_requests'] = []
-    none_rel = client.get(f"/api/account/public/{b['id']}?viewer_id={a['id']}")
+    # 14.12: ilişki yalnız doğrulanmış oturuma söylenir → isteklerde oturum başlığı.
+    ha = {'x-account-token': store._data['accounts'][a['id']]['session_token']}
+    hb = {'x-account-token': store._data['accounts'][b['id']]['session_token']}
+    none_rel = client.get(f"/api/account/public/{b['id']}?viewer_id={a['id']}", headers=ha)
     assert none_rel.status_code == 200
     assert none_rel.json()['relationship'] == 'none'
     assert store.request_friend(a['id'], b['id'])['ok'] is True
-    sent = client.get(f"/api/account/public/{b['id']}?viewer_id={a['id']}").json()['relationship']
-    incoming = client.get(f"/api/account/public/{a['id']}?viewer_id={b['id']}").json()['relationship']
+    sent = client.get(f"/api/account/public/{b['id']}?viewer_id={a['id']}", headers=ha).json()['relationship']
+    incoming = client.get(f"/api/account/public/{a['id']}?viewer_id={b['id']}", headers=hb).json()['relationship']
     assert sent == 'sent' and incoming == 'incoming'
     assert store.request_friend(a['id'], b['id'])['code'] == 'already_requested'
     assert store.accept_friend(b['id'], a['id'])['ok'] is True
-    friend = client.get(f"/api/account/public/{b['id']}?viewer_id={a['id']}").json()['relationship']
+    friend = client.get(f"/api/account/public/{b['id']}?viewer_id={a['id']}", headers=ha).json()['relationship']
     assert friend == 'friend'
 
 
