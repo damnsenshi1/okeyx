@@ -110,7 +110,7 @@ Future<void> _fonts() async {
 }
 
 void main() {
-  final goldens = Platform.environment.containsKey('OKEYX_GOLDENS');
+  final goldens = Platform.environment.containsKey('OKEYX_GOLDENS') || File('test/goldens/pano_dort_kisi_acmis.png').existsSync();
   // Renk: 0 kırmızı, 1 mavi, 2 siyah, 3 sarı.
   final screenshot = (
     [

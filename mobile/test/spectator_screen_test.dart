@@ -139,6 +139,11 @@ Future<void> _open(WidgetTester tester, Size logical, double dpr, {bool crowded 
   ));
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 600));
+  // Taş görselleri yüklensin (görüntü her seferinde aynı çıksın).
+  for (var i = 0; i < 3; i++) {
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
+    await tester.pump();
+  }
 }
 
 Future<void> _close(WidgetTester tester) async {
@@ -149,7 +154,9 @@ Future<void> _close(WidgetTester tester) async {
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
-  final goldens = Platform.environment.containsKey('OKEYX_GOLDENS');
+  // Referans görüntü kayıtlıysa her test çalıştırmasında karşılaştırılır;
+  // OKEYX_GOLDENS=1 + --update-goldens ile yeniden üretilir.
+  final goldens = Platform.environment.containsKey('OKEYX_GOLDENS') || File('test/goldens/izleme_2400x1080.png').existsSync();
 
   for (final (name, size, dpr) in const [
     ('2400x1080', Size(800, 360), 3.0),
