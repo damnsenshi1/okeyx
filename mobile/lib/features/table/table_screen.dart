@@ -37,6 +37,7 @@ import 'match_intro.dart';
 import '../../widgets/okx_ds.dart';
 import '../../design/okx_assets.dart';
 import '../../widgets/okx_3d.dart';
+import 'meld_grid.dart';
 
 class TableScreen extends StatefulWidget {
   final PlayerProfile profile;
@@ -159,6 +160,10 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
   final GlobalKey _fxLayerKey = GlobalKey();
   // Istaka sürüklemesi yalnız ıstakayı yeniden çizer (bütün masa değil): yağ gibi akış.
   final ValueNotifier<int> _rackTick = ValueNotifier<int>(0);
+  /// Seri panosu (101 Plus tarzı): per kimliği → sabit hücre. Yeni per gelince
+  /// eskiler yerinden oynamaz; el bitip masa boşalınca sıfırlanır.
+  Map<String, MeldCell> _meldGridPos = const {};
+  double? _meldGridTw;
   // Sürüklenen taş ve üzerinde gezilen yuva: yalnız ilgili küçük parçalar
   // yeniden çizilir; masa ve ıstaka sürükleme boyunca hiç kurulmaz.
   final ValueNotifier<String?> _dragIdN = ValueNotifier<String?>(null);
@@ -622,7 +627,12 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
                     duration: const Duration(milliseconds: 180),
                     child: KeyedSubtree(
                       key: ValueKey('openbar-${hint == null ? 'plain' : hint['tile_id']}'),
-                      child: _openBar(f, leftHint: hint),
+                      // Taş sürükleyince ıstaka yalnız _rackTick ile yenilenir;
+                      // sayaç da onu dinler, per bozulunca/kurulunca anında değişir.
+                      child: ValueListenableBuilder<int>(
+                        valueListenable: _rackTick,
+                        builder: (context, _, __) => _openBar(f, leftHint: hint),
+                      ),
                     ),
                   ),
                 ),
@@ -840,15 +850,16 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
   List<Map<String, dynamic>> _meldsOf({required bool pairs}) =>
       _list(_state['melds']).map(_map).where((m) => (m['kind'] == 'pair') == pairs).toList();
 
-  Widget _zoneShell({required String label, required bool gold, required Widget child}) => Stack(
+  Widget _zoneShell({required String label, required bool gold, required Widget child, bool board = false}) => Stack(
         clipBehavior: Clip.none,
         children: [
           Positioned.fill(
             child: DecoratedBox(
+              // board: 101 Plus tarzı koyu lacivert pano, ince altın kenar.
               decoration: BoxDecoration(
-                color: gold ? const Color(0x2E1A1133) : const Color(0x29000000),
+                color: board ? const Color(0xC7142A4A) : (gold ? const Color(0x2E1A1133) : const Color(0x29000000)),
                 borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: gold ? const Color(0x4DFFCE6E) : const Color(0x24FFECBE), width: 1.4),
+                border: Border.all(color: board ? const Color(0x8CC9973F) : (gold ? const Color(0x4DFFCE6E) : const Color(0x24FFECBE)), width: 1.4),
               ),
             ),
           ),
@@ -1059,63 +1070,83 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     );
   }
 
+  /// Oyuncunun masadaki rengi (sahiplik şeridi ve oyuncu kartındaki nokta).
+  /// Sen hep yeşil; sağ mavi, karşı amber, sol pembe.
+  Color _seatColor(int seat) => switch ((seat - _viewerSeat) % 4) {
+        0 => const Color(0xFF3CCF8E),
+        1 => const Color(0xFF6CA8FF),
+        2 => const Color(0xFFFFB547),
+        _ => const Color(0xFFFF7AB6),
+      };
+
+  String _meldGridId(Map<String, dynamic> m) => '${m['id'] ?? _list(m['tiles']).map(_map).map((t) => t['id']).join('-')}';
+
+  /// 101 Okey Plus tarzı seri panosu: tek ızgara, isim/avatar yok, sahiplik
+  /// perin altındaki ince renk şeridiyle. Her per sabit hücresinde durur,
+  /// sağında işleme payı kalır; kalabalıkta bütün taşlar birlikte küçülür.
+  /// Kaydırma ya da ok yoktur, hepsi her zaman görünür.
+  Widget _seriBoard(_Frame f, List<Map<String, dynamic>> melds) => LayoutBuilder(builder: (context, c) {
+        final entries = [for (final m in melds) MapEntry(_meldGridId(m), math.max(1, _list(m['tiles']).length))];
+        final minTw = f.s(12).clamp(9.0, 18.0).toDouble();
+        var tw = _meldGridTw ?? f.s(21).clamp(14.0, 30.0).toDouble();
+        late Map<String, MeldCell> placed;
+        late double pitch, rowH;
+        while (true) {
+          pitch = tw + 1.5;
+          rowH = tw * 1.42 + 7 + 3.2 + 5;
+          final cols = math.max(4, ((c.maxWidth - 10) / pitch).floor());
+          placed = placeMeldsOnGrid(melds: entries, cols: cols, previous: _meldGridPos);
+          if (meldGridRowCount(placed) * rowH <= c.maxHeight + 2 || tw <= minTw) break;
+          tw = math.max(minTw, tw - 1);
+        }
+        _meldGridPos = placed;
+        _meldGridTw = tw;
+        return Stack(clipBehavior: Clip.none, children: [
+          for (final m in melds)
+            if (placed[_meldGridId(m)] case final cell?)
+              AnimatedPositioned(
+                key: ValueKey('grid-${_meldGridId(m)}'),
+                duration: _reducedFx ? Duration.zero : const Duration(milliseconds: 220),
+                curve: Curves.easeOutCubic,
+                left: cell.col * pitch,
+                top: cell.row * rowH,
+                child: Stack(clipBehavior: Clip.none, children: [
+                  _meldChip(m, tw),
+                  Positioned(
+                    left: 5,
+                    right: 5,
+                    bottom: -2.5,
+                    height: 3,
+                    child: IgnorePointer(
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(color: _seatColor(_integer(m['owner_seat'])), borderRadius: BorderRadius.circular(2)),
+                      ),
+                    ),
+                  ),
+                ]),
+              ),
+        ]);
+      });
+
   Widget _seriZone(_Frame f) {
     final melds = _meldsOf(pairs: false);
-    final owners = <int>[];
-    for (final m in melds) {
-      final o = _integer(m['owner_seat']);
-      if (!owners.contains(o)) owners.add(o);
-    }
-    // Her oyuncunun kendi yatay şeridi: başta avatar + puan rozeti, sonra
-    // perleri. Taşlar yeni açılışlarda küçülmez; şeride sığmayan perler o
-    // şeritte yana kaydırılır. Şeritler alanın konumunu/boyunu değiştirmez.
-    final zoneH = f.y(180) - 30;
-    const rowGap = 5.0;
-    final rows = owners.isEmpty ? 1 : owners.length;
-    // Taş boyu sabit bir aralıkta kalır; 4 şerit sığmazsa alan dikey kayar.
-    final fit = ((zoneH - rows * (7 + 6 + rowGap)) / rows / 1.42);
-    final tw = math.max(f.s(22).clamp(18.0, 30.0).toDouble(), math.min(f.s(27).clamp(18.0, 36.0).toDouble(), fit));
-    final strips = <Widget>[];
-    for (final o in owners) {
-      final p = _playerAtSeat(o);
-      final pairsMode = '${p['opening_mode']}' == 'pairs';
-      final mine = melds.where((m) => _integer(m['owner_seat']) == o).toList();
-      strips.add(Padding(
-        padding: const EdgeInsets.only(bottom: rowGap),
-        child: Container(
-          decoration: BoxDecoration(
-            color: o == _viewerSeat ? const Color(0x1A3DFF9A) : const Color(0x14000000),
-            borderRadius: BorderRadius.circular(9),
-          ),
-          padding: const EdgeInsets.fromLTRB(3, 2, 3, 2),
-          child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
-            _ownerBadge(o, pairsMode ? 'İŞLEDİ' : '${_integer(p['opening_score'])}', tw),
-            const SizedBox(width: 6),
-            Expanded(
-              child: _MeldStrip(
-                key: ValueKey('strip-$o'),
-                count: mine.length,
-                children: [
-                  for (final m in mine) Padding(padding: const EdgeInsets.only(right: 7), child: _meldChip(m, tw)),
-                ],
-              ),
-            ),
-          ]),
-        ),
-      ));
+    if (melds.isEmpty) {
+      _meldGridPos = const {};
+      _meldGridTw = null;
     }
     final started = _state['started'] == true;
-    final notOpenedHint = started && !_isDuz && _viewer['opened'] != true && owners.isEmpty;
+    final notOpenedHint = started && !_isDuz && _viewer['opened'] != true && melds.isEmpty;
     return KeyedSubtree(key: _seriZoneKey, child: _zoneShell(
       label: 'SERİ ALANI',
       gold: false,
+      board: true,
       child: _isDuz
           ? _zoneEmpty('Klasik Okeyde açılış yok.\n14 taşı diz, son taşla bitir.')
-          : owners.isEmpty
+          : melds.isEmpty
               ? (notOpenedHint
                   ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [_ownerHeader(_viewerSeat, 'HENÜZ AÇMADIN', dim: true), Expanded(child: _zoneEmpty('Açılan seriler burada görünür'))])
                   : _zoneEmpty('Açılan seriler burada görünür'))
-              : SingleChildScrollView(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: strips)),
+              : _seriBoard(f, melds),
     ));
   }
 
@@ -1332,7 +1363,12 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
   /// Açılış rozeti: seriyle açan "SERİ 140", çiftle açan iki küçük aynı renk taş.
   Widget _openTag(Map<String, dynamic> player) {
     if ('${player['opening_mode']}' == 'pairs') return PairTilesTag(pairs: _integer(player['opening_pairs']));
-    return _seatTag('SERİ ${_integer(player['opening_score'])}', gold: true);
+    // Nokta = panodaki perlerinin altındaki şerit rengi.
+    return Row(mainAxisSize: MainAxisSize.min, children: [
+      Container(width: 7, height: 7, decoration: BoxDecoration(shape: BoxShape.circle, color: _seatColor(_integer(player['seat'])))),
+      const SizedBox(width: 4),
+      _seatTag('SERİ ${_integer(player['opening_score'])}', gold: true),
+    ]);
   }
 
   Widget _opponent(Map<String, dynamic> player, double av, _Frame f, {required int side}) {
@@ -2121,11 +2157,10 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
           FittedBox(
             fit: BoxFit.scaleDown,
             child: Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
-              TweenAnimationBuilder<double>(
-                tween: Tween(end: value.toDouble()),
-                duration: const Duration(milliseconds: 380),
-                curve: Curves.easeOutCubic,
-                builder: (context, v, _) => Text('${v.round()}', style: TextStyle(fontFamily: OkeyXFonts.number, fontSize: 21, height: 1, color: accent, shadows: [Shadow(color: accent.withValues(alpha: .45), blurRadius: 8)])),
+              _FlashCount(
+                value: value,
+                reduced: _reducedFx,
+                builder: (v, flash) => Text('$v', style: TextStyle(fontFamily: OkeyXFonts.number, fontSize: 21, height: 1, color: flash ?? accent, shadows: [Shadow(color: (flash ?? accent).withValues(alpha: .45), blurRadius: 8)])),
               ),
               Text(' / $t', style: const TextStyle(fontFamily: OkeyXFonts.number, fontSize: 12, height: 1, color: Color(0xB3FFE9B0))),
             ]),
@@ -11154,109 +11189,6 @@ class _TurnGlowState extends State<_TurnGlow> with TickerProviderStateMixin {
 }
 
 
-/// Bir oyuncunun perlerini tek satırda tutan yatay şerit. Yeni per
-/// eklendiğinde şerit sona kayar; sığmayan kısım için sağda ince bir
-/// "devamı var" gölgesi görünür.
-class _MeldStrip extends StatefulWidget {
-  const _MeldStrip({super.key, required this.children, required this.count});
-  final List<Widget> children;
-  final int count;
-
-  @override
-  State<_MeldStrip> createState() => _MeldStripState();
-}
-
-class _MeldStripState extends State<_MeldStrip> {
-  final ScrollController _sc = ScrollController();
-  bool _more = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _sc.addListener(_check);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _check());
-  }
-
-  @override
-  void didUpdateWidget(covariant _MeldStrip old) {
-    super.didUpdateWidget(old);
-    if (widget.count > old.count) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted || !_sc.hasClients) return;
-        _sc.animateTo(_sc.position.maxScrollExtent, duration: const Duration(milliseconds: 260), curve: Curves.easeOut);
-      });
-    } else {
-      WidgetsBinding.instance.addPostFrameCallback((_) => _check());
-    }
-  }
-
-  void _check() {
-    if (!mounted || !_sc.hasClients) return;
-    final more = _sc.position.maxScrollExtent - _sc.offset > 4;
-    if (more != _more) setState(() => _more = more);
-  }
-
-  // Taş sürüklenirken şeridin kenarına gelinirse alan kendiliğinden kayar.
-  Timer? _edgeTimer;
-  int _edgeDir = 0;
-
-  void _edge(int dir) {
-    if (dir == _edgeDir) return;
-    _edgeDir = dir;
-    _edgeTimer?.cancel();
-    if (dir == 0) return;
-    _edgeTimer = Timer.periodic(const Duration(milliseconds: 16), (_) {
-      if (!mounted || !_sc.hasClients) return;
-      final p = _sc.position;
-      final next = (_sc.offset + dir * 6).clamp(p.minScrollExtent, p.maxScrollExtent);
-      if (next == _sc.offset) return;
-      _sc.jumpTo(next);
-    });
-  }
-
-  Widget _edgeZone(int dir) => DragTarget<String>(
-        onWillAcceptWithDetails: (_) => false,
-        onMove: (_) => _edge(dir),
-        onLeave: (_) => _edge(0),
-        builder: (context, _, __) => const SizedBox(width: 26),
-      );
-
-  @override
-  void dispose() {
-    _edgeTimer?.cancel();
-    _sc.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => Stack(children: [
-        Listener(
-          onPointerUp: (_) => _edge(0),
-          onPointerCancel: (_) => _edge(0),
-          child: SingleChildScrollView(
-            controller: _sc,
-            scrollDirection: Axis.horizontal,
-            physics: const BouncingScrollPhysics(),
-            child: Row(mainAxisSize: MainAxisSize.min, children: widget.children),
-          ),
-        ),
-        Positioned(left: 0, top: 0, bottom: 0, child: _edgeZone(-1)),
-        Positioned(right: 0, top: 0, bottom: 0, child: _edgeZone(1)),
-        if (_more)
-          Positioned(
-            right: 0, top: 0, bottom: 0,
-            child: IgnorePointer(
-              child: Container(
-                width: 18,
-                decoration: const BoxDecoration(gradient: LinearGradient(colors: [Color(0x00000000), Color(0x66000000)])),
-                alignment: Alignment.centerRight,
-                child: const Icon(Icons.chevron_right_rounded, size: 14, color: Color(0xCCFFE3A0)),
-              ),
-            ),
-          ),
-      ]);
-}
-
 /// Mağaza çerçevesi: iki tonlu parlak halka + çerçeveye özgü süs (statik,
 /// RepaintBoundary içinde bir kez çizilir; kare başına maliyeti yoktur).
 class _FrameRingPainter extends CustomPainter {
@@ -11490,4 +11422,63 @@ class _TurnRingPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _TurnRingPainter old) => old.fraction != fraction || old.danger != danger;
+}
+
+/// Açılış sayacı rakamı: değer değişince 150 ms'de sayarak yeni değere gider,
+/// artışta yeşil, azalışta kırmızı kısa bir parlama yapar (per kurunca /
+/// bozunca etkisi bir bakışta görünür).
+class _FlashCount extends StatefulWidget {
+  const _FlashCount({required this.value, required this.builder, this.reduced = false});
+  final int value;
+  final bool reduced;
+  final Widget Function(int value, Color? flash) builder;
+
+  @override
+  State<_FlashCount> createState() => _FlashCountState();
+}
+
+class _FlashCountState extends State<_FlashCount> with SingleTickerProviderStateMixin {
+  // 400 ms: ilk 150 ms sayma, parlama 400 ms boyunca söner.
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 400), value: 1);
+  late int _from = widget.value;
+  int _dir = 0;
+
+  double get _countT => Curves.easeOutCubic.transform((_c.value / .375).clamp(0.0, 1.0));
+  int get _shown => (_from + (widget.value - _from) * _countT).round();
+
+  @override
+  void didUpdateWidget(covariant _FlashCount old) {
+    super.didUpdateWidget(old);
+    if (old.value != widget.value) {
+      final shown = (_from + (old.value - _from) * _countT).round();
+      _from = shown;
+      _dir = widget.value > shown ? 1 : -1;
+      if (widget.reduced) {
+        _c.value = 1;
+      } else {
+        _c.forward(from: 0);
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+        animation: _c,
+        builder: (context, _) {
+          final t = _c.value;
+          final base = _dir > 0 ? const Color(0xFF5DF2A6) : const Color(0xFFFF6B6B);
+          // Rakam şeffaflaşmaz: ~240 ms tam renk, sonra normal rengine döner.
+          final flash = _dir == 0 || t >= .6 ? null : base;
+          return Transform.scale(
+            scale: 1 + .12 * (1 - _countT),
+            child: widget.builder(_shown, flash),
+          );
+        },
+      );
 }
