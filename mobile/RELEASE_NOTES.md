@@ -1,4 +1,4 @@
-OKEYX 1.1.26 (build 380)
+OKEYX 1.1.27 (build 381)
 
-• Per alanı sade ve düzenli: seri alanı geniş solda, çift alanı dar sağda, her elde aynı. İki alanda taşlar aynı boyda; boş delikler yok, yalnız taşlar.
-• Soldan alınan taşla çift ekleme düzeltildi: ıstakada başka çift önce dursa da KULLAN taşının çifti eklenir.
+• Per alanında taşlar ilk açılışta dev görünmez; elin başından sonuna aynı ölçüde, kalabalıkta da okunur.
+• Desteden okey ya da seni açılışa taşıyan taş çekince elin taşı ovaladığı animasyon geri geldi (dokununca geçer).
