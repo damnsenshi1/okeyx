@@ -173,7 +173,11 @@ void main() {
       tester.view.devicePixelRatio = 3;
       addTearDown(tester.view.reset);
       await tester.pumpWidget(MaterialApp(debugShowCheckedModeBanner: false, theme: ThemeData(fontFamily: 'Nunito'), home: Scaffold(body: Align(alignment: Alignment.topLeft, child: _board(c.value.$1, c.value.$2, c.key)))));
-      await tester.pump();
+      // Taş görselleri (fildişi gövde) yüklensin: ilk çizim boş gövdeyle çıkmasın.
+      for (var i = 0; i < 3; i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
+        await tester.pump();
+      }
       await expectLater(find.byType(Scaffold), matchesGoldenFile('goldens/pano_${c.key}.png'));
     });
   }
