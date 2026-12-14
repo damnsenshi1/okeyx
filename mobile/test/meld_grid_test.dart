@@ -215,4 +215,46 @@ void main() {
       }
     }
   });
+
+  group('kararlı yerleşim: masadaki perler yerinden oynamaz (flowMeldsStable)', () {
+    Map<String, MeldSlot> memo(List<String> ids, List<MeldSlot> s) => {for (var i = 0; i < ids.length; i++) ids[i]: s[i]};
+
+    test('ilk çizim: sıradan ızgara yerleşimi', () {
+      expect(flowMeldsStable(const ['a', 'b', 'c'], const [3, 4, 3], 12, const {}), const [MeldSlot(0, 0, 3), MeldSlot(0, 4, 4), MeldSlot(0, 9, 3)]);
+    });
+
+    test('yeni per açılınca eskiler yerinde kalır', () {
+      const ids = ['a', 'b', 'c'];
+      final first = flowMeldsStable(ids, const [3, 4, 3], 12, const {});
+      final next = flowMeldsStable(const ['a', 'b', 'c', 'd'], const [3, 4, 3, 5], 12, memo(ids, first));
+      expect(next.sublist(0, 3), first);
+      expect(next[3], const MeldSlot(1, 0, 5));
+    });
+
+    test('soldaki pere taş işlenince sağdaki yalnız bir hücre kayar, satır değişmez', () {
+      const ids = ['a', 'b'];
+      final first = flowMeldsStable(ids, const [3, 3], 12, const {});
+      final next = flowMeldsStable(ids, const [4, 3], 12, memo(ids, first));
+      expect(next, const [MeldSlot(0, 0, 4), MeldSlot(0, 5, 3)]);
+    });
+
+    test('satır doluyken uzayan per: diğerleri yerinde, yalnız sığmayan iner', () {
+      const ids = ['a', 'b', 'c', 'd'];
+      final first = flowMeldsStable(ids, const [3, 4, 3, 4], 12, const {});
+      final next = flowMeldsStable(ids, const [3, 4, 3, 5], 12, memo(ids, first));
+      expect(next[0], first[0]);
+      expect(next[1], first[1]);
+      expect(next[2], first[2]);
+      expect(next[3].row, 1);
+    });
+
+    test('fitMeldFlow hafızayla: aynı sütun sayısında yerleşim korunur', () {
+      const lens = [6, 4, 4, 4, 3, 4, 3, 3, 3, 3, 3, 3];
+      final ids = [for (var i = 0; i < lens.length; i++) 'm$i'];
+      final f1 = fitMeldFlow(lens, width: 295, height: 163, startTw: 30, minTw: 4, ids: ids);
+      final f2 = fitMeldFlow([...lens, 3], width: 295, height: 163, startTw: 30, minTw: 4, ids: [...ids, 'yeni'], memo: MeldFlowMemo.of(f1, ids));
+      expect(f2.fits, isTrue);
+      if (f2.cols == f1.cols) expect(f2.slots.sublist(0, lens.length), f1.slots);
+    });
+  });
 }

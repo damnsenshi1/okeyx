@@ -1,5 +1,7 @@
 import 'dart:math' as math;
 
+import 'package:flutter/widgets.dart';
+
 /// Seri panosunda bir perin hücresi (satır, sütun). Sütun = taş genişliği adımı.
 class MeldCell {
   const MeldCell(this.row, this.col, [this.len = 0]);
@@ -282,13 +284,18 @@ MeldFlow fitMeldFlow(
   double rowGap = 6,
   double originX = 4,
   double originY = 2,
+  List<String>? ids,
+  MeldFlowMemo? memo,
 }) {
   var tw = startTw;
   while (true) {
     final pitchX = tw + step;
     final pitchY = tw * aspect + rowGap;
     final cols = math.max(1, ((width - originX - 3) / pitchX).floor());
-    final slots = flowMelds(lengths, cols);
+    // Kimlik verildiyse kararlı yerleşim: aynı sütun sayısında önceki yerler korunur.
+    final slots = ids == null
+        ? flowMelds(lengths, cols)
+        : flowMeldsStable(ids, lengths, cols, memo != null && memo.cols == cols ? memo.slots : const {});
     final rows = meldSlotRows(slots);
     final fits = lengths.every((l) => l <= cols) && originY + rows * pitchY - (rowGap - 5) <= height + 1;
     if (fits || tw <= minTw) return MeldFlow(tw: tw, cols: cols, pitchX: pitchX, pitchY: pitchY, slots: slots, fits: fits);
@@ -330,4 +337,111 @@ MeldFlow fitMeldFlow(
     }
   }
   return best!;
+}
+
+
+/// Bir panonun son yerleşimi (kararlı yerleşim için hatırlanır).
+class MeldFlowMemo {
+  MeldFlowMemo(this.cols, this.slots);
+  final int cols;
+  final Map<String, MeldSlot> slots;
+
+  /// [fit] sonucundan hatırlanacak yerleşim.
+  static MeldFlowMemo of(MeldFlow fit, List<String> ids) => MeldFlowMemo(fit.cols, {for (var i = 0; i < ids.length && i < fit.slots.length; i++) ids[i]: fit.slots[i]});
+}
+
+/// Kararlı ızgara yerleşimi (denetim 14.12: "taş işlenince perler yer
+/// değiştiriyor"). Izgara kuralı aynı: her taş bir hücre, iki per arasında en
+/// az bir boş hücre. Farkı: masada zaten duran perler yerinde kalır.
+///  1. Önceki yerleşimdeki her satır soldan sağa yeniden kurulur; her per
+///     eski sütununda durur. Soldaki per taş işlenip uzadıysa sağdakiler
+///     yalnızca gerektiği kadar (genelde bir hücre) sağa kayar.
+///  2. Satırına artık sığmayan per ve yeni açılan perler, yukarıdan aşağıya,
+///     soldan sağa ilk boş yere konur (boşluklar dolar, pano sıkı kalır).
+/// [prev] boşsa (ilk çizim ya da sütun sayısı değişti) yalnız 2. adım çalışır.
+List<MeldSlot> flowMeldsStable(List<String> ids, List<int> lengths, int cols, Map<String, MeldSlot> prev) {
+  final c = math.max(1, cols);
+  final n = math.min(ids.length, lengths.length);
+  final occ = <int, List<bool>>{};
+  List<bool> rowOf(int r) => occ.putIfAbsent(r, () => List<bool>.filled(c, false));
+  bool free(int r, int col, int l) {
+    if (r < 0 || col < 0 || col + l > c) return false;
+    final row = rowOf(r);
+    for (var k = col; k < col + l; k++) {
+      if (row[k]) return false;
+    }
+    if (col > 0 && row[col - 1]) return false;
+    if (col + l < c && row[col + l]) return false;
+    return true;
+  }
+
+  void mark(int r, int col, int l) {
+    final row = rowOf(r);
+    for (var k = col; k < col + l; k++) {
+      row[k] = true;
+    }
+  }
+
+  final out = List<MeldSlot?>.filled(n, null);
+  int lenOf(int i) => math.min(math.max(1, lengths[i]), c);
+  // 1) Eski satırlar: her per eski sütununda; gerekirse sağa kayar.
+  final byRow = <int, List<int>>{};
+  for (var i = 0; i < n; i++) {
+    final p = prev[ids[i]];
+    if (p != null) byRow.putIfAbsent(p.row, () => []).add(i);
+  }
+  for (final r in byRow.keys.toList()..sort()) {
+    final row = byRow[r]!..sort((a, b) => prev[ids[a]]!.col.compareTo(prev[ids[b]]!.col));
+    var cursor = 0;
+    for (final i in row) {
+      final l = lenOf(i);
+      final col = math.max(prev[ids[i]]!.col, cursor);
+      if (col + l > c) continue; // satırına sığmadı → 2. adım
+      mark(r, col, l);
+      out[i] = MeldSlot(r, col, l);
+      cursor = col + l + 1;
+    }
+  }
+  // 2) Kalanlar ilk boş yere.
+  for (var i = 0; i < n; i++) {
+    if (out[i] != null) continue;
+    final l = lenOf(i);
+    for (var r = 0; out[i] == null && r < 1000; r++) {
+      for (var col = 0; col + l <= c; col++) {
+        if (free(r, col, l)) {
+          mark(r, col, l);
+          out[i] = MeldSlot(r, col, l);
+          break;
+        }
+      }
+    }
+  }
+  return [for (final x in out) x!];
+}
+
+/// Per panosunun delikleri: taş boyunda hafif çukurlar; her taş tam bir
+/// deliğe oturur. Oyuncu masası ve izleme ekranı aynı çizimi kullanır.
+class MeldHolesPainter extends CustomPainter {
+  const MeldHolesPainter({required this.originX, required this.originY, required this.pitchX, required this.pitchY, required this.tileW, required this.tileH});
+  final double originX, originY, pitchX, pitchY, tileW, tileH;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final hole = Paint()..color = const Color(0x2E000000);
+    final rim = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = .8
+      ..color = const Color(0x1AFFFFFF);
+    final r = Radius.circular(math.max(1.5, tileW * .12));
+    for (var y = originY; y + tileH <= size.height + .5; y += pitchY) {
+      for (var x = originX; x + tileW <= size.width + .5; x += pitchX) {
+        final rr = RRect.fromRectAndRadius(Rect.fromLTWH(x, y, tileW, tileH), r);
+        canvas.drawRRect(rr, hole);
+        canvas.drawRRect(rr, rim);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant MeldHolesPainter old) => old.pitchX != pitchX || old.pitchY != pitchY || old.originX != originX || old.originY != originY || old.tileW != tileW || old.tileH != tileH;
 }

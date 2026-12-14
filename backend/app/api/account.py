@@ -692,14 +692,31 @@ def _presence(row,pres):
         state={'online':recent,'status':'lobby' if recent else 'offline','in_game':False,'joinable':False}
     out.update(state);return out
 
+def _for_viewer(row:dict,viewer_id:str)->dict:
+    """Varlık bilgisini izleyene göre süzer: masadakilerden biri bu oyuncuyu
+    engellemişse (ya da tersi) ya da masa ona kapalıysa "İzle"/"Katıl" düğmesi
+    hiç gösterilmez (eskiden düğme görünür, basınca sunucu reddediyordu)."""
+    rid=str(row.get('room_id') or '')
+    if not rid or not (row.get('can_spectate') or row.get('joinable')):return row
+    try:
+        from app.api.game import ROOM_META,_can_spectate,_blocked_with_room
+        m=ROOM_META.get(rid)
+        if m is None:return row
+        out=dict(row)
+        if out.get('can_spectate') and not _can_spectate(m,viewer_id):out['can_spectate']=False
+        if out.get('joinable') and _blocked_with_room(m,viewer_id):out['joinable']=False
+        return out
+    except Exception:
+        return row
+
 @router.get('/social/{player_id}')
 async def social(player_id:str,x_account_token:str|None=Header(None),authorization:str|None=Header(None)):
     _require(player_id,x_account_token)
     STORE.touch_presence(player_id)
     await _sync_social_from_supabase(player_id,authorization)
-    view=STORE.friends_view(player_id);pres=_presence_map();view['friends']=[_presence(x,pres) for x in view.get('friends',[])];view['requests']=[_presence(x,pres) for x in view.get('requests',[])];recent=[]
+    view=STORE.friends_view(player_id);pres=_presence_map();view['friends']=[_for_viewer(_presence(x,pres),player_id) for x in view.get('friends',[])];view['requests']=[_for_viewer(_presence(x,pres),player_id) for x in view.get('requests',[])];recent=[]
     for item in view.get('recent_players',[]):
-        pub=STORE.public(str(item.get('id') or '')) or dict(item);pub['played_at']=item.get('played_at');recent.append(_presence(pub,pres))
+        pub=STORE.public(str(item.get('id') or '')) or dict(item);pub['played_at']=item.get('played_at');recent.append(_for_viewer(_presence(pub,pres),player_id))
     view['recent_players']=recent;return view
 
 @router.get('/social/{player_id}/blocked')
@@ -886,7 +903,7 @@ async def social_search(q:str,player_id:str,x_account_token:str|None=Header(None
         local.extend(x for x in remote if str(x.get('id') or '') not in seen)
     rows=[]
     for row in local[:20]:
-        x=_presence(row,pres);pid=str(x.get('id') or '');x['relationship']='friend' if pid in viewer.get('friends',[]) else ('sent' if pid in viewer.get('sent_friend_requests',[]) else ('incoming' if pid in viewer.get('friend_requests',[]) else 'none'));rows.append(x)
+        x=_for_viewer(_presence(row,pres),player_id);pid=str(x.get('id') or '');x['relationship']='friend' if pid in viewer.get('friends',[]) else ('sent' if pid in viewer.get('sent_friend_requests',[]) else ('incoming' if pid in viewer.get('friend_requests',[]) else 'none'));rows.append(x)
     return {'players':rows}
 
 @router.post('/social/block')

@@ -1280,8 +1280,11 @@ def _settle_match(room_id:str):
         for seat,pid in m['player_ids'].items():
             delta=int(net_deltas.get(seat,0))
             if delta<=0 or not STORE.get(pid):continue
-            STORE.credit(pid,delta,f'{room.state.room_name} • {rank_by_seat[seat]}. sıra • %{int(round(commission_rate*100))} masa komisyonu sonrası',notify=False)
-            applied.append({'seat':seat,'delta':delta,'gross':gross_deltas[seat],'commission':commissions[seat],'ok':True})
+            got=STORE.credit(pid,delta,f'{room.state.room_name} • {rank_by_seat[seat]}. sıra • %{int(round(commission_rate*100))} masa komisyonu sonrası',notify=False)
+            got=delta if got is None else int(got)
+            # delta: cüzdana GERÇEKTE eklenen; requested: hesaplanan ödül. Bakiye
+            # tavanında kırpılırsa capped=true (kayıt ile cüzdan hep tutarlı).
+            applied.append({'seat':seat,'delta':got,'requested':delta,'capped':got<delta,'gross':gross_deltas[seat],'commission':commissions[seat],'ok':True})
         try:
             STORE.record_pair_results([{'pid':pid,'delta':int(net_deltas.get(seat,0)),'rank':rank_by_seat[seat]}
                                        for seat,pid in m['player_ids'].items() if not room.state.players[seat].bot])

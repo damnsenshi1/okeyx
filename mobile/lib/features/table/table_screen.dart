@@ -1093,8 +1093,12 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
   /// oturur, iki per arasında bir boş hücre kalır, satır dolunca alt satıra
   /// geçilir. Taş boyu, bütün perler sığacak en büyük boydur; panonun hiçbir
   /// yanı boşuna boş kalmaz, son sıra taşmaz. Izgara çizgileri taşlarla hizalı.
-  Widget _meldFlow(_Frame f, List<Map<String, dynamic>> melds) => LayoutBuilder(builder: (context, c) {
+  // Panoların son yerleşimi: masadaki perler taş işlenince/yeni per gelince yerinden oynamasın.
+  final Map<String, MeldFlowMemo> _meldMemo = {};
+
+  Widget _meldFlow(_Frame f, List<Map<String, dynamic>> melds, {required String zone}) => LayoutBuilder(builder: (context, c) {
         final lengths = [for (final m in melds) math.max(1, _list(m['tiles']).length)];
+        final ids = [for (final m in melds) _meldGridId(m)];
         // Per kutusunun kenar payı (_meldChipBody: sol 4, üst 2, alt 3).
         const originX = 4.0, originY = 2.0;
         final fit = fitMeldFlow(
@@ -1107,9 +1111,12 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
           minTw: 4,
           originX: originX,
           originY: originY,
+          ids: ids,
+          memo: _meldMemo[zone],
         );
+        _meldMemo[zone] = MeldFlowMemo.of(fit, ids);
         return Stack(clipBehavior: Clip.none, children: [
-          Positioned.fill(child: IgnorePointer(child: RepaintBoundary(child: CustomPaint(painter: _MeldFlowGridPainter(originX: originX, originY: originY, pitchX: fit.pitchX, pitchY: fit.pitchY, tileW: fit.tw, tileH: fit.tw * 1.42))))),
+          Positioned.fill(child: IgnorePointer(child: RepaintBoundary(child: CustomPaint(painter: MeldHolesPainter(originX: originX, originY: originY, pitchX: fit.pitchX, pitchY: fit.pitchY, tileW: fit.tw, tileH: fit.tw * 1.42))))),
           for (var i = 0; i < melds.length; i++)
             AnimatedPositioned(
               key: ValueKey('mf-${_meldGridId(melds[i])}'),
@@ -1137,7 +1144,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
               ? (notOpenedHint
                   ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [_ownerHeader(_viewerSeat, 'HENÜZ AÇMADIN', dim: true), Expanded(child: _zoneEmpty('Açılan seriler burada görünür'))])
                   : _zoneEmpty('Açılan seriler burada görünür'))
-              : _meldFlow(f, melds),
+              : _meldFlow(f, melds, zone: 'seri'),
     ));
   }
 
@@ -1150,7 +1157,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       child: melds.isEmpty
           ? _zoneEmpty(_isDuz ? 'Klasik Okey' : 'Çift açanlar\nburada görünür')
           // Tek sütun: çiftler alt alta; sığmazsa önce küçülür, en son 2 sütun.
-          : _meldFlow(f, melds),
+          : _meldFlow(f, melds, zone: 'cift'),
     ));
   }
 
@@ -11053,34 +11060,6 @@ class _QuickLongPress extends StatelessWidget {
         },
         child: child,
       );
-}
-
-/// Per düzeniyle hizalı ızgara delikleri (sahip isteği 14.12): panoda taş
-/// boyunda hafif çukur delikler; her taş tam bir deliğe oturur, boş delikler
-/// panonun düzenini gösterir.
-class _MeldFlowGridPainter extends CustomPainter {
-  const _MeldFlowGridPainter({required this.originX, required this.originY, required this.pitchX, required this.pitchY, required this.tileW, required this.tileH});
-  final double originX, originY, pitchX, pitchY, tileW, tileH;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final hole = Paint()..color = const Color(0x2E000000);
-    final rim = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = .8
-      ..color = const Color(0x1AFFFFFF);
-    final r = Radius.circular(math.max(1.5, tileW * .12));
-    for (var y = originY; y + tileH <= size.height + .5; y += pitchY) {
-      for (var x = originX; x + tileW <= size.width + .5; x += pitchX) {
-        final rr = RRect.fromRectAndRadius(Rect.fromLTWH(x, y, tileW, tileH), r);
-        canvas.drawRRect(rr, hole);
-        canvas.drawRRect(rr, rim);
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _MeldFlowGridPainter old) => old.pitchX != pitchX || old.pitchY != pitchY || old.originX != originX || old.originY != originY || old.tileW != tileW || old.tileH != tileH;
 }
 
 class _ZoneGridPainter extends CustomPainter {

@@ -1010,7 +1010,10 @@ class AccountStore:
                 for k in sorted(bucket,key=bucket.get)[:1000]:bucket.pop(k,None)
             self._save();return True
 
-    def credit(self,player_id:str,amount:int,reason:str='',*,notify:bool=True):
+    def credit(self,player_id:str,amount:int,reason:str='',*,notify:bool=True)->int:
+        """Altın ekler; bakiye tavanı (CHIPS_CAP) aşılmaz. GERÇEKTE eklenen
+        tutarı döndürür (tavana yakın hesapta istenenden az olabilir), böylece
+        maç kaydı cüzdandaki gerçek değişimi yazar."""
         amount=max(0,int(amount))
         with self._lock:
             a=self._data['accounts'][player_id]
@@ -1018,6 +1021,7 @@ class AccountStore:
             amount=min(amount,room)
             a['chips']+=amount;a['stats']['chips_won']+=amount
             self._save()
+            return amount
 
     def transfer_coins(self,from_id:str,to_id:str,amount:int)->dict:
         """Server-authoritative friend-to-friend chip transfer.
