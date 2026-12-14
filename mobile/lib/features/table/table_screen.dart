@@ -621,6 +621,10 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
                         [for (final m in _meldsOf(pairs: true)) math.max(1, _list(m['tiles']).length)],
                         total: total,
                         height: zoneH - 18,
+                        // Boş kalan alan da okunur genişlikte kalsın (gerçek oyunda
+                        // çift yokken çift alanı çok daralıp yazısı kırılıyordu).
+                        minShare: _meldsOf(pairs: false).isEmpty ? .45 : .20,
+                        maxShare: _meldsOf(pairs: true).isEmpty ? .76 : .92,
                         startTw: f.s(38).clamp(16.0, 44.0).toDouble(),
                       );
                 return [
@@ -905,8 +909,12 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
         ],
       );
 
+  // Dar alanda yazı harf harf kırılmasın: tek parça küçülür.
   Widget _zoneEmpty(String text) => Center(
-        child: Text(text, textAlign: TextAlign.center, style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: Color(0x80FFECBE))),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          child: FittedBox(fit: BoxFit.scaleDown, child: Text(text, textAlign: TextAlign.center, softWrap: false, style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: Color(0x80FFECBE)))),
+        ),
       );
 
   Widget _miniSeatAvatar(Map<String, dynamic> player, double size) {

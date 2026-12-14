@@ -1,3 +1,8 @@
+OKEYX 1.1.23 (build 377)
+
+• Per panosu daha büyük ve net: taşlar panoyu en iyi şekilde kullanır; az perde iri, kalabalıkta bile okunur. Seri ve çift alanı kalabalığa göre genişler, bütün perler her zaman sığar.
+• Küçük taşlarda rakam belli: rakam taşın daha büyük kısmını kaplar, sarı rakam koyulaşır, okey yıldızı rakamı örtmez, köşede durur.
+
 OKEYX 1.1.22 (build 376)
 
 • Per panosu 101 Plus gibi: perler panodaki deliklere soldan sağa dizilir, her taş bir deliğe oturur. Masa ne kadar kalabalık olursa olsun bütün perler sığar; seri ve çift alanı kalabalığa göre genişler, taşlar okunur kalır, küçülünce rakamlar büyür.
