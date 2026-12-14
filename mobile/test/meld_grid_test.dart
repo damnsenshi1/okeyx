@@ -1,3 +1,6 @@
+import 'dart:math' as math;
+import 'dart:ui' show Size;
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:okeyx_mobile/features/table/meld_grid.dart';
 
@@ -99,5 +102,117 @@ void main() {
       final p = packMeldColumns([2, 2, 2], cap: 4, cols: 1);
       expect(p, const [MeldSlot(0, 0, 1), MeldSlot(1, 0, 1), MeldSlot(2, 0, 1)]);
     });
+  });
+
+  group('fitMeldColumns: kalabalık panoda boş genişlik kullanılır', () {
+    // Ekran görüntüsündeki 101 masası: 12 seri, pano ~560×300.
+    const crowded = [6, 4, 4, 4, 3, 4, 3, 3, 3, 3, 3, 3];
+
+    test('az per: 2 sütun kalır, taşlar büyük', () {
+      final f = fitMeldColumns(const [3, 4, 3], width: 560, height: 300, cols: 2, maxCols: 4, startTw: 30, minTw: 12);
+      expect(f.cols, 2);
+      expect(f.tw, 30);
+      expect(f.fits, isTrue);
+    });
+
+    test('çok per (telefondaki seri alanı ~295×163): sütun eklenir, taşlar büyür, hepsi sığar', () {
+      final two = fitMeldColumns(crowded, width: 295, height: 163, cols: 2, maxCols: 2, startTw: 30, minTw: 9);
+      final f = fitMeldColumns(crowded, width: 295, height: 163, cols: 2, maxCols: 4, startTw: 30, minTw: 9);
+      expect(f.fits, isTrue);
+      expect(f.cols, greaterThan(2));
+      expect(f.tw, greaterThan(two.tw * 1.25)); // 2 sütunda ~11.5, şimdi ~15.5
+      expect(meldSlotRows(f.slots) * f.rowH - 4, lessThanOrEqualTo(164));
+    });
+
+    test('çiftler: önce tek sütun, kalabalıkta sütun eklenir', () {
+      final few = fitMeldColumns(const [2, 2, 2], width: 300, height: 300, cols: 1, maxCols: 3, startTw: 30, minTw: 12);
+      expect(few.cols, 1);
+      final many = fitMeldColumns(List<int>.filled(9, 2), width: 300, height: 300, cols: 1, maxCols: 3, startTw: 30, minTw: 12);
+      expect(many.fits, isTrue);
+      expect(many.cols, greaterThan(1));
+      expect(many.tw, greaterThanOrEqualTo(30 * .72));
+    });
+  });
+
+  group('101 Plus ızgara düzeni (flowMelds / fitMeldFlow)', () {
+    test('perler soldan sağa art arda, arada bir boş hücre, satır dolunca alta', () {
+      // 12 hücrelik satır: 3+1+4+1 = 9, sonraki 3'lük per 9..11'e sığar; 4'lük alta iner.
+      expect(flowMelds(const [3, 4, 3, 4], 12), const [MeldSlot(0, 0, 3), MeldSlot(0, 4, 4), MeldSlot(0, 9, 3), MeldSlot(1, 0, 4)]);
+    });
+
+    test('kalabalık masa (12 seri, ~295×163): hepsi sığar, taşlar eskisinden büyük', () {
+      const crowded = [6, 4, 4, 4, 3, 4, 3, 3, 3, 3, 3, 3];
+      final f = fitMeldFlow(crowded, width: 295, height: 163, startTw: 30, minTw: 9);
+      expect(f.fits, isTrue);
+      expect(f.tw, greaterThan(14)); // eski düzende ~9-10'du ve son sıra taşıyordu
+      // Hiçbir per satırdan taşmaz.
+      for (final s in f.slots) {
+        expect(s.col + s.span, lessThanOrEqualTo(f.cols));
+      }
+    });
+
+    test('az per: taşlar en büyük boyda kalır', () {
+      final f = fitMeldFlow(const [3, 3], width: 295, height: 163, startTw: 30, minTw: 9);
+      expect(f.tw, 30);
+      expect(f.fits, isTrue);
+    });
+  });
+
+  // Telefon simülasyonu: masa ekranındaki gerçek ölçü formülleriyle
+  // (table_screen: seri x214 g386, çift x608 g156, zoneH) farklı telefon
+  // boylarında ve en kalabalık el durumlarında HER PERİN SIĞDIĞI ve taşların
+  // okunur kaldığı denetlenir.
+  group('telefon simülasyonu: pano her durumda sığar ve okunur', () {
+    double zoneH(double w, double h, double inset) {
+      final sy = h / 450;
+      final rackTop = h - 5 * sy - (w - 2 * inset * w / 1000) / 6.4;
+      final openBar = math.max(245 * sy, rackTop - 51 * sy);
+      return math.max(180 * sy, openBar - 65 * sy) - 18;
+    }
+
+    const phones = {
+      '20:9 (2400×1080)': Size(800, 360),
+      '19.5:9': Size(780, 360),
+      'dar 732×338': Size(732, 338),
+      '16:9 640×360': Size(640, 360),
+      'geniş 915×412': Size(915, 412),
+      'tablet 1024×600': Size(1024, 600),
+      'küçük 592×288': Size(592, 288),
+    };
+    final cases = <String, (List<int>, List<int>)>{
+      'ekrandaki 12 seri + 9 çift': (const [6, 4, 4, 4, 3, 4, 3, 3, 3, 3, 3, 3], List.filled(9, 2)),
+      '20 seri + 10 çift': (const [3, 4, 5, 3, 6, 3, 4, 3, 5, 3, 4, 3, 3, 7, 3, 4, 3, 5, 3, 3], List.filled(10, 2)),
+      '6 seri + 28 çift': (const [3, 4, 5, 3, 4, 3], List.filled(28, 2)),
+      '26 üçlü + 12 çift': (List.filled(26, 3), List.filled(12, 2)),
+      '8 tane 13lük seri': (List.filled(8, 13), const <int>[]),
+      '40 çift (aşırı)': (const <int>[], List.filled(40, 2)),
+    };
+    for (final p in phones.entries) {
+      for (final inset in const [150.0, 122.0, 96.0]) {
+        for (final c in cases.entries) {
+          test('${p.key} • ıstaka $inset • ${c.key}', () {
+            final w = p.value.width, h = p.value.height;
+            final k = math.min(w / 1000, h / 450);
+            final total = 550 * w / 1000 - 8;
+            final height = zoneH(w, h, inset);
+            final startTw = (30 * k).clamp(16.0, 40.0).toDouble();
+            final z = splitMeldZones(c.value.$1, c.value.$2, total: total, height: height, startTw: startTw);
+            for (final (lens, width) in [(c.value.$1, z.seriW), (c.value.$2, z.pairW)]) {
+              if (lens.isEmpty) continue;
+              final f = fitMeldFlow(lens, width: width - 16, height: height, startTw: startTw, minTw: 4);
+              expect(f.fits, isTrue, reason: 'sığmadı');
+              for (final s in f.slots) {
+                expect(s.col + s.span, lessThanOrEqualTo(f.cols));
+              }
+              // Son per kutusunun alt kenarı: (satır-1)×adım + taş yüksekliği + 5 = satır×adım − 3.
+              expect(meldSlotRows(f.slots) * f.pitchY - 3, lessThanOrEqualTo(height + 1));
+            }
+            // Okunurluk: gerçekçi masalarda (aşırı durumlar hariç) taş en az 9.
+            final extreme = c.key.contains('aşırı') || c.key.contains('13lük') || p.key.startsWith('küçük');
+            if (!extreme) expect(math.min(z.seriTw, z.pairTw), greaterThanOrEqualTo(9));
+          });
+        }
+      }
+    }
   });
 }

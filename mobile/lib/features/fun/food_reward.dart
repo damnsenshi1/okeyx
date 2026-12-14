@@ -177,7 +177,11 @@ class _FoodChestButtonState extends State<FoodChestButton> with SingleTickerProv
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => RepaintBoundary(child: _paintIsolated(context));
+
+  // Sürekli oynayan animasyon kendi katmanında çizilir: her karede
+  // bütün ekran değil yalnız bu parça boyanır (kasma/geç dokunma).
+  Widget _paintIsolated(BuildContext context) {
     final total = widget.food + widget.feed;
     final full = total > 0;
     final s = widget.size;

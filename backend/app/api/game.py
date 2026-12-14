@@ -643,6 +643,10 @@ def _spectator_public_state(room_id:str)->dict:
     # Masa sohbeti izleyiciye yalnız "herkes" ayarında görünür.
     if str(m.get('spectator_chat') or 'all')!='all':state['chat']=[]
     state['spectator_chat_log']=[x for x in m.setdefault('spectator_messages',[])[-30:] if not x.get('deleted')]
+    # İzleme ekranındaki "İzleyiciler" listesi: yalnız görünen ad ve avatar
+    # (oyuncu kimliği, puan, tahmin gitmez). İlk gelen üstte, en fazla 50.
+    rows=sorted((m.get('spectators') or {}).values(),key=lambda r:float(r.get('joined_at') or 0))
+    state['spectator_list']=[{'name':str(r.get('name') or 'Yancı')[:24],'avatar_url':r.get('avatar_url')} for r in rows[:50]]
     # Senkron: izleyici saati sunucu saatine göre düzeltir; tahmin penceresi de
     # her yayında güncel gelir (eskiden yalnız HTTP yanıtında vardı, soket eski kalıyordu).
     room=ROOMS.get(room_id)

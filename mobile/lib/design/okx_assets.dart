@@ -174,7 +174,10 @@ class OkxArt extends StatelessWidget {
   final double? width;
   final double? height;
   final FilterQuality quality;
-  const OkxArt(this.path, {super.key, required this.placeholder, this.fit = BoxFit.contain, this.alignment = Alignment.center, this.width, this.height, this.quality = FilterQuality.medium});
+  /// Görselin saydamlığı. Opacity widget'ı yerine doğrudan boyada uygulanır:
+  /// ekstra ekran dışı katman açılmaz (tam ekran arka planlarda kasmayı önler).
+  final double opacity;
+  const OkxArt(this.path, {super.key, required this.placeholder, this.fit = BoxFit.contain, this.alignment = Alignment.center, this.width, this.height, this.quality = FilterQuality.medium, this.opacity = 1});
 
   @override
   Widget build(BuildContext context) {
@@ -186,6 +189,7 @@ class OkxArt extends StatelessWidget {
       width: width,
       height: height,
       filterQuality: quality,
+      opacity: opacity >= 1 ? null : AlwaysStoppedAnimation<double>(opacity.clamp(0.0, 1.0)),
       gaplessPlayback: true,
       errorBuilder: (_, __, ___) => SizedBox(width: width, height: height, child: placeholder),
     );

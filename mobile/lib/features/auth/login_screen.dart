@@ -537,7 +537,11 @@ class _PulseHaloState extends State<_PulseHalo> with SingleTickerProviderStateMi
   }
 
   @override
-  Widget build(BuildContext context) => AnimatedBuilder(
+  Widget build(BuildContext context) => RepaintBoundary(child: _paintIsolated(context));
+
+  // Sürekli oynayan animasyon kendi katmanında çizilir: her karede
+  // bütün ekran değil yalnız bu parça boyanır (kasma/geç dokunma).
+  Widget _paintIsolated(BuildContext context) => AnimatedBuilder(
         animation: _c,
         child: widget.child,
         builder: (context, child) {
@@ -589,7 +593,11 @@ class _FloatingTilesState extends State<_FloatingTiles> with SingleTickerProvide
   }
 
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
+  Widget build(BuildContext context) => RepaintBoundary(child: _paintIsolated(context));
+
+  // Sürekli oynayan animasyon kendi katmanında çizilir: her karede
+  // bütün ekran değil yalnız bu parça boyanır (kasma/geç dokunma).
+  Widget _paintIsolated(BuildContext context) => LayoutBuilder(
         builder: (context, box) => AnimatedBuilder(
           animation: _c,
           builder: (context, _) => Stack(children: [

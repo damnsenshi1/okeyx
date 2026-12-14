@@ -610,8 +610,24 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
                 ]),
               ),
               // Seri ve çift alanları (ıstaka genişliğinde, ıstakaya kadar)
-              Positioned(left: f.x(214), top: f.y(60), width: f.x(386), height: zoneH, child: RepaintBoundary(child: _seriZone(f))),
-              Positioned(left: f.x(608), top: f.y(60), width: f.x(156), height: zoneH, child: RepaintBoundary(child: _ciftZone(f))),
+              // Seri/çift genişliği kalabalığa göre paylaşılır: çok çift açılınca
+              // çift alanı genişler; iki alandaki taşlardan küçüğü en büyük olur.
+              ...(() {
+                final total = f.x(550) - 8;
+                final z = _isDuz
+                    ? (seriW: f.x(386), pairW: f.x(156), seriTw: 0.0, pairTw: 0.0)
+                    : splitMeldZones(
+                        [for (final m in _meldsOf(pairs: false)) math.max(1, _list(m['tiles']).length)],
+                        [for (final m in _meldsOf(pairs: true)) math.max(1, _list(m['tiles']).length)],
+                        total: total,
+                        height: zoneH - 18,
+                        startTw: f.s(30).clamp(16.0, 40.0).toDouble(),
+                      );
+                return [
+                  Positioned(left: f.x(214), top: f.y(60), width: z.seriW, height: zoneH, child: RepaintBoundary(child: _seriZone(f))),
+                  Positioned(left: f.x(214) + z.seriW + 8, top: f.y(60), width: z.pairW, height: zoneH, child: RepaintBoundary(child: _ciftZone(f))),
+                ];
+              })(),
               // Deste ve gösterge
               Positioned(left: f.x(770), top: f.y(64), width: f.x(46), child: _deckColumn(f)),
               // Turn guidance is conveyed by the active stock/discard hit target;
@@ -856,7 +872,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
   List<Map<String, dynamic>> _meldsOf({required bool pairs}) =>
       _list(_state['melds']).map(_map).where((m) => (m['kind'] == 'pair') == pairs).toList();
 
-  Widget _zoneShell({required String label, required bool gold, required Widget child, bool board = false}) => Stack(
+  Widget _zoneShell({required String label, required bool gold, required Widget child, bool board = false, bool grid = true}) => Stack(
         clipBehavior: Clip.none,
         children: [
           Positioned.fill(
@@ -870,7 +886,8 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
             ),
           ),
           // İnce ızgara (perlerin dizildiği düzenli alan hissi)
-          const Positioned.fill(child: IgnorePointer(child: ClipRRect(borderRadius: BorderRadius.all(Radius.circular(14)), child: CustomPaint(painter: _ZoneGridPainter())))),
+          // Perler varken ızgarayı per düzeni kendisi çizer (taşlarla hizalı).
+          if (grid) const Positioned.fill(child: IgnorePointer(child: ClipRRect(borderRadius: BorderRadius.all(Radius.circular(14)), child: CustomPaint(painter: _ZoneGridPainter())))),
           Positioned.fill(child: Padding(padding: const EdgeInsets.fromLTRB(8, 12, 8, 6), child: child)),
           Positioned(
             left: 12,
@@ -1029,7 +1046,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
 
   Widget _meldChipBody(Map<String, dynamic> meld, List<Map<String, dynamic>> tiles, int owner, String meldKey, double tw) {
     return Container(
-      padding: const EdgeInsets.fromLTRB(4, 3, 3, 4),
+      padding: const EdgeInsets.fromLTRB(4, 2, 3, 3),
       decoration: BoxDecoration(color: const Color(0x2E000000), borderRadius: BorderRadius.circular(8)),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
         for (var i = 0; i < tiles.length; i++)
@@ -1049,7 +1066,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
                 width: tw,
                 height: tw * 1.42,
                 child: Stack(clipBehavior: Clip.none, children: [
-                  Positioned.fill(child: TileWidget(tile: _tile({...tiles[i], 'face_down': tiles[i]['joker'] == true && !_manualOkeyClose}), skinId: _tileSkinForSeat(owner), bigNumber: _bigNumbers)),
+                  Positioned.fill(child: TileWidget(tile: _tile({...tiles[i], 'face_down': tiles[i]['joker'] == true && !_manualOkeyClose}), skinId: _tileSkinForSeat(owner), bigNumber: _bigNumbers || tw < 18)),
                   // Benim perimdeki okey, açmış bir rakip tarafından alınabilir (alınırsa +101).
                   if (owner == _viewerSeat && tiles[i]['joker'] == true && _okeyAtRisk && _list(_state['okey_risk_meld_ids']).map((e) => '$e').contains('${meld['id'] ?? ''}'))
                     Positioned(right: -tw * .18, top: -tw * .2, child: DangerBang(size: tw * .46, reduced: _reducedFx)),
@@ -1063,43 +1080,36 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
 
   String _meldGridId(Map<String, dynamic> m) => '${m['id'] ?? _list(m['tiles']).map(_map).map((t) => t['id']).join('-')}';
 
-  /// Düzenli pano (sahip kararı 14.12): alan [cols] eşit sütuna bölünür,
-  /// her per kutusunun soluna hizalı, masadaki sırayla soldan sağa / yukarıdan
-  /// aşağıya. Kutuya sığmayan per aynı satırda gerektiği kadar kutu kaplar.
-  /// Taş boyu alanı dolduracak kadar büyür; sığmazsa birlikte küçülür. İsim,
-  /// avatar ya da sahiplik şeridi yok. Kaydırma yok.
-  Widget _meldColumns(_Frame f, List<Map<String, dynamic>> melds, {required int cols, int maxCols = 0}) => LayoutBuilder(builder: (context, c) {
+  /// 101 Plus ızgara düzeni (sahip isteği 14.12, referans görsel): perler
+  /// panonun ızgarasına soldan sağa art arda dizilir; her taş tam bir hücreye
+  /// oturur, iki per arasında bir boş hücre kalır, satır dolunca alt satıra
+  /// geçilir. Taş boyu, bütün perler sığacak en büyük boydur; panonun hiçbir
+  /// yanı boşuna boş kalmaz, son sıra taşmaz. Izgara çizgileri taşlarla hizalı.
+  Widget _meldFlow(_Frame f, List<Map<String, dynamic>> melds) => LayoutBuilder(builder: (context, c) {
         final lengths = [for (final m in melds) math.max(1, _list(m['tiles']).length)];
-        const gapX = 8.0, gapY = 6.0;
-        final minTw = f.s(12).clamp(9.0, 18.0).toDouble();
-        var tw = f.s(30).clamp(16.0, 40.0).toDouble();
-        var useCols = cols;
-        late List<MeldSlot> slots;
-        late double cellW, rowH;
-        while (true) {
-          cellW = (c.maxWidth - gapX * (useCols - 1)) / useCols;
-          final cap = math.max(1, ((cellW - 10) / (tw + 1.5)).floor());
-          rowH = tw * 1.42 + 10.2 + gapY;
-          slots = packMeldColumns(lengths, cap: cap, cols: useCols);
-          if (meldSlotRows(slots) * rowH - gapY <= c.maxHeight + 1) break;
-          if (tw > minTw) {
-            tw = math.max(minTw, tw - .5);
-          } else if (useCols < maxCols) {
-            useCols++;
-            tw = f.s(30).clamp(16.0, 40.0).toDouble();
-          } else {
-            break;
-          }
-        }
+        // Per kutusunun kenar payı (_meldChipBody: sol 4, üst 2, alt 3).
+        const originX = 4.0, originY = 2.0;
+        final fit = fitMeldFlow(
+          lengths,
+          width: c.maxWidth,
+          height: c.maxHeight,
+          startTw: f.s(30).clamp(16.0, 40.0).toDouble(),
+          // Alt sınır yok denecek kadar küçük: her durumda sığar (telefon
+          // simülasyonu testi). Gerçekçi masalarda taş 10+ kalır.
+          minTw: 4,
+          originX: originX,
+          originY: originY,
+        );
         return Stack(clipBehavior: Clip.none, children: [
+          Positioned.fill(child: IgnorePointer(child: RepaintBoundary(child: CustomPaint(painter: _MeldFlowGridPainter(originX: originX, originY: originY, pitchX: fit.pitchX, pitchY: fit.pitchY, tileW: fit.tw, tileH: fit.tw * 1.42))))),
           for (var i = 0; i < melds.length; i++)
             AnimatedPositioned(
-              key: ValueKey('mc-${_meldGridId(melds[i])}'),
+              key: ValueKey('mf-${_meldGridId(melds[i])}'),
               duration: _reducedFx ? Duration.zero : const Duration(milliseconds: 200),
               curve: Curves.easeOutCubic,
-              left: slots[i].col * (cellW + gapX),
-              top: slots[i].row * rowH,
-              child: _meldChip(melds[i], tw),
+              left: originX + fit.slots[i].col * fit.pitchX - 4,
+              top: originY + fit.slots[i].row * fit.pitchY - 2,
+              child: _meldChip(melds[i], fit.tw),
             ),
         ]);
       });
@@ -1112,13 +1122,14 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       label: 'SERİ ALANI',
       gold: false,
       board: true,
+      grid: melds.isEmpty || _isDuz,
       child: _isDuz
           ? _zoneEmpty('Klasik Okeyde açılış yok.\n14 taşı diz, son taşla bitir.')
           : melds.isEmpty
               ? (notOpenedHint
                   ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [_ownerHeader(_viewerSeat, 'HENÜZ AÇMADIN', dim: true), Expanded(child: _zoneEmpty('Açılan seriler burada görünür'))])
                   : _zoneEmpty('Açılan seriler burada görünür'))
-              : _meldColumns(f, melds, cols: 2),
+              : _meldFlow(f, melds),
     ));
   }
 
@@ -1127,10 +1138,11 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     return KeyedSubtree(key: _ciftZoneKey, child: _zoneShell(
       label: 'ÇİFT ALANI',
       gold: true,
+      grid: melds.isEmpty,
       child: melds.isEmpty
           ? _zoneEmpty(_isDuz ? 'Klasik Okey' : 'Çift açanlar\nburada görünür')
           // Tek sütun: çiftler alt alta; sığmazsa önce küçülür, en son 2 sütun.
-          : _meldColumns(f, melds, cols: 1, maxCols: 2),
+          : _meldFlow(f, melds),
     ));
   }
 
@@ -9394,7 +9406,11 @@ class _UsefulDiscardPulseState extends State<_UsefulDiscardPulse> with SingleTic
   late final AnimationController c;
   @override void initState(){super.initState();c=AnimationController(vsync:this,duration:const Duration(milliseconds:850))..repeat(reverse:true);}
   @override void dispose(){c.dispose();super.dispose();}
-  @override Widget build(BuildContext context)=>AnimatedBuilder(animation:c,builder:(_,child)=>Transform.scale(scale:1+(c.value*.035),child:Opacity(opacity:.92+(c.value*.08),child:child)),child:widget.child);
+  @override Widget build(BuildContext context) => RepaintBoundary(child: _paintIsolated(context));
+
+  // Sürekli oynayan animasyon kendi katmanında çizilir: her karede
+  // bütün ekran değil yalnız bu parça boyanır (kasma/geç dokunma).
+  Widget _paintIsolated(BuildContext context)=>AnimatedBuilder(animation:c,builder:(_,child)=>Transform.scale(scale:1+(c.value*.035),child:Opacity(opacity:.92+(c.value*.08),child:child)),child:widget.child);
 }
 
 class _TableLoadingTiles extends StatefulWidget {
@@ -9405,7 +9421,11 @@ class _TableLoadingTilesState extends State<_TableLoadingTiles> with SingleTicke
   late final AnimationController c;
   @override void initState(){super.initState();c=AnimationController(vsync:this,duration:const Duration(milliseconds:1150))..repeat();}
   @override void dispose(){c.dispose();super.dispose();}
-  @override Widget build(BuildContext context)=>AnimatedBuilder(animation:c,builder:(_,__)=>Row(mainAxisSize:MainAxisSize.min,children:[for(var i=0;i<3;i++) Padding(padding:const EdgeInsets.symmetric(horizontal:4),child:Transform.translate(offset:Offset(0,-5*math.sin((c.value*math.pi*2)+(i*.9))),child:Container(width:34,height:48,alignment:Alignment.center,decoration:BoxDecoration(gradient:const LinearGradient(colors:[Color(0xFFFFFEF7),Color(0xFFE8DAC7)]),borderRadius:BorderRadius.circular(7),border:Border.all(color:OkeyXColors.gold.withValues(alpha:.65)),boxShadow:[BoxShadow(color:OkeyXColors.cyan.withValues(alpha:.15),blurRadius:9)]),child:Text('${i+1}',style:TextStyle(fontSize:17,fontWeight:FontWeight.w900,color:[const Color(0xFFD32929),const Color(0xFF236FCE),const Color(0xFFC99414)][i])))))]));
+  @override Widget build(BuildContext context) => RepaintBoundary(child: _paintIsolated(context));
+
+  // Sürekli oynayan animasyon kendi katmanında çizilir: her karede
+  // bütün ekran değil yalnız bu parça boyanır (kasma/geç dokunma).
+  Widget _paintIsolated(BuildContext context)=>AnimatedBuilder(animation:c,builder:(_,__)=>Row(mainAxisSize:MainAxisSize.min,children:[for(var i=0;i<3;i++) Padding(padding:const EdgeInsets.symmetric(horizontal:4),child:Transform.translate(offset:Offset(0,-5*math.sin((c.value*math.pi*2)+(i*.9))),child:Container(width:34,height:48,alignment:Alignment.center,decoration:BoxDecoration(gradient:const LinearGradient(colors:[Color(0xFFFFFEF7),Color(0xFFE8DAC7)]),borderRadius:BorderRadius.circular(7),border:Border.all(color:OkeyXColors.gold.withValues(alpha:.65)),boxShadow:[BoxShadow(color:OkeyXColors.cyan.withValues(alpha:.15),blurRadius:9)]),child:Text('${i+1}',style:TextStyle(fontSize:17,fontWeight:FontWeight.w900,color:[const Color(0xFFD32929),const Color(0xFF236FCE),const Color(0xFFC99414)][i])))))]));
 }
 
 class _TableGrid extends StatelessWidget {
@@ -11027,6 +11047,34 @@ class _QuickLongPress extends StatelessWidget {
       );
 }
 
+/// Per düzeniyle hizalı ızgara delikleri (sahip isteği 14.12): panoda taş
+/// boyunda hafif çukur delikler; her taş tam bir deliğe oturur, boş delikler
+/// panonun düzenini gösterir.
+class _MeldFlowGridPainter extends CustomPainter {
+  const _MeldFlowGridPainter({required this.originX, required this.originY, required this.pitchX, required this.pitchY, required this.tileW, required this.tileH});
+  final double originX, originY, pitchX, pitchY, tileW, tileH;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final hole = Paint()..color = const Color(0x2E000000);
+    final rim = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = .8
+      ..color = const Color(0x1AFFFFFF);
+    final r = Radius.circular(math.max(1.5, tileW * .12));
+    for (var y = originY; y + tileH <= size.height + .5; y += pitchY) {
+      for (var x = originX; x + tileW <= size.width + .5; x += pitchX) {
+        final rr = RRect.fromRectAndRadius(Rect.fromLTWH(x, y, tileW, tileH), r);
+        canvas.drawRRect(rr, hole);
+        canvas.drawRRect(rr, rim);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _MeldFlowGridPainter old) => old.pitchX != pitchX || old.pitchY != pitchY || old.originX != originX || old.originY != originY || old.tileW != tileW || old.tileH != tileH;
+}
+
 class _ZoneGridPainter extends CustomPainter {
   const _ZoneGridPainter();
   @override
@@ -11098,7 +11146,10 @@ class _TurnGlowState extends State<_TurnGlow> with TickerProviderStateMixin {
   @override
   Widget build(BuildContext context) {
     if (!widget.active) return widget.child;
-    return AnimatedBuilder(
+    // Nefes ışığı sürekli oynar: kendi katmanında çizilir, oyuncu kartı ise
+    // ayrı katmanda bir kez çizilip yeniden kullanılır. Böylece sıra kimdeyse
+    // her karede bütün masa yeniden boyanmaz.
+    return RepaintBoundary(child: AnimatedBuilder(
       animation: Listenable.merge([_breath, _burst]),
       builder: (context, child) {
         final b = widget.reduced ? .6 : _breath.value;
@@ -11118,8 +11169,8 @@ class _TurnGlowState extends State<_TurnGlow> with TickerProviderStateMixin {
           ]),
         );
       },
-      child: widget.child,
-    );
+      child: RepaintBoundary(child: widget.child),
+    ));
   }
 }
 
@@ -11223,7 +11274,11 @@ class _ReadyCtaState extends State<_ReadyCta> with SingleTickerProviderStateMixi
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => RepaintBoundary(child: _paintIsolated(context));
+
+  // Sürekli oynayan animasyon kendi katmanında çizilir: her karede
+  // bütün ekran değil yalnız bu parça boyanır (kasma/geç dokunma).
+  Widget _paintIsolated(BuildContext context) {
     return AnimatedBuilder(
       animation: _c,
       builder: (context, child) => DecoratedBox(

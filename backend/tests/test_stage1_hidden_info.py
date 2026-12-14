@@ -43,3 +43,14 @@ def test_spectator_view_contains_no_rack_and_no_private_ids():
     stock_ids = {t.id for t in room.state.stock}
     assert not any(f'"{i}"' in blob for i in stock_ids), 'deste (istok) sırası seyirciye sızdı'
     assert not any(k in state for k in ('available_actions', 'useful_tile_ids', 'viewer_chips'))
+
+
+def test_spectator_list_shows_only_name_and_avatar():
+    room, rid = _room(seed=13)
+    m = g._ensure_meta(rid)
+    m['spectators']['spec-gizli-kimlik-1'] = {'player_id': 'spec-gizli-kimlik-1', 'name': 'Merve', 'avatar_url': None, 'last_seen': g._now(), 'joined_at': 2.0, 'points': 450, 'prediction': {'value': 'winner:1'}}
+    m['spectators']['spec-gizli-kimlik-2'] = {'player_id': 'spec-gizli-kimlik-2', 'name': 'Alper', 'avatar_url': 'https://x/a.png', 'last_seen': g._now(), 'joined_at': 1.0, 'points': 0, 'prediction': {}}
+    state = g._spectator_state(rid, 'spec-gizli-kimlik-1')
+    assert state['spectator_list'] == [{'name': 'Alper', 'avatar_url': 'https://x/a.png'}, {'name': 'Merve', 'avatar_url': None}]
+    blob = json.dumps(state['spectator_list'])
+    assert 'spec-gizli-kimlik' not in blob and 'winner:1' not in blob and '450' not in blob

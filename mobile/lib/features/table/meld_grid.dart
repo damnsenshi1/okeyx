@@ -167,3 +167,167 @@ List<MeldSlot> packMeldColumns(List<int> lengths, {required int cap, int cols = 
 
 /// Kutu düzeninin satır sayısı.
 int meldSlotRows(List<MeldSlot> slots) => slots.isEmpty ? 0 : slots.map((s) => s.row).reduce(math.max) + 1;
+
+/// Bir pano düzeni: kaç sütun, taş genişliği ve her perin kutusu.
+class MeldFit {
+  const MeldFit({required this.cols, required this.tw, required this.slots, required this.cellW, required this.rowH, required this.fits});
+  final int cols;
+  final double tw;
+  final List<MeldSlot> slots;
+  final double cellW;
+  final double rowH;
+  final bool fits;
+}
+
+/// Panoya en okunaklı düzeni seçer (sahip isteği 14.12: "perler çoğalınca
+/// taşlar küçülüyor ama alanın yarısı boş kalıyor, son sıra taşıyor").
+///
+/// İstenen sütun sayısı ([cols]) taşlar rahat boyda ([comfort] × [startTw])
+/// kalarak sığıyorsa o kullanılır (az perde düzen değişmez). Değilse
+/// [cols]..[maxCols] arasındaki her sütun sayısı için sığan en büyük taş boyu
+/// bulunur ve en büyük taşı veren düzen seçilir (eşitlikte az sütun): boş kalan
+/// genişlik kullanılır, taşlar gereksiz küçülmez. Hiçbiri sığmazsa en çok
+/// sütunlu en küçük düzen döner ([fits]=false).
+MeldFit fitMeldColumns(
+  List<int> lengths, {
+  required double width,
+  required double height,
+  required int cols,
+  required int maxCols,
+  required double startTw,
+  required double minTw,
+  double gapX = 8,
+  double gapY = 4,
+  double chipPad = 7,
+  double tileStep = 1.5,
+  double rowExtra = 7,
+  double aspect = 1.42,
+  double comfort = .72,
+}) {
+  MeldFit tryCols(int c) {
+    var tw = startTw;
+    while (true) {
+      final cellW = (width - gapX * (c - 1)) / c;
+      final cap = math.max(1, ((cellW - chipPad) / (tw + tileStep)).floor());
+      final rowH = tw * aspect + rowExtra + gapY;
+      final slots = packMeldColumns(lengths, cap: cap, cols: c);
+      // En uzun per tüm sütunlara yayılsa bile tek satıra sığmalı (yoksa per
+      // kutusunda alt satıra kırılır, ör. dar çift alanında 3 / 3).
+      final ok = lengths.every((l) => l <= cap * c) && meldSlotRows(slots) * rowH - gapY <= height + 1;
+      if (ok || tw <= minTw) return MeldFit(cols: c, tw: tw, slots: slots, cellW: cellW, rowH: rowH, fits: ok);
+      tw = math.max(minTw, tw - .5);
+    }
+  }
+
+  final first = math.max(1, cols);
+  final last = math.max(first, maxCols);
+  final base = tryCols(first);
+  if (base.fits && base.tw >= startTw * comfort) return base;
+  MeldFit? best = base.fits ? base : null;
+  MeldFit widest = base;
+  for (var c = first + 1; c <= last; c++) {
+    final f = tryCols(c);
+    widest = f;
+    if (f.fits && (best == null || f.tw > best.tw)) best = f;
+  }
+  return best ?? widest;
+}
+
+/// 101 Plus düzeni (sahip isteği 14.12, referans görsel): perler panonun
+/// ızgarasına soldan sağa art arda dizilir; her taş bir hücreye oturur, iki
+/// per arasında bir boş hücre kalır, satır dolunca alt satıra geçilir.
+/// Dönen [MeldSlot]'ta [MeldSlot.span] perin kapladığı hücre sayısıdır.
+List<MeldSlot> flowMelds(List<int> lengths, int cols) {
+  final out = <MeldSlot>[];
+  final c = math.max(1, cols);
+  var row = 0, col = 0;
+  for (final len in lengths) {
+    final l = math.min(math.max(1, len), c);
+    if (col > 0 && col + l > c) {
+      row++;
+      col = 0;
+    }
+    out.add(MeldSlot(row, col, l));
+    col += l + 1;
+    if (col >= c) {
+      row++;
+      col = 0;
+    }
+  }
+  return out;
+}
+
+/// Izgara düzeninin ölçüsü: taş genişliği, hücre adımları ve yerleşim.
+class MeldFlow {
+  const MeldFlow({required this.tw, required this.cols, required this.pitchX, required this.pitchY, required this.slots, required this.fits});
+  final double tw;
+  final int cols;
+  final double pitchX;
+  final double pitchY;
+  final List<MeldSlot> slots;
+  final bool fits;
+}
+
+/// Bütün perlerin panoya sığdığı EN BÜYÜK taş boyunu bulur. Hücre genişliği
+/// taş + [step], satır adımı taş yüksekliği + [rowGap]. [originX]/[originY]
+/// ilk hücrenin panodaki yeri (per kutusunun kenar payı için).
+MeldFlow fitMeldFlow(
+  List<int> lengths, {
+  required double width,
+  required double height,
+  required double startTw,
+  required double minTw,
+  double step = 1.5,
+  double aspect = 1.42,
+  double rowGap = 8,
+  double originX = 4,
+  double originY = 2,
+}) {
+  var tw = startTw;
+  while (true) {
+    final pitchX = tw + step;
+    final pitchY = tw * aspect + rowGap;
+    final cols = math.max(1, ((width - originX - 3) / pitchX).floor());
+    final slots = flowMelds(lengths, cols);
+    final rows = meldSlotRows(slots);
+    final fits = lengths.every((l) => l <= cols) && originY + rows * pitchY - (rowGap - 5) <= height + 1;
+    if (fits || tw <= minTw) return MeldFlow(tw: tw, cols: cols, pitchX: pitchX, pitchY: pitchY, slots: slots, fits: fits);
+    tw = math.max(minTw, tw - .5);
+  }
+}
+
+/// Seri ve çift alanının genişlik paylaşımı (sahip isteği 14.12: "gerçekten
+/// sığsın, görünsün de"). İki alanın toplam genişliği [total] sabittir; seri
+/// payı [minShare]..[maxShare] arasında denenir ve İKİ ALANDAKİ taşlardan
+/// küçük olanı en büyük yapan pay seçilir (eşitlikte varsayılan [preferShare]
+/// paya en yakın olan). Böylece çok çift açılınca çift alanı genişler, seri
+/// alanı boşuna geniş kalmaz; tersi de geçerli. [pad] alanın iç kenar payı.
+({double seriW, double pairW, double seriTw, double pairTw}) splitMeldZones(
+  List<int> seri,
+  List<int> pairs, {
+  required double total,
+  required double height,
+  required double startTw,
+  double minTw = 4,
+  double pad = 16,
+  double preferShare = 386 / 550,
+  double minShare = .40,
+  double maxShare = .85,
+}) {
+  double twOf(List<int> l, double w) => l.isEmpty ? startTw : fitMeldFlow(l, width: w - pad, height: height, startTw: startTw, minTw: minTw).tw;
+  ({double seriW, double pairW, double seriTw, double pairTw})? best;
+  double bestScore = -1, bestDist = 9;
+  for (var i = (minShare * 100).round(); i <= (maxShare * 100).round(); i++) {
+    final share = i / 100;
+    final a = total * share, b = total - a;
+    final ts = twOf(seri, a), tp = twOf(pairs, b);
+    final score = math.min(ts, tp);
+    final dist = (share - preferShare).abs();
+    if (score > bestScore + 1e-9 || ((score - bestScore).abs() <= 1e-9 && dist < bestDist)) {
+      bestScore = score;
+      bestDist = dist;
+      best = (seriW: a, pairW: b, seriTw: ts, pairTw: tp);
+    }
+  }
+  return best!;
+}

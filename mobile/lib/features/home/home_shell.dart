@@ -207,7 +207,10 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     });
     _nowPlayingTimer = Timer.periodic(const Duration(seconds: 18), (_) { if (mounted && _fg && !_tableOpen && _preferences.radioEnabled) unawaited(_refreshNowPlaying()); });
     _activityTimer = Timer.periodic(const Duration(seconds: 4), (_) {
-      if (mounted && _activity.isNotEmpty) setState(() => _activityIndex = (_activityIndex + 1) % _activity.length);
+      // Lobi görünmüyorken (masa, izleme, mağaza vb. üstte) akış döndürülmez:
+      // arkadaki büyük lobi ekranı boşuna yeniden kurulmaz.
+      if (!mounted || !_fg || _tableOpen || ModalRoute.of(context)?.isCurrent == false) return;
+      if (_activity.isNotEmpty) setState(() => _activityIndex = (_activityIndex + 1) % _activity.length);
     });
     _liveSub = LiveHub.instance.events.listen(_onLiveEvent);
     unawaited(_loadLastGlobalChat());
@@ -5605,7 +5608,11 @@ class _SpinRewardIconState extends State<_SpinRewardIcon> with SingleTickerProvi
   }
 
   @override
-  Widget build(BuildContext context) => RotationTransition(
+  Widget build(BuildContext context) => RepaintBoundary(child: _paintIsolated(context));
+
+  // Sürekli oynayan animasyon kendi katmanında çizilir: her karede
+  // bütün ekran değil yalnız bu parça boyanır (kasma/geç dokunma).
+  Widget _paintIsolated(BuildContext context) => RotationTransition(
         turns: _controller,
         child: const Icon(Icons.casino_rounded, size: 58, color: OkeyXColors.gold),
       );
@@ -5961,7 +5968,11 @@ class _ShineSweepState extends State<_ShineSweep> with SingleTickerProviderState
   }
 
   @override
-  Widget build(BuildContext context) => AnimatedBuilder(
+  Widget build(BuildContext context) => RepaintBoundary(child: _paintIsolated(context));
+
+  // Sürekli oynayan animasyon kendi katmanında çizilir: her karede
+  // bütün ekran değil yalnız bu parça boyanır (kasma/geç dokunma).
+  Widget _paintIsolated(BuildContext context) => AnimatedBuilder(
         animation: _c,
         builder: (context, _) {
           final t = (_c.value * 1.6 - .3);
