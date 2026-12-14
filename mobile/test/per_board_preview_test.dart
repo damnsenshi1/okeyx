@@ -78,7 +78,7 @@ Widget _board(List<List<(int, int)>> seri, List<List<(int, int)>> pairs, String 
   final rackTop = h - 5 * sy - (w - 2 * inset) / 6.4;
   final openBar = math.max(245 * sy, rackTop - 51 * sy);
   final zoneH = math.max(180 * sy, openBar - 65 * sy);
-  final startTw = (38 * k).clamp(16.0, 44.0).toDouble();
+  final startTw = (24 * k).clamp(14.0, 28.0).toDouble();
   // Sabit oran + iki alanda aynı taş boyu (masa ekranındaki gibi).
   const seriW = 386 * sx, pairW = 156 * sx;
   double twOf(List<List<(int, int)>> l, double w) => l.isEmpty ? startTw : fitMeldFlow([for (final m in l) m.length], width: w - 16, height: zoneH - 18, startTw: startTw, minTw: 4).tw;
