@@ -40,8 +40,8 @@ Map<String, dynamic> _fixture() {
     'started': true,
     'phase': 'discard',
     'current_seat': 0,
-    'turn_seconds': 30,
-    'turn_deadline_ms': now + 20000,
+    'turn_seconds': 120,
+    'turn_deadline_ms': now + 600000, // sayaç 99'da sabit: görsel test her seferinde aynı
     'server_ms': now,
     'stock_count': 16,
     'spectator_count': 35,
@@ -70,8 +70,8 @@ Map<String, dynamic> _fixture() {
       for (final n in ['Merve', 'Alper', 'Selin', 'Kaan', 'Derya', 'Ece']) {'name': n, 'avatar_url': null},
     ],
     'spectator_chat_log': [
-      {'id': 'c1', 'name': 'Merve', 'value': 'Güzel oyun 👏', 'kind': 'text', 'spectator': true, 'created_at': now ~/ 1000 - 60},
-      {'id': 'c2', 'name': 'Alper', 'value': 'Hadi Furkan!', 'kind': 'text', 'spectator': true, 'created_at': now ~/ 1000 - 30},
+      {'id': 'c1', 'name': 'Merve', 'value': 'Güzel oyun 👏', 'kind': 'text', 'spectator': true, 'created_at': 1765000000},
+      {'id': 'c2', 'name': 'Alper', 'value': 'Hadi Furkan!', 'kind': 'text', 'spectator': true, 'created_at': 1765000060},
     ],
     'chat': [],
   };
@@ -139,6 +139,11 @@ Future<void> _open(WidgetTester tester, Size logical, double dpr, {bool crowded 
   ));
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 600));
+  // Taş görselleri yüklensin (görüntü her seferinde aynı çıksın).
+  for (var i = 0; i < 3; i++) {
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
+    await tester.pump();
+  }
 }
 
 Future<void> _close(WidgetTester tester) async {
@@ -149,7 +154,9 @@ Future<void> _close(WidgetTester tester) async {
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
-  final goldens = Platform.environment.containsKey('OKEYX_GOLDENS');
+  // Referans görüntü kayıtlıysa her test çalıştırmasında karşılaştırılır;
+  // OKEYX_GOLDENS=1 + --update-goldens ile yeniden üretilir.
+  final goldens = Platform.environment.containsKey('OKEYX_GOLDENS') || File('test/goldens/izleme_2400x1080.png').existsSync();
 
   for (final (name, size, dpr) in const [
     ('2400x1080', Size(800, 360), 3.0),

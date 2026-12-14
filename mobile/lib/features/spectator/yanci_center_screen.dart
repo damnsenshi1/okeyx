@@ -647,11 +647,27 @@ class _YanciTableScreenState extends State<YanciTableScreen> {
           ),
           child: melds.isEmpty
               ? const Center(child: Text('Henüz açılan per yok', textAlign: TextAlign.center, style: TextStyle(fontSize: 11, color: Colors.white38, fontWeight: FontWeight.w800)))
-              : Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  if (series.isNotEmpty) Expanded(flex: pairs.isEmpty ? 1 : 2, child: _meldGrid(series, cols: 2, maxCols: 4)),
-                  if (series.isNotEmpty && pairs.isNotEmpty) Container(width: 1, margin: const EdgeInsets.symmetric(horizontal: 5), color: const Color(0x33FFE6A8)),
-                  if (pairs.isNotEmpty) Expanded(child: _meldGrid(pairs, cols: 1, maxCols: 3)),
-                ]),
+              // Oyuncu masasıyla aynı kural: seri ve çift genişliği kalabalığa göre
+              // paylaşılır, perler ızgara deliklerine dizilir.
+              : LayoutBuilder(builder: (context, b) {
+                  if (series.isEmpty || pairs.isEmpty) return _meldFlowGrid(series.isEmpty ? pairs : series, zone: series.isEmpty ? 'cift' : 'seri');
+                  final z = splitMeldZones(
+                    [for (final m in series) math.max(1, _list(m['tiles']).length)],
+                    [for (final m in pairs) math.max(1, _list(m['tiles']).length)],
+                    total: b.maxWidth - 11,
+                    height: b.maxHeight,
+                    startTw: 22,
+                    pad: 0,
+                    preferShare: .66,
+                    minShare: .30,
+                    maxShare: .85,
+                  );
+                  return Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    SizedBox(width: z.seriW, child: _meldFlowGrid(series, zone: 'seri')),
+                    Container(width: 1, margin: const EdgeInsets.symmetric(horizontal: 5), color: const Color(0x33FFE6A8)),
+                    SizedBox(width: z.pairW, child: _meldFlowGrid(pairs, zone: 'cift')),
+                  ]);
+                }),
         ),
       ),
       const SizedBox(width: 8),
@@ -679,33 +695,34 @@ class _YanciTableScreenState extends State<YanciTableScreen> {
     ]);
   }
 
-  /// Perler sütunlara ilk uygun yere dizilir (oyuncu masasındaki panoyla aynı
-  /// kural); hepsi sığana kadar taşlar birlikte küçülür.
-  Widget _meldGrid(List<Map<String, dynamic>> melds, {required int cols, int maxCols = 0}) => LayoutBuilder(builder: (context, c) {
+  // Panoların son yerleşimi: perler taş işlenince/yeni per gelince yerinden oynamaz.
+  final Map<String, MeldFlowMemo> _meldMemo = {};
+
+  /// Oyuncu masasındaki 101 Plus ızgarasının aynısı: perler deliklere soldan
+  /// sağa dizilir, her taş bir delikte; hepsi sığacak en büyük taş boyu.
+  Widget _meldFlowGrid(List<Map<String, dynamic>> melds, {required String zone}) => LayoutBuilder(builder: (context, c) {
         final lengths = [for (final m in melds) math.max(1, _list(m['tiles']).length)];
-        const gapX = 6.0;
-        // Oyuncu masasıyla aynı kural: az perde istenen sütun, kalabalıkta
-        // boş genişliğe sütun eklenir; taşlar gereksiz küçülmez, taşmaz.
-        final fit = fitMeldColumns(lengths,
-            width: c.maxWidth, height: c.maxHeight, cols: cols, maxCols: math.max(cols, maxCols),
-            startTw: 22, minTw: 8, gapX: gapX, gapY: 4, chipPad: 5, tileStep: 1, rowExtra: 5, aspect: 1.38);
-        final tw = fit.tw, cellW = fit.cellW, rowH = fit.rowH;
-        final slots = fit.slots;
+        final ids = [for (final m in melds) '${m['id'] ?? _list(m['tiles']).map((t) => _map(t)['id']).join(',')}'];
+        const ox = 2.5, oy = 2.5;
+        final fit = fitMeldFlow(lengths,
+            width: c.maxWidth, height: c.maxHeight, startTw: 22, minTw: 4, step: 1, aspect: 1.38, rowGap: 6, originX: ox, originY: oy, ids: ids, memo: _meldMemo[zone]);
+        _meldMemo[zone] = MeldFlowMemo.of(fit, ids);
         return ClipRect(
           child: Stack(children: [
+            Positioned.fill(child: IgnorePointer(child: CustomPaint(painter: MeldHolesPainter(originX: ox, originY: oy, pitchX: fit.pitchX, pitchY: fit.pitchY, tileW: fit.tw, tileH: fit.tw * 1.38)))),
             for (var i = 0; i < melds.length; i++)
               Positioned(
-                key: ValueKey('sm-${_list(melds[i]['tiles']).map((t) => _map(t)['id']).join(',')}'),
-                left: slots[i].col * (cellW + gapX),
-                top: slots[i].row * rowH,
-                width: slots[i].span * cellW + (slots[i].span - 1) * gapX,
-                child: Align(alignment: Alignment.topLeft, child: Container(
+                key: ValueKey('sm-${ids[i]}'),
+                left: ox + fit.slots[i].col * fit.pitchX - 2.5,
+                top: oy + fit.slots[i].row * fit.pitchY - 2.5,
+                child: Container(
                   padding: const EdgeInsets.fromLTRB(2.5, 2.5, 1.5, 2.5),
                   decoration: BoxDecoration(color: const Color(0x33000000), borderRadius: BorderRadius.circular(5)),
-                  child: Wrap(spacing: 1, runSpacing: 2, children: [
-                    for (final t in _list(melds[i]['tiles']).map(_map)) SizedBox(width: tw, height: tw * 1.38, child: TileWidget(tile: _tile(t))),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    for (final t in _list(melds[i]['tiles']).map(_map))
+                      Padding(padding: const EdgeInsets.only(right: 1), child: SizedBox(width: fit.tw, height: fit.tw * 1.38, child: TileWidget(tile: _tile(t)))),
                   ]),
-                )),
+                ),
               ),
           ]),
         );

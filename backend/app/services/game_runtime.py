@@ -1267,6 +1267,10 @@ class Room:
     def action(self,seat:int,kind:str,payload:dict)->ActionResult:
         if self.intro_until_ms and int(time.time()*1000)<self.intro_until_ms:return ActionResult(False,'round_intro')
         was_opened=self.state.player(seat).opened if seat in self.state.players else False
+        # Tur süresi yalnız sıra ya da aşama değişince yenilenir (denetim 14.12):
+        # eskiden her başarılı istek (ör. "Seri diz", hatta sırası olmayanınki)
+        # süreyi sıfırlıyor, süre hiç dolmuyor, AFK botu devralamıyordu.
+        turn_key_before=(self.state.current_seat,self.state.phase,self.state.turn_no)
         if kind=='start_match':return self.start_match(seat)
         if kind=='new_hand':return self.new_hand()
         if kind=='rematch':return self.rematch(bool(payload.get('to_waiting')))
@@ -1353,7 +1357,7 @@ class Room:
             self._check_one_tile_notice(seat)
         if r.ok:
             self.recalculate_turbo()
-            self._set_turn_deadline()
+            if (self.state.current_seat,self.state.phase,self.state.turn_no)!=turn_key_before:self._set_turn_deadline()
             issues=self.audit_state()
             if issues:
                 self.state=action_snapshot

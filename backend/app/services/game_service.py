@@ -28,6 +28,8 @@ class GameService:
 
     def _clear_left_if_used(self,p, used:set[str]):
         if p.pending_left_tile_id and p.pending_left_tile_id in used:
+            # İşlemeyle kullanıldıysa hatırla: işleme geri alınırsa zorunluluk geri gelir.
+            p.last_layoff_left=(p.pending_left_tile_id,p.pending_left_from_seat)
             p.pending_left_tile_id=None; p.pending_left_from_seat=None
 
 
@@ -619,6 +621,12 @@ class GameService:
         if not vr.valid:return ActionResult(False,'cannot_undo_breaks_meld')
         meld.tiles=self.rules.canonical_meld_order(candidate,meld.meld_type)
         p.hand.append(tile);p.last_layoff=None
+        # Kural (sahip, 14.12): soldan alınan taş ya pere/çifte işlenir ya da geri
+        # bırakılıp desteden çekilir. "İşle + geri al" ile zorunluluk kalkmasın.
+        left=getattr(p,'last_layoff_left',None)
+        if left and left[0]==tile_id:
+            p.pending_left_tile_id=left[0];p.pending_left_from_seat=left[1]
+        p.last_layoff_left=None
         return ActionResult(True,payload={'tile_id':tile_id,'meld_id':meld_id})
 
     def discard(self,seat:int,tile_id:str)->ActionResult:

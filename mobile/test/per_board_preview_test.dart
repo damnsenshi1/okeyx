@@ -12,30 +12,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:okeyx_mobile/features/table/meld_grid.dart';
 import 'package:okeyx_mobile/widgets/tile_widget.dart';
 
-class _Holes extends CustomPainter {
-  const _Holes(this.pitchX, this.pitchY, this.tileW, this.tileH);
-  final double pitchX, pitchY, tileW, tileH;
-  @override
-  void paint(Canvas canvas, Size size) {
-    final hole = Paint()..color = const Color(0x2E000000);
-    final rim = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = .8
-      ..color = const Color(0x1AFFFFFF);
-    final r = Radius.circular(math.max(1.5, tileW * .12));
-    for (var y = 2.0; y + tileH <= size.height + .5; y += pitchY) {
-      for (var x = 4.0; x + tileW <= size.width + .5; x += pitchX) {
-        final rr = RRect.fromRectAndRadius(Rect.fromLTWH(x, y, tileW, tileH), r);
-        canvas.drawRRect(rr, hole);
-        canvas.drawRRect(rr, rim);
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
-}
-
 Widget _zone(String label, List<List<(int, int)>> melds, double w, double h, double startTw, {required bool board}) {
   final inner = Size(w - 16, h - 18);
   final lengths = [for (final m in melds) m.length];
@@ -58,7 +34,7 @@ Widget _zone(String label, List<List<(int, int)>> melds, double w, double h, dou
           child: Padding(
             padding: const EdgeInsets.fromLTRB(8, 12, 8, 6),
             child: Stack(clipBehavior: Clip.none, children: [
-              Positioned.fill(child: CustomPaint(painter: _Holes(fit.pitchX, fit.pitchY, fit.tw, fit.tw * 1.42))),
+              Positioned.fill(child: CustomPaint(painter: MeldHolesPainter(originX: 4, originY: 2, pitchX: fit.pitchX, pitchY: fit.pitchY, tileW: fit.tw, tileH: fit.tw * 1.42))),
               for (var i = 0; i < melds.length; i++)
                 Positioned(
                   left: 4 + fit.slots[i].col * fit.pitchX - 4,
@@ -134,7 +110,7 @@ Future<void> _fonts() async {
 }
 
 void main() {
-  final goldens = Platform.environment.containsKey('OKEYX_GOLDENS');
+  final goldens = Platform.environment.containsKey('OKEYX_GOLDENS') || File('test/goldens/pano_dort_kisi_acmis.png').existsSync();
   // Renk: 0 kırmızı, 1 mavi, 2 siyah, 3 sarı.
   final screenshot = (
     [

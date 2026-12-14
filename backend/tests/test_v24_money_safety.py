@@ -247,3 +247,15 @@ def test_new_comic_gifts_are_stick_gifts():
     for gid in ('rolling_pin', 'pan', 'watermelon', 'cabbage', 'snowball', 'pillow', 'rubber_duck', 'smelly_sock', 'onion', 'mud'):
         assert gid in GIFT_CATALOG and gid in GIFT_STICK
         assert GIFT_CATALOG[gid]['style'] == 'stick' and GIFT_CATALOG[gid]['cost'] == 0
+
+
+def test_credit_returns_actually_applied_amount_at_cap(store):
+    """Bakiye tavanında ödül kırpılır; credit gerçekte ekleneni döndürür ki maç
+    kaydı (wallet_applied) cüzdandaki gerçek değişimle aynı olsun."""
+    from app.services.account_store import CHIPS_CAP
+    store._data['accounts']['a']['chips'] = CHIPS_CAP - 300
+    assert store.credit('a', 1_000) == 300
+    assert store.get('a')['chips'] == CHIPS_CAP
+    assert store.credit('a', 50) == 0
+    assert store.credit('b', 700) == 700  # normal bakiye: tamamı
+    assert store.credit('b', -5) == 0

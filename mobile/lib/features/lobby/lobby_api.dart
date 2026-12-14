@@ -519,9 +519,10 @@ class LobbyApiClient {
   /// Herkese açık profil. viewer_id ilişkiyi (arkadaş / istek / hiçbiri) doğru döndürür.
   Future<Map<String, dynamic>> publicAccount(String playerId) async {
     await ensureBootstrap();
-    final viewer = Uri.encodeQueryComponent(profile.userId);
     final id = Uri.encodeComponent(playerId);
-    return _get('/api/account/public/$id?viewer_id=$viewer');
+    // İlişki bilgisi yalnız oturum belirteciyle verilir (sunucu 14.12). viewer_id
+    // sorgu parametresi olarak gider (yolun içine yazılınca "?" kodlanıyordu).
+    return _get('/api/account/public/$id', query: {'viewer_id': profile.userId}, headers: _authHeaders);
   }
 
   Future<Map<String, dynamic>> setBlock(String targetId, bool enabled) async {
