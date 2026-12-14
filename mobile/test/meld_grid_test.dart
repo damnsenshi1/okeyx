@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:okeyx/features/table/meld_grid.dart';
+import 'package:okeyx_mobile/features/table/meld_grid.dart';
 
 MapEntry<String, int> m(String id, int len) => MapEntry(id, len);
 
