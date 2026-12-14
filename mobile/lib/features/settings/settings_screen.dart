@@ -912,11 +912,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text('Yüklü sürüm: v${AppConfig.versionName} (derleme ${AppUpdater.currentBuild})', style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800)),
                   const SizedBox(height: 4),
-                  const Text('Yeni sürüm çıktığında oyun açılışta sorar. İstersen buradan hemen denetleyebilirsin.', style: TextStyle(fontSize: 12, color: OkeyXColors.muted)),
+                  Text(AppUpdater.playStore ? 'Güncellemeler Google Play Store üzerinden gelir.' : 'Yeni sürüm çıktığında oyun açılışta sorar. İstersen buradan hemen denetleyebilirsin.', style: const TextStyle(fontSize: 12, color: OkeyXColors.muted)),
                 ]),
               ),
-              const SizedBox(width: 12),
-              OkxButton(label: 'GÜNCELLEMELERİ DENETLE', icon: Icons.system_update_rounded, height: 44, onTap: () => AppUpdater.checkAndPrompt(context, force: true)),
+              if (!AppUpdater.playStore) ...[
+                const SizedBox(width: 12),
+                OkxButton(label: 'GÜNCELLEMELERİ DENETLE', icon: Icons.system_update_rounded, height: 44, onTap: () => AppUpdater.checkAndPrompt(context, force: true)),
+              ],
             ]),
           ),
           const SizedBox(height: 18),

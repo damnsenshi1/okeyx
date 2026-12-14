@@ -194,7 +194,7 @@ void main() {
             final w = p.value.width, h = p.value.height;
             final k = math.min(w / 1000, h / 450);
             final height = zoneH(w, h, inset);
-            final startTw = (38 * k).clamp(16.0, 44.0).toDouble();
+            final startTw = (24 * k).clamp(14.0, 28.0).toDouble();
             // Sabit oran (sahip kararı 14.12 akşam): seri 386, çift 156 birim; iki alanda aynı taş boyu.
             final seriW = 386 * w / 1000, pairW = 156 * w / 1000;
             double twOf(List<int> l, double width) => l.isEmpty ? startTw : fitMeldFlow(l, width: width - 16, height: height, startTw: startTw, minTw: 4).tw;

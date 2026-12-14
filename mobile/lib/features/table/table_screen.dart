@@ -614,7 +614,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
               // sağda, oran SABİT. İki alandaki taşlar aynı boyda: kalabalık alan
               // küçülürse diğeri de aynı boya iner, pano tek parça düzgün görünür.
               ...(() {
-                final startTw = f.s(38).clamp(16.0, 44.0).toDouble();
+                final startTw = f.s(24).clamp(14.0, 28.0).toDouble();
                 double twOf(List<Map<String, dynamic>> ms, double w) => ms.isEmpty
                     ? startTw
                     : fitMeldFlow([for (final m in ms) math.max(1, _list(m['tiles']).length)], width: w - 16, height: zoneH - 18, startTw: startTw, minTw: 4).tw;
@@ -1099,7 +1099,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
           lengths,
           width: c.maxWidth,
           height: c.maxHeight,
-          startTw: math.min(f.s(38).clamp(16.0, 44.0).toDouble(), _boardTw),
+          startTw: math.min(f.s(24).clamp(14.0, 28.0).toDouble(), _boardTw),
           // Alt sınır yok denecek kadar küçük: her durumda sığar (telefon
           // simülasyonu testi). Gerçekçi masalarda taş 10+ kalır.
           minTw: 4,
@@ -5680,13 +5680,33 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     if (crossing != null) marked = true;
     // Açılış eşiğini geçiren (okey olmayan) çekme: tam ekran sahne yerine
     // ıstakanın üstünde kısa şerit; oyuncu taşlarını oynatmaya devam eder.
-    // Okey de dahil: tam ekran sahne yok; ~1 sn üst şerit, dokunmayı kesmez.
+    // Desteden OKEY ya da açılışa (101 / çift) taşıyan taş: elin desteye
+    // uzanıp taşı ovaladığı "hissetme" anı (sahip isteği 14.12 akşam). Dokununca
+    // atlanır; "animasyonları azalt" açıksa yalnız kısa üst şerit gösterilir.
     if ((isOkey || crossing != null) && drawn.isNotEmpty) {
-      final text = isOkey ? 'OKEY ÇEKTİN!${crossing == null ? '' : '  ${crossing.$1}'}' : '${crossing!.$1}  ${crossing.$2}';
-      setState(() => _canOpenFlash = text);
-      Future<void>.delayed(const Duration(milliseconds: 1000), () {
-        if (mounted && _canOpenFlash == text) setState(() => _canOpenFlash = null);
-      });
+      if (widget.preferences.reducedMotionEnabled) {
+        final text = isOkey ? 'OKEY ÇEKTİN!${crossing == null ? '' : '  ${crossing.$1}'}' : '${crossing!.$1}  ${crossing.$2}';
+        setState(() => _canOpenFlash = text);
+        Future<void>.delayed(const Duration(milliseconds: 1000), () {
+          if (mounted && _canOpenFlash == text) setState(() => _canOpenFlash = null);
+        });
+      } else {
+        setState(() {
+          _flyHidden.add(id);
+          _feel = (
+            tile: drawn,
+            title: isOkey ? 'OKEY!' : crossing!.$1,
+            subtitle: isOkey ? (crossing == null ? 'Desteden okey çektin' : '${crossing.$1} • ${crossing.$2}') : crossing!.$2,
+            gold: isOkey,
+            done: () {
+              if (!mounted) return;
+              setState(() => _feel = null);
+              reveal();
+            },
+          );
+        });
+        return;
+      }
     }
     if (fl != null && !fl.landed) {
       // Sunucu uçuştan hızlı döndü: taş, uçuş yuvaya inince görünür.
