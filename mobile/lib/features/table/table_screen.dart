@@ -1083,7 +1083,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
           originY: originY,
         );
         return Stack(clipBehavior: Clip.none, children: [
-          Positioned.fill(child: IgnorePointer(child: CustomPaint(painter: _MeldFlowGridPainter(originX: originX, originY: originY, pitchX: fit.pitchX, pitchY: fit.pitchY, tileH: fit.tw * 1.42)))),
+          Positioned.fill(child: IgnorePointer(child: RepaintBoundary(child: CustomPaint(painter: _MeldFlowGridPainter(originX: originX, originY: originY, pitchX: fit.pitchX, pitchY: fit.pitchY, tileW: fit.tw, tileH: fit.tw * 1.42))))),
           for (var i = 0; i < melds.length; i++)
             AnimatedPositioned(
               key: ValueKey('mf-${_meldGridId(melds[i])}'),
@@ -11029,27 +11029,32 @@ class _QuickLongPress extends StatelessWidget {
       );
 }
 
-/// Per düzeniyle hizalı ince ızgara: her hücre bir taşın yeri.
+/// Per düzeniyle hizalı ızgara delikleri (sahip isteği 14.12): panoda taş
+/// boyunda hafif çukur delikler; her taş tam bir deliğe oturur, boş delikler
+/// panonun düzenini gösterir.
 class _MeldFlowGridPainter extends CustomPainter {
-  const _MeldFlowGridPainter({required this.originX, required this.originY, required this.pitchX, required this.pitchY, required this.tileH});
-  final double originX, originY, pitchX, pitchY, tileH;
+  const _MeldFlowGridPainter({required this.originX, required this.originY, required this.pitchX, required this.pitchY, required this.tileW, required this.tileH});
+  final double originX, originY, pitchX, pitchY, tileW, tileH;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final p = Paint()
-      ..color = const Color(0x12FFFFFF)
-      ..strokeWidth = 1;
-    // Dikey çizgiler taş aralarında, yatay çizgiler satır aralarında.
-    for (var x = originX - .75; x <= size.width; x += pitchX) {
-      canvas.drawLine(Offset(x, 0), Offset(x, size.height), p);
-    }
-    for (var y = originY + tileH + (pitchY - tileH) / 2; y <= size.height; y += pitchY) {
-      canvas.drawLine(Offset(0, y), Offset(size.width, y), p);
+    final hole = Paint()..color = const Color(0x2E000000);
+    final rim = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = .8
+      ..color = const Color(0x1AFFFFFF);
+    final r = Radius.circular(math.max(1.5, tileW * .12));
+    for (var y = originY; y + tileH <= size.height + .5; y += pitchY) {
+      for (var x = originX; x + tileW <= size.width + .5; x += pitchX) {
+        final rr = RRect.fromRectAndRadius(Rect.fromLTWH(x, y, tileW, tileH), r);
+        canvas.drawRRect(rr, hole);
+        canvas.drawRRect(rr, rim);
+      }
     }
   }
 
   @override
-  bool shouldRepaint(covariant _MeldFlowGridPainter old) => old.pitchX != pitchX || old.pitchY != pitchY || old.originX != originX || old.originY != originY;
+  bool shouldRepaint(covariant _MeldFlowGridPainter old) => old.pitchX != pitchX || old.pitchY != pitchY || old.originX != originX || old.originY != originY || old.tileW != tileW || old.tileH != tileH;
 }
 
 class _ZoneGridPainter extends CustomPainter {
