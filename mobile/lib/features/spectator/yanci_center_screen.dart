@@ -479,27 +479,41 @@ class _YanciTableScreenState extends State<YanciTableScreen> {
 
   // ───────────────────────── Üst çubuk ─────────────────────────
 
-  Widget _topBar() => Padding(
+  // Dar ekranda logo gizlenir, durum hapları sığmazsa birlikte küçülür.
+  Widget _topBar() => LayoutBuilder(builder: (context, c) => Padding(
         padding: const EdgeInsets.fromLTRB(6, 5, 6, 3),
         child: Row(children: [
           _roundButton(Icons.arrow_back_rounded, () => Navigator.pop(context)),
           const SizedBox(width: 6),
-          _statusPill(Icons.visibility_rounded, 'İZLEYİCİ  ${_integer(_state['spectator_count'])}', OkeyXColors.gold),
-          const SizedBox(width: 6),
-          ValueListenableBuilder<int>(valueListenable: _now, builder: (_, __, ___) => _timerPill()),
-          Expanded(
-            child: Center(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 6),
-                child: Image.asset('assets/okx/ui/logo_royal.webp', height: 34, fit: BoxFit.contain, filterQuality: FilterQuality.medium, errorBuilder: (_, __, ___) => const SizedBox.shrink()),
-              ),
+          Flexible(
+            flex: 3,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                _statusPill(Icons.visibility_rounded, 'İZLEYİCİ  ${_integer(_state['spectator_count'])}', OkeyXColors.gold),
+                const SizedBox(width: 6),
+                ValueListenableBuilder<int>(valueListenable: _now, builder: (_, _, _) => _timerPill()),
+              ]),
             ),
           ),
+          if (c.maxWidth >= 560)
+            Expanded(
+              flex: 2,
+              child: Center(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                  child: Image.asset('assets/okx/ui/logo_royal.webp', height: 34, fit: BoxFit.contain, filterQuality: FilterQuality.medium, errorBuilder: (_, _, _) => const SizedBox.shrink()),
+                ),
+              ),
+            )
+          else
+            const Spacer(),
           _roundButton(_sound ? Icons.headphones_rounded : Icons.headset_off_rounded, () => setState(() => _sound = !_sound)),
           const SizedBox(width: 6),
           _roundButton(_wide ? Icons.fullscreen_exit_rounded : Icons.fullscreen_rounded, () => setState(() => _wide = !_wide)),
         ]),
-      );
+      ));
 
   // ───────────────────────── Masa ─────────────────────────
   //
@@ -525,9 +539,6 @@ class _YanciTableScreenState extends State<YanciTableScreen> {
           Positioned(bottom: 0, left: (w - topCardW) / 2, width: topCardW, height: cardH, child: _seatCard(_player(0), cardH)),
           Positioned(left: 0, top: (h - cardH) / 2, width: sideCardW, height: cardH, child: _seatCard(_player(3), cardH)),
           Positioned(right: 0, top: (h - cardH) / 2, width: sideCardW, height: cardH, child: _seatCard(_player(1), cardH)),
-          // Tahmin ve Totem: masanın alt köşelerinde, simetrik.
-          Positioned(left: 2, bottom: 0, width: btnW, child: _cornerButton('predict', Icons.psychology_alt_rounded, 'TAHMİN', OkeyXColors.mint)),
-          Positioned(right: 2, bottom: 0, width: btnW, child: _cornerButton('totem', Icons.auto_awesome_rounded, 'TOTEM', OkeyXColors.gold)),
           if (_popup != null) ...[
             Positioned.fill(child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: () => setState(() => _popup = null), child: const SizedBox.expand())),
             Positioned(
@@ -539,6 +550,9 @@ class _YanciTableScreenState extends State<YanciTableScreen> {
               child: _popupPanel(),
             ),
           ],
+          // Tahmin ve Totem: masanın alt köşelerinde, simetrik.
+          Positioned(left: 2, bottom: 0, width: btnW, child: _cornerButton('predict', Icons.psychology_alt_rounded, 'TAHMİN', OkeyXColors.mint)),
+          Positioned(right: 2, bottom: 0, width: btnW, child: _cornerButton('totem', Icons.auto_awesome_rounded, 'TOTEM', OkeyXColors.gold)),
         ]);
       });
 
@@ -569,7 +583,7 @@ class _YanciTableScreenState extends State<YanciTableScreen> {
           // Ortada silik OKEYX amblemi.
           Positioned.fill(
             child: IgnorePointer(
-              child: Center(child: Image.asset('assets/okx/ui/logo_royal.webp', width: fw * .34, opacity: const AlwaysStoppedAnimation<double>(.09), filterQuality: FilterQuality.low, errorBuilder: (_, __, ___) => const SizedBox.shrink())),
+              child: Center(child: Image.asset('assets/okx/ui/logo_royal.webp', width: fw * .34, opacity: const AlwaysStoppedAnimation<double>(.09), filterQuality: FilterQuality.low, errorBuilder: (_, _, _) => const SizedBox.shrink())),
             ),
           ),
           // Istakalar.
@@ -740,7 +754,7 @@ class _YanciTableScreenState extends State<YanciTableScreen> {
         child: Row(children: [
           Stack(clipBehavior: Clip.none, children: [
             if (active)
-              ValueListenableBuilder<int>(valueListenable: _now, builder: (_, __, ___) {
+              ValueListenableBuilder<int>(valueListenable: _now, builder: (_, _, _) {
                 final l = _secondsLeft;
                 return OkxAvatar(name: name, imageUrl: avatarUrl, size: av, ring: l > 0 ? l / total : null, online: online);
               })
@@ -751,7 +765,7 @@ class _YanciTableScreenState extends State<YanciTableScreen> {
           const SizedBox(width: 7),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
-              Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: (cardH * .3).clamp(11.0, 14.0).toDouble(), fontWeight: FontWeight.w900, color: Colors.white)),
+              Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: (cardH * .3).clamp(10.0, 14.0).toDouble(), height: 1.1, fontWeight: FontWeight.w900, color: Colors.white)),
               Text.rich(
                 TextSpan(children: [
                   TextSpan(text: '${_integer(player['hand_count'])} taş • '),
@@ -760,7 +774,7 @@ class _YanciTableScreenState extends State<YanciTableScreen> {
                 ]),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: (cardH * .23).clamp(9.0, 11.5).toDouble(), color: Colors.white70, fontWeight: FontWeight.w700),
+                style: TextStyle(fontSize: (cardH * .23).clamp(8.5, 11.5).toDouble(), height: 1.1, color: Colors.white70, fontWeight: FontWeight.w700),
               ),
             ]),
           ),

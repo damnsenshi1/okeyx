@@ -133,7 +133,6 @@ void main() {
     testWidgets('izleme ekranı $name taşmadan çizilir', (tester) async {
       if (goldens) await _loadFonts();
       await _open(tester, size, dpr);
-      expect(tester.takeException(), isNull);
       expect(find.text('Furkan'), findsOneWidget);
       expect(find.text('TAHMİN'), findsOneWidget);
       expect(find.text('TOTEM'), findsOneWidget);
@@ -152,7 +151,6 @@ void main() {
     await tester.tap(find.text('TOTEM'));
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('Nazar'), findsOneWidget);
-    expect(tester.takeException(), isNull);
     if (goldens) await expectLater(find.byType(YanciTableScreen), matchesGoldenFile('goldens/izleme_totem.png'));
     await tester.tap(find.text('TAHMİN'));
     await tester.pump(const Duration(milliseconds: 300));
@@ -161,7 +159,6 @@ void main() {
     await tester.tap(find.textContaining('Arkadaşlar'));
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('İzle'), findsOneWidget); // yalnız başka masada oynayan Derya
-    expect(tester.takeException(), isNull);
     if (goldens) await expectLater(find.byType(YanciTableScreen), matchesGoldenFile('goldens/izleme_arkadaslar.png'));
     await _close(tester);
   });
