@@ -1,7 +1,6 @@
-OKEYX 1.1.21 (build 375)
+OKEYX 1.1.22 (build 376)
 
-• Yeni öğretici: 101 ve Klasik Okey'i elle oynayarak öğren. Yeni oyuncular ilk girişte 101 öğreticisiyle başlar, isteyen ATLA ile geçer. Lobideki Öğretici Masa'dan 101, Klasik ya da kural kartlarını seçebilirsin; bitince o modda antrenman maçına başlarsın.
-• Düzenli per panosu: açılan seriler iki eşit sütunda sıralanır, çiftler sağda tek sütunda durur. Perlerin altındaki renk çizgisi ve isim etiketleri kalktı, masa sade.
-• Yeni ıstaka görünümü: taşlar rafı tam doldurur, ince raf çıtası ve gümüş metal uç kapakları. Varsayılan ıstaka pürüzsüz bal ahşabı; mağazadan aldığın ıstaka kaplamaları aynen korunur.
-• Sıra sende ışığı ince ve yeşil; per alanları ve açılış çubuğu ekranı daha iyi kullanır.
-• Kural kartlarında 12-13-1 ve bitiş puanları (−202 / −404) düzeltildi.
+• Yeni izleme ekranı: düz ve net masa, altın kenarlı kraliyet mavisi çuha. Oyuncular dört kenarın ortasında; ıstakalar düzgün iki sıra; atılan taş her oyuncunun köşesindeki sabit yuvada; ortada perler (seriler iki sütun, çiftler ayrı) ile deste ve gösterge.
+• İzleme ekranında sağ panel: kimlerin izlediği, başka masada oynayan arkadaşını tek dokunuşla izleme, saatli sohbet ve emoji. Tahmin ve Totem masanın alt köşelerinde; tam ekran ve ses düğmesi üstte.
+• Oyun genelinde akıcılık: süs animasyonları artık bütün ekranı yeniden çizmiyor; lobi, oda açma, masa menüleri ve izleme ekranında takılma ve geç basma azalır.
+• İzleme ekranında totem, tahmin ve sohbet birbirini beklemez; dokununca anında tepki verir.

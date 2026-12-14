@@ -528,7 +528,7 @@ class _YanciTableScreenState extends State<YanciTableScreen> {
   Widget _arena() => LayoutBuilder(builder: (context, c) {
         final w = c.maxWidth, h = c.maxHeight;
         final cardH = (h * .135).clamp(34.0, 48.0).toDouble();
-        final sideCardW = (w * .21).clamp(104.0, 156.0).toDouble();
+        final sideCardW = (w * .26).clamp(112.0, 176.0).toDouble();
         final topCardW = (w * .34).clamp(150.0, 240.0).toDouble();
         final rim = (h * .036).clamp(7.0, 14.0).toDouble();
         final table = Rect.fromLTRB(sideCardW / 2, cardH / 2, w - sideCardW / 2, h - cardH / 2);
@@ -1193,7 +1193,7 @@ class _YanciTableScreenState extends State<YanciTableScreen> {
             crossAxisCount: 2,
             mainAxisSpacing: 6,
             crossAxisSpacing: 6,
-            childAspectRatio: 1.25,
+            childAspectRatio: 1.7,
             children: [
               _totemButton('nazar', 'Nazar', 'nazar'),
               _totemButton('tea', 'Çay', 'tea'),
@@ -1220,7 +1220,7 @@ class _YanciTableScreenState extends State<YanciTableScreen> {
               boxShadow: const [BoxShadow(color: Color(0x55000000), blurRadius: 8, offset: Offset(0, 3))],
             ),
             child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-              GiftArtIcon(art, size: 34),
+              GiftArtIcon(art, size: 28),
               const SizedBox(height: 4),
               Text(title, style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, color: Colors.white70)),
             ]),
