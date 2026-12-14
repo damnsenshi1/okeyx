@@ -923,7 +923,15 @@ class Room:
     def manual_add_pairs(self,seat:int,pairs)->ActionResult:
         """Istakada oyuncunun dizdiği çiftleri olduğu gibi işler (okeyin eşi dahil)."""
         processed=0
-        for pair in list(pairs or [])[:12]:
+        # Soldan alınan (KULLAN) taş bir çiftteyse o çift ÖNCE işlenir. Eskiden
+        # ıstaka sırasındaki ilk çift (ör. 10-10) önce denenip "önce KULLAN'ı
+        # işle" hatasıyla bütün istek reddediliyordu; 5-5 çifti hiç denenmiyordu
+        # (sahip bildirimi 14.12: "seri açtım, soldan çift geldi, aldım, hata verdi").
+        pending=self.state.player(seat).pending_left_tile_id
+        pairs=list(pairs or [])
+        if pending:
+            pairs.sort(key=lambda pr:0 if isinstance(pr,(list,tuple)) and pending in {str(x) for x in pr} else 1)
+        for pair in pairs[:12]:
             if not isinstance(pair,(list,tuple)) or len(pair)!=2:continue
             a,b=str(pair[0]),str(pair[1])
             p=self.state.player(seat)
