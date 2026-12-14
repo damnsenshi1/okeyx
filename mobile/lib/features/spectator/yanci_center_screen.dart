@@ -647,25 +647,17 @@ class _YanciTableScreenState extends State<YanciTableScreen> {
           ),
           child: melds.isEmpty
               ? const Center(child: Text('Henüz açılan per yok', textAlign: TextAlign.center, style: TextStyle(fontSize: 11, color: Colors.white38, fontWeight: FontWeight.w800)))
-              // Oyuncu masasıyla aynı kural: seri ve çift genişliği kalabalığa göre
-              // paylaşılır, perler ızgara deliklerine dizilir.
+              // Oyuncu masasıyla aynı kural: seri geniş solda, çift dar sağda (sabit
+              // oran), iki alanda taşlar aynı boyda.
               : LayoutBuilder(builder: (context, b) {
-                  if (series.isEmpty || pairs.isEmpty) return _meldFlowGrid(series.isEmpty ? pairs : series, zone: series.isEmpty ? 'cift' : 'seri');
-                  final z = splitMeldZones(
-                    [for (final m in series) math.max(1, _list(m['tiles']).length)],
-                    [for (final m in pairs) math.max(1, _list(m['tiles']).length)],
-                    total: b.maxWidth - 11,
-                    height: b.maxHeight,
-                    startTw: 22,
-                    pad: 0,
-                    preferShare: .66,
-                    minShare: .30,
-                    maxShare: .85,
-                  );
+                  if (series.isEmpty || pairs.isEmpty) return _meldFlowGrid(series.isEmpty ? pairs : series, zone: series.isEmpty ? 'cift' : 'seri', maxTw: 22);
+                  final sw = (b.maxWidth - 11) * .70, pw = (b.maxWidth - 11) - sw;
+                  double twOf(List<Map<String, dynamic>> ms, double w) => fitMeldFlow([for (final m in ms) math.max(1, _list(m['tiles']).length)], width: w, height: b.maxHeight, startTw: 22, minTw: 4, step: 1, aspect: 1.38, originX: 2.5, originY: 2.5).tw;
+                  final tw = math.min(twOf(series, sw), twOf(pairs, pw));
                   return Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                    SizedBox(width: z.seriW, child: _meldFlowGrid(series, zone: 'seri')),
+                    SizedBox(width: sw, child: _meldFlowGrid(series, zone: 'seri', maxTw: tw)),
                     Container(width: 1, margin: const EdgeInsets.symmetric(horizontal: 5), color: const Color(0x33FFE6A8)),
-                    SizedBox(width: z.pairW, child: _meldFlowGrid(pairs, zone: 'cift')),
+                    SizedBox(width: pw, child: _meldFlowGrid(pairs, zone: 'cift', maxTw: tw)),
                   ]);
                 }),
         ),
@@ -700,16 +692,15 @@ class _YanciTableScreenState extends State<YanciTableScreen> {
 
   /// Oyuncu masasındaki 101 Plus ızgarasının aynısı: perler deliklere soldan
   /// sağa dizilir, her taş bir delikte; hepsi sığacak en büyük taş boyu.
-  Widget _meldFlowGrid(List<Map<String, dynamic>> melds, {required String zone}) => LayoutBuilder(builder: (context, c) {
+  Widget _meldFlowGrid(List<Map<String, dynamic>> melds, {required String zone, double maxTw = 22}) => LayoutBuilder(builder: (context, c) {
         final lengths = [for (final m in melds) math.max(1, _list(m['tiles']).length)];
         final ids = [for (final m in melds) '${m['id'] ?? _list(m['tiles']).map((t) => _map(t)['id']).join(',')}'];
         const ox = 2.5, oy = 2.5;
         final fit = fitMeldFlow(lengths,
-            width: c.maxWidth, height: c.maxHeight, startTw: 22, minTw: 4, step: 1, aspect: 1.38, rowGap: 6, originX: ox, originY: oy, ids: ids, memo: _meldMemo[zone]);
+            width: c.maxWidth, height: c.maxHeight, startTw: maxTw, minTw: 4, step: 1, aspect: 1.38, rowGap: 6, originX: ox, originY: oy, ids: ids, memo: _meldMemo[zone]);
         _meldMemo[zone] = MeldFlowMemo.of(fit, ids);
         return ClipRect(
           child: Stack(children: [
-            Positioned.fill(child: IgnorePointer(child: CustomPaint(painter: MeldHolesPainter(originX: ox, originY: oy, pitchX: fit.pitchX, pitchY: fit.pitchY, tileW: fit.tw, tileH: fit.tw * 1.38)))),
             for (var i = 0; i < melds.length; i++)
               Positioned(
                 key: ValueKey('sm-${ids[i]}'),

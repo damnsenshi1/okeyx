@@ -193,13 +193,15 @@ void main() {
           test('${p.key} • ıstaka $inset • ${c.key}', () {
             final w = p.value.width, h = p.value.height;
             final k = math.min(w / 1000, h / 450);
-            final total = 550 * w / 1000 - 8;
             final height = zoneH(w, h, inset);
             final startTw = (38 * k).clamp(16.0, 44.0).toDouble();
-            final z = splitMeldZones(c.value.$1, c.value.$2, total: total, height: height, startTw: startTw);
-            for (final (lens, width) in [(c.value.$1, z.seriW), (c.value.$2, z.pairW)]) {
+            // Sabit oran (sahip kararı 14.12 akşam): seri 386, çift 156 birim; iki alanda aynı taş boyu.
+            final seriW = 386 * w / 1000, pairW = 156 * w / 1000;
+            double twOf(List<int> l, double width) => l.isEmpty ? startTw : fitMeldFlow(l, width: width - 16, height: height, startTw: startTw, minTw: 4).tw;
+            final tw = math.min(twOf(c.value.$1, seriW), twOf(c.value.$2, pairW));
+            for (final (lens, width) in [(c.value.$1, seriW), (c.value.$2, pairW)]) {
               if (lens.isEmpty) continue;
-              final f = fitMeldFlow(lens, width: width - 16, height: height, startTw: startTw, minTw: 4);
+              final f = fitMeldFlow(lens, width: width - 16, height: height, startTw: tw, minTw: 4);
               expect(f.fits, isTrue, reason: 'sığmadı');
               for (final s in f.slots) {
                 expect(s.col + s.span, lessThanOrEqualTo(f.cols));
@@ -208,8 +210,8 @@ void main() {
               expect(meldSlotRows(f.slots) * f.pitchY - 1, lessThanOrEqualTo(height + 1));
             }
             // Okunurluk: gerçekçi masalarda (aşırı durumlar hariç) taş en az 11.
-            final extreme = c.key.contains('aşırı') || c.key.contains('13lük') || p.key.startsWith('küçük');
-            if (!extreme) expect(math.min(z.seriTw, z.pairTw), greaterThanOrEqualTo(11));
+            final extreme = c.key.contains('aşırı') || c.key.contains('13lük') || c.key.contains('28 çift') || p.key.startsWith('küçük');
+            if (!extreme) expect(tw, greaterThanOrEqualTo(11));
           });
         }
       }

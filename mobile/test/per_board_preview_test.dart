@@ -1,6 +1,6 @@
 // Per panosu önizlemesi (yalnız OKEYX_GOLDENS=1 ile PNG üretir).
 // Masa ekranındaki pano ile aynı ölçü formülleri (table_screen: seri x214,
-// toplam 550 birim, zoneH), aynı yerleşim (splitMeldZones + fitMeldFlow),
+// toplam 550 birim, zoneH), aynı yerleşim (sabit oran + fitMeldFlow, ortak taş boyu),
 // aynı per kutusu payları (sol 4, üst 2, sağ 3, alt 3; taş arası 1) ve
 // aynı delik çizimiyle 2400×1080 telefonda (800×360, orta ıstaka) çizilir.
 import 'dart:io';
@@ -34,7 +34,6 @@ Widget _zone(String label, List<List<(int, int)>> melds, double w, double h, dou
           child: Padding(
             padding: const EdgeInsets.fromLTRB(8, 12, 8, 6),
             child: Stack(clipBehavior: Clip.none, children: [
-              Positioned.fill(child: CustomPaint(painter: MeldHolesPainter(originX: 4, originY: 2, pitchX: fit.pitchX, pitchY: fit.pitchY, tileW: fit.tw, tileH: fit.tw * 1.42))),
               for (var i = 0; i < melds.length; i++)
                 Positioned(
                   left: 4 + fit.slots[i].col * fit.pitchX - 4,
@@ -80,14 +79,18 @@ Widget _board(List<List<(int, int)>> seri, List<List<(int, int)>> pairs, String 
   final openBar = math.max(245 * sy, rackTop - 51 * sy);
   final zoneH = math.max(180 * sy, openBar - 65 * sy);
   final startTw = (38 * k).clamp(16.0, 44.0).toDouble();
-  final z = splitMeldZones([for (final m in seri) m.length], [for (final m in pairs) m.length], total: 550 * sx - 8, height: zoneH - 18, startTw: startTw);
+  // Sabit oran + iki alanda aynı taş boyu (masa ekranındaki gibi).
+  const seriW = 386 * sx, pairW = 156 * sx;
+  double twOf(List<List<(int, int)>> l, double w) => l.isEmpty ? startTw : fitMeldFlow([for (final m in l) m.length], width: w - 16, height: zoneH - 18, startTw: startTw, minTw: 4).tw;
+  final tw = math.min(twOf(seri, seriW), twOf(pairs, pairW));
+  final z = (seriW: seriW, pairW: pairW, seriTw: tw, pairTw: tw);
   return Container(
     width: w,
     height: h,
     color: const Color(0xFF8A3A0E),
     child: Stack(children: [
-      Positioned(left: 214 * sx, top: 60 * sy, child: _zone('SERİ ALANI', seri, z.seriW, zoneH, startTw, board: true)),
-      Positioned(left: 214 * sx + z.seriW + 8, top: 60 * sy, child: _zone('ÇİFT ALANI', pairs, z.pairW, zoneH, startTw, board: false)),
+      Positioned(left: 214 * sx, top: 60 * sy, child: _zone('SERİ ALANI', seri, z.seriW, zoneH, tw, board: true)),
+      Positioned(left: 214 * sx + z.seriW + 8, top: 60 * sy, child: _zone('ÇİFT ALANI', pairs, z.pairW, zoneH, tw, board: false)),
       Positioned(left: 10, bottom: 10, child: Text('$title  •  seri taş ${z.seriTw.toStringAsFixed(1)}  çift taş ${z.pairTw.toStringAsFixed(1)}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Colors.white))),
       // Istakanın yeri (ölçü için).
       Positioned(left: inset, right: inset, top: rackTop, bottom: 5 * sy, child: const DecoratedBox(decoration: BoxDecoration(color: Color(0xFF5A3415)))),
