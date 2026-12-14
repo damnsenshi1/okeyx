@@ -277,9 +277,9 @@ MeldFlow fitMeldFlow(
   required double height,
   required double startTw,
   required double minTw,
-  double step = 1.5,
+  double step = 1.0,
   double aspect = 1.42,
-  double rowGap = 8,
+  double rowGap = 6,
   double originX = 4,
   double originY = 2,
 }) {
@@ -292,7 +292,7 @@ MeldFlow fitMeldFlow(
     final rows = meldSlotRows(slots);
     final fits = lengths.every((l) => l <= cols) && originY + rows * pitchY - (rowGap - 5) <= height + 1;
     if (fits || tw <= minTw) return MeldFlow(tw: tw, cols: cols, pitchX: pitchX, pitchY: pitchY, slots: slots, fits: fits);
-    tw = math.max(minTw, tw - .5);
+    tw = math.max(minTw, tw - .25);
   }
 }
 
@@ -311,8 +311,8 @@ MeldFlow fitMeldFlow(
   double minTw = 4,
   double pad = 16,
   double preferShare = 386 / 550,
-  double minShare = .40,
-  double maxShare = .85,
+  double minShare = .20,
+  double maxShare = .92,
 }) {
   double twOf(List<int> l, double w) => l.isEmpty ? startTw : fitMeldFlow(l, width: w - pad, height: height, startTw: startTw, minTw: minTw).tw;
   ({double seriW, double pairW, double seriTw, double pairTw})? best;

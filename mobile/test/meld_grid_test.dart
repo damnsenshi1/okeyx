@@ -195,7 +195,7 @@ void main() {
             final k = math.min(w / 1000, h / 450);
             final total = 550 * w / 1000 - 8;
             final height = zoneH(w, h, inset);
-            final startTw = (30 * k).clamp(16.0, 40.0).toDouble();
+            final startTw = (38 * k).clamp(16.0, 44.0).toDouble();
             final z = splitMeldZones(c.value.$1, c.value.$2, total: total, height: height, startTw: startTw);
             for (final (lens, width) in [(c.value.$1, z.seriW), (c.value.$2, z.pairW)]) {
               if (lens.isEmpty) continue;
@@ -204,12 +204,12 @@ void main() {
               for (final s in f.slots) {
                 expect(s.col + s.span, lessThanOrEqualTo(f.cols));
               }
-              // Son per kutusunun alt kenarı: (satır-1)×adım + taş yüksekliği + 5 = satır×adım − 3.
-              expect(meldSlotRows(f.slots) * f.pitchY - 3, lessThanOrEqualTo(height + 1));
+              // Son per kutusunun alt kenarı: (satır-1)×adım + taş yüksekliği + 5 = satır×adım − (adım boşluğu − 5).
+              expect(meldSlotRows(f.slots) * f.pitchY - 1, lessThanOrEqualTo(height + 1));
             }
-            // Okunurluk: gerçekçi masalarda (aşırı durumlar hariç) taş en az 9.
+            // Okunurluk: gerçekçi masalarda (aşırı durumlar hariç) taş en az 11.
             final extreme = c.key.contains('aşırı') || c.key.contains('13lük') || p.key.startsWith('küçük');
-            if (!extreme) expect(math.min(z.seriTw, z.pairTw), greaterThanOrEqualTo(9));
+            if (!extreme) expect(math.min(z.seriTw, z.pairTw), greaterThanOrEqualTo(11));
           });
         }
       }

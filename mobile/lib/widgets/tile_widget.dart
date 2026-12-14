@@ -78,7 +78,12 @@ class TileWidget extends StatelessWidget {
         final h = constraints.maxHeight.isFinite ? constraints.maxHeight : 62.0;
         final w = constraints.maxWidth.isFinite ? constraints.maxWidth : h * .68;
         final dark = darkSkin(skinId);
-        final color = (dark ? darkNumberColors : numberColors)[tile.colorIndex.clamp(0, numberColors.length - 1).toInt()];
+        // Küçük taş (per panosu kalabalıkken): rakam taşın daha büyük kısmını
+        // kaplar, sarı koyulaşır, nokta küçülür, okey yıldızı köşeye çekilir.
+        // Sahip isteği 14.12: "rakam belli olsun, küçülünce görünmüyor".
+        final compact = w < 22;
+        final baseColor = (dark ? darkNumberColors : numberColors)[tile.colorIndex.clamp(0, numberColors.length - 1).toInt()];
+        final color = compact && !dark && tile.colorIndex == 3 ? const Color(0xFFC86A00) : baseColor;
         final fl = w * _faceLeft, fr = w * (1 - _faceRight), ft = h * _faceTop, fb = h * (1 - _faceBottom);
         final faceW = w - fl - fr, faceH = h - ft - fb;
         final body = Image.asset(
@@ -119,24 +124,27 @@ class TileWidget extends StatelessWidget {
                       )
                     : Stack(clipBehavior: Clip.none, alignment: Alignment.topCenter, children: [
                         Positioned(
-                          top: faceH * (bigNumber ? .07 : .10),
+                          top: faceH * (compact ? .03 : bigNumber ? .07 : .10),
                           left: 0,
                           right: 0,
                           child: Center(
                             child: _UniformNumber(
                               text: '${tile.number}',
-                              maxWidth: faceW * .92,
+                              maxWidth: faceW * (compact ? .99 : .92),
                               style: TextStyle(
                                 fontFamily: OkeyXFonts.number,
                                 // Tek ve çift haneli sayılar AYNI yükseklikte:
                                 // 10-13 küçültülmez, gerekirse yalnız yatayda daraltılır.
                                 // Okunurluk (13.12): normal rakam .48 → .53; büyük rakam ayarı aynı kalır.
-                                fontSize: math.min(faceH * (bigNumber ? .56 : .53), faceW * (bigNumber ? .92 : .86)),
+                                fontSize: compact ? math.min(faceH * .68, faceW * 1.05) : math.min(faceH * (bigNumber ? .56 : .53), faceW * (bigNumber ? .92 : .86)),
                                 height: 1,
-                                letterSpacing: tile.number >= 10 ? -1.4 : -.8,
+                                letterSpacing: compact ? (tile.number >= 10 ? -.9 : -.4) : (tile.number >= 10 ? -1.4 : -.8),
                                 color: color,
                                 // Oyma: üst kenarda gölge, alt kenarda ışık.
-                                shadows: dark
+                                shadows: compact
+                                    // Küçükken oyma gölgesi rakamı bulandırır: yalnız ince bir ışık kenarı.
+                                    ? (dark ? const [Shadow(color: Color(0xAA000000), offset: Offset(0, .6))] : const [Shadow(color: Color(0x99FFFFFF), offset: Offset(0, .5))])
+                                    : dark
                                     ? [Shadow(color: color.withValues(alpha: .55), blurRadius: 3), const Shadow(color: Color(0xAA000000), offset: Offset(0, 1))]
                                     : const [
                                         Shadow(color: Color(0xCCFFFFFF), offset: Offset(0, 1.0)),
@@ -147,19 +155,24 @@ class TileWidget extends StatelessWidget {
                           ),
                         ),
                         Positioned(
-                          top: faceH * (bigNumber ? .70 : .66),
-                          child: _EngravedDot(size: (faceW * (tile.useful ? .26 : .20)).clamp(3.5, 13.0).toDouble(), color: tile.useful ? const Color(0xFFFF2436) : color, glow: tile.useful),
+                          top: faceH * (compact ? .80 : bigNumber ? .70 : .66),
+                          child: _EngravedDot(size: compact ? (faceW * .17).clamp(2.2, 4.0).toDouble() : (faceW * (tile.useful ? .26 : .20)).clamp(3.5, 13.0).toDouble(), color: tile.useful ? const Color(0xFFFF2436) : color, glow: tile.useful),
                         ),
                       ]),
               ),
             if (!tile.faceDown && tile.isJoker && !tile.isFakeJoker)
-              Positioned(right: fr + faceW * .02, top: ft + faceH * .02, child: _Gem(size: (w * .24).clamp(7.0, 13.0).toDouble())),
+              compact
+                  // Küçük taşta yıldız rakamın üstüne binmesin: köşeden biraz dışarı taşar.
+                  ? Positioned(right: -w * .16, top: -w * .16, child: _Gem(size: (w * .44).clamp(5.0, 9.0).toDouble()))
+                  : Positioned(right: fr + faceW * .02, top: ft + faceH * .02, child: _Gem(size: (w * .24).clamp(7.0, 13.0).toDouble())),
             // Turbo yıldızı sağ üstte, rakamın ve renginin üstüne binmez. Yıldızdır, çarpı değil.
             if (!tile.faceDown && tile.turboStar)
               // Köşeye taşan küçük altın yıldız: rakamın üstüne binmez (eskiden sol üstte
               // rakamın ilk hanesini örtüyordu, "11" → "★1" gibi okunuyordu).
               // Sahip kararı: taşın İÇİNDE sağ üst köşe; dışarı taşmaz.
-              Positioned(right: fr + faceW * .02, top: ft + faceH * .015, child: _TurboStar(size: (w * .26).clamp(8.0, 14.0))),
+              compact
+                  ? Positioned(right: -w * .16, top: -w * .16, child: _TurboStar(size: (w * .46).clamp(5.0, 9.0).toDouble()))
+                  : Positioned(right: fr + faceW * .02, top: ft + faceH * .015, child: _TurboStar(size: (w * .26).clamp(8.0, 14.0))),
           ],
         );
       },
