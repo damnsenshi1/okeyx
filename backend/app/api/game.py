@@ -1391,7 +1391,7 @@ def _append_chat(room_id:str,seat:int,kind:str,value:str,to_seat:int|None=None)-
 @router.get('/lobby/rooms')
 def list_rooms(player_id:str|None=None):
     out=[]
-    for rid,r in ROOMS.items():
+    for rid,r in list(ROOMS.items()):
         st=r.state;m=_ensure_meta(rid,legacy=True)
         if player_id and (_blocked_with_room(m,player_id) or _kicked_recently(m,player_id)):continue
         human=_human_count(rid)
@@ -1460,7 +1460,7 @@ def _owner_name(r,m)->str:
 @router.get('/lobby/live-tables')
 def list_live_tables():
     out=[]
-    for room_id,room in ROOMS.items():
+    for room_id,room in list(ROOMS.items()):
         state=room.state;m=_ensure_meta(room_id,legacy=True)
         if not state.started or state.match_finished:continue
         players=[]
@@ -1755,7 +1755,7 @@ def reconnect_game(body:ReconnectIn):
     """Restore an authenticated player after socket loss or an app restart."""
     _account(body.player_id,body.account_token)
     candidates=[];finished=[]
-    for room_id,room in ROOMS.items():
+    for room_id,room in list(ROOMS.items()):
         meta=_ensure_meta(room_id,legacy=True)
         seat=next((s for s,pid in meta.get('player_ids',{}).items() if pid==body.player_id),None)
         if seat is None:continue
@@ -1910,7 +1910,9 @@ async def _execute_action(room_id:str,body:ActionIn):
                 _schedule_quick_fill(room_id)
         elif r.state.started and r.state.phase!='waiting':
             _announce_in_game(room_id)
-    if result.ok:m['afk_strikes'][body.seat]=0
+    # Yalnız gerçek oyun hamlesi AFK sayacını sıfırlar; ıstaka sıralamak oyuncuyu
+    # "aktif" saymaz (yoksa 30 sn'de bir Seri diz ile masa kilitlenebiliyordu).
+    if result.ok and body.kind not in ('sort_series','sort_pairs'):m['afk_strikes'][body.seat]=0
     _record_round_if_finished(room_id)
     _settle_if_finished(room_id)
     _canak_round_start(room_id)
@@ -2113,6 +2115,10 @@ def _free_seat_to_placeholder(room_id:str,seat:int)->None:
     eşleşme yeni oyuncu ya da bot oturtabilir). Masa sahipliği devredilir."""
     r=ROOMS[room_id];m=ROOM_META[room_id]
     p=r.state.player(seat)
+    # Koltuğu ücretsiz bırakan oyuncunun maç kilidi de açılır (denetim 14.12):
+    # eskiden altını maç bitene ya da 3 saate kadar kilitli kalıyordu.
+    leaving_pid=m.get('player_ids',{}).get(seat)
+    if leaving_pid:_release_match_locks(room_id,leaving_pid)
     p.bot=True;p.user_id=f'bot-seat-{seat}';p.name=['Sen','Deniz','Mert','Eylül'][seat]
     m['player_ids'].pop(seat,None);m['seat_tokens'].pop(seat,None)
     m.setdefault('bot_seats',set()).discard(seat);m.setdefault('ready_seats',set()).discard(seat)

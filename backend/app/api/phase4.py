@@ -550,7 +550,7 @@ def phase4_admin_ops(x_admin_key: str | None = Header(None)):
     from app.core.observability import snapshot
     from app.api import game as G
     from app.services.account_store import STORE
-    humans = sum(1 for rid, r in G.ROOMS.items() for seat, pid in (G.ROOM_META.get(rid, {}).get('player_ids') or {}).items() if pid and not r.state.players[int(seat)].bot)
+    humans = sum(1 for rid, r in list(G.ROOMS.items()) for seat, pid in (G.ROOM_META.get(rid, {}).get('player_ids') or {}).items() if pid and not r.state.players[int(seat)].bot)
     return {
         'rooms': len(G.ROOMS),
         'active_rooms': sum(1 for r in G.ROOMS.values() if r.state.started and not r.state.match_finished),

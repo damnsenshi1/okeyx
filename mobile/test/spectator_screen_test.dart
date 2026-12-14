@@ -40,8 +40,8 @@ Map<String, dynamic> _fixture() {
     'started': true,
     'phase': 'discard',
     'current_seat': 0,
-    'turn_seconds': 30,
-    'turn_deadline_ms': now + 20000,
+    'turn_seconds': 120,
+    'turn_deadline_ms': now + 600000, // sayaç 99'da sabit: görsel test her seferinde aynı
     'server_ms': now,
     'stock_count': 16,
     'spectator_count': 35,
@@ -70,8 +70,8 @@ Map<String, dynamic> _fixture() {
       for (final n in ['Merve', 'Alper', 'Selin', 'Kaan', 'Derya', 'Ece']) {'name': n, 'avatar_url': null},
     ],
     'spectator_chat_log': [
-      {'id': 'c1', 'name': 'Merve', 'value': 'Güzel oyun 👏', 'kind': 'text', 'spectator': true, 'created_at': now ~/ 1000 - 60},
-      {'id': 'c2', 'name': 'Alper', 'value': 'Hadi Furkan!', 'kind': 'text', 'spectator': true, 'created_at': now ~/ 1000 - 30},
+      {'id': 'c1', 'name': 'Merve', 'value': 'Güzel oyun 👏', 'kind': 'text', 'spectator': true, 'created_at': 1765000000},
+      {'id': 'c2', 'name': 'Alper', 'value': 'Hadi Furkan!', 'kind': 'text', 'spectator': true, 'created_at': 1765000060},
     ],
     'chat': [],
   };

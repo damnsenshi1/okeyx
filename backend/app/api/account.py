@@ -1,4 +1,5 @@
 from __future__ import annotations
+import os
 import secrets
 from fastapi import APIRouter, HTTPException, Header, Depends
 from pydantic import BaseModel, Field, field_validator
@@ -299,8 +300,16 @@ def _with_restriction(player_id:str,account:dict)->dict:
                                 'sanctions':[{'id':r.get('id'),'type':r.get('type'),'reason':r.get('reason'),'ends_at':r.get('ends_at')} for r in san.get('rows',[])]}
     return account
 
+def _guest_bootstrap_allowed()->bool:
+    """Kimliksiz misafir hesabı (1.000.000 hoş geldin altını) yalnız yerel
+    geliştirmede, yalıtılmış 4 kişi testinde (OKEYX_SIM) ve sunucu testlerinde
+    açılır. Canlıda kapalı: aksi halde herkes sınırsız altınlı hesap açabiliyordu
+    (denetim 14.12, kritik). Uygulama bu ucu kullanmaz (bootstrap-supabase)."""
+    return bool(settings.local_dev_mode or os.environ.get('OKEYX_SIM')=='1' or os.environ.get('OKEYX_GUEST_BOOTSTRAP')=='1')
+
 @router.post('/account/bootstrap')
 def bootstrap(body:BootstrapIn):
+    if not _guest_bootstrap_allowed():raise HTTPException(404,'guest_bootstrap_disabled')
     if not STORE.ready:raise HTTPException(503,'storage_unavailable')
     a=STORE.bootstrap_guest(body.player_id,body.name,body.session_token)
     if not a:raise HTTPException(401,'invalid_account_token')
@@ -371,10 +380,14 @@ def _viewer_relationship(viewer_id:str|None, target_id:str)->str:
 
 
 @router.get('/account/public/{player_id}')
-def public_account(player_id:str, viewer_id:str|None=None):
+def public_account(player_id:str, viewer_id:str|None=None, x_account_token:str|None=Header(None)):
     a=STORE.public(player_id)
     if not a:raise HTTPException(404,'account_not_found')
-    a['relationship']=_viewer_relationship(viewer_id, player_id)
+    # İlişki (engelli/arkadaş/istek) yalnız oturumu doğrulanmış izleyiciye
+    # söylenir (denetim 14.12): eskiden herkes başkasının engel/arkadaş
+    # bilgisini viewer_id yazarak öğrenebiliyordu.
+    authed=bool(viewer_id and x_account_token and STORE.verify(viewer_id,x_account_token))
+    a['relationship']=_viewer_relationship(viewer_id, player_id) if authed else 'none'
     return a
 
 ACTIVITY_MAX_AGE=20*60
@@ -626,7 +639,7 @@ def _presence_map():
     out={}
     try:
         from app.api.game import ROOM_META,ROOMS,_spectators_allowed,_spectate_policy
-        for room_id,m in ROOM_META.items():
+        for room_id,m in list(ROOM_META.items()):
             room=ROOMS.get(room_id);humans=sum(1 for pid in m.get('player_ids',{}).values() if pid);locked=bool(m.get('password_hash'))
             for seat,pid in m.get('player_ids',{}).items():
                 if not pid:continue
