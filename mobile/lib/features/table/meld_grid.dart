@@ -1,0 +1,111 @@
+import 'dart:math' as math;
+
+/// Seri panosunda bir perin hücresi (satır, sütun). Sütun = taş genişliği adımı.
+class MeldCell {
+  const MeldCell(this.row, this.col, [this.len = 0]);
+  final int row;
+  final int col;
+
+  /// Yerleştirildiği andaki taş sayısı (eşitlikte sayılmaz).
+  final int len;
+
+  @override
+  bool operator ==(Object other) => other is MeldCell && other.row == row && other.col == col;
+
+  @override
+  int get hashCode => Object.hash(row, col);
+
+  @override
+  String toString() => 'MeldCell($row, $col)';
+}
+
+/// 101 Okey Plus tarzı sabit ızgara yerleşimi.
+///
+/// * [melds]: masadaki perler, masadaki sırasıyla: kimlik → taş sayısı.
+/// * [cols]: bir satırdaki hücre (taş) sayısı.
+/// * [previous]: önceki yerleşim. Hâlâ sığan per YERİNDE KALIR (yeni per gelince
+///   eskiler kaymaz; taş işlenince per yerinde sağa uzar).
+/// * Her per kendi taşları + 1 boşluk hücresi kaplar. Yeni yerleştirilen per
+///   ayrıca sağında [reserve] hücre işleme payı ister; bu pay başka yeni perlere
+///   verilmez (satır sonunda pay kırpılır).
+/// * Yeri artık sığmayan per (uzayıp başka pere çarptıysa, sütun sayısı
+///   küçüldüyse) ilk boş yere taşınır.
+Map<String, MeldCell> placeMeldsOnGrid({
+  required List<MapEntry<String, int>> melds,
+  required int cols,
+  Map<String, MeldCell> previous = const {},
+  int reserve = 1,
+}) {
+  final out = <String, MeldCell>{};
+  if (cols <= 0) return out;
+  final hard = <int, List<bool>>{};
+  final soft = <int, List<bool>>{};
+  List<bool> rowOf(Map<int, List<bool>> m, int r) => m.putIfAbsent(r, () => List<bool>.filled(cols, false));
+  bool freeHard(int r, int c0, int n) {
+    if (c0 < 0 || n <= 0 || c0 + n > cols) return false;
+    final row = hard[r];
+    if (row == null) return true;
+    for (var c = c0; c < c0 + n; c++) {
+      if (row[c]) return false;
+    }
+    return true;
+  }
+
+  bool freeAll(int r, int c0, int n) {
+    if (!freeHard(r, c0, n)) return false;
+    final row = soft[r];
+    if (row == null) return true;
+    for (var c = c0; c < c0 + n; c++) {
+      if (row[c]) return false;
+    }
+    return true;
+  }
+
+  void place(String id, int r, int c0, int len) {
+    final body = math.min(len + 1, cols - c0); // taşlar + boşluk hücresi
+    final h = rowOf(hard, r);
+    for (var c = c0; c < c0 + body; c++) {
+      h[c] = true;
+    }
+    final s = rowOf(soft, r);
+    for (var c = c0 + body; c < math.min(cols, c0 + body + reserve); c++) {
+      if (!h[c]) s[c] = true;
+    }
+    out[id] = MeldCell(r, c0, len);
+  }
+
+  // 1) Önceki yerinde hâlâ sığanlar yerinde kalır. Önce boyu değişmeyenler,
+  //    sonra uzayanlar: uzayan per komşusunu yerinden itemez, kendisi taşınır.
+  for (final grownPass in [false, true]) {
+    for (final m in melds) {
+      final p = previous[m.key];
+      if (p == null || p.col < 0 || p.row < 0 || out.containsKey(m.key)) continue;
+      final len = math.max(1, m.value);
+      if ((len > p.len) != grownPass) continue;
+      if (p.col + len > cols) continue;
+      if (freeHard(p.row, p.col, math.min(len + 1, cols - p.col))) place(m.key, p.row, p.col, len);
+    }
+  }
+  // 2) Yeni (ya da yerinden çıkan) perler: satır satır ilk boş yer.
+  for (final m in melds) {
+    if (out.containsKey(m.key)) continue;
+    final len = math.min(math.max(1, m.value), cols);
+    for (var r = 0; r < 500; r++) {
+      var done = false;
+      for (var c = 0; c + len <= cols; c++) {
+        final want = math.min(len + 1 + reserve, cols - c);
+        if (freeAll(r, c, want)) {
+          place(m.key, r, c, len);
+          done = true;
+          break;
+        }
+      }
+      if (done) break;
+    }
+  }
+  return out;
+}
+
+/// Yerleşimin kullandığı satır sayısı.
+int meldGridRowCount(Map<String, MeldCell> placed) =>
+    placed.isEmpty ? 0 : placed.values.map((c) => c.row).reduce(math.max) + 1;
