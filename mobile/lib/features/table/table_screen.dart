@@ -7898,7 +7898,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     final viewerRank = _integer(viewerSettlement['rank'], fallback: 99);
     final winningSeats = _list(settlement['winner_seats']).map((e) => _integer(e)).toSet();
     // 101: maçta kimse açmadıysa masa ücretleri iade edilir (kazanan/kaybeden yok).
-    final refunded = finished && '${settlement['result_kind']}' == 'refund_nobody_opened';
+    final refunded = finished && const {'refund_nobody_opened', 'refund_tie'}.contains('${settlement['result_kind']}');
     final viewerWon = finished && !refunded && (winningSeats.isNotEmpty ? winningSeats.contains(viewerSeat) : viewerRank <= 2);
     if (finished && !refunded) {
       unawaited(GameAudio.sfx(viewerWon ? 'win' : 'lose', enabled: _soundEnabled, volume: .70));
@@ -7965,7 +7965,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     final title = _state['round_end_reason'] == 'four_pairs_cancelled'
         ? 'EL İPTAL EDİLDİ'
         : refunded
-            ? 'KİMSE AÇMADI • ÜCRETLER İADE'
+            ? ('${settlement['result_kind']}' == 'refund_tie' ? 'BERABERE • ÜCRETLER İADE' : 'KİMSE AÇMADI • ÜCRETLER İADE')
             : finished
             ? (viewerWon ? 'KAZANDIN!' : 'KAYBETTİN')
             : winner.isNotEmpty
@@ -8024,7 +8024,8 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     if (!finished) {
       if (choice == 'next') {
         _shownRoundKey = null;
-        await _act('new_hand');
+        // Sunucu 30 sn sonra yeni eli kendisi başlatır; başladıysa tekrar isteme.
+        if ('${_state['phase']}' == 'finished') await _act('new_hand');
       } else {
         // Maç sürüyor: menüye dönmek masadan ayrılmaktır (uyarılı, ücretli).
         _shownRoundKey = null;

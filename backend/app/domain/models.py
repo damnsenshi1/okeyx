@@ -60,6 +60,9 @@ class PlayerState:
     pending_left_from_seat: int | None=None
     # Son işlenen taş yalnızca aynı tur içinde geri alınabilir.
     last_layoff: tuple[str,str] | None=None  # (tile_id, meld_id)
+    # Son işlenen taş soldan alınan zorunlu taşsa (tile_id, from_seat): geri
+    # alınınca "önce soldan aldığını kullan" zorunluluğu geri gelir (denetim 14.12).
+    last_layoff_left: tuple[str,int] | None=None
     last_open_batch: dict | None=None  # same-turn GERİ TOPLA snapshot
     # Bu tur masaya yapılan ilk açma/işleme öncesindeki tam durum. GERİ TOPLA
     # tek tek değil, o tur masaya bırakılan bütün taşları güvenle geri getirir.

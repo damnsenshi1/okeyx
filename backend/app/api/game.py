@@ -817,6 +817,8 @@ def _release_match_locks(room_id:str,pid:str|None=None)->None:
 
 
 DISCONNECT_GRACE_SECONDS=45
+# El bitince kimse "Sonraki el"e basmazsa yeni elin kendiliğinden başlama süresi.
+NEXT_HAND_AUTO_SECONDS=30
 ALLOWED_ENTRY_FEES=(500,1000,2000,5000,10000,20000,25000,50000,100000,250000,500000,1000000,5000000)
 QUICK_BOT_FILL_SECONDS=15
 BOT_NAMES={'easy':'Kolay Bot','medium':'Normal Bot','hard':'Zor Bot'}
@@ -1210,6 +1212,26 @@ def _settle_match(room_id:str):
             winning_seats={winner}
             winner_ids=[pid for seat,pid in m['player_ids'].items() if seat in winning_seats]
 
+    # Klasik Okey beraberliği (sahip kararı 14.12): koltuk numarası kazananı
+    # belirlemez. Herkes eşit puandaysa (ör. deste bitti, herkes 0) giriş
+    # ücretleri iade edilir; en iyi puanda eşit olanlar potu eşit paylaşır.
+    if room.state.variant=='duz' and room.state.team_mode!='paired' and not room.state.turbo:
+        best=min(int(scores.get(seat,0)) for seat in range(4))
+        tied=[seat for seat in range(4) if int(scores.get(seat,0))==best]
+        if len(tied)==4:
+            deltas={seat:0 for seat in range(4)}
+            winner_ids=[];winning_seats=set();result_kind='refund_tie'
+        elif len(tied)>1:
+            losers=[seat for seat in range(4) if seat not in tied]
+            pot=int(stake)*len(losers)
+            share,rest=divmod(pot,len(tied))
+            deltas={seat:-int(stake) for seat in losers}
+            for i,seat in enumerate(sorted(tied)):
+                deltas[seat]=share+(1 if i<rest else 0)
+            winning_seats=set(tied)
+            winner_ids=[pid for seat,pid in m['player_ids'].items() if seat in winning_seats]
+            result_kind='split_tie'
+
     # 101 kuralı (kullanıcı kararı): maçta kimse el açmadıysa herkes masa giriş
     # ücretini geri alır — kimse altın kaybetmez, kimse kazanmaz.
     if _nobody_opened(room):
@@ -1268,6 +1290,25 @@ def _settle_match(room_id:str):
             applied.append({'seat':seat,'delta':-took,'gross':-took,'commission':0,'ok':True,'shortfall':(-delta)-took})
         shortfall=max(0,requested-collected)
         turbo_solo=bool(room.state.turbo and room.state.team_mode!='paired')
+        # Turbo (sahip kararı 14.12): altını yetmeyen kaybeden elindekinin hepsini
+        # öder; tahsil edilemeyen kısım kazananlara ÖDENMEZ (eskiden yoktan altın
+        # doğuyordu). Kesinti önce 2.'nin, sonra 1.'nin payından yapılır: kaybedenin
+        # altını önce 1.'ye gider.
+        if shortfall and turbo_solo:
+            # Turbo ödül tasarımı sıfır toplamlı değil (düşük çarpanda masa ekler,
+            # yüksek çarpanda masaya kalır). Kesinti, tahsil edilemeyen kadar ama
+            # kazananlara toplanandan fazlasını vermeyecek ölçüde: min(eksik, ödenecek − toplanan).
+            payout=sum(max(0,int(gross_deltas.get(seat,0))) for seat in gross_deltas)
+            left=max(0,min(shortfall,payout-collected))
+            for seat in (ordered[1],ordered[0]):
+                if left<=0:break
+                g=int(gross_deltas.get(seat,0))
+                if g<=0:continue
+                cut=min(g,left);left-=cut
+                gross_deltas[seat]=g-cut
+                commissions[seat]=int(round(gross_deltas[seat]*commission_rate))
+                net_deltas[seat]=gross_deltas[seat]-commissions[seat]
+            house_fee=sum(commissions.values())
         if shortfall and not turbo_solo and requested>0:
             total_pos=sum(v for v in gross_deltas.values() if v>0) or 1
             for seat in list(gross_deltas):
@@ -1348,7 +1389,7 @@ def _settle_match(room_id:str):
     m['settlement']={
         'stake':stake,'multiplier':x,'hand_multipliers':hand_multipliers,'mode':'turbo' if room.state.turbo else 'standard',
         'team_mode':room.state.team_mode,'result_kind':result_kind,'rankings':rankings,
-        'winner_seat':(None if result_kind=='refund_nobody_opened' else ordered[0]),'winner_seats':sorted(winning_seats),
+        'winner_seat':(None if result_kind in ('refund_nobody_opened','refund_tie') else ordered[0]),'winner_seats':sorted(winning_seats),
         'team_scores':room.team_score_map(scores),
         'commission_rate':commission_rate,'house_fee':house_fee,
         'gross_ledger_total':gross_total,'net_ledger_total':net_total,
@@ -2448,6 +2489,21 @@ async def room_watchdog():
                     except HTTPException:pass
                 if room.state.started and room.intro_until_ms:
                     changed=room.advance_intro_if_ready() or changed
+                # Sahip kararı 14.12: çok elli maçta el bitince kimse "Sonraki el"e
+                # basmazsa masa beklemesin; 30 sn sonra yeni el kendiliğinden başlar.
+                # Çıkan/kopan oyuncunun yerine (45 sn tanınan süreden sonra) bot
+                # oynar; maç sonunda hesaplaşmaya o da sonucuna göre katılır.
+                if room.state.started and room.state.phase=='finished' and not room.state.match_finished:
+                    fin=m.get('hand_finished_at')
+                    if not fin:
+                        m['hand_finished_at']=now
+                    elif now-float(fin)>=NEXT_HAND_AUTO_SECONDS:
+                        m.pop('hand_finished_at',None)
+                        if room.new_hand().ok:
+                            room.state.log.append('AUTO_NEXT_HAND')
+                            changed=True
+                elif m.get('hand_finished_at'):
+                    m.pop('hand_finished_at',None)
                 if room.state.started and not room.intro_until_ms and room.state.phase in ('draw','discard'):
                     seat=room.state.current_seat;p=room.state.player(seat)
                     if not p.bot and seat in m['player_ids'] and not m['connected'].get(seat,False):
