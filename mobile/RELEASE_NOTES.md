@@ -1,5 +1,7 @@
-OKEYX 1.1.19 (build 373)
+OKEYX 1.1.20 (build 374)
 
-• Yeni seri panosu (101 Plus gibi): açılan perler tek bir ızgarada, her biri kendi yerinde durur. Yeni per gelince eskiler kaymaz, taş işlenince per yerinde uzar. Sağa kaydırma ve ok yok; masa kalabalıklaşınca taşlar birlikte küçülür, hepsi her zaman ekranda.
-• Perlerin yanında isim ve resim yok: kimin peri olduğu perin altındaki ince renk çizgisinden anlaşılır (sen yeşil). Oyuncu kartındaki SERİ etiketinde aynı renk nokta var.
-• Açılış sayacı anında: ıstakada per kurunca ya da bozunca sayı aynı anda değişir; artınca yeşil, azalınca kırmızı yanar.
+• Istaka 101 Okey Plus kadar sade ve sabit: tuttuğun taş aynı boyda kalır, parmağının hemen üstünde durur; sürüklerken başka hiçbir taş kıpırdamaz.
+• Bırakınca taş anında yerine oturur, zıplamaz.
+• Seçili taş varken başka bir taşa çift dokunup atarken seçili taş artık yerinden kaymaz.
+• Taş çekme ve atma daha seri.
+• Okey çekince ya da açılışa ulaşınca çıkan bildirim ekranı kapatmaz: üstte 1 saniyelik ince bir şerit olarak görünür, oynamaya devam edersin.
