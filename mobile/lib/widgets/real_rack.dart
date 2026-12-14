@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 /// Blender ile işlenmiş iki katlı gerçek ıstaka. Üç katman halinde çizilir:
@@ -7,13 +9,15 @@ import 'package:flutter/material.dart';
 ///
 /// Konumlar `rack_geo.json` çıktısından alınmıştır (görüntü oranları).
 class RealRackGeometry {
-  // Düz (önden) ıstaka: her sıranın altında bir raf. Taşın alt %6'sı rafın
-  // arkasında kalır, böylece taş rafa oturmuş görünür.
-  static const double row0Top = .055, row0Bottom = .455;
-  static const double row1Top = .525, row1Bottom = .925;
+  // Düz (önden) ıstaka, 101 Okey Plus oranı (14.12): her sıra taş boyu
+  // kadar, altında ince bir raf çıtası. Taş rafı neredeyse tam doldurur, alt
+  // kenarı çıtanın arkasında kalır (rafa oturmuş görünür). Bütün kaplamalarda
+  // aynı ölçü; kaplamaların rengi/dokusu değişmez.
+  static const double row0Top = .035, row0Bottom = .488;
+  static const double row1Top = .522, row1Bottom = .972;
   static const double left = .018, right = .982;
-  static const double aspect = 5.4;
-  static const double ledgeH = .085;
+  static const double aspect = 6.4;
+  static const double ledgeH = .052;
 }
 
 /// Scales a complete physical rack row into its safe width, including gaps.
@@ -115,11 +119,18 @@ int nearestRackSlotIndex({
 
 /// Istaka kaplaması: tahta dokusu rengi ve raf renkleri.
 class _RackSkin {
-  const _RackSkin(this.filter, this.ledgeTop, this.ledgeBottom, this.edge, {this.texture = true, this.flat});
+  const _RackSkin(this.filter, this.ledgeTop, this.ledgeBottom, this.edge,
+      {this.texture = true, this.flat, this.flatGradient, this.grain = 0, this.metalCaps = false});
   final ColorFilter? filter;
   final Color ledgeTop, ledgeBottom, edge;
   final bool texture;
   final Color? flat;
+  /// Düz kaplamada yukarıdan aşağı renkler (verilmezse [flat]'ten türetilir).
+  final List<Color>? flatGradient;
+  /// Düz kaplamanın üstüne çok hafif ahşap damarı (0 = yok).
+  final double grain;
+  /// Gümüş metal uç kapakları (yalnız varsayılan bal ıstaka; kaplamalar kendi kapağını korur).
+  final bool metalCaps;
 }
 
 ColorFilter _mul(double r, double g, double b, {double add = 0, double sat = 1}) {
@@ -150,8 +161,14 @@ _RackSkin _skinFor(String style) => switch (style) {
       'cherry' => _RackSkin(_mul(.95, .5, .42, sat: .9), const Color(0xFFD9806A), const Color(0xFF6E2418), const Color(0xFF3A0E08)),
       'marble' => const _RackSkin(null, Color(0xFFF4F2EE), Color(0xFFB9B5AD), Color(0xFF8C887F), texture: false, flat: Color(0xFFE2DED6)),
       'classic' => _RackSkin(_mul(1.05, .82, .58, add: 10), const Color(0xFFF2B866), const Color(0xFFB0661F), const Color(0xFF6A3A12)),
-      // Varsayılan: açık bal rengi ahşap (klasik kahvehane ıstakası)
-      _ => _RackSkin(_mul(1.38, 1.05, .66, add: 42, sat: .95), const Color(0xFFFFD98C), const Color(0xFFC98A2E), const Color(0xFF8A5418)),
+      // Varsayılan (14.12, 101 Okey Plus görünümü): pürüzsüz bal rengi ahşap,
+      // iki rafa göre hafif tonlanan yüzey, çok ince damar, gümüş uç kapakları.
+      _ => const _RackSkin(null, Color(0xFFFFE2A6), Color(0xFFB9761E), Color(0xFF9A5E14),
+          texture: false,
+          flat: Color(0xFFE79F33),
+          flatGradient: [Color(0xFFF8BD5C), Color(0xFFEBA23A), Color(0xFFD98B24), Color(0xFFF0AC46), Color(0xFFDC9028)],
+          grain: .10,
+          metalCaps: true),
     };
 
 /// Kozmetik ya da yerel tercih kimliğini işlenmiş ıstaka stiline çevirir.
@@ -226,7 +243,8 @@ class RealRack extends StatelessWidget {
                 borderRadius: BorderRadius.circular(12),
                 boxShadow: [
                   const BoxShadow(color: Color(0xAA000000), blurRadius: 20, offset: Offset(0, 10)),
-                  if (active) const BoxShadow(color: Color(0x90FFC24A), blurRadius: 26, spreadRadius: 2),
+                  // Sıra sende: yumuşak yeşil ışık (kalın altın parlama yerine).
+                  if (active) const BoxShadow(color: Color(0x6634E7A0), blurRadius: 18, spreadRadius: 1),
                 ],
               ),
             ),
@@ -250,7 +268,13 @@ class _Board extends StatelessWidget {
     Widget base = skin.texture
         ? Image.asset('assets/textures/walnut.jpg', fit: BoxFit.cover, repeat: ImageRepeat.repeatX, filterQuality: FilterQuality.medium, gaplessPlayback: true,
             errorBuilder: (_, __, ___) => ColoredBox(color: skin.ledgeBottom))
-        : DecoratedBox(
+        : skin.flatGradient != null
+            ? DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: skin.flatGradient!, stops: const [0, .44, .5, .56, 1]),
+                ),
+              )
+            : DecoratedBox(
             decoration: BoxDecoration(
               color: skin.flat,
               gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color.lerp(skin.flat, Colors.white, .08)!, skin.flat!, Color.lerp(skin.flat, Colors.black, .12)!]),
@@ -261,6 +285,16 @@ class _Board extends StatelessWidget {
       borderRadius: BorderRadius.circular(12),
       child: Stack(fit: StackFit.expand, children: [
         base,
+        // Düz kaplamada çok hafif ahşap damarı (gerçek tahta hissi, desen baskın değil)
+        if (!skin.texture && skin.grain > 0)
+          Opacity(
+            opacity: skin.grain,
+            child: ColorFiltered(
+              colorFilter: _mul(1, 1, 1, sat: 0),
+              child: Image.asset('assets/textures/walnut.jpg', fit: BoxFit.cover, repeat: ImageRepeat.repeatX, filterQuality: FilterQuality.medium, gaplessPlayback: true,
+                  errorBuilder: (_, __, ___) => const SizedBox.shrink()),
+            ),
+          ),
         // Üstten ışık, alta doğru hafif gölge (pano hafif içe eğik)
         const DecoratedBox(
           decoration: BoxDecoration(
@@ -271,12 +305,18 @@ class _Board extends StatelessWidget {
         DecoratedBox(
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: skin.edge.withValues(alpha: .9), width: 2),
+            border: Border.all(color: skin.edge.withValues(alpha: skin.metalCaps ? .55 : .9), width: skin.metalCaps ? 1.2 : 2),
           ),
         ),
-        // Uç kapakları (sol/sağ)
-        Align(alignment: Alignment.centerLeft, child: FractionallySizedBox(widthFactor: .012, heightFactor: 1, child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(colors: [skin.edge, skin.ledgeBottom]))))),
-        Align(alignment: Alignment.centerRight, child: FractionallySizedBox(widthFactor: .012, heightFactor: 1, child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(colors: [skin.ledgeBottom, skin.edge]))))),
+        // Uç kapakları (sol/sağ). Varsayılan bal ıstakada gümüş metal (Okey Plus
+        // gibi); mağaza kaplamaları kendi renkli kapağını korur.
+        if (skin.metalCaps) ...[
+          const Align(alignment: Alignment.centerLeft, child: FractionallySizedBox(widthFactor: .016, heightFactor: 1, child: _MetalCap())),
+          const Align(alignment: Alignment.centerRight, child: FractionallySizedBox(widthFactor: .016, heightFactor: 1, child: _MetalCap())),
+        ] else ...[
+          Align(alignment: Alignment.centerLeft, child: FractionallySizedBox(widthFactor: .012, heightFactor: 1, child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(colors: [skin.edge, skin.ledgeBottom]))))),
+          Align(alignment: Alignment.centerRight, child: FractionallySizedBox(widthFactor: .012, heightFactor: 1, child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(colors: [skin.ledgeBottom, skin.edge]))))),
+        ],
         // Pano üzerinde silik logo
         const Align(
           alignment: Alignment(0, -.62),
@@ -288,6 +328,23 @@ class _Board extends StatelessWidget {
       ]),
     );
   }
+}
+
+/// Gümüş uç kapağı: yatay metal parlaması + iki küçük perçin.
+class _MetalCap extends StatelessWidget {
+  const _MetalCap();
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(colors: [Color(0xFF7C7F84), Color(0xFFE9ECEF), Color(0xFFB4B8BD), Color(0xFF6E7176)], stops: [0, .38, .7, 1]),
+        ),
+        child: LayoutBuilder(builder: (context, c) {
+          final d = math.min(c.maxWidth * .38, 4.0);
+          Widget rivet() => Container(width: d, height: d, decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFF55585C)));
+          return Column(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [rivet(), rivet()]);
+        }),
+      );
 }
 
 /// Taşların oturduğu raf: üst yüzü aydınlık, ön yüzü koyu, altına gölge düşer.

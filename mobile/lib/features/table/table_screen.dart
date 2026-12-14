@@ -542,6 +542,11 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
   Widget _gameSurface() => LayoutBuilder(
         builder: (context, constraints) {
           final f = _Frame(constraints.maxWidth, constraints.maxHeight);
+          // Istakanın üst kenarı (Okey Plus oranında daha alçak ıstaka): açılış
+          // çubuğu hemen üstüne iner, seri/çift alanları açılan yer kadar uzar.
+          final rackTopY = f.h - f.y(5) - (f.w - 2 * _rackInset(f)) / RealRackGeometry.aspect;
+          final openBarTop = math.max(f.y(245), rackTopY - f.y(51));
+          final zoneH = math.max(f.y(180), openBarTop - f.y(65));
           final phase = '${_state['phase']}';
           final started = _state['started'] == true;
           final canTakeLeft = _canMove && phase == 'draw';
@@ -605,8 +610,8 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
                 ]),
               ),
               // Seri ve çift alanları (ıstaka genişliğinde, ıstakaya kadar)
-              Positioned(left: f.x(214), top: f.y(60), width: f.x(386), height: f.y(180), child: RepaintBoundary(child: _seriZone(f))),
-              Positioned(left: f.x(608), top: f.y(60), width: f.x(156), height: f.y(180), child: RepaintBoundary(child: _ciftZone(f))),
+              Positioned(left: f.x(214), top: f.y(60), width: f.x(386), height: zoneH, child: RepaintBoundary(child: _seriZone(f))),
+              Positioned(left: f.x(608), top: f.y(60), width: f.x(156), height: zoneH, child: RepaintBoundary(child: _ciftZone(f))),
               // Deste ve gösterge
               Positioned(left: f.x(770), top: f.y(64), width: f.x(46), child: _deckColumn(f)),
               // Turn guidance is conveyed by the active stock/discard hit target;
@@ -621,7 +626,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
               if (started)
                 Positioned(
                   left: f.x(214),
-                  top: f.y(245),
+                  top: openBarTop,
                   width: f.x(572),
                   height: f.y(47),
                   child: AnimatedSwitcher(
@@ -649,7 +654,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
                   child: AspectRatio(
                     aspectRatio: RealRackGeometry.aspect,
                     child: Stack(clipBehavior: Clip.none, children: [
-                      Positioned(left: -5, top: -5, right: -5, bottom: -5, child: NeonFrame(active: _myTurn && started && !_introActive && '${_state['phase']}' != 'finished', radius: 16, thickness: 3.2, reduced: _reducedFx)),
+                      Positioned(left: -5, top: -5, right: -5, bottom: -5, child: NeonFrame(active: _myTurn && started && !_introActive && '${_state['phase']}' != 'finished', radius: 12, thickness: 2, color: const Color(0xFF5DF2A6), reduced: _reducedFx)),
                     ]),
                   ),
                 ),
