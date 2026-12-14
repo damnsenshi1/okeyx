@@ -18,11 +18,17 @@ class AppUpdater {
 
   static const _repo = 'damnsenshi1/okeyx';
   static const currentBuild = int.fromEnvironment('OKEYX_BUILD', defaultValue: 0);
+
+  /// Google Play sürümü (OKEYX_STORE=play): Play kuralları gereği uygulama
+  /// kendini Play dışından güncelleyemez; güncellemeyi Play Store yapar.
+  /// Bu derlemede GitHub'dan APK indirip kurma tamamen kapalıdır.
+  static const playStore = String.fromEnvironment('OKEYX_STORE') == 'play';
   static const _channel = MethodChannel('com.senshilabs.okeyx_mobile/share');
   static bool _checkedThisSession = false;
   static bool _lastCheckFailed = false;
 
   static Future<AppUpdateInfo?> fetchLatest() async {
+    if (playStore) return null;
     if (kIsWeb || !Platform.isAndroid || currentBuild <= 0) return null;
     final client = HttpClient()..connectionTimeout = const Duration(seconds: 8);
     _lastCheckFailed = false;
@@ -65,6 +71,7 @@ class AppUpdater {
   static int _promptedBuild = 0;
 
   static Future<void> checkAndPrompt(BuildContext context, {bool force = false}) async {
+    if (playStore) return;
     // Açılışta, uygulamaya geri dönünce ve oyun açıkken 30 dakikada bir bakar.
     final now = DateTime.now();
     if (!force && _lastCheck != null && now.difference(_lastCheck!) < const Duration(minutes: 30)) return;
