@@ -170,6 +170,7 @@ void main() {
     await _pump(t, '101');
     expect(await TutorialProgress.seen('test-user', '101'), isFalse);
     await _tap(t, 'tut-skip');
+    await t.pump(const Duration(milliseconds: 600)); // kapanma geçişi
     expect(await TutorialProgress.seen('test-user', '101'), isTrue);
     expect(find.byType(GuidedTutorialScreen), findsNothing);
   });

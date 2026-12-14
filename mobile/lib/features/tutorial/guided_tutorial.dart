@@ -258,10 +258,12 @@ class GuidedTutorialScreenState extends State<GuidedTutorialScreen> with SingleT
       to = _rectOf(s.target!);
       if (s.act == TutAct.drag) from = _rectOf('tile:${s.tileId}');
     }
-    if (from != _from || to != _to) setState(() {
-          _from = from;
-          _to = to;
-        });
+    if (from != _from || to != _to) {
+      setState(() {
+        _from = from;
+        _to = to;
+      });
+    }
   }
 
   void _sfx(String name, [double v = .7]) {
@@ -360,7 +362,7 @@ class GuidedTutorialScreenState extends State<GuidedTutorialScreen> with SingleT
         child: LayoutBuilder(builder: (context, c) {
           // Taş boyu hem genişliğe (11 yuva) hem yüksekliğe göre: üst çubuk + açıklama +
           // sayaç ≈170 px sabit, kalan yükseklik ıstakanın 2 sırası ve masa alanına bölünür.
-          final tw = math.min((c.maxWidth - 40) / (tutRackCols + .6), (c.maxHeight - 170) / 4.8).clamp(20.0, 64.0).toDouble();
+          final tw = math.min((c.maxWidth - 40) / (tutRackCols + .6), (c.maxHeight - 215) / 4.2).clamp(18.0, 64.0).toDouble();
           return Stack(key: _rootKey, children: [
             Positioned.fill(
               child: DecoratedBox(
@@ -501,7 +503,8 @@ class GuidedTutorialScreenState extends State<GuidedTutorialScreen> with SingleT
           ),
         ),
         const SizedBox(width: 12),
-        Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+        // Gösterge + deste + atma alanı: alan dar kalırsa birlikte küçülür (taşmaz).
+        FittedBox(fit: BoxFit.scaleDown, child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
           Row(mainAxisSize: MainAxisSize.min, children: [
             Column(mainAxisSize: MainAxisSize.min, children: [
               GestureDetector(
@@ -531,7 +534,7 @@ class GuidedTutorialScreenState extends State<GuidedTutorialScreen> with SingleT
           ]),
           const SizedBox(width: 12),
           _dropZone(script.mode == 'klasik' ? 'finish' : 'discard', tw),
-        ]),
+        ])),
       ]),
     );
   }
