@@ -5680,20 +5680,12 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     if (crossing != null) marked = true;
     // Açılış eşiğini geçiren (okey olmayan) çekme: tam ekran sahne yerine
     // ıstakanın üstünde kısa şerit; oyuncu taşlarını oynatmaya devam eder.
-    // Açılış eşiği: ~1 sn üst şerit, dokunmayı kesmez.
-    if (!isOkey && crossing != null && drawn.isNotEmpty) {
-      final text = '${crossing.$1}  ${crossing.$2}';
-      setState(() => _canOpenFlash = text);
-      Future<void>.delayed(const Duration(milliseconds: 1000), () {
-        if (mounted && _canOpenFlash == text) setState(() => _canOpenFlash = null);
-      });
-    }
-    // Desteden OKEY: elin desteye uzanıp taşı yokladığı "hissetme" anı geri
-    // geldi (sahip isteği 14.12 akşam). Dokununca atlanır; "animasyonları azalt"
-    // açıksa yalnız kısa şerit gösterilir.
-    if (isOkey && drawn.isNotEmpty) {
+    // Desteden OKEY ya da açılışa (101 / çift) taşıyan taş: elin desteye
+    // uzanıp taşı ovaladığı "hissetme" anı (sahip isteği 14.12 akşam). Dokununca
+    // atlanır; "animasyonları azalt" açıksa yalnız kısa üst şerit gösterilir.
+    if ((isOkey || crossing != null) && drawn.isNotEmpty) {
       if (widget.preferences.reducedMotionEnabled) {
-        final text = 'OKEY ÇEKTİN!${crossing == null ? '' : '  ${crossing.$1}'}';
+        final text = isOkey ? 'OKEY ÇEKTİN!${crossing == null ? '' : '  ${crossing.$1}'}' : '${crossing!.$1}  ${crossing.$2}';
         setState(() => _canOpenFlash = text);
         Future<void>.delayed(const Duration(milliseconds: 1000), () {
           if (mounted && _canOpenFlash == text) setState(() => _canOpenFlash = null);
@@ -5703,9 +5695,9 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
           _flyHidden.add(id);
           _feel = (
             tile: drawn,
-            title: 'OKEY!',
-            subtitle: crossing == null ? 'Desteden okey çektin' : '${crossing.$1} • ${crossing.$2}',
-            gold: true,
+            title: isOkey ? 'OKEY!' : crossing!.$1,
+            subtitle: isOkey ? (crossing == null ? 'Desteden okey çektin' : '${crossing.$1} • ${crossing.$2}') : crossing!.$2,
+            gold: isOkey,
             done: () {
               if (!mounted) return;
               setState(() => _feel = null);
