@@ -10,6 +10,7 @@ import '../../core/app_theme.dart';
 import '../../core/game_audio.dart';
 import '../../core/app_updater.dart';
 import '../onboarding/onboarding_overlay.dart';
+import '../tutorial/guided_tutorial.dart';
 import 'reward_fx.dart';
 import '../../core/live_features.dart';
 import '../../core/remote_config.dart';
@@ -332,10 +333,20 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     if (games > 0) {
       await OkxOnboarding.markDone(_profile.userId);
     } else if (await OkxOnboarding.shouldShow(_profile.userId) && mounted) {
+      // Sahip kararı (14.12): yeni oyuncuya ilk girişte 101 öğreticisi doğrudan
+      // açılır (Okey Plus gibi), ATLA ile geçilir. Sonra hoş geldin ekranı.
+      if (!await TutorialProgress.seen(_profile.userId, '101') && mounted) {
+        final r = await _runGuidedTutorial('101');
+        if (!mounted) return;
+        if (r == 'practice') {
+          await OkxOnboarding.markDone(_profile.userId);
+          return;
+        }
+      }
       final next = await OkxOnboarding.show(context, userId: _profile.userId, name: _profile.displayName, sound: _preferences.soundEnabled);
       if (!mounted) return;
       if (next == 'practice') unawaited(_practicePlay());
-      if (next == 'tutorial') _openTutorial();
+      if (next == 'tutorial') unawaited(_openTutorial());
       return;
     }
     // Lobi girişi bitince günlük ödül (günde ilk açılışta bir kez).
@@ -1380,7 +1391,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       case 'practice':
         if (!_busy) await _practicePlay();
       case 'tutorial':
-        _openTutorial();
+        unawaited(_openTutorial());
     }
   }
 
@@ -4246,15 +4257,32 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     );
   }
 
-  void _openTutorial() {
-    Navigator.of(context).push(MaterialPageRoute<void>(
-      builder: (_) => TutorialScreen(onPractice: () => unawaited(_practicePlay())),
-    ));
+  /// Öğretici Masa: 101 / Klasik elle oynanan öğretici ya da kural kartları.
+  Future<void> _openTutorial() async {
+    final pick = await showTutorialChooser(context);
+    if (!mounted || pick == null) return;
+    if (pick == 'cards') {
+      await Navigator.of(context).push(MaterialPageRoute<void>(
+        builder: (_) => TutorialScreen(onPractice: () => unawaited(_practicePlay())),
+      ));
+      return;
+    }
+    await _runGuidedTutorial(pick);
   }
 
-  Future<void> _practicePlay() async {
+  /// Elle oynanan öğretici; "Antrenmana başla" o modun bahissiz masasını açar.
+  Future<String?> _runGuidedTutorial(String mode) => Navigator.of(context).push<String>(MaterialPageRoute<String>(
+        builder: (_) => GuidedTutorialScreen(
+          mode: mode,
+          userId: _profile.userId,
+          sound: _preferences.soundEnabled,
+          onPractice: () => unawaited(_practicePlay(variant: mode == 'klasik' ? 'duz' : 'non_fold')),
+        ),
+      ));
+
+  Future<void> _practicePlay({String? variant}) async {
     await _runBusy(() async {
-      final session = await _api.practice(variant: _variant, assisted: _assisted);
+      final session = await _api.practice(variant: variant ?? _variant, assisted: _assisted);
       await _openTable(session);
     });
   }

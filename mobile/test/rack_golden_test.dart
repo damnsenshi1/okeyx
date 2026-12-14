@@ -29,9 +29,10 @@ void main() {
   testWidgets('ıstaka kaplamaları görsel', (tester) async {
     if (!Platform.environment.containsKey('OKEYX_GOLDENS')) return;
     await _loadFonts();
-    tester.view.physicalSize = const Size(1100, 900);
+    // Varsayılan + bütün mağaza kaplamaları: özelleştirmeler bozulmadı mı?
+    tester.view.physicalSize = const Size(1100, 3000);
     tester.view.devicePixelRatio = 1;
-    const styles = ['honey', 'walnut', 'velvet', 'neon'];
+    const styles = ['honey', 'walnut', 'classic', 'velvet', 'neon', 'sakura', 'bosphorus', 'obsidian', 'royal', 'ice', 'ember', 'marble', 'emerald', 'rosegold', 'ocean', 'cherry'];
     await tester.pumpWidget(MaterialApp(
       debugShowCheckedModeBanner: false,
       home: Scaffold(
@@ -41,7 +42,7 @@ void main() {
           child: Column(children: [
             for (final s in styles)
               Padding(
-                padding: const EdgeInsets.only(bottom: 14),
+                padding: const EdgeInsets.only(bottom: 12),
                 child: SizedBox(
                   width: 1000,
                   child: AspectRatio(

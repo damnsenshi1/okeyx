@@ -42,8 +42,8 @@ final _steps = <_Step>[
   _Step('Seri (sıralı per)',
       'Aynı renkte ardışık en az 3 taş bir seri oluşturur.',
       [_t(4, _red), _t(5, _red), _t(6, _red), _t(7, _red)],
-      question: 'Kırmızı 12-13-1 geçerli bir seri mi?', answer: false,
-      explain: '13’ten sonra 1’e dönülemez. 12-13-1 geçersizdir.'),
+      question: '101 Okey’de kırmızı 12-13-1 geçerli bir seri mi?', answer: false,
+      explain: '101’de 13’ten sonra 1 gelmez. Klasik Okey’de ise 12-13-1 geçerlidir.'),
   _Step('Grup (aynı sayı)',
       'Aynı sayıda, FARKLI renklerden 3 veya 4 taş bir grup olur.',
       [_t(8, _red), _t(8, _blue), _t(8, _black)],
@@ -63,10 +63,10 @@ final _steps = <_Step>[
       question: 'Masada siyah 5-6-7 varken elindeki siyah 8’i atmak ceza mı?', answer: true,
       explain: 'Evet. Siyah 8 o seriye işlenebilir; atarsan +101 ceza.'),
   _Step('Klasik Okey',
-      'Klasik Okey’de 14 taşla oynanır ve masaya açma yoktur. 15. taşı ortaya kapatıp elindeki 14 taşın TAMAMINI per ya da 7 çift olarak dizersen BİTİR’e bas.',
+      'Klasik Okey’de 14 taşla oynanır ve masaya açma yoktur. 15. taşı ortaya kapatıp elindeki 14 taşın TAMAMINI per ya da 7 çift olarak dizersen BİTİR’e bas. Klasik’te 12-13-1 geçerlidir.',
       [_t(1, _blue), _t(2, _blue), _t(3, _blue), _t(7, _red), _t(7, _black), _t(7, _yellow)]),
   _Step('Bitiş ve puan',
-      '101’de eli bitiren -101 yazar, diğerleri elinde kalan taşların toplamını. Okeyle ya da çiftle bitirmek puanları katlar. En düşük toplam kazanır.',
+      '101’de eli bitiren −202 yazar, okeyle bitirirse −404. Açmamış rakip +202 (okeyle bitişte +404), açmış rakip elinde kalan taşların toplamını yazar (çift açtıysa iki katı). En düşük toplam kazanır.',
       [_t(0, 0, joker: true)]),
 ];
 
