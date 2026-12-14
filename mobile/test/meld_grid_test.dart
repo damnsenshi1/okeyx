@@ -130,4 +130,28 @@ void main() {
       expect(many.tw, greaterThanOrEqualTo(30 * .72));
     });
   });
+
+  group('101 Plus ızgara düzeni (flowMelds / fitMeldFlow)', () {
+    test('perler soldan sağa art arda, arada bir boş hücre, satır dolunca alta', () {
+      // 12 hücrelik satır: 3+1+4+1 = 9, sonraki 3'lük per 9..11'e sığar; 4'lük alta iner.
+      expect(flowMelds(const [3, 4, 3, 4], 12), const [MeldSlot(0, 0, 3), MeldSlot(0, 4, 4), MeldSlot(0, 9, 3), MeldSlot(1, 0, 4)]);
+    });
+
+    test('kalabalık masa (12 seri, ~295×163): hepsi sığar, taşlar eskisinden büyük', () {
+      const crowded = [6, 4, 4, 4, 3, 4, 3, 3, 3, 3, 3, 3];
+      final f = fitMeldFlow(crowded, width: 295, height: 163, startTw: 30, minTw: 9);
+      expect(f.fits, isTrue);
+      expect(f.tw, greaterThan(14)); // eski düzende ~9-10'du ve son sıra taşıyordu
+      // Hiçbir per satırdan taşmaz.
+      for (final s in f.slots) {
+        expect(s.col + s.span, lessThanOrEqualTo(f.cols));
+      }
+    });
+
+    test('az per: taşlar en büyük boyda kalır', () {
+      final f = fitMeldFlow(const [3, 3], width: 295, height: 163, startTw: 30, minTw: 9);
+      expect(f.tw, 30);
+      expect(f.fits, isTrue);
+    });
+  });
 }

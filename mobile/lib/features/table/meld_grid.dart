@@ -232,3 +232,66 @@ MeldFit fitMeldColumns(
   }
   return best ?? widest;
 }
+
+/// 101 Plus düzeni (sahip isteği 14.12, referans görsel): perler panonun
+/// ızgarasına soldan sağa art arda dizilir; her taş bir hücreye oturur, iki
+/// per arasında bir boş hücre kalır, satır dolunca alt satıra geçilir.
+/// Dönen [MeldSlot]'ta [MeldSlot.span] perin kapladığı hücre sayısıdır.
+List<MeldSlot> flowMelds(List<int> lengths, int cols) {
+  final out = <MeldSlot>[];
+  final c = math.max(1, cols);
+  var row = 0, col = 0;
+  for (final len in lengths) {
+    final l = math.min(math.max(1, len), c);
+    if (col > 0 && col + l > c) {
+      row++;
+      col = 0;
+    }
+    out.add(MeldSlot(row, col, l));
+    col += l + 1;
+    if (col >= c) {
+      row++;
+      col = 0;
+    }
+  }
+  return out;
+}
+
+/// Izgara düzeninin ölçüsü: taş genişliği, hücre adımları ve yerleşim.
+class MeldFlow {
+  const MeldFlow({required this.tw, required this.cols, required this.pitchX, required this.pitchY, required this.slots, required this.fits});
+  final double tw;
+  final int cols;
+  final double pitchX;
+  final double pitchY;
+  final List<MeldSlot> slots;
+  final bool fits;
+}
+
+/// Bütün perlerin panoya sığdığı EN BÜYÜK taş boyunu bulur. Hücre genişliği
+/// taş + [step], satır adımı taş yüksekliği + [rowGap]. [originX]/[originY]
+/// ilk hücrenin panodaki yeri (per kutusunun kenar payı için).
+MeldFlow fitMeldFlow(
+  List<int> lengths, {
+  required double width,
+  required double height,
+  required double startTw,
+  required double minTw,
+  double step = 1.5,
+  double aspect = 1.42,
+  double rowGap = 8,
+  double originX = 4,
+  double originY = 2,
+}) {
+  var tw = startTw;
+  while (true) {
+    final pitchX = tw + step;
+    final pitchY = tw * aspect + rowGap;
+    final cols = math.max(1, ((width - originX - 3) / pitchX).floor());
+    final slots = flowMelds(lengths, cols);
+    final rows = meldSlotRows(slots);
+    final fits = lengths.every((l) => l <= cols) && originY + rows * pitchY - (rowGap - 5) <= height + 1;
+    if (fits || tw <= minTw) return MeldFlow(tw: tw, cols: cols, pitchX: pitchX, pitchY: pitchY, slots: slots, fits: fits);
+    tw = math.max(minTw, tw - .5);
+  }
+}

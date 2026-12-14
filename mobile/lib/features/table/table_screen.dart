@@ -856,7 +856,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
   List<Map<String, dynamic>> _meldsOf({required bool pairs}) =>
       _list(_state['melds']).map(_map).where((m) => (m['kind'] == 'pair') == pairs).toList();
 
-  Widget _zoneShell({required String label, required bool gold, required Widget child, bool board = false}) => Stack(
+  Widget _zoneShell({required String label, required bool gold, required Widget child, bool board = false, bool grid = true}) => Stack(
         clipBehavior: Clip.none,
         children: [
           Positioned.fill(
@@ -870,7 +870,8 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
             ),
           ),
           // İnce ızgara (perlerin dizildiği düzenli alan hissi)
-          const Positioned.fill(child: IgnorePointer(child: ClipRRect(borderRadius: BorderRadius.all(Radius.circular(14)), child: CustomPaint(painter: _ZoneGridPainter())))),
+          // Perler varken ızgarayı per düzeni kendisi çizer (taşlarla hizalı).
+          if (grid) const Positioned.fill(child: IgnorePointer(child: ClipRRect(borderRadius: BorderRadius.all(Radius.circular(14)), child: CustomPaint(painter: _ZoneGridPainter())))),
           Positioned.fill(child: Padding(padding: const EdgeInsets.fromLTRB(8, 12, 8, 6), child: child)),
           Positioned(
             left: 12,
@@ -1063,41 +1064,6 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
 
   String _meldGridId(Map<String, dynamic> m) => '${m['id'] ?? _list(m['tiles']).map(_map).map((t) => t['id']).join('-')}';
 
-  /// Düzenli pano (sahip kararı 14.12): alan [cols] eşit sütuna bölünür,
-  /// her per kutusunun soluna hizalı, masadaki sırayla soldan sağa / yukarıdan
-  /// aşağıya. Kutuya sığmayan per aynı satırda gerektiği kadar kutu kaplar.
-  /// Taş boyu alanı dolduracak kadar büyür; sığmazsa birlikte küçülür. İsim,
-  /// avatar ya da sahiplik şeridi yok. Kaydırma yok.
-  Widget _meldColumns(_Frame f, List<Map<String, dynamic>> melds, {required int cols, int maxCols = 0}) => LayoutBuilder(builder: (context, c) {
-        final lengths = [for (final m in melds) math.max(1, _list(m['tiles']).length)];
-        const gapX = 8.0;
-        // Az perde istenen sütun sayısı (seri 2, çift 1) korunur; kalabalıkta
-        // taşları ezmek yerine boş genişliğe sütun eklenir, son sıra taşmaz.
-        final fit = fitMeldColumns(
-          lengths,
-          width: c.maxWidth,
-          height: c.maxHeight,
-          cols: cols,
-          maxCols: math.max(cols, maxCols),
-          startTw: f.s(30).clamp(16.0, 40.0).toDouble(),
-          minTw: f.s(12).clamp(9.0, 18.0).toDouble(),
-          gapX: gapX,
-        );
-        final tw = fit.tw, cellW = fit.cellW, rowH = fit.rowH;
-        final slots = fit.slots;
-        return Stack(clipBehavior: Clip.none, children: [
-          for (var i = 0; i < melds.length; i++)
-            AnimatedPositioned(
-              key: ValueKey('mc-${_meldGridId(melds[i])}'),
-              duration: _reducedFx ? Duration.zero : const Duration(milliseconds: 200),
-              curve: Curves.easeOutCubic,
-              left: slots[i].col * (cellW + gapX),
-              top: slots[i].row * rowH,
-              child: _meldChip(melds[i], tw),
-            ),
-        ]);
-      });
-
   Widget _seriZone(_Frame f) {
     final melds = _meldsOf(pairs: false);
     final started = _state['started'] == true;
@@ -1106,13 +1072,14 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       label: 'SERİ ALANI',
       gold: false,
       board: true,
+      grid: melds.isEmpty || _isDuz,
       child: _isDuz
           ? _zoneEmpty('Klasik Okeyde açılış yok.\n14 taşı diz, son taşla bitir.')
           : melds.isEmpty
               ? (notOpenedHint
                   ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [_ownerHeader(_viewerSeat, 'HENÜZ AÇMADIN', dim: true), Expanded(child: _zoneEmpty('Açılan seriler burada görünür'))])
                   : _zoneEmpty('Açılan seriler burada görünür'))
-              : _meldColumns(f, melds, cols: 2, maxCols: 4),
+              : _meldFlow(f, melds),
     ));
   }
 
@@ -1121,10 +1088,11 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     return KeyedSubtree(key: _ciftZoneKey, child: _zoneShell(
       label: 'ÇİFT ALANI',
       gold: true,
+      grid: melds.isEmpty,
       child: melds.isEmpty
           ? _zoneEmpty(_isDuz ? 'Klasik Okey' : 'Çift açanlar\nburada görünür')
           // Tek sütun: çiftler alt alta; sığmazsa önce küçülür, en son 2 sütun.
-          : _meldColumns(f, melds, cols: 1, maxCols: 3),
+          : _meldFlow(f, melds),
     ));
   }
 
@@ -11027,6 +10995,29 @@ class _QuickLongPress extends StatelessWidget {
         },
         child: child,
       );
+}
+
+/// Per düzeniyle hizalı ince ızgara: her hücre bir taşın yeri.
+class _MeldFlowGridPainter extends CustomPainter {
+  const _MeldFlowGridPainter({required this.originX, required this.originY, required this.pitchX, required this.pitchY, required this.tileH});
+  final double originX, originY, pitchX, pitchY, tileH;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final p = Paint()
+      ..color = const Color(0x12FFFFFF)
+      ..strokeWidth = 1;
+    // Dikey çizgiler taş aralarında, yatay çizgiler satır aralarında.
+    for (var x = originX - .75; x <= size.width; x += pitchX) {
+      canvas.drawLine(Offset(x, 0), Offset(x, size.height), p);
+    }
+    for (var y = originY + tileH + (pitchY - tileH) / 2; y <= size.height; y += pitchY) {
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), p);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _MeldFlowGridPainter old) => old.pitchX != pitchX || old.pitchY != pitchY || old.originX != originX || old.originY != originY;
 }
 
 class _ZoneGridPainter extends CustomPainter {
