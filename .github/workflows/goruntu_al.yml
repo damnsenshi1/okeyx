@@ -1,0 +1,25 @@
+name: Tur görüntülerini dala koy (tek seferlik)
+on:
+  push:
+    branches: [goruntu-al]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  al:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Görüntüleri indir ve tur-goruntu dalına koy
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          RID=$(cat RUN_ID)
+          mkdir -p /tmp/a && gh run download "$RID" -R "$GITHUB_REPOSITORY" -n okeyx-ekran-turu -D /tmp/a
+          mkdir -p /tmp/out && find /tmp/a -type f \( -name '*.png' -o -name '*.jpg' -o -name '*.txt' \) -size -3M -exec cp {} /tmp/out/ \;
+          ls -la /tmp/out | head -60
+          cd /tmp/out && git init -q && git checkout -q -b tur-goruntu
+          git config user.name "OkeyX Bot" && git config user.email "actions@users.noreply.github.com"
+          git add -A && git commit -q -m "Tur $RID görüntüleri"
+          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" tur-goruntu
