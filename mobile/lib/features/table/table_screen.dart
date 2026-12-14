@@ -621,7 +621,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
                         [for (final m in _meldsOf(pairs: true)) math.max(1, _list(m['tiles']).length)],
                         total: total,
                         height: zoneH - 18,
-                        startTw: f.s(30).clamp(16.0, 40.0).toDouble(),
+                        startTw: f.s(38).clamp(16.0, 44.0).toDouble(),
                       );
                 return [
                   Positioned(left: f.x(214), top: f.y(60), width: z.seriW, height: zoneH, child: RepaintBoundary(child: _seriZone(f))),
@@ -1051,7 +1051,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       child: Row(mainAxisSize: MainAxisSize.min, children: [
         for (var i = 0; i < tiles.length; i++)
           Padding(
-            padding: const EdgeInsets.only(right: 1.5),
+            padding: const EdgeInsets.only(right: 1.0),
             // Yeni açılan per: taşlar sırayla yukarıdan masaya dizilir.
             child: TweenAnimationBuilder<double>(
               key: ValueKey('meld-$meldKey-${tiles[i]['id']}'),
@@ -1093,7 +1093,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
           lengths,
           width: c.maxWidth,
           height: c.maxHeight,
-          startTw: f.s(30).clamp(16.0, 40.0).toDouble(),
+          startTw: f.s(38).clamp(16.0, 44.0).toDouble(),
           // Alt sınır yok denecek kadar küçük: her durumda sığar (telefon
           // simülasyonu testi). Gerçekçi masalarda taş 10+ kalır.
           minTw: 4,

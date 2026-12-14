@@ -1,7 +1,7 @@
 // Per panosu önizlemesi (yalnız OKEYX_GOLDENS=1 ile PNG üretir).
 // Masa ekranındaki pano ile aynı ölçü formülleri (table_screen: seri x214,
 // toplam 550 birim, zoneH), aynı yerleşim (splitMeldZones + fitMeldFlow),
-// aynı per kutusu payları (sol 4, üst 2, sağ 3, alt 3; taş arası 1.5) ve
+// aynı per kutusu payları (sol 4, üst 2, sağ 3, alt 3; taş arası 1) ve
 // aynı delik çizimiyle 2400×1080 telefonda (800×360, orta ıstaka) çizilir.
 import 'dart:io';
 import 'dart:math' as math;
@@ -69,7 +69,7 @@ Widget _zone(String label, List<List<(int, int)>> melds, double w, double h, dou
                     child: Row(mainAxisSize: MainAxisSize.min, children: [
                       for (final t in melds[i])
                         Padding(
-                          padding: const EdgeInsets.only(right: 1.5),
+                          padding: const EdgeInsets.only(right: 1.0),
                           child: SizedBox(
                             width: fit.tw,
                             height: fit.tw * 1.42,
@@ -103,7 +103,7 @@ Widget _board(List<List<(int, int)>> seri, List<List<(int, int)>> pairs, String 
   final rackTop = h - 5 * sy - (w - 2 * inset) / 6.4;
   final openBar = math.max(245 * sy, rackTop - 51 * sy);
   final zoneH = math.max(180 * sy, openBar - 65 * sy);
-  final startTw = (30 * k).clamp(16.0, 40.0).toDouble();
+  final startTw = (38 * k).clamp(16.0, 44.0).toDouble();
   final z = splitMeldZones([for (final m in seri) m.length], [for (final m in pairs) m.length], total: 550 * sx - 8, height: zoneH - 18, startTw: startTw);
   return Container(
     width: w,
