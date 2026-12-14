@@ -12,13 +12,14 @@ import 'package:okeyx_mobile/features/lobby/lobby_api.dart';
 import 'package:okeyx_mobile/features/spectator/yanci_center_screen.dart';
 
 class _FakeApi extends LobbyApiClient {
-  _FakeApi(super.profile);
+  _FakeApi(super.profile, {this.crowded = false});
+  final bool crowded;
   final calls = <String>[];
 
   @override
   Future<Map<String, dynamic>> spectate(String roomId, {required String action, String value = '', int? toSeat}) async {
     calls.add(action);
-    return {'ok': true, 'state': _fixture()};
+    return {'ok': true, 'state': crowded ? _crowded() : _fixture()};
   }
 
   @override
@@ -76,6 +77,24 @@ Map<String, dynamic> _fixture() {
   };
 }
 
+// Kullanıcının ekran görüntüsündeki kalabalık 101 masası: 12 seri + 9 çift.
+Map<String, dynamic> _crowded() {
+  final base = _fixture();
+  var k = 0;
+  List<Map<String, dynamic>> run(List<int> ns, String c) => [for (final n in ns) _t('k${k++}', n, c)];
+  base['melds'] = [
+    for (final r in [
+      run([5, 6, 7, 8, 9, 10], 'red'), run([7, 8, 9, 10], 'black'), run([10, 11, 12, 13], 'black'), run([4, 5, 6, 7], 'yellow'),
+      run([1, 1, 1], 'black'), run([11, 11, 11], 'red'), run([9, 10, 11, 12], 'yellow'), run([3, 4, 5], 'black'),
+      run([9, 9, 9], 'blue'), run([6, 6, 6], 'yellow'), run([12, 12, 12], 'black'), run([11, 11, 11], 'blue'),
+    ])
+      {'id': 'r${k++}', 'owner_seat': 0, 'kind': 'run', 'tiles': r},
+    for (final n in [6, 13, 3, 13, 8, 10, 2, 5, 8])
+      {'id': 'p${k++}', 'owner_seat': 1, 'kind': 'pair', 'tiles': run([n, n], 'yellow')},
+  ];
+  return base;
+}
+
 const _profile = PlayerProfile(
   userId: 'izleyici-test',
   displayName: 'İzleyici',
@@ -109,14 +128,14 @@ Future<void> _loadFonts() async {
   }
 }
 
-Future<void> _open(WidgetTester tester, Size logical, double dpr) async {
+Future<void> _open(WidgetTester tester, Size logical, double dpr, {bool crowded = false}) async {
   tester.view.physicalSize = logical * dpr;
   tester.view.devicePixelRatio = dpr;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(MaterialApp(
     debugShowCheckedModeBanner: false,
     theme: ThemeData.dark().copyWith(textTheme: ThemeData.dark().textTheme.apply(fontFamily: 'Nunito')),
-    home: YanciTableScreen(api: _FakeApi(_profile), roomId: 'test-masa', soundEnabled: false, vibrationEnabled: false),
+    home: YanciTableScreen(api: _FakeApi(_profile, crowded: crowded), roomId: 'test-masa', soundEnabled: false, vibrationEnabled: false),
   ));
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 600));
@@ -168,6 +187,14 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('İzle'), findsOneWidget); // yalnız başka masada oynayan Derya
     if (goldens) await expectLater(find.byType(YanciTableScreen), matchesGoldenFile('goldens/izleme_arkadaslar.png'));
+    await _close(tester);
+  });
+
+  testWidgets('kalabalık masa (12 seri + 9 çift) taşmadan sığar', (tester) async {
+    if (goldens) await _loadFonts();
+    await _open(tester, const Size(800, 360), 3.0, crowded: true);
+    expect(find.text('Furkan'), findsOneWidget);
+    if (goldens) await expectLater(find.byType(YanciTableScreen), matchesGoldenFile('goldens/izleme_kalabalik.png'));
     await _close(tester);
   });
 }
