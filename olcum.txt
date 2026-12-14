@@ -1,0 +1,14 @@
+yayin_apk_kurulum: OK
+TotalTime: 7918
+WaitTime: 8073
+masa_kare_olcumu:
+Total frames rendered: 16
+Janky frames: 15 (93.75%)
+Janky frames (legacy): 14 (87.50%)
+50th percentile: 117ms
+90th percentile: 150ms
+95th percentile: 150ms
+arka_plan_donus_10sn: masa_canli=1
+  ekranda: Sunucuya gidiş-dönüş: 174ms. Orta: hafif gecikme olabilir. 174 | K | 5.000 | 101 KATLAMASIZ | EL 1/1 | 🏺 ÇANAK 500 | Kemal | 18 | 85.000 | Oda Bekleme | 4/4 KOLTUK DOLU | 1 oyuncu • 3 bot | Herkes hazır • başlatma sende. | SOHBET
+arka_plan_donus_60sn: masa_canli=1
+  ekranda: Sunucuya gidiş-dönüş: 177ms. Orta: hafif gecikme olabilir. 177 | K | 5.000 | 101 KATLAMASIZ | EL 1/1 | 🏺 ÇANAK 500 | Kemal | 18 | 85.000 | Oda Bekleme | 4/4 KOLTUK DOLU | 1 oyuncu • 3 bot | Herkes hazır • başlatma sende. | SOHBET

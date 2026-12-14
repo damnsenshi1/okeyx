@@ -1,0 +1,400 @@
+12-14 14:24:30.726 W/AiAiAutofill( 1574): java.lang.SecurityException: caller is not user's Augmented Autofill Service
+12-14 14:24:30.911 E/SystemServiceRegistry(  916): android.os.ServiceManager$ServiceNotFoundException: No service published for: ethernet
+12-14 14:24:30.939 W/PhenotypeRegOp( 1264): java.util.concurrent.TimeoutException: Timed out waiting for Task
+12-14 14:24:32.389 E/RecoverySnapshotStorage(  486): java.io.FileNotFoundException: /data/system/recoverablekeystore/snapshots/10120.xml: open failed: ENOENT (No such file or directory)
+12-14 14:24:32.389 E/RecoverySnapshotStorage(  486): Caused by: android.system.ErrnoException: open failed: ENOENT (No such file or directory)
+12-14 14:24:33.881 E/RecoverySnapshotStorage(  486): java.io.FileNotFoundException: /data/system/recoverablekeystore/snapshots/10120.xml: open failed: ENOENT (No such file or directory)
+12-14 14:24:33.881 E/RecoverySnapshotStorage(  486): Caused by: android.system.ErrnoException: open failed: ENOENT (No such file or directory)
+12-14 14:24:33.917 W/RecoverableKeyStoreGms( 1264): [WrappingKeyManager] InternalRecoveryServiceException during wrapping key generation [CONTEXT service_id=172 ]
+12-14 14:24:33.917 W/RecoverableKeyStoreGms( 1264): android.security.keystore.recovery.InternalRecoveryServiceException: Failed to import secret key.
+12-14 14:24:33.917 W/RecoverableKeyStoreGms( 1264): 	at android.security.keystore.recovery.RecoveryController.wrapUnexpectedServiceSpecificException(RecoveryController.java:773)
+12-14 14:24:33.917 W/RecoverableKeyStoreGms( 1264): Caused by: android.os.ServiceSpecificException: Failed to import secret key. (code 22)
+12-14 14:24:33.917 W/RecoverableKeyStoreGms( 1264): 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3025)
+12-14 14:24:33.917 W/RecoverableKeyStoreGms( 1264): 	at android.os.Parcel.createException(Parcel.java:2995)
+12-14 14:24:33.917 W/RecoverableKeyStoreGms( 1264): 	at android.os.Parcel.readException(Parcel.java:2978)
+12-14 14:24:33.917 W/RecoverableKeyStoreGms( 1264): 	at android.os.Parcel.readException(Parcel.java:2920)
+12-14 14:24:35.878 E/PhenotypeFlagCommitter( 1264): java.util.concurrent.TimeoutException: Timed out waiting for Task
+12-14 14:24:37.159 E/cr_CronetUrlRequestContext( 1746): Exception in upload method
+12-14 14:24:37.224 E/enyj    ( 1264): java.lang.RuntimeException: ManagedChannel allocation site
+12-14 14:24:38.500 W/PeoplePU( 1264): java.lang.IllegalArgumentException: Unknown component: ComponentInfo{com.google.android.syncadapters.contacts/com.google.android.syncadapters.contacts.ProxyGalProvider}
+12-14 14:24:38.500 W/PeoplePU( 1264): 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3015)
+12-14 14:24:38.500 W/PeoplePU( 1264): 	at android.os.Parcel.createException(Parcel.java:2995)
+12-14 14:24:38.500 W/PeoplePU( 1264): 	at android.os.Parcel.readException(Parcel.java:2978)
+12-14 14:24:38.500 W/PeoplePU( 1264): 	at android.os.Parcel.readException(Parcel.java:2920)
+12-14 14:24:38.500 W/PeoplePU( 1264): Caused by: android.os.RemoteException: Remote stack trace:
+12-14 14:24:38.534 W/PeoplePU( 1264): android.content.pm.PackageManager$NameNotFoundException: ComponentInfo{com.google.android.gms/com.google.android.gms.people.sync.focus.ContactsSyncAdapterService}
+12-14 14:24:38.940 W/Conscrypt( 1056): Could not set socket write timeout: java.net.SocketException: Socket closed
+12-14 14:24:38.999 W/Conscrypt( 1056): Could not set socket write timeout: java.net.SocketException: Socket closed
+12-14 14:24:39.355 E/PhenotypeFlagCommitter( 1264): java.util.concurrent.TimeoutException: Timed out waiting for Task
+12-14 14:24:40.228 E/A       ( 1746): java.util.concurrent.CancellationException: Task was cancelled.
+12-14 14:24:40.262 E/BgTaskExecutorImpl( 1746): java.util.concurrent.CancellationException: Task was cancelled.
+12-14 14:24:41.042 E/RoleControllerManager(  486): java.util.concurrent.TimeoutException
+12-14 14:24:43.863 W/Conscrypt( 1264): Could not set socket write timeout: java.net.SocketException: Socket closed
+12-14 14:24:44.118 W/Conscrypt( 1264): Could not set socket write timeout: java.net.SocketException: Socket closed
+12-14 14:24:44.217 W/cr_AWNetworkFetcherTask( 5672): IOException during downloadToFile.
+12-14 14:24:44.217 W/cr_AWNetworkFetcherTask( 5672): java.io.IOException: Cleartext HTTP traffic to edgedl.me.gvt1.com not permitted
+12-14 14:24:44.342 W/cr_AWNetworkFetcherTask( 5672): IOException during downloadToFile.
+12-14 14:24:44.342 W/cr_AWNetworkFetcherTask( 5672): java.io.IOException: Cleartext HTTP traffic to edgedl.me.gvt1.com not permitted
+12-14 14:24:44.343 W/cr_AWNetworkFetcherTask( 5672): IOException during downloadToFile.
+12-14 14:24:44.343 W/cr_AWNetworkFetcherTask( 5672): java.io.IOException: Cleartext HTTP traffic to redirector.gvt1.com not permitted
+12-14 14:24:44.414 W/cr_AWNetworkFetcherTask( 5672): IOException during downloadToFile.
+12-14 14:24:44.414 W/cr_AWNetworkFetcherTask( 5672): java.io.IOException: Cleartext HTTP traffic to edgedl.me.gvt1.com not permitted
+12-14 14:24:45.123 W/Conscrypt( 1056): Could not set socket write timeout: java.net.SocketException: Socket closed
+12-14 14:24:45.153 W/Conscrypt( 1056): Could not set socket write timeout: java.net.SocketException: Socket closed
+12-14 14:24:46.050 W/Conscrypt( 1264): Could not set socket write timeout: java.net.SocketException: Socket closed
+12-14 14:24:46.267 W/Conscrypt( 1264): Could not set socket write timeout: java.net.SocketException: Socket closed
+12-14 14:24:47.271 W/AsyncOperation( 1056): OperationException[Status{statusCode=unknown status code: 29503, resolution=null}]
+12-14 14:24:47.596 W/ModernMediaScanner( 1587): android.database.sqlite.SQLiteConstraintException: UNIQUE constraint failed: files._data (code 2067 SQLITE_CONSTRAINT_UNIQUE)
+12-14 14:24:49.161 W/MediaProvider( 1587): java.io.IOException: Failed to update quota type for /storage/emulated/0/Android
+12-14 14:24:49.164 W/MediaProvider( 1587): java.io.IOException: Failed to update quota type for /storage/emulated/0/Android/media
+12-14 14:24:52.742 W/AsyncOperation( 1056): OperationException[Status{statusCode=Stale snapshot for com.google.apps.dynamite.device#com.google.android.gm(change count changed - expected 1  but was 0), resolution=null}]
+12-14 14:24:52.824 W/AsyncOperation( 1056): OperationException[Status{statusCode=Stale snapshot for com.google.android.inputmethod.latin#com.google.android.inputmethod.latin(change count changed - expected 1  but was 0), resolution=null}]
+12-14 14:24:53.015 W/AsyncOperation( 1056): OperationException[Status{statusCode=Stale snapshot for com.google.android.apps.messaging#com.google.android.apps.messaging(change count changed - expected 1  but was 0), resolution=null}]
+12-14 14:24:53.451 W/CorpusConfigHelper( 1746): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+12-14 14:24:53.944 W/AsyncOperation( 1056): OperationException[Status{statusCode=Stale snapshot for com.google.android.apps.messaging#com.google.android.apps.messaging(change count changed - expected 2  but was 1), resolution=null}]
+12-14 14:24:54.015 W/AsyncOperation( 1056): OperationException[Status{statusCode=Stale snapshot for com.google.android.partnersetup(change count changed - expected 1  but was 0), resolution=null}]
+12-14 14:24:54.033 W/AsyncOperation( 1056): OperationException[Status{statusCode=Stale snapshot for com.google.android.googlequicksearchbox(change count changed - expected 3  but was 2), resolution=null}]
+12-14 14:24:55.256 E/RecoverySnapshotStorage(  486): java.io.FileNotFoundException: /data/system/recoverablekeystore/snapshots/10120.xml: open failed: ENOENT (No such file or directory)
+12-14 14:24:55.256 E/RecoverySnapshotStorage(  486): Caused by: android.system.ErrnoException: open failed: ENOENT (No such file or directory)
+12-14 14:24:55.263 W/RecoverableKeyStoreGms( 1264): [WrappingKeyManager] InternalRecoveryServiceException during wrapping key generation [CONTEXT service_id=172 ]
+12-14 14:24:55.263 W/RecoverableKeyStoreGms( 1264): android.security.keystore.recovery.InternalRecoveryServiceException: Failed to import secret key.
+12-14 14:24:55.263 W/RecoverableKeyStoreGms( 1264): 	at android.security.keystore.recovery.RecoveryController.wrapUnexpectedServiceSpecificException(RecoveryController.java:773)
+12-14 14:24:55.263 W/RecoverableKeyStoreGms( 1264): Caused by: android.os.ServiceSpecificException: Failed to import secret key. (code 22)
+12-14 14:24:55.263 W/RecoverableKeyStoreGms( 1264): 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3025)
+12-14 14:24:55.263 W/RecoverableKeyStoreGms( 1264): 	at android.os.Parcel.createException(Parcel.java:2995)
+12-14 14:24:55.263 W/RecoverableKeyStoreGms( 1264): 	at android.os.Parcel.readException(Parcel.java:2978)
+12-14 14:24:55.263 W/RecoverableKeyStoreGms( 1264): 	at android.os.Parcel.readException(Parcel.java:2920)
+12-14 14:24:55.802 W/NetworkScheduler( 1056): java.lang.IllegalArgumentException: Only the following extra parameter types are supported: Integer, Long, Double, String, Boolean, and nested Bundles with the same restrictions.
+12-14 14:24:56.053 E/RecoverySnapshotStorage(  486): java.io.FileNotFoundException: /data/system/recoverablekeystore/snapshots/10120.xml: open failed: ENOENT (No such file or directory)
+12-14 14:24:56.053 E/RecoverySnapshotStorage(  486): Caused by: android.system.ErrnoException: open failed: ENOENT (No such file or directory)
+12-14 14:24:56.080 W/RecoverableKeyStoreGms( 1264): [WrappingKeyManager] InternalRecoveryServiceException during wrapping key generation [CONTEXT service_id=172 ]
+12-14 14:24:56.080 W/RecoverableKeyStoreGms( 1264): android.security.keystore.recovery.InternalRecoveryServiceException: Failed to import secret key.
+12-14 14:24:56.080 W/RecoverableKeyStoreGms( 1264): 	at android.security.keystore.recovery.RecoveryController.wrapUnexpectedServiceSpecificException(RecoveryController.java:773)
+12-14 14:24:56.080 W/RecoverableKeyStoreGms( 1264): Caused by: android.os.ServiceSpecificException: Failed to import secret key. (code 22)
+12-14 14:24:56.080 W/RecoverableKeyStoreGms( 1264): 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3025)
+12-14 14:24:56.080 W/RecoverableKeyStoreGms( 1264): 	at android.os.Parcel.createException(Parcel.java:2995)
+12-14 14:24:56.080 W/RecoverableKeyStoreGms( 1264): 	at android.os.Parcel.readException(Parcel.java:2978)
+12-14 14:24:56.080 W/RecoverableKeyStoreGms( 1264): 	at android.os.Parcel.readException(Parcel.java:2920)
+12-14 14:24:56.162 W/RcsClientLib( 3097): java.lang.IllegalArgumentException: Service not registered: bwbs@a20e8f
+12-14 14:24:56.163 W/RcsClientLib( 3097): java.lang.IllegalArgumentException: Service not registered: bwbs@81c76fa
+12-14 14:24:56.163 W/RcsClientLib( 3097): java.lang.IllegalArgumentException: Service not registered: bwbs@54f4708
+12-14 14:24:56.271 W/NetworkScheduler( 1056): java.lang.IllegalArgumentException: Only the following extra parameter types are supported: Integer, Long, Double, String, Boolean, and nested Bundles with the same restrictions.
+12-14 14:24:57.280 W/CorpusConfigHelper( 1746): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+12-14 14:24:59.411 W/CorpusConfigHelper( 1746): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+12-14 14:25:00.692 W/PeoplePU( 1264): android.content.pm.PackageManager$NameNotFoundException: ComponentInfo{com.google.android.gms/com.google.android.gms.people.sync.focus.ContactsSyncAdapterService}
+12-14 14:25:00.692 W/PeoplePU( 1264): java.lang.IllegalArgumentException: Unknown component: ComponentInfo{com.google.android.syncadapters.contacts/com.google.android.syncadapters.contacts.ContactsSyncAdapterService}
+12-14 14:25:00.692 W/PeoplePU( 1264): 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3015)
+12-14 14:25:00.692 W/PeoplePU( 1264): 	at android.os.Parcel.createException(Parcel.java:2995)
+12-14 14:25:00.692 W/PeoplePU( 1264): 	at android.os.Parcel.readException(Parcel.java:2978)
+12-14 14:25:00.692 W/PeoplePU( 1264): 	at android.os.Parcel.readException(Parcel.java:2920)
+12-14 14:25:00.692 W/PeoplePU( 1264): Caused by: android.os.RemoteException: Remote stack trace:
+12-14 14:25:00.705 W/PeoplePU( 1264): java.lang.IllegalArgumentException: Unknown component: ComponentInfo{com.google.android.syncadapters.contacts/com.google.android.syncadapters.contacts.ContactsSyncAdapterService}
+12-14 14:25:00.705 W/PeoplePU( 1264): 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3015)
+12-14 14:25:00.705 W/PeoplePU( 1264): 	at android.os.Parcel.createException(Parcel.java:2995)
+12-14 14:25:00.705 W/PeoplePU( 1264): 	at android.os.Parcel.readException(Parcel.java:2978)
+12-14 14:25:00.705 W/PeoplePU( 1264): 	at android.os.Parcel.readException(Parcel.java:2920)
+12-14 14:25:00.706 W/PeoplePU( 1264): java.lang.IllegalArgumentException: Unknown component: ComponentInfo{com.google.android.syncadapters.contacts/com.google.android.syncadapters.contacts.ProxyGalProvider}
+12-14 14:25:00.706 W/PeoplePU( 1264): 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3015)
+12-14 14:25:00.706 W/PeoplePU( 1264): 	at android.os.Parcel.createException(Parcel.java:2995)
+12-14 14:25:00.706 W/PeoplePU( 1264): 	at android.os.Parcel.readException(Parcel.java:2978)
+12-14 14:25:00.706 W/PeoplePU( 1264): 	at android.os.Parcel.readException(Parcel.java:2920)
+12-14 14:25:00.933 W/NetworkScheduler( 1056): java.lang.IllegalArgumentException: Only the following extra parameter types are supported: Integer, Long, Double, String, Boolean, and nested Bundles with the same restrictions.
+12-14 14:25:01.811 W/CorpusConfigHelper( 1746): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+12-14 14:25:03.868 E/StatsCompanionService(  486): android.content.pm.PackageManager$NameNotFoundException: com.google.android.trichromelibrary
+12-14 14:25:04.692 W/AsyncOperation( 1056): OperationException[Status{statusCode=Configuration snapshot too large. See go/ph-configuration-snapshot-too-large. Config package: com.google.android.apps.messaging#com.google.android.apps.messaging, resolution=null}]
+12-14 14:25:04.697 E/AndroidFutures( 3097): 	at cdxe.setException(PG:3)
+12-14 14:25:07.007 E/BlobLobber( 1746): java.util.zip.ZipException: invalid LOC header (bad signature)
+12-14 14:25:07.762 W/CorpusConfigHelper( 1746): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+12-14 14:25:07.961 W/CorpusConfigHelper( 1746): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+12-14 14:25:08.513 W/CorpusConfigHelper( 1746): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+12-14 14:25:08.837 W/CorpusConfigHelper( 1746): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+12-14 14:25:09.087 W/CorpusConfigHelper( 1746): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+12-14 14:25:09.409 W/GmsPipelineLogger( 1264): java.lang.NullPointerException
+12-14 14:25:09.785 W/CorpusConfigHelper( 1746): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+12-14 14:25:10.175 W/CorpusConfigHelper( 1746): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+12-14 14:25:11.131 W/CorpusConfigHelper( 1746): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+12-14 14:25:15.703 W/AsyncOperation( 1056): OperationException[Status{statusCode=Stale snapshot for com.google.android.libraries.internal.growth.growthkit#com.google.android.gm(change count changed - expected 2  but was 1), resolution=null}]
+12-14 14:25:15.710 W/AsyncOperation( 1056): OperationException[Status{statusCode=Stale snapshot for com.google.android.apps.photos(change count changed - expected 3  but was 2), resolution=null}]
+12-14 14:25:22.447 E/AppWidgetServiceImpl(  486): android.os.DeadObjectException
+12-14 14:25:22.543 E/d       ( 1746): RuntimeException while executing runnable cb{com.google.apps.tiktok.tracing.ej@8868834} with executor MoreExecutors.directExecutor()
+12-14 14:25:22.543 E/d       ( 1746): java.lang.NullPointerException: Attempt to read from field 'java.lang.String com.google.android.libraries.mdi.download.ae.b' on a null object reference in method 'void com.google.android.libraries.mdi.download.h.bq.gH(java.lang.Object)'
+12-14 14:25:22.971 E/d       ( 1746): RuntimeException while executing runnable cb{com.google.apps.tiktok.tracing.ej@340a4e2} with executor MoreExecutors.directExecutor()
+12-14 14:25:22.971 E/d       ( 1746): java.lang.NullPointerException: Attempt to read from field 'java.lang.String com.google.android.libraries.mdi.download.ae.b' on a null object reference in method 'void com.google.android.libraries.mdi.download.h.bq.gH(java.lang.Object)'
+12-14 14:25:23.222 E/d       ( 1746): RuntimeException while executing runnable cb{com.google.apps.tiktok.tracing.ej@5b9d3b7} with executor MoreExecutors.directExecutor()
+12-14 14:25:23.222 E/d       ( 1746): java.lang.NullPointerException: Attempt to read from field 'java.lang.String com.google.android.libraries.mdi.download.ae.b' on a null object reference in method 'void com.google.android.libraries.mdi.download.h.bq.gH(java.lang.Object)'
+12-14 14:25:26.039 E/PermissionControllerManager(  486): java.util.concurrent.TimeoutException
+12-14 14:25:26.156 E/PermissionControllerManager(  486): java.util.concurrent.TimeoutException
+12-14 14:25:30.542 W/AsyncOperation( 1056): OperationException[Status{statusCode=Configuration snapshot too large. See go/ph-configuration-snapshot-too-large. Config package: com.google.android.apps.messaging#com.google.android.apps.messaging, resolution=null}]
+12-14 14:25:33.091 W/CorpusConfigHelper( 1746): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+12-14 14:25:34.743 W/CorpusConfigHelper( 1746): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+12-14 14:25:36.249 W/CorpusConfigHelper( 1746): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+12-14 14:25:40.171 W/CorpusConfigHelper( 1746): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+12-14 14:25:52.889 W/GLSUser ( 1056): [AppCertManager] Exception while requesting key: 
+12-14 14:25:52.889 W/GLSUser ( 1056): java.util.concurrent.ExecutionException: avvw: Parse Proto Exception.
+12-14 14:25:52.889 W/GLSUser ( 1056): Caused by: avvw: Parse Proto Exception.
+12-14 14:25:53.799 W/ActivityManager(  486): Exception when unbinding service com.google.android.gms/.chimera.PersistentApiService
+12-14 14:25:53.799 W/ActivityManager(  486): android.os.DeadObjectException
+12-14 14:25:53.801 W/ActivityManager(  486): Exception when unbinding service com.google.android.gms/.lockbox.service.LockboxBrokerService
+12-14 14:25:53.801 W/ActivityManager(  486): android.os.DeadObjectException
+12-14 14:25:53.872 W/GmsClient( 1528): android.os.DeadObjectException
+12-14 14:25:54.370 E/PackageManager(  486): java.util.concurrent.TimeoutException: [Optimistic Bind] Didn't bind to resolver in time!
+12-14 14:26:03.857 W/ConfigFileUtils( 7490): Failed to read asset ChimeraModuleSetList.pb: java.io.FileNotFoundException: ChimeraModuleSetList.pb
+12-14 14:26:05.643 E/d       ( 1746): RuntimeException while executing runnable cb{com.google.apps.tiktok.tracing.ej@c64efbd} with executor MoreExecutors.directExecutor()
+12-14 14:26:05.643 E/d       ( 1746): java.lang.NullPointerException: Attempt to read from field 'java.lang.String com.google.android.libraries.mdi.download.ae.b' on a null object reference in method 'void com.google.android.libraries.mdi.download.h.bq.gH(java.lang.Object)'
+12-14 14:26:06.127 E/d       ( 1746): RuntimeException while executing runnable cb{com.google.apps.tiktok.tracing.ej@91c58e3} with executor MoreExecutors.directExecutor()
+12-14 14:26:06.127 E/d       ( 1746): java.lang.NullPointerException: Attempt to read from field 'java.lang.String com.google.android.libraries.mdi.download.ae.b' on a null object reference in method 'void com.google.android.libraries.mdi.download.h.bq.gH(java.lang.Object)'
+12-14 14:26:07.762 W/Icing   ( 7490): Failed to get Lockbox signed-in status: java.util.concurrent.TimeoutException: Timed out waiting for Task
+12-14 14:26:08.182 W/Icing   ( 7490): Failed to get Lockbox signed-in status: java.util.concurrent.TimeoutException: Timed out waiting for Task
+12-14 14:26:08.267 W/Icing   ( 7490): Failed to get Lockbox signed-in status: java.util.concurrent.TimeoutException: Timed out waiting for Task
+12-14 14:26:08.693 W/Icing   ( 7490): Failed to get Lockbox signed-in status: java.util.concurrent.TimeoutException: Timed out waiting for Task
+12-14 14:26:09.482 E/GmsCoreLogger( 7462): java.util.concurrent.ExecutionException: java.util.concurrent.TimeoutException
+12-14 14:26:09.482 E/GmsCoreLogger( 7462): Caused by: java.util.concurrent.TimeoutException
+12-14 14:26:11.406 W/Icing   ( 7490): Failed to get Lockbox signed-in status: java.util.concurrent.TimeoutException: Timed out waiting for Task
+12-14 14:26:11.941 W/GmsPipelineLogger( 7462): java.lang.NullPointerException
+12-14 14:26:11.976 W/Icing   ( 7490): Failed to get Lockbox signed-in status: java.util.concurrent.TimeoutException: Timed out waiting for Task
+12-14 14:26:13.400 W/Icing   ( 7490): Failed to get Lockbox signed-in status: java.util.concurrent.TimeoutException: Timed out waiting for Task
+12-14 14:26:14.332 E/cr_CronetUrlRequestContext( 1746): Exception in upload method
+12-14 14:26:18.598 E/bwel    ( 7462): java.util.concurrent.TimeoutException: Timed out waiting for Task
+12-14 14:26:21.954 E/A       ( 1746): java.util.concurrent.CancellationException: Task was cancelled.
+12-14 14:26:21.985 E/BgTaskExecutorImpl( 1746): java.util.concurrent.CancellationException: Task was cancelled.
+12-14 14:26:22.857 W/GLSUser ( 7462): [AppCertManager] Exception while requesting key: 
+12-14 14:26:22.857 W/GLSUser ( 7462): java.util.concurrent.ExecutionException: avvw: Parse Proto Exception.
+12-14 14:26:22.857 W/GLSUser ( 7462): Caused by: avvw: Parse Proto Exception.
+12-14 14:26:23.221 E/A       ( 1746): java.util.concurrent.CancellationException: Task was cancelled.
+12-14 14:26:23.236 E/BgTaskExecutorImpl( 1746): java.util.concurrent.CancellationException: Task was cancelled.
+12-14 14:26:23.258 W/Conscrypt( 7462): Could not set socket write timeout: java.net.SocketException: Socket closed
+12-14 14:26:23.385 W/Conscrypt( 7462): Could not set socket write timeout: java.net.SocketException: Socket closed
+12-14 14:26:56.892 E/RecoverySnapshotStorage(  486): java.io.FileNotFoundException: /data/system/recoverablekeystore/snapshots/10120.xml: open failed: ENOENT (No such file or directory)
+12-14 14:26:56.892 E/RecoverySnapshotStorage(  486): Caused by: android.system.ErrnoException: open failed: ENOENT (No such file or directory)
+12-14 14:26:56.904 W/RecoverableKeyStoreGms( 7490): [WrappingKeyManager] InternalRecoveryServiceException during wrapping key generation [CONTEXT service_id=172 ]
+12-14 14:26:56.904 W/RecoverableKeyStoreGms( 7490): android.security.keystore.recovery.InternalRecoveryServiceException: Failed to import secret key.
+12-14 14:26:56.904 W/RecoverableKeyStoreGms( 7490): 	at android.security.keystore.recovery.RecoveryController.wrapUnexpectedServiceSpecificException(RecoveryController.java:773)
+12-14 14:26:56.904 W/RecoverableKeyStoreGms( 7490): Caused by: android.os.ServiceSpecificException: Failed to import secret key. (code 22)
+12-14 14:26:56.904 W/RecoverableKeyStoreGms( 7490): 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3025)
+12-14 14:26:56.904 W/RecoverableKeyStoreGms( 7490): 	at android.os.Parcel.createException(Parcel.java:2995)
+12-14 14:26:56.904 W/RecoverableKeyStoreGms( 7490): 	at android.os.Parcel.readException(Parcel.java:2978)
+12-14 14:26:56.904 W/RecoverableKeyStoreGms( 7490): 	at android.os.Parcel.readException(Parcel.java:2920)
+12-14 14:26:57.008 E/dlpn    ( 7462): RuntimeException while executing runnable dlqc{qze@c20e1e2} with executor MoreExecutors.directExecutor()
+12-14 14:26:57.008 E/dlpn    ( 7462): java.lang.NullPointerException: Attempt to get length of null array
+12-14 14:26:59.384 E/PhenotypeFlagCommitter( 7490): java.util.concurrent.TimeoutException: Timed out waiting for Task
+12-14 14:27:00.396 W/PeoplePU( 7490): java.lang.IllegalArgumentException: Unknown component: ComponentInfo{com.google.android.syncadapters.contacts/com.google.android.syncadapters.contacts.ProxyGalProvider}
+12-14 14:27:00.396 W/PeoplePU( 7490): 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3015)
+12-14 14:27:00.396 W/PeoplePU( 7490): 	at android.os.Parcel.createException(Parcel.java:2995)
+12-14 14:27:00.396 W/PeoplePU( 7490): 	at android.os.Parcel.readException(Parcel.java:2978)
+12-14 14:27:00.396 W/PeoplePU( 7490): 	at android.os.Parcel.readException(Parcel.java:2920)
+12-14 14:27:00.396 W/PeoplePU( 7490): Caused by: android.os.RemoteException: Remote stack trace:
+12-14 14:27:01.970 W/AsyncOperation( 7462): OperationException[Status{statusCode=Stale snapshot for com.google.android.libraries.consentverifier#com.google.android.gms(change count changed - expected 3  but was 0), resolution=null}]
+12-14 14:27:01.994 W/AsyncOperation( 7462): OperationException[Status{statusCode=Stale snapshot for com.google.android.libraries.consentverifier#com.google.android.gms(change count changed - expected 3  but was 0), resolution=null}]
+12-14 14:27:02.067 W/Conscrypt( 7490): Could not set socket write timeout: java.net.SocketException: Socket closed
+12-14 14:27:02.641 W/Conscrypt( 7490): Could not set socket write timeout: java.net.SocketException: Socket closed
+12-14 14:27:05.007 W/Conscrypt( 7490): Could not set socket write timeout: java.net.SocketException: Socket closed
+12-14 14:27:05.114 W/TapAndPay( 7462): java.lang.NullPointerException: NfcAdapter is null
+12-14 14:27:05.347 W/Conscrypt( 7490): Could not set socket write timeout: java.net.SocketException: Socket closed
+12-14 14:27:10.543 W/AsyncOperation( 7462): OperationException[Status{statusCode=Stale snapshot for com.google.android.gms.dtdi#com.google.android.gms(change count changed - expected 3  but was 1), resolution=null}]
+12-14 14:27:10.545 W/AsyncOperation( 7462): OperationException[Status{statusCode=Stale snapshot for com.google.android.gms.magictether(change count changed - expected 1  but was 0), resolution=null}]
+12-14 14:27:10.554 W/AsyncOperation( 7462): OperationException[Status{statusCode=Stale snapshot for com.google.android.gms.magictether(change count changed - expected 1  but was 0), resolution=null}]
+12-14 14:27:10.559 W/AsyncOperation( 7462): OperationException[Status{statusCode=Stale snapshot for com.google.android.gms.maps#com.google.android.gms(change count changed - expected 4  but was 1), resolution=null}]
+12-14 14:27:10.571 W/AsyncOperation( 7462): OperationException[Status{statusCode=Stale snapshot for com.google.android.gms.personalsafety(change count changed - expected 1  but was 0), resolution=null}]
+12-14 14:27:10.572 W/AsyncOperation( 7462): OperationException[Status{statusCode=Stale snapshot for com.google.android.gms.phonesky_recovery(change count changed - expected 1  but was 0), resolution=null}]
+12-14 14:27:10.576 W/AsyncOperation( 7462): OperationException[Status{statusCode=Stale snapshot for com.google.android.gms.vision(change count changed - expected 1  but was 0), resolution=null}]
+12-14 14:27:10.579 W/AsyncOperation( 7462): OperationException[Status{statusCode=Stale snapshot for com.google.android.gms.trustagent.activeunlock.primary#com.google.android.gms(change count changed - expected 3  but was 1), resolution=null}]
+12-14 14:27:10.701 W/AsyncOperation( 7462): OperationException[Status{statusCode=Stale snapshot for com.google.android.gms.clearcut_client#com.google.android.setupwizard(change count changed - expected 3  but was 2), resolution=null}]
+12-14 14:27:12.753 W/PhenotypeFlagCommitter( 7462): java.util.concurrent.TimeoutException: Timed out waiting for Task
+12-14 14:27:12.834 E/PhenotypeFlagCommitter( 7490): java.util.concurrent.TimeoutException: Timed out waiting for Task
+12-14 14:27:12.843 W/PhenotypeFlagCommitter( 7490): java.util.concurrent.TimeoutException: Timed out waiting for Task
+12-14 14:27:14.784 E/PhenotypeFlagCommitter( 7462): java.util.concurrent.TimeoutException: Timed out waiting for Task
+12-14 14:27:14.845 E/PhenotypeFlagCommitter( 7490): java.util.concurrent.TimeoutException: Timed out waiting for Task
+12-14 14:27:17.613 W/CorpusConfigHelper( 1746): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+12-14 14:27:17.907 W/CorpusConfigHelper( 1746): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+12-14 14:27:18.444 W/WifiService(  486): Permission violation - getConfiguredNetworks not allowed for uid=10106, packageName=com.google.android.settings.intelligence, reason=java.lang.SecurityException: UID 10106 has no location permission
+12-14 14:27:20.515 W/ModernMediaScanner( 1587): Failed to visit /data/data/com.android.providers.downloads/cache/08202014-metadata.txt: java.nio.file.NoSuchFileException: /data/data/com.android.providers.downloads/cache/08202014-metadata.txt
+12-14 14:27:20.529 W/ModernMediaScanner( 1587): Failed to visit /data/data/com.android.providers.downloads/cache/08202014-pins.txt: java.nio.file.NoSuchFileException: /data/data/com.android.providers.downloads/cache/08202014-pins.txt
+12-14 14:27:20.614 W/ModernMediaScanner( 1587): Failed to visit /data/data/com.android.providers.downloads/cache/ifw-empty-metadata.txt: java.nio.file.NoSuchFileException: /data/data/com.android.providers.downloads/cache/ifw-empty-metadata.txt
+12-14 14:27:20.647 W/ModernMediaScanner( 1587): Failed to visit /data/data/com.android.providers.downloads/cache/ifw-empty.xml: java.nio.file.NoSuchFileException: /data/data/com.android.providers.downloads/cache/ifw-empty.xml
+12-14 14:27:20.805 W/ModernMediaScanner( 1587): Failed to visit /data/data/com.android.providers.downloads/cache/11042026-sms-denylist-metadata.txt: java.nio.file.NoSuchFileException: /data/data/com.android.providers.downloads/cache/11042026-sms-denylist-metadata.txt
+12-14 14:27:20.820 W/ModernMediaScanner( 1587): Failed to visit /data/data/com.android.providers.downloads/cache/11042026-sms-denylist.txt: java.nio.file.NoSuchFileException: /data/data/com.android.providers.downloads/cache/11042026-sms-denylist.txt
+12-14 14:27:21.864 W/NetworkScheduler( 7462): java.lang.IllegalArgumentException: Only the following extra parameter types are supported: Integer, Long, Double, String, Boolean, and nested Bundles with the same restrictions.
+12-14 14:27:43.949 W/CorpusConfigHelper( 1746): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+12-14 14:27:44.356 W/GLSUser ( 7462): [AppCertManager] Exception while requesting key: 
+12-14 14:27:44.356 W/GLSUser ( 7462): java.util.concurrent.ExecutionException: avvw: Parse Proto Exception.
+12-14 14:27:44.356 W/GLSUser ( 7462): Caused by: avvw: Parse Proto Exception.
+12-14 14:27:44.942 W/TapAndPay( 7462): java.lang.NullPointerException: NfcAdapter is null
+12-14 14:27:55.681 W/AsyncOperation( 7462): OperationException[Status{statusCode=Stale snapshot for com.google.android.ims.library(change count changed - expected 3  but was 2), resolution=null}]
+12-14 14:27:55.732 W/AsyncOperation( 7462): OperationException[Status{statusCode=Stale snapshot for com.google.android.apps.gmmwearable#com.google.android.apps.maps(change count changed - expected 4  but was 3), resolution=null}]
+12-14 14:28:01.584 W/Icing   ( 7490): Failed to get Lockbox signed-in status: java.util.concurrent.TimeoutException: Timed out waiting for Task
+12-14 14:28:02.162 W/Icing   ( 7490): Failed to get Lockbox signed-in status: java.util.concurrent.TimeoutException: Timed out waiting for Task
+12-14 14:28:03.541 E/StatsCompanionService(  486): android.content.pm.PackageManager$NameNotFoundException: com.google.android.trichromelibrary
+12-14 14:28:09.902 W/CorpusConfigHelper( 1746): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+12-14 14:28:10.029 E/SystemServiceRegistry( 1084): android.os.ServiceManager$ServiceNotFoundException: No service published for: ethernet
+12-14 14:28:10.110 W/SliceDataConverter( 1084): java.lang.IllegalStateException: Invalid preference controller: com.android.settings.network.NetworkProviderSimsCategoryController
+12-14 14:28:10.110 W/SliceDataConverter( 1084): Caused by: java.lang.NoSuchMethodException: com.android.settings.network.NetworkProviderSimsCategoryController.<init> [class android.content.Context, class java.lang.String]
+12-14 14:28:10.442 W/SliceDataConverter( 1084): java.lang.IllegalStateException: Invalid preference controller: com.android.settings.accessibility.VibrationMainSwitchPreferenceController
+12-14 14:28:10.442 W/SliceDataConverter( 1084): Caused by: java.lang.reflect.InvocationTargetException
+12-14 14:28:10.442 W/SliceDataConverter( 1084): Caused by: java.lang.RuntimeException: Can't create handler inside thread Thread[binder:1084_4,5,main] that has not called Looper.prepare()
+12-14 14:28:10.616 W/SliceDataConverter( 1084): java.lang.IllegalStateException: Invalid preference controller: com.android.settings.applications.appinfo.ManageAppLocalePreferenceController
+12-14 14:28:10.616 W/SliceDataConverter( 1084): Caused by: java.lang.ClassNotFoundException: com.android.settings.applications.appinfo.ManageAppLocalePreferenceController
+12-14 14:28:10.616 W/SliceDataConverter( 1084): Caused by: java.lang.ClassNotFoundException: com.android.settings.applications.appinfo.ManageAppLocalePreferenceController
+12-14 14:28:10.760 E/SystemServiceRegistry( 1084): android.os.ServiceManager$ServiceNotFoundException: No service published for: ethernet
+12-14 14:28:10.819 W/CorpusConfigHelper( 1746): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+12-14 14:28:12.115 W/CorpusConfigHelper( 1746): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+12-14 14:28:19.907 E/AssistantConnector( 9387): java.lang.IllegalStateException: Failed to query AGSA value. This is most likely caused by a Google signature check failure. Please make sure both of the AGSA app and the client app are either release or dev builds.
+12-14 14:28:25.236 W/PeoplePU( 7490): java.lang.IllegalArgumentException: Unknown component: ComponentInfo{com.google.android.syncadapters.contacts/com.google.android.syncadapters.contacts.ContactsSyncAdapterService}
+12-14 14:28:25.236 W/PeoplePU( 7490): 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3015)
+12-14 14:28:25.236 W/PeoplePU( 7490): 	at android.os.Parcel.createException(Parcel.java:2995)
+12-14 14:28:25.236 W/PeoplePU( 7490): 	at android.os.Parcel.readException(Parcel.java:2978)
+12-14 14:28:25.236 W/PeoplePU( 7490): 	at android.os.Parcel.readException(Parcel.java:2920)
+12-14 14:28:25.236 W/PeoplePU( 7490): Caused by: android.os.RemoteException: Remote stack trace:
+12-14 14:28:25.247 W/PeoplePU( 7490): java.lang.IllegalArgumentException: Unknown component: ComponentInfo{com.google.android.syncadapters.contacts/com.google.android.syncadapters.contacts.ContactsSyncAdapterService}
+12-14 14:28:25.247 W/PeoplePU( 7490): 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3015)
+12-14 14:28:25.247 W/PeoplePU( 7490): 	at android.os.Parcel.createException(Parcel.java:2995)
+12-14 14:28:25.247 W/PeoplePU( 7490): 	at android.os.Parcel.readException(Parcel.java:2978)
+12-14 14:28:25.247 W/PeoplePU( 7490): 	at android.os.Parcel.readException(Parcel.java:2920)
+12-14 14:28:25.250 W/PeoplePU( 7490): java.lang.IllegalArgumentException: Unknown component: ComponentInfo{com.google.android.syncadapters.contacts/com.google.android.syncadapters.contacts.ProxyGalProvider}
+12-14 14:28:25.250 W/PeoplePU( 7490): 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3015)
+12-14 14:28:25.250 W/PeoplePU( 7490): 	at android.os.Parcel.createException(Parcel.java:2995)
+12-14 14:28:25.250 W/PeoplePU( 7490): 	at android.os.Parcel.readException(Parcel.java:2978)
+12-14 14:28:25.250 W/PeoplePU( 7490): 	at android.os.Parcel.readException(Parcel.java:2920)
+12-14 14:28:34.609 W/CorpusConfigHelper( 1746): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+12-14 14:28:34.974 W/CorpusConfigHelper( 1746): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+12-14 14:28:35.676 W/CorpusConfigHelper( 1746): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+12-14 14:28:38.397 W/PeoplePU( 7490): java.lang.IllegalArgumentException: Unknown component: ComponentInfo{com.google.android.syncadapters.contacts/com.google.android.syncadapters.contacts.ContactsSyncAdapterService}
+12-14 14:28:38.397 W/PeoplePU( 7490): 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3015)
+12-14 14:28:38.397 W/PeoplePU( 7490): 	at android.os.Parcel.createException(Parcel.java:2995)
+12-14 14:28:38.397 W/PeoplePU( 7490): 	at android.os.Parcel.readException(Parcel.java:2978)
+12-14 14:28:38.397 W/PeoplePU( 7490): 	at android.os.Parcel.readException(Parcel.java:2920)
+12-14 14:28:38.397 W/PeoplePU( 7490): Caused by: android.os.RemoteException: Remote stack trace:
+12-14 14:28:38.426 W/PeoplePU( 7490): java.lang.IllegalArgumentException: Unknown component: ComponentInfo{com.google.android.syncadapters.contacts/com.google.android.syncadapters.contacts.ContactsSyncAdapterService}
+12-14 14:28:38.426 W/PeoplePU( 7490): 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3015)
+12-14 14:28:38.426 W/PeoplePU( 7490): 	at android.os.Parcel.createException(Parcel.java:2995)
+12-14 14:28:38.426 W/PeoplePU( 7490): 	at android.os.Parcel.readException(Parcel.java:2978)
+12-14 14:28:38.426 W/PeoplePU( 7490): 	at android.os.Parcel.readException(Parcel.java:2920)
+12-14 14:28:38.426 W/PeoplePU( 7490): java.lang.IllegalArgumentException: Unknown component: ComponentInfo{com.google.android.syncadapters.contacts/com.google.android.syncadapters.contacts.ProxyGalProvider}
+12-14 14:28:38.426 W/PeoplePU( 7490): 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3015)
+12-14 14:28:38.426 W/PeoplePU( 7490): 	at android.os.Parcel.createException(Parcel.java:2995)
+12-14 14:28:38.426 W/PeoplePU( 7490): 	at android.os.Parcel.readException(Parcel.java:2978)
+12-14 14:28:38.426 W/PeoplePU( 7490): 	at android.os.Parcel.readException(Parcel.java:2920)
+12-14 14:28:38.433 W/ModernMediaScanner( 1587): Failed to visit /data/data/com.android.providers.downloads/cache/model.smfb.metadata: java.nio.file.NoSuchFileException: /data/data/com.android.providers.downloads/cache/model.smfb.metadata
+12-14 14:28:38.456 W/ModernMediaScanner( 1587): Failed to visit /data/data/com.android.providers.downloads/cache/model.smfb: java.nio.file.NoSuchFileException: /data/data/com.android.providers.downloads/cache/model.smfb
+12-14 14:28:38.702 W/ModernMediaScanner( 1587): Failed to visit /data/data/com.android.providers.downloads/cache/en.fb.metadata: java.nio.file.NoSuchFileException: /data/data/com.android.providers.downloads/cache/en.fb.metadata
+12-14 14:28:38.708 W/ModernMediaScanner( 1587): Failed to visit /data/data/com.android.providers.downloads/cache/en.fb: java.nio.file.NoSuchFileException: /data/data/com.android.providers.downloads/cache/en.fb
+12-14 14:28:38.928 W/ModernMediaScanner( 1587): Failed to visit /data/data/com.android.providers.downloads/cache/en.model.metadata: java.nio.file.NoSuchFileException: /data/data/com.android.providers.downloads/cache/en.model.metadata
+12-14 14:28:38.931 W/ModernMediaScanner( 1587): Failed to visit /data/data/com.android.providers.downloads/cache/en.model: java.nio.file.NoSuchFileException: /data/data/com.android.providers.downloads/cache/en.model
+12-14 14:28:39.308 W/PeoplePU( 7490): java.lang.IllegalArgumentException: Unknown component: ComponentInfo{com.google.android.syncadapters.contacts/com.google.android.syncadapters.contacts.ContactsSyncAdapterService}
+12-14 14:28:39.308 W/PeoplePU( 7490): 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3015)
+12-14 14:28:39.308 W/PeoplePU( 7490): 	at android.os.Parcel.createException(Parcel.java:2995)
+12-14 14:28:39.308 W/PeoplePU( 7490): 	at android.os.Parcel.readException(Parcel.java:2978)
+12-14 14:28:39.308 W/PeoplePU( 7490): 	at android.os.Parcel.readException(Parcel.java:2920)
+12-14 14:28:39.313 W/PeoplePU( 7490): java.lang.IllegalArgumentException: Unknown component: ComponentInfo{com.google.android.syncadapters.contacts/com.google.android.syncadapters.contacts.ContactsSyncAdapterService}
+12-14 14:28:39.313 W/PeoplePU( 7490): 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3015)
+12-14 14:28:39.313 W/PeoplePU( 7490): 	at android.os.Parcel.createException(Parcel.java:2995)
+12-14 14:28:39.313 W/PeoplePU( 7490): 	at android.os.Parcel.readException(Parcel.java:2978)
+12-14 14:28:39.313 W/PeoplePU( 7490): 	at android.os.Parcel.readException(Parcel.java:2920)
+12-14 14:28:39.316 W/PeoplePU( 7490): java.lang.IllegalArgumentException: Unknown component: ComponentInfo{com.google.android.syncadapters.contacts/com.google.android.syncadapters.contacts.ProxyGalProvider}
+12-14 14:28:39.316 W/PeoplePU( 7490): 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3015)
+12-14 14:28:39.316 W/PeoplePU( 7490): 	at android.os.Parcel.createException(Parcel.java:2995)
+12-14 14:28:39.316 W/PeoplePU( 7490): 	at android.os.Parcel.readException(Parcel.java:2978)
+12-14 14:28:39.316 W/PeoplePU( 7490): 	at android.os.Parcel.readException(Parcel.java:2920)
+12-14 14:28:40.573 W/NetworkScheduler( 7462): java.lang.IllegalArgumentException: Only the following extra parameter types are supported: Integer, Long, Double, String, Boolean, and nested Bundles with the same restrictions.
+12-14 14:28:44.977 W/NetworkScheduler( 7462): java.lang.IllegalArgumentException: Only the following extra parameter types are supported: Integer, Long, Double, String, Boolean, and nested Bundles with the same restrictions.
+12-14 14:28:45.622 W/TapAndPay( 7462): java.lang.NullPointerException: NfcAdapter is null
+12-14 14:28:46.439 W/GLSUser ( 7462): [AppCertManager] Exception while requesting key: 
+12-14 14:28:46.439 W/GLSUser ( 7462): java.util.concurrent.ExecutionException: avvw: Parse Proto Exception.
+12-14 14:28:46.439 W/GLSUser ( 7462): Caused by: avvw: Parse Proto Exception.
+12-14 14:29:47.693 W/CorpusConfigHelper( 1746): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+12-14 14:29:51.254 E/SystemServiceRegistry(  916): android.os.ServiceManager$ServiceNotFoundException: No service published for: ethernet
+12-14 14:29:51.335 E/SystemServiceRegistry(  916): android.os.ServiceManager$ServiceNotFoundException: No service published for: ethernet
+12-14 14:29:52.308 E/SystemServiceRegistry(  916): android.os.ServiceManager$ServiceNotFoundException: No service published for: ethernet
+12-14 14:29:52.938 E/SystemServiceRegistry(  916): android.os.ServiceManager$ServiceNotFoundException: No service published for: ethernet
+12-14 14:29:53.112 E/SystemServiceRegistry(  916): android.os.ServiceManager$ServiceNotFoundException: No service published for: ethernet
+12-14 14:29:53.414 E/SystemServiceRegistry(  916): android.os.ServiceManager$ServiceNotFoundException: No service published for: ethernet
+12-14 14:30:15.309 E/SystemServiceRegistry(  916): android.os.ServiceManager$ServiceNotFoundException: No service published for: ethernet
+12-14 14:30:15.544 E/SystemServiceRegistry(  916): android.os.ServiceManager$ServiceNotFoundException: No service published for: ethernet
+12-14 14:30:15.587 E/SystemServiceRegistry(  916): android.os.ServiceManager$ServiceNotFoundException: No service published for: ethernet
+12-14 14:30:16.633 E/SystemServiceRegistry(  916): android.os.ServiceManager$ServiceNotFoundException: No service published for: ethernet
+12-14 14:30:17.873 E/SystemServiceRegistry(  916): android.os.ServiceManager$ServiceNotFoundException: No service published for: ethernet
+12-14 14:30:18.243 E/SystemServiceRegistry(  916): android.os.ServiceManager$ServiceNotFoundException: No service published for: ethernet
+12-14 14:30:18.356 E/SystemServiceRegistry(  916): android.os.ServiceManager$ServiceNotFoundException: No service published for: ethernet
+12-14 14:30:23.053 W/CorpusConfigHelper( 1746): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+12-14 14:30:40.579 E/SystemServiceRegistry(  916): android.os.ServiceManager$ServiceNotFoundException: No service published for: ethernet
+12-14 14:30:40.607 E/SystemServiceRegistry(  916): android.os.ServiceManager$ServiceNotFoundException: No service published for: ethernet
+12-14 14:30:40.886 E/SystemServiceRegistry(  916): android.os.ServiceManager$ServiceNotFoundException: No service published for: ethernet
+12-14 14:30:42.140 E/SystemServiceRegistry(  916): android.os.ServiceManager$ServiceNotFoundException: No service published for: ethernet
+12-14 14:30:42.736 E/ApplicationPropertiesBu( 1746): java.lang.NumberFormatException: For input string: "messages"
+12-14 14:30:42.789 W/A       ( 1746): Exception while fetching versionCode for package[com.google.android.apps.tv.dreamx].
+12-14 14:30:42.789 W/A       ( 1746): android.content.pm.PackageManager$NameNotFoundException: com.google.android.apps.tv.dreamx
+12-14 14:30:42.790 W/A       ( 1746): Exception while fetching versionCode for package[com.google.android.apps.tv.launcherx].
+12-14 14:30:42.790 W/A       ( 1746): android.content.pm.PackageManager$NameNotFoundException: com.google.android.apps.tv.launcherx
+12-14 14:30:44.636 W/CorpusConfigHelper( 1746): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+12-14 14:30:44.636 W/CorpusConfigHelper( 1746): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+12-14 14:30:44.636 W/CorpusConfigHelper( 1746): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+12-14 14:30:44.797 W/CorpusConfigHelper( 1746): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+12-14 14:30:44.797 W/CorpusConfigHelper( 1746): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+12-14 14:30:44.797 W/CorpusConfigHelper( 1746): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+12-14 14:30:46.617 W/TapAndPay( 7462): java.lang.NullPointerException: NfcAdapter is null
+12-14 14:30:46.807 W/GLSUser ( 7462): [AppCertManager] Exception while requesting key: 
+12-14 14:30:46.807 W/GLSUser ( 7462): java.util.concurrent.ExecutionException: avvw: Parse Proto Exception.
+12-14 14:30:46.807 W/GLSUser ( 7462): Caused by: avvw: Parse Proto Exception.
+12-14 14:31:06.549 E/SystemServiceRegistry(  916): android.os.ServiceManager$ServiceNotFoundException: No service published for: ethernet
+12-14 14:31:06.885 E/SystemServiceRegistry(  916): android.os.ServiceManager$ServiceNotFoundException: No service published for: ethernet
+12-14 14:31:06.944 E/SystemServiceRegistry(  916): android.os.ServiceManager$ServiceNotFoundException: No service published for: ethernet
+12-14 14:31:07.355 E/SystemServiceRegistry(  916): android.os.ServiceManager$ServiceNotFoundException: No service published for: ethernet
+12-14 14:31:07.586 E/SystemServiceRegistry(  916): android.os.ServiceManager$ServiceNotFoundException: No service published for: ethernet
+12-14 14:31:10.069 E/SystemServiceRegistry(  916): android.os.ServiceManager$ServiceNotFoundException: No service published for: ethernet
+12-14 14:31:10.790 E/SystemServiceRegistry(  916): android.os.ServiceManager$ServiceNotFoundException: No service published for: ethernet
+12-14 14:31:11.032 E/SystemServiceRegistry(  916): android.os.ServiceManager$ServiceNotFoundException: No service published for: ethernet
+12-14 14:26:23.221 E/A       ( 1746): java.util.concurrent.CancellationException: Task was cancelled.
+12-14 14:26:23.236 E/BgTaskExecutorImpl( 1746): java.util.concurrent.CancellationException: Task was cancelled.
+12-14 14:26:23.258 W/Conscrypt( 7462): Could not set socket write timeout: java.net.SocketException: Socket closed
+12-14 14:26:23.385 W/Conscrypt( 7462): Could not set socket write timeout: java.net.SocketException: Socket closed
+12-14 14:26:23.744 D/AndroidRuntime( 7933): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-14 14:26:23.760 I/AndroidRuntime( 7933): Using default boot image
+12-14 14:26:23.760 I/AndroidRuntime( 7933): Leaving lock profiling enabled
+12-14 14:26:24.178 D/AndroidRuntime( 7933): Calling main entry com.android.commands.uiautomator.Launcher
+12-14 14:26:25.928 D/AndroidRuntime( 7933): Shutting down VM
+12-14 14:26:30.952 D/AndroidRuntime( 8015): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-14 14:26:30.960 I/AndroidRuntime( 8015): Using default boot image
+12-14 14:26:30.960 I/AndroidRuntime( 8015): Leaving lock profiling enabled
+12-14 14:26:31.219 D/AndroidRuntime( 8015): Calling main entry com.android.commands.uiautomator.Launcher
+12-14 14:26:32.750 D/AndroidRuntime( 8015): Shutting down VM
+12-14 14:26:35.673 D/AndroidRuntime( 8070): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-14 14:26:35.706 I/AndroidRuntime( 8070): Using default boot image
+12-14 14:26:35.706 I/AndroidRuntime( 8070): Leaving lock profiling enabled
+12-14 14:26:36.315 D/AndroidRuntime( 8070): Calling main entry com.android.commands.uiautomator.Launcher
+12-14 14:26:37.985 D/AndroidRuntime( 8070): Shutting down VM
+12-14 14:26:40.705 D/AndroidRuntime( 8111): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-14 14:26:40.709 I/AndroidRuntime( 8111): Using default boot image
+12-14 14:26:40.709 I/AndroidRuntime( 8111): Leaving lock profiling enabled
+12-14 14:26:41.003 D/AndroidRuntime( 8111): Calling main entry com.android.commands.uiautomator.Launcher
+12-14 14:26:42.520 D/AndroidRuntime( 8111): Shutting down VM
+12-14 14:26:46.920 D/AndroidRuntime( 8167): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-14 14:26:46.929 I/AndroidRuntime( 8167): Using default boot image
+12-14 14:26:46.933 I/AndroidRuntime( 8167): Leaving lock profiling enabled
+12-14 14:26:47.242 D/AndroidRuntime( 8167): Calling main entry com.android.commands.uiautomator.Launcher
+12-14 14:26:48.895 D/AndroidRuntime( 8167): Shutting down VM
+12-14 14:26:53.514 I/flutter ( 5315): OKEYX_TURN: room=53F51851 seat=3 phase=waiting deadline=0
+12-14 14:26:56.892 E/RecoverySnapshotStorage(  486): java.io.FileNotFoundException: /data/system/recoverablekeystore/snapshots/10120.xml: open failed: ENOENT (No such file or directory)
+12-14 14:26:56.892 E/RecoverySnapshotStorage(  486): Caused by: android.system.ErrnoException: open failed: ENOENT (No such file or directory)
+12-14 14:26:56.904 W/RecoverableKeyStoreGms( 7490): [WrappingKeyManager] InternalRecoveryServiceException during wrapping key generation [CONTEXT service_id=172 ]
+12-14 14:26:56.904 W/RecoverableKeyStoreGms( 7490): android.security.keystore.recovery.InternalRecoveryServiceException: Failed to import secret key.
+12-14 14:26:56.904 W/RecoverableKeyStoreGms( 7490): 	at android.security.keystore.recovery.RecoveryController.wrapUnexpectedServiceSpecificException(RecoveryController.java:773)
+12-14 14:26:56.904 W/RecoverableKeyStoreGms( 7490): Caused by: android.os.ServiceSpecificException: Failed to import secret key. (code 22)
+12-14 14:26:56.904 W/RecoverableKeyStoreGms( 7490): 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3025)
+12-14 14:26:56.904 W/RecoverableKeyStoreGms( 7490): 	at android.os.Parcel.createException(Parcel.java:2995)
+12-14 14:26:56.904 W/RecoverableKeyStoreGms( 7490): 	at android.os.Parcel.readException(Parcel.java:2978)
+12-14 14:26:56.904 W/RecoverableKeyStoreGms( 7490): 	at android.os.Parcel.readException(Parcel.java:2920)
+12-14 14:26:57.008 E/dlpn    ( 7462): RuntimeException while executing runnable dlqc{qze@c20e1e2} with executor MoreExecutors.directExecutor()
+12-14 14:26:57.008 E/dlpn    ( 7462): java.lang.NullPointerException: Attempt to get length of null array
+12-14 14:26:57.255 D/AndroidRuntime( 8361): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-14 14:26:57.261 I/AndroidRuntime( 8361): Using default boot image
+12-14 14:26:57.261 I/AndroidRuntime( 8361): Leaving lock profiling enabled
+12-14 14:26:57.403 D/AndroidRuntime( 8361): Calling main entry com.android.commands.uiautomator.Launcher
+12-14 14:26:58.797 D/AndroidRuntime( 8361): Shutting down VM
+12-14 14:26:59.384 E/PhenotypeFlagCommitter( 7490): java.util.concurrent.TimeoutException: Timed out waiting for Task
+12-14 14:27:00.396 W/PeoplePU( 7490): java.lang.IllegalArgumentException: Unknown component: ComponentInfo{com.google.android.syncadapters.contacts/com.google.android.syncadapters.contacts.ProxyGalProvider}
+12-14 14:27:00.396 W/PeoplePU( 7490): 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3015)
+12-14 14:27:00.396 W/PeoplePU( 7490): 	at android.os.Parcel.createException(Parcel.java:2995)
+12-14 14:27:00.396 W/PeoplePU( 7490): 	at android.os.Parcel.readException(Parcel.java:2978)
+12-14 14:27:00.396 W/PeoplePU( 7490): 	at android.os.Parcel.readException(Parcel.java:2920)
+12-14 14:27:00.396 W/PeoplePU( 7490): Caused by: android.os.RemoteException: Remote stack trace:
+12-14 14:27:01.718 I/SemanticLocation( 7462): java.io.FileNotFoundException: /data/user/0/com.google.android.gms/files/model_bundle_metadata.pb: open failed: ENOENT (No such file or directory)
+12-14 14:27:01.718 I/SemanticLocation( 7462): Caused by: android.system.ErrnoException: open failed: ENOENT (No such file or directory)

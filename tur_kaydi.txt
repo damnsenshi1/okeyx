@@ -1,0 +1,104 @@
+[14:24:26] emülatör açılışı bekleniyor
+[14:24:30] uygulama başlatılıyor
+[14:24:44] ekran: 01_acilis_splash_1.png (3372826 bayt)
+[14:24:47] ekran: 02_acilis_splash_2.png (2756523 bayt)
+[14:24:49] ekran: 03_acilis_splash_3.png (2756523 bayt)
+[14:24:52] uygulama çalışıyor
+[14:25:06] ekran: 04_giris.png (2757358 bayt)
+[14:25:11] dokun: MİSAFİR OYNA → 1525 731
+[14:25:40] pencere kapatıldı → 1019 896
+[14:25:46] pencere kapatıldı → 2295 79
+[14:25:52] pencere kapatıldı → 2061 139
+[14:26:15] ekran: 05_ana_lobi.png (3297154 bayt)
+[14:26:27] dokun: Oda Kur → 904 993
+[14:26:34] dokun: 101 OKEY → 1506 236
+[14:26:39] dokun: Boş koltukları botla doldur → 1776 528
+[14:26:43] dokun: DEVAM ET → 2094 945
+[14:26:50] dokun: MASAYI KUR → 2070 945
+[14:26:59] pencere kapatıldı → 434 57
+[14:27:04] pencere kapatıldı → 434 57
+[14:27:09] pencere kapatıldı → 434 57
+[14:27:13] pencere kapatıldı → 434 57
+[14:27:16] ekran: 06_oda_bekleme.png (1050621 bayt)
+[14:27:26] ekran: 07_hazir_durumu.png (1050621 bayt)
+[14:27:31] dokun: OYUNU BAŞLAT → 2097 802
+[14:27:44] oyun WebSocket ping yanıtı alındı
+[14:27:50] pencere kapatıldı → 423 55
+[14:27:58] pencere kapatıldı → 423 55
+[14:28:05] pencere kapatıldı → 423 55
+[14:28:18] pencere kapatıldı → 423 55
+[14:28:25] ekran: 08_masa_101.png (1438310 bayt)
+[14:28:38] pencere kapatıldı → 423 55
+[14:28:44] pencere kapatıldı → 423 55
+[14:28:55] pencere kapatıldı → 423 55
+[14:29:02] pencere kapatıldı → 423 55
+[14:29:07] ekran: 09_masa_101_1.png (1446997 bayt)
+[14:29:17] pencere kapatıldı → 423 55
+[14:29:23] pencere kapatıldı → 423 55
+[14:29:37] UYARI: ekran dökümü alınamadı
+[14:29:38] ekran: 10_masa_101_2.png (862729 bayt)
+[14:29:50] ekran: 11_masa_101_3.png (1658542 bayt)
+[14:29:59] pencere kapatıldı → 268 36
+[14:30:04] pencere kapatıldı → 268 36
+[14:30:08] pencere kapatıldı → 268 36
+[14:30:12] pencere kapatıldı → 268 36
+[14:30:14] ekran: 12_masa_ekran_kucuk_telefon.png (521992 bayt)
+[14:30:23] pencere kapatıldı → 423 55
+[14:30:28] pencere kapatıldı → 423 55
+[14:30:32] pencere kapatıldı → 423 55
+[14:30:37] pencere kapatıldı → 423 55
+[14:30:40] ekran: 13_masa_ekran_genis_telefon.png (1050621 bayt)
+[14:30:49] pencere kapatıldı → 428 66
+[14:30:53] pencere kapatıldı → 428 66
+[14:30:57] pencere kapatıldı → 428 66
+[14:31:02] pencere kapatıldı → 428 66
+[14:31:06] ekran: 14_masa_ekran_tablet.png (2339988 bayt)
+[14:31:31] ekran: 15_masa_donus_10sn.png (1050621 bayt)
+[14:32:43] ekran: 16_masa_donus_60sn.png (1056137 bayt)
+[14:32:54] araya giren pencere kapatıldı → 423 55
+[14:33:01] araya giren pencere kapatıldı → 423 55
+[14:33:09] araya giren pencere kapatıldı → 423 55
+[14:33:14] BULUNAMADI: Oyun menüsü Menü
+[14:33:23] ekran: 17_masa_101_4.png (1050621 bayt)
+[14:33:32] ekran: 18_masa_101_5.png (1050621 bayt)
+[14:33:41] ekran: 19_masa_101_6.png (1050621 bayt)
+[14:34:25] ekran: 20_son.png (1050621 bayt)
+[14:34:26] kayıt alındı: tur_1.mp4
+[14:34:26] kayıt alındı: tur_2.mp4
+YOK  acilis_splash
+VAR  giris
+VAR  ana_lobi
+YOK  masa_kur
+YOK  oda_bul
+VAR  oda_bekleme
+VAR  hazir_durumu
+VAR  masa_101
+YOK  klasik_masa
+YOK  slot_ana
+YOK  slot_oynanis
+YOK  slot_kazanc
+YOK  kazi_kazan
+YOK  tas_tahmin
+YOK  eglence_koyu
+YOK  profil
+YOK  vip_elite
+YOK  market
+YOK  envanter
+YOK  arkadaslar
+YOK  mesajlar
+YOK  kulup
+YOK  gorevler
+YOK  etkinlikler
+YOK  ayarlar
+YOK  bildirimler
+YOK  sikayet_destek
+boot: OK
+ekran_goruntusu: 20/20 (en az 6)
+ana_sayfa: 1
+oda_kuruldu: 1
+oyun_masasi: 1
+websocket_ping: 1
+uygulama_sonda_acik: 1
+cokme_anr: 0
+flutter_yakalanmamis_hata: 0 (bilgi)
+[14:34:27] tur bitti: kapı geçti
