@@ -205,7 +205,11 @@ class _OkxPlayButtonState extends State<OkxPlayButton> with SingleTickerProvider
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => RepaintBoundary(child: _paintIsolated(context));
+
+  // Sürekli oynayan animasyon kendi katmanında çizilir: her karede
+  // bütün ekran değil yalnız bu parça boyanır (kasma/geç dokunma).
+  Widget _paintIsolated(BuildContext context) {
     final h = widget.height;
     return OkxPressable(
       onTap: widget.onTap,

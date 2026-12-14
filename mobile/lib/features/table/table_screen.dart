@@ -9394,7 +9394,11 @@ class _UsefulDiscardPulseState extends State<_UsefulDiscardPulse> with SingleTic
   late final AnimationController c;
   @override void initState(){super.initState();c=AnimationController(vsync:this,duration:const Duration(milliseconds:850))..repeat(reverse:true);}
   @override void dispose(){c.dispose();super.dispose();}
-  @override Widget build(BuildContext context)=>AnimatedBuilder(animation:c,builder:(_,child)=>Transform.scale(scale:1+(c.value*.035),child:Opacity(opacity:.92+(c.value*.08),child:child)),child:widget.child);
+  @override Widget build(BuildContext context) => RepaintBoundary(child: _paintIsolated(context));
+
+  // Sürekli oynayan animasyon kendi katmanında çizilir: her karede
+  // bütün ekran değil yalnız bu parça boyanır (kasma/geç dokunma).
+  Widget _paintIsolated(BuildContext context)=>AnimatedBuilder(animation:c,builder:(_,child)=>Transform.scale(scale:1+(c.value*.035),child:Opacity(opacity:.92+(c.value*.08),child:child)),child:widget.child);
 }
 
 class _TableLoadingTiles extends StatefulWidget {
@@ -9405,7 +9409,11 @@ class _TableLoadingTilesState extends State<_TableLoadingTiles> with SingleTicke
   late final AnimationController c;
   @override void initState(){super.initState();c=AnimationController(vsync:this,duration:const Duration(milliseconds:1150))..repeat();}
   @override void dispose(){c.dispose();super.dispose();}
-  @override Widget build(BuildContext context)=>AnimatedBuilder(animation:c,builder:(_,__)=>Row(mainAxisSize:MainAxisSize.min,children:[for(var i=0;i<3;i++) Padding(padding:const EdgeInsets.symmetric(horizontal:4),child:Transform.translate(offset:Offset(0,-5*math.sin((c.value*math.pi*2)+(i*.9))),child:Container(width:34,height:48,alignment:Alignment.center,decoration:BoxDecoration(gradient:const LinearGradient(colors:[Color(0xFFFFFEF7),Color(0xFFE8DAC7)]),borderRadius:BorderRadius.circular(7),border:Border.all(color:OkeyXColors.gold.withValues(alpha:.65)),boxShadow:[BoxShadow(color:OkeyXColors.cyan.withValues(alpha:.15),blurRadius:9)]),child:Text('${i+1}',style:TextStyle(fontSize:17,fontWeight:FontWeight.w900,color:[const Color(0xFFD32929),const Color(0xFF236FCE),const Color(0xFFC99414)][i])))))]));
+  @override Widget build(BuildContext context) => RepaintBoundary(child: _paintIsolated(context));
+
+  // Sürekli oynayan animasyon kendi katmanında çizilir: her karede
+  // bütün ekran değil yalnız bu parça boyanır (kasma/geç dokunma).
+  Widget _paintIsolated(BuildContext context)=>AnimatedBuilder(animation:c,builder:(_,__)=>Row(mainAxisSize:MainAxisSize.min,children:[for(var i=0;i<3;i++) Padding(padding:const EdgeInsets.symmetric(horizontal:4),child:Transform.translate(offset:Offset(0,-5*math.sin((c.value*math.pi*2)+(i*.9))),child:Container(width:34,height:48,alignment:Alignment.center,decoration:BoxDecoration(gradient:const LinearGradient(colors:[Color(0xFFFFFEF7),Color(0xFFE8DAC7)]),borderRadius:BorderRadius.circular(7),border:Border.all(color:OkeyXColors.gold.withValues(alpha:.65)),boxShadow:[BoxShadow(color:OkeyXColors.cyan.withValues(alpha:.15),blurRadius:9)]),child:Text('${i+1}',style:TextStyle(fontSize:17,fontWeight:FontWeight.w900,color:[const Color(0xFFD32929),const Color(0xFF236FCE),const Color(0xFFC99414)][i])))))]));
 }
 
 class _TableGrid extends StatelessWidget {
@@ -11098,7 +11106,10 @@ class _TurnGlowState extends State<_TurnGlow> with TickerProviderStateMixin {
   @override
   Widget build(BuildContext context) {
     if (!widget.active) return widget.child;
-    return AnimatedBuilder(
+    // Nefes ışığı sürekli oynar: kendi katmanında çizilir, oyuncu kartı ise
+    // ayrı katmanda bir kez çizilip yeniden kullanılır. Böylece sıra kimdeyse
+    // her karede bütün masa yeniden boyanmaz.
+    return RepaintBoundary(child: AnimatedBuilder(
       animation: Listenable.merge([_breath, _burst]),
       builder: (context, child) {
         final b = widget.reduced ? .6 : _breath.value;
@@ -11118,8 +11129,8 @@ class _TurnGlowState extends State<_TurnGlow> with TickerProviderStateMixin {
           ]),
         );
       },
-      child: widget.child,
-    );
+      child: RepaintBoundary(child: widget.child),
+    ));
   }
 }
 
@@ -11223,7 +11234,11 @@ class _ReadyCtaState extends State<_ReadyCta> with SingleTickerProviderStateMixi
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => RepaintBoundary(child: _paintIsolated(context));
+
+  // Sürekli oynayan animasyon kendi katmanında çizilir: her karede
+  // bütün ekran değil yalnız bu parça boyanır (kasma/geç dokunma).
+  Widget _paintIsolated(BuildContext context) {
     return AnimatedBuilder(
       animation: _c,
       builder: (context, child) => DecoratedBox(

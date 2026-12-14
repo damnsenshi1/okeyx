@@ -413,7 +413,11 @@ class _RadioLiveDotState extends State<_RadioLiveDot> with SingleTickerProviderS
     super.dispose();
   }
   @override
-  Widget build(BuildContext context) => AnimatedBuilder(
+  Widget build(BuildContext context) => RepaintBoundary(child: _paintIsolated(context));
+
+  // Sürekli oynayan animasyon kendi katmanında çizilir: her karede
+  // bütün ekran değil yalnız bu parça boyanır (kasma/geç dokunma).
+  Widget _paintIsolated(BuildContext context) => AnimatedBuilder(
         animation: _controller,
         builder: (_, __) => Container(
           width: 7,
@@ -444,7 +448,11 @@ class _RadioEqualizerState extends State<_RadioEqualizer> with SingleTickerProvi
     super.dispose();
   }
   @override
-  Widget build(BuildContext context) => AnimatedBuilder(
+  Widget build(BuildContext context) => RepaintBoundary(child: _paintIsolated(context));
+
+  // Sürekli oynayan animasyon kendi katmanında çizilir: her karede
+  // bütün ekran değil yalnız bu parça boyanır (kasma/geç dokunma).
+  Widget _paintIsolated(BuildContext context) => AnimatedBuilder(
         animation: _controller,
         builder: (_, __) => SizedBox(
           width: widget.compact ? 33 : 43,

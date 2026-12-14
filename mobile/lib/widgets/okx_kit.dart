@@ -82,8 +82,12 @@ class OkxRoom extends StatelessWidget {
       child: Stack(
         fit: StackFit.expand,
         children: [
+          // Sabit salon arka planı tek katmanda: üstteki menüler/animasyonlar
+          // değiştikçe yeniden boyanmaz. Saydamlık doğrudan görsele uygulanır
+          // (Opacity katmanı yok).
+          Positioned.fill(child: IgnorePointer(child: RepaintBoundary(child: Stack(fit: StackFit.expand, children: [
           if (background != null && OkxAssetIndex.has(background!))
-            IgnorePointer(child: Opacity(opacity: 1 - dim.clamp(0, 1), child: OkxArt(background!, fit: BoxFit.cover, placeholder: const SizedBox.shrink()))),
+            OkxArt(background!, fit: BoxFit.cover, placeholder: const SizedBox.shrink(), opacity: 1 - dim.clamp(0, 1).toDouble()),
           // Işık lekeleri: zümrüt, mor ve sıcak altın lamba.
           const IgnorePointer(child: DecoratedBox(decoration: BoxDecoration(gradient: RadialGradient(center: Alignment(-.9, -.9), radius: .9, colors: [Color(0x4A0F6B4A), Color(0x000F6B4A)])))),
           const IgnorePointer(child: DecoratedBox(decoration: BoxDecoration(gradient: RadialGradient(center: Alignment(1.0, .9), radius: .9, colors: [Color(0x337B3FE4), Color(0x007B3FE4)])))),
@@ -92,6 +96,7 @@ class OkxRoom extends StatelessWidget {
           const IgnorePointer(child: DecoratedBox(decoration: BoxDecoration(gradient: RadialGradient(center: Alignment(-1.05, -1.1), radius: .55, colors: [Color(0x33FF5FB8), Color(0x00FF5FB8)])))),
           const IgnorePointer(child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x00000000), Color(0x2A5A1E9E)], stops: [.6, 1])))),
           const IgnorePointer(child: CustomPaint(painter: _SparklePainter())),
+          ])))),
           child,
         ],
       ),
@@ -136,10 +141,8 @@ class OkxFelt extends StatelessWidget {
         ? Stack(fit: StackFit.expand, children: [
             Image.asset('assets/table/felt.webp', fit: BoxFit.cover, filterQuality: FilterQuality.medium, gaplessPlayback: true,
                 errorBuilder: (_, __, ___) => const ColoredBox(color: OkeyXColors.felt)),
-            const Opacity(
-              opacity: .22,
-              child: DecoratedBox(decoration: BoxDecoration(image: DecorationImage(image: _felt, repeat: ImageRepeat.repeat, scale: 1.4, opacity: 1, colorFilter: ColorFilter.mode(Color(0xFF808080), BlendMode.overlay)))),
-            ),
+            // İnce kumaş dokusu: saydamlık doğrudan boyada (Opacity katmanı yok).
+            const DecoratedBox(decoration: BoxDecoration(image: DecorationImage(image: _felt, repeat: ImageRepeat.repeat, scale: 1.4, opacity: .22, colorFilter: ColorFilter.mode(Color(0xFF808080), BlendMode.overlay)))),
           ])
         : const DecoratedBox(
             decoration: BoxDecoration(

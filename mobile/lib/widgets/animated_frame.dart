@@ -56,7 +56,11 @@ class _AnimatedFrameState extends State<AnimatedFrame> with SingleTickerProvider
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => RepaintBoundary(child: _paintIsolated(context));
+
+  // Sürekli oynayan animasyon kendi katmanında çizilir: her karede
+  // bütün ekran değil yalnız bu parça boyanır (kasma/geç dokunma).
+  Widget _paintIsolated(BuildContext context) {
     final calm = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
     if (calm && _c.isAnimating) _c.stop();
     return CustomPaint(

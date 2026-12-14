@@ -200,10 +200,18 @@ class _YanciTableScreenState extends State<YanciTableScreen> {
   Map<String, dynamic> _state = const {};
   Timer? _poll;
   Timer? _clock;
-  int _nowMs = DateTime.now().millisecondsSinceEpoch;
+  // Saat yalnız süre sayacını ve sıra halkasını yeniler; ekranın geri kalanı
+  // her saniye yeniden kurulmaz (izleme ekranındaki kasmanın ana sebebiydi).
+  final ValueNotifier<int> _now = ValueNotifier<int>(DateTime.now().millisecondsSinceEpoch);
+  int get _nowMs => _now.value;
   int _targetSeat = 0;
   bool _loading = true;
-  bool _busy = false;
+  // Her işlem kendi bekleme bayrağını tutar: totem giderken sohbet ve tahmin
+  // düğmeleri, sekmeler kilitlenmez.
+  bool _chatBusy = false;
+  bool _reactBusy = false;
+  bool _predictBusy = false;
+  String _pendingPredict = '';
   String _message = '';
   WebSocket? _socket;
   Timer? _ping;
@@ -246,7 +254,7 @@ class _YanciTableScreenState extends State<YanciTableScreen> {
     super.initState();
     unawaited(_join());
     _clock = Timer.periodic(const Duration(milliseconds: 500), (_) {
-      if (mounted) setState(() => _nowMs = DateTime.now().millisecondsSinceEpoch);
+      if (mounted) _now.value = DateTime.now().millisecondsSinceEpoch;
     });
   }
 
@@ -255,6 +263,7 @@ class _YanciTableScreenState extends State<YanciTableScreen> {
     _leaving = true;
     _poll?.cancel();
     _clock?.cancel();
+    _now.dispose();
     _noticeTimer?.cancel();
     _ping?.cancel();
     unawaited(_socket?.close());
@@ -333,8 +342,8 @@ class _YanciTableScreenState extends State<YanciTableScreen> {
 
   Future<void> _sendChat() async {
     final text = _chatCtrl.text.trim();
-    if (text.isEmpty || _busy) return;
-    setState(() => _busy = true);
+    if (text.isEmpty || _chatBusy) return;
+    setState(() => _chatBusy = true);
     try {
       final out = await widget.api.spectatorChat(widget.roomId, text);
       if (!mounted) return;
@@ -352,12 +361,11 @@ class _YanciTableScreenState extends State<YanciTableScreen> {
                     : 'Mesaj gönderilemedi.'));
       }
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted) setState(() => _chatBusy = false);
     }
   }
 
   Future<void> _refresh() async {
-    if (_busy) return;
     try {
       final out = await widget.api.spectate(widget.roomId, action: 'state');
       if (mounted && out['ok'] == true) setState(() => _apply(_map(out['state'])));
@@ -367,26 +375,29 @@ class _YanciTableScreenState extends State<YanciTableScreen> {
   }
 
   Future<void> _react(String value) async {
-    if (_busy) return;
-    setState(() => _busy = true);
+    if (_reactBusy) return;
+    // Dokunur dokunmaz his: titreşim ve ses beklemeden çalar.
+    if (widget.vibrationEnabled) unawaited(HapticFeedback.mediumImpact());
+    unawaited(GameAudio.sfx(value == 'tea' || value == 'coffee' ? 'gift_coffee' : 'reaction', enabled: widget.soundEnabled, volume: .82));
+    setState(() { _reactBusy = true; _say('Totem gönderiliyor…'); });
     try {
       final out = await widget.api.spectate(widget.roomId, action: 'react', value: value, toSeat: _targetSeat);
       if (!mounted) return;
       if (out['ok'] == true) {
         setState(() { _apply(_map(out['state'])); _say('Totemin masaya ulaştı!'); });
-        unawaited(GameAudio.sfx(value == 'tea' || value == 'coffee' ? 'gift_coffee' : 'reaction', enabled: widget.soundEnabled, volume: .82));
-        if (widget.vibrationEnabled) unawaited(HapticFeedback.mediumImpact());
       }
     } catch (error) {
       if (mounted) setState(() => _say('$error'.contains('cooldown') ? 'Totem için bir an bekle.' : 'Totem gönderilemedi.'));
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted) setState(() => _reactBusy = false);
     }
   }
 
   Future<void> _predict(String value) async {
-    if (_busy) return;
-    setState(() => _busy = true);
+    if (_predictBusy) return;
+    if (widget.vibrationEnabled) unawaited(HapticFeedback.selectionClick());
+    // Seçim anında yanar; sunucu reddederse geri alınır.
+    setState(() { _predictBusy = true; _pendingPredict = value; });
     try {
       final out = await widget.api.spectate(widget.roomId, action: 'predict', value: value);
       if (!mounted) return;
@@ -394,11 +405,10 @@ class _YanciTableScreenState extends State<YanciTableScreen> {
         _apply(_map(out['state']));
         _say(out['ok'] == true ? 'Tahminin kilitlendi. Doğruysa Yancı Puanı kazanacaksın.' : 'Bu el için tahmin süresi kapandı.');
       });
-      if (widget.vibrationEnabled && out['ok'] == true) unawaited(HapticFeedback.selectionClick());
     } catch (_) {
       if (mounted) setState(() => _say('Tahmin kaydedilemedi.'));
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted) setState(() { _predictBusy = false; _pendingPredict = ''; });
     }
   }
 
@@ -437,13 +447,13 @@ class _YanciTableScreenState extends State<YanciTableScreen> {
                         child: Row(children: [
                           Expanded(
                             child: Stack(children: [
-                              Positioned.fill(top: 44, child: _arena()),
+                              Positioned.fill(top: 44, child: RepaintBoundary(child: _arena())),
                               Positioned(left: 8, top: 6, child: Row(children: [
                                 _roundButton(Icons.arrow_back_rounded, () => Navigator.pop(context)),
                                 const SizedBox(width: 6),
                                 _statusPill(Icons.visibility_rounded, '${_integer(_state['spectator_count'])} İZLEYİCİ', OkeyXColors.gold),
                                 const SizedBox(width: 6),
-                                _timerPill(),
+                                ValueListenableBuilder<int>(valueListenable: _now, builder: (_, __, ___) => _timerPill()),
                               ])),
                               // Bildirim sağ üstte kısa görünür; hiçbir oyuncu kartını kapatmaz.
                               Positioned(
@@ -461,7 +471,7 @@ class _YanciTableScreenState extends State<YanciTableScreen> {
                               ),
                             ]),
                           ),
-                          SizedBox(width: side, child: _sideDrawer()),
+                          SizedBox(width: side, child: RepaintBoundary(child: _sideDrawer())),
                         ]),
                       ),
                     ]);
@@ -486,7 +496,7 @@ class _YanciTableScreenState extends State<YanciTableScreen> {
               transform: Matrix4.identity()
                 ..setEntry(3, 2, .0011)
                 ..rotateX(-.62),
-              child: _felt(tableW, tableH),
+              child: RepaintBoundary(child: _felt(tableW, tableH)),
             ),
           ),
           // Oyuncular masanın kenarında, ekran düzleminde (okunaklı kalsın).
@@ -614,7 +624,6 @@ class _YanciTableScreenState extends State<YanciTableScreen> {
     final selected = seat == _targetSeat;
     final name = '${player['name'] ?? 'Oyuncu'}';
     final total = _integer(_state['turn_seconds']).clamp(5, 300);
-    final left = _secondsLeft;
     final oneTile = _integer(player['hand_count']) <= 1 && _state['started'] == true;
     final streak = _integer(_map(player['public_stats'])['current_streak']);
     final av = 40.0 * scale;
@@ -631,7 +640,13 @@ class _YanciTableScreenState extends State<YanciTableScreen> {
         ),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           Stack(clipBehavior: Clip.none, children: [
-            OkxAvatar(name: name, imageUrl: player['avatar_url'] == null ? null : '${player['avatar_url']}', size: av, ring: active && left > 0 ? left / total : null, online: player['connected'] != false && player['bot'] != true),
+            if (active)
+              ValueListenableBuilder<int>(valueListenable: _now, builder: (_, __, ___) {
+                final l = _secondsLeft;
+                return OkxAvatar(name: name, imageUrl: player['avatar_url'] == null ? null : '${player['avatar_url']}', size: av, ring: l > 0 ? l / total : null, online: player['connected'] != false && player['bot'] != true);
+              })
+            else
+              OkxAvatar(name: name, imageUrl: player['avatar_url'] == null ? null : '${player['avatar_url']}', size: av, online: player['connected'] != false && player['bot'] != true),
             if (oneTile) Positioned(right: -4, top: -4, child: _miniTag(Icons.priority_high_rounded, OkeyXColors.danger)),
             if (streak >= 2) Positioned(left: -4, bottom: -4, child: _miniTag(Icons.local_fire_department_rounded, const Color(0xFFFF8955))),
           ]),
@@ -796,7 +811,7 @@ class _YanciTableScreenState extends State<YanciTableScreen> {
                 ),
               ),
             ),
-            IconButton(onPressed: _busy ? null : () => unawaited(_sendChat()), icon: const Icon(Icons.send_rounded, size: 18, color: OkeyXColors.gold)),
+            IconButton(onPressed: _chatBusy ? null : () => unawaited(_sendChat()), icon: const Icon(Icons.send_rounded, size: 18, color: OkeyXColors.gold)),
           ]),
         ),
     ]);
@@ -833,13 +848,13 @@ class _YanciTableScreenState extends State<YanciTableScreen> {
   }
 
   Widget _predictionButton(String label, String value, Map<String, dynamic> prediction, bool enabled, {Color accent = const Color(0xFFABD9BD)}) {
-    final selected = '${prediction['value'] ?? ''}' == value;
+    final selected = (_pendingPredict.isNotEmpty ? _pendingPredict : '${prediction['value'] ?? ''}') == value;
     return SizedBox(
       width: double.infinity,
       height: 30,
       child: OutlinedButton(
         style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 8), side: BorderSide(color: selected ? accent : Colors.white12), backgroundColor: selected ? accent.withValues(alpha: .13) : Colors.transparent, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(11))),
-        onPressed: enabled && !_busy ? () => _predict(value) : null,
+        onPressed: enabled && !_predictBusy ? () => _predict(value) : null,
         child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11, color: selected ? accent : Colors.white70, fontWeight: FontWeight.w900)),
       ),
     );
@@ -870,7 +885,7 @@ class _YanciTableScreenState extends State<YanciTableScreen> {
         color: Colors.transparent,
         borderRadius: BorderRadius.circular(13),
         child: InkWell(
-          onTap: _busy ? null : () => _react(value),
+          onTap: _reactBusy ? null : () => _react(value),
           borderRadius: BorderRadius.circular(13),
           child: Container(
             padding: const EdgeInsets.all(5),
