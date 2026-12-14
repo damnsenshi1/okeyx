@@ -73,7 +73,7 @@ Widget _zone(String label, List<List<(int, int)>> melds, double w, double h, dou
                           child: SizedBox(
                             width: fit.tw,
                             height: fit.tw * 1.42,
-                            child: TileWidget(tile: GameTile(id: 'p$i-${t.$1}-${t.$2}-${melds[i].indexOf(t)}', number: t.$1, colorIndex: t.$2), bigNumber: fit.tw < 18),
+                            child: TileWidget(tile: GameTile(id: 'p$i-${t.$1}-${t.$2}-${melds[i].indexOf(t)}', number: t.$1, colorIndex: t.$2 < 0 ? 3 : t.$2, isJoker: t.$2 == -1, isFakeJoker: t.$2 == -2), bigNumber: fit.tw < 18),
                           ),
                         ),
                     ]),
@@ -119,6 +119,7 @@ Widget _board(List<List<(int, int)>> seri, List<List<(int, int)>> pairs, String 
   );
 }
 
+// Okey (yıldız) taşı: renk -1, sahte okey: renk -2.
 List<(int, int)> _run(int from, int to, int c) => [for (var n = from; n <= to; n++) (n, c)];
 List<(int, int)> _set(int n, List<int> cs) => [for (final c in cs) (n, c)];
 List<(int, int)> _pair(int n, int c) => [(n, c), (n, c)];
@@ -137,15 +138,16 @@ void main() {
   // Renk: 0 kırmızı, 1 mavi, 2 siyah, 3 sarı.
   final screenshot = (
     [
-      _run(5, 10, 0), _run(7, 10, 2), _run(10, 13, 2), _run(4, 7, 3), _set(1, [3, 2, 1]), _set(11, [0, 3, 1]),
-      _run(9, 12, 3), _run(3, 5, 2), _set(9, [0, 3, 2, 1]), _set(6, [3, 0, 1]), _set(12, [3, 2, 1]), _set(11, [0, 2, 1]),
+      // Ekran görüntüsündeki gibi okey yıldızlı perler.
+      [(5, 0), (6, 0), (7, -1), (8, 0), (9, 0), (10, 0)], [(7, -1), (8, 2), (9, 2), (10, 2)], _run(10, 13, 2), [(4, 3), (5, 3), (6, -2), (7, -1)],
+      _set(1, [3, 2, 1]), _set(11, [0, 3, 1]), _run(9, 12, 3), _run(3, 5, 2), _set(9, [0, 3, 2, 1]), [(6, -1), (6, -1), (6, 1)], _set(12, [3, 2, 1]), _set(11, [0, 2, 1]),
     ],
     [_pair(6, 3), _pair(13, 0), _pair(3, 0), _pair(13, 3), _pair(8, 3), _pair(10, 3), _pair(2, 3), _pair(5, 1), _pair(8, 1)],
   );
   final cases = <String, (List<List<(int, int)>>, List<List<(int, int)>>)>{
     'az_per': ([_run(5, 8, 0), _set(11, [0, 3, 1]), _run(3, 5, 2)], [_pair(6, 3), _pair(13, 0)]),
     'ekran_goruntusu_12seri_9cift': screenshot,
-    'cok_cift_6seri_28cift': ([_run(5, 8, 0), _set(11, [0, 3, 1]), _run(3, 5, 2), _run(9, 12, 3), _set(7, [0, 2, 1]), _run(1, 3, 1)], [for (var i = 0; i < 28; i++) _pair(1 + i % 13, i % 4)]),
+    'cok_cift_6seri_28cift': ([[(5, 0), (6, -1), (7, 0), (8, 0)], _set(11, [0, 3, 1]), _run(3, 5, 2), _run(9, 12, 3), _set(7, [0, 2, 1]), _run(1, 3, 1)], [for (var i = 0; i < 28; i++) _pair(1 + i % 13, i % 4)]),
     'cok_seri_20seri_10cift': ([for (var i = 0; i < 20; i++) _run(1 + i % 9, 3 + i % 9 + (i % 3), i % 4)], [for (var i = 0; i < 10; i++) _pair(1 + i, i % 4)]),
   };
   for (final c in cases.entries) {
