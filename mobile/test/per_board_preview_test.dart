@@ -169,10 +169,12 @@ void main() {
     testWidgets('per panosu önizleme ${c.key}', (tester) async {
       if (!goldens) return;
       await _fonts();
-      tester.view.physicalSize = const Size(800, 360) * 3;
-      tester.view.devicePixelRatio = 3;
+      // Telefondaki gerçek piksel yoğunluğu (×3): 800×360 düzen 2400×1080 piksele
+      // büyütülerek çizilir; küçük rakamlar telefonda nasılsa öyle görünür.
+      tester.view.physicalSize = const Size(2400, 1080);
+      tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
-      await tester.pumpWidget(MaterialApp(debugShowCheckedModeBanner: false, theme: ThemeData(fontFamily: 'Nunito'), home: Scaffold(body: Align(alignment: Alignment.topLeft, child: _board(c.value.$1, c.value.$2, c.key)))));
+      await tester.pumpWidget(MaterialApp(debugShowCheckedModeBanner: false, theme: ThemeData(fontFamily: 'Nunito'), home: Scaffold(body: FittedBox(fit: BoxFit.contain, alignment: Alignment.topLeft, child: _board(c.value.$1, c.value.$2, c.key)))));
       // Taş görselleri (fildişi gövde) yüklensin: ilk çizim boş gövdeyle çıkmasın.
       for (var i = 0; i < 3; i++) {
         await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
