@@ -144,7 +144,22 @@ void main() {
     ],
     [_pair(6, 3), _pair(13, 0), _pair(3, 0), _pair(13, 3), _pair(8, 3), _pair(10, 3), _pair(2, 3), _pair(5, 1), _pair(8, 1)],
   );
+  // Dört kişi açmış gerçekçi masa: 3 oyuncu seri açmış (101+), biri çift açmış;
+  // perlere taş işlenmiş, okeyler perlerde.
+  final dortKisi = (
+    [
+      // 1. oyuncu (seri, 108)
+      _run(9, 13, 0), _set(7, [0, 1, 2]), [(3, 3), (4, 3), (5, -1), (6, 3)], _set(12, [0, 1, 3]),
+      // 2. oyuncu (seri, 104)
+      _run(1, 5, 1), _set(10, [0, 1, 2, 3]), _run(8, 11, 2), [(13, 0), (13, -1), (13, 2)],
+      // 3. oyuncu (seri, 115)
+      _run(6, 12, 3), _set(9, [0, 2, 3]), _run(2, 4, 0), _set(11, [1, 2, 3]), [(6, 2), (7, 2), (8, -1)],
+    ],
+    // 4. oyuncu (çift, 6 çift) + işlenen çiftler
+    [_pair(4, 0), _pair(9, 1), _pair(12, 2), _pair(2, 3), _pair(7, 3), _pair(10, 2), _pair(5, 1)],
+  );
   final cases = <String, (List<List<(int, int)>>, List<List<(int, int)>>)>{
+    'dort_kisi_acmis': dortKisi,
     'az_per': ([_run(5, 8, 0), _set(11, [0, 3, 1]), _run(3, 5, 2)], [_pair(6, 3), _pair(13, 0)]),
     'ekran_goruntusu_12seri_9cift': screenshot,
     'cok_cift_6seri_28cift': ([[(5, 0), (6, -1), (7, 0), (8, 0)], _set(11, [0, 3, 1]), _run(3, 5, 2), _run(9, 12, 3), _set(7, [0, 2, 1]), _run(1, 3, 1)], [for (var i = 0; i < 28; i++) _pair(1 + i % 13, i % 4)]),
