@@ -1064,6 +1064,38 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
 
   String _meldGridId(Map<String, dynamic> m) => '${m['id'] ?? _list(m['tiles']).map(_map).map((t) => t['id']).join('-')}';
 
+  /// 101 Plus ızgara düzeni (sahip isteği 14.12, referans görsel): perler
+  /// panonun ızgarasına soldan sağa art arda dizilir; her taş tam bir hücreye
+  /// oturur, iki per arasında bir boş hücre kalır, satır dolunca alt satıra
+  /// geçilir. Taş boyu, bütün perler sığacak en büyük boydur; panonun hiçbir
+  /// yanı boşuna boş kalmaz, son sıra taşmaz. Izgara çizgileri taşlarla hizalı.
+  Widget _meldFlow(_Frame f, List<Map<String, dynamic>> melds) => LayoutBuilder(builder: (context, c) {
+        final lengths = [for (final m in melds) math.max(1, _list(m['tiles']).length)];
+        // Per kutusunun kenar payı (_meldChipBody: sol 4, üst 2, alt 3).
+        const originX = 4.0, originY = 2.0;
+        final fit = fitMeldFlow(
+          lengths,
+          width: c.maxWidth,
+          height: c.maxHeight,
+          startTw: f.s(30).clamp(16.0, 40.0).toDouble(),
+          minTw: f.s(10).clamp(8.0, 16.0).toDouble(),
+          originX: originX,
+          originY: originY,
+        );
+        return Stack(clipBehavior: Clip.none, children: [
+          Positioned.fill(child: IgnorePointer(child: CustomPaint(painter: _MeldFlowGridPainter(originX: originX, originY: originY, pitchX: fit.pitchX, pitchY: fit.pitchY, tileH: fit.tw * 1.42)))),
+          for (var i = 0; i < melds.length; i++)
+            AnimatedPositioned(
+              key: ValueKey('mf-${_meldGridId(melds[i])}'),
+              duration: _reducedFx ? Duration.zero : const Duration(milliseconds: 200),
+              curve: Curves.easeOutCubic,
+              left: originX + fit.slots[i].col * fit.pitchX - 4,
+              top: originY + fit.slots[i].row * fit.pitchY - 2,
+              child: _meldChip(melds[i], fit.tw),
+            ),
+        ]);
+      });
+
   Widget _seriZone(_Frame f) {
     final melds = _meldsOf(pairs: false);
     final started = _state['started'] == true;
