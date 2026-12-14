@@ -204,7 +204,8 @@ void main() {
               for (final s in f.slots) {
                 expect(s.col + s.span, lessThanOrEqualTo(f.cols));
               }
-              expect(4 + 2 + meldSlotRows(f.slots) * f.pitchY - 3, lessThanOrEqualTo(height + 1));
+              // Son per kutusunun alt kenarı: (satır-1)×adım + taş yüksekliği + 5 = satır×adım − 3.
+              expect(meldSlotRows(f.slots) * f.pitchY - 3, lessThanOrEqualTo(height + 1));
             }
             // Okunurluk: gerçekçi masalarda (aşırı durumlar hariç) taş en az 9.
             final extreme = c.key.contains('aşırı') || c.key.contains('13lük') || p.key.startsWith('küçük');
