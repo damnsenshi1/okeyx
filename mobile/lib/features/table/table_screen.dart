@@ -610,8 +610,24 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
                 ]),
               ),
               // Seri ve çift alanları (ıstaka genişliğinde, ıstakaya kadar)
-              Positioned(left: f.x(214), top: f.y(60), width: f.x(386), height: zoneH, child: RepaintBoundary(child: _seriZone(f))),
-              Positioned(left: f.x(608), top: f.y(60), width: f.x(156), height: zoneH, child: RepaintBoundary(child: _ciftZone(f))),
+              // Seri/çift genişliği kalabalığa göre paylaşılır: çok çift açılınca
+              // çift alanı genişler; iki alandaki taşlardan küçüğü en büyük olur.
+              ...(() {
+                final total = f.x(550) - 8;
+                final z = _isDuz
+                    ? (seriW: f.x(386), pairW: f.x(156), seriTw: 0.0, pairTw: 0.0)
+                    : splitMeldZones(
+                        [for (final m in _meldsOf(pairs: false)) math.max(1, _list(m['tiles']).length)],
+                        [for (final m in _meldsOf(pairs: true)) math.max(1, _list(m['tiles']).length)],
+                        total: total,
+                        height: zoneH - 18,
+                        startTw: f.s(30).clamp(16.0, 40.0).toDouble(),
+                      );
+                return [
+                  Positioned(left: f.x(214), top: f.y(60), width: z.seriW, height: zoneH, child: RepaintBoundary(child: _seriZone(f))),
+                  Positioned(left: f.x(214) + z.seriW + 8, top: f.y(60), width: z.pairW, height: zoneH, child: RepaintBoundary(child: _ciftZone(f))),
+                ];
+              })(),
               // Deste ve gösterge
               Positioned(left: f.x(770), top: f.y(64), width: f.x(46), child: _deckColumn(f)),
               // Turn guidance is conveyed by the active stock/discard hit target;
@@ -1050,7 +1066,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
                 width: tw,
                 height: tw * 1.42,
                 child: Stack(clipBehavior: Clip.none, children: [
-                  Positioned.fill(child: TileWidget(tile: _tile({...tiles[i], 'face_down': tiles[i]['joker'] == true && !_manualOkeyClose}), skinId: _tileSkinForSeat(owner), bigNumber: _bigNumbers)),
+                  Positioned.fill(child: TileWidget(tile: _tile({...tiles[i], 'face_down': tiles[i]['joker'] == true && !_manualOkeyClose}), skinId: _tileSkinForSeat(owner), bigNumber: _bigNumbers || tw < 18)),
                   // Benim perimdeki okey, açmış bir rakip tarafından alınabilir (alınırsa +101).
                   if (owner == _viewerSeat && tiles[i]['joker'] == true && _okeyAtRisk && _list(_state['okey_risk_meld_ids']).map((e) => '$e').contains('${meld['id'] ?? ''}'))
                     Positioned(right: -tw * .18, top: -tw * .2, child: DangerBang(size: tw * .46, reduced: _reducedFx)),
@@ -1078,7 +1094,9 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
           width: c.maxWidth,
           height: c.maxHeight,
           startTw: f.s(30).clamp(16.0, 40.0).toDouble(),
-          minTw: f.s(10).clamp(8.0, 16.0).toDouble(),
+          // Alt sınır yok denecek kadar küçük: her durumda sığar (telefon
+          // simülasyonu testi). Gerçekçi masalarda taş 10+ kalır.
+          minTw: 4,
           originX: originX,
           originY: originY,
         );

@@ -1,3 +1,6 @@
+import 'dart:math' as math;
+import 'dart:ui' show Size;
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:okeyx_mobile/features/table/meld_grid.dart';
 
@@ -153,5 +156,62 @@ void main() {
       expect(f.tw, 30);
       expect(f.fits, isTrue);
     });
+  });
+
+  // Telefon simülasyonu: masa ekranındaki gerçek ölçü formülleriyle
+  // (table_screen: seri x214 g386, çift x608 g156, zoneH) farklı telefon
+  // boylarında ve en kalabalık el durumlarında HER PERİN SIĞDIĞI ve taşların
+  // okunur kaldığı denetlenir.
+  group('telefon simülasyonu: pano her durumda sığar ve okunur', () {
+    double zoneH(double w, double h, double inset) {
+      final sy = h / 450;
+      final rackTop = h - 5 * sy - (w - 2 * inset * w / 1000) / 6.4;
+      final openBar = math.max(245 * sy, rackTop - 51 * sy);
+      return math.max(180 * sy, openBar - 65 * sy) - 18;
+    }
+
+    const phones = {
+      '20:9 (2400×1080)': Size(800, 360),
+      '19.5:9': Size(780, 360),
+      'dar 732×338': Size(732, 338),
+      '16:9 640×360': Size(640, 360),
+      'geniş 915×412': Size(915, 412),
+      'tablet 1024×600': Size(1024, 600),
+      'küçük 592×288': Size(592, 288),
+    };
+    final cases = <String, (List<int>, List<int>)>{
+      'ekrandaki 12 seri + 9 çift': (const [6, 4, 4, 4, 3, 4, 3, 3, 3, 3, 3, 3], List.filled(9, 2)),
+      '20 seri + 10 çift': (const [3, 4, 5, 3, 6, 3, 4, 3, 5, 3, 4, 3, 3, 7, 3, 4, 3, 5, 3, 3], List.filled(10, 2)),
+      '6 seri + 28 çift': (const [3, 4, 5, 3, 4, 3], List.filled(28, 2)),
+      '26 üçlü + 12 çift': (List.filled(26, 3), List.filled(12, 2)),
+      '8 tane 13lük seri': (List.filled(8, 13), const <int>[]),
+      '40 çift (aşırı)': (const <int>[], List.filled(40, 2)),
+    };
+    for (final p in phones.entries) {
+      for (final inset in const [150.0, 122.0, 96.0]) {
+        for (final c in cases.entries) {
+          test('${p.key} • ıstaka $inset • ${c.key}', () {
+            final w = p.value.width, h = p.value.height;
+            final k = math.min(w / 1000, h / 450);
+            final total = 550 * w / 1000 - 8;
+            final height = zoneH(w, h, inset);
+            final startTw = (30 * k).clamp(16.0, 40.0).toDouble();
+            final z = splitMeldZones(c.value.$1, c.value.$2, total: total, height: height, startTw: startTw);
+            for (final (lens, width) in [(c.value.$1, z.seriW), (c.value.$2, z.pairW)]) {
+              if (lens.isEmpty) continue;
+              final f = fitMeldFlow(lens, width: width - 16, height: height, startTw: startTw, minTw: 4);
+              expect(f.fits, isTrue, reason: 'sığmadı');
+              for (final s in f.slots) {
+                expect(s.col + s.span, lessThanOrEqualTo(f.cols));
+              }
+              expect(4 + 2 + meldSlotRows(f.slots) * f.pitchY - 3, lessThanOrEqualTo(height + 1));
+            }
+            // Okunurluk: gerçekçi masalarda (aşırı durumlar hariç) taş en az 9.
+            final extreme = c.key.contains('aşırı') || c.key.contains('13lük') || p.key.startsWith('küçük');
+            if (!extreme) expect(math.min(z.seriTw, z.pairTw), greaterThanOrEqualTo(9));
+          });
+        }
+      }
+    }
   });
 }

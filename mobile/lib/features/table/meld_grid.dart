@@ -295,3 +295,39 @@ MeldFlow fitMeldFlow(
     tw = math.max(minTw, tw - .5);
   }
 }
+
+/// Seri ve çift alanının genişlik paylaşımı (sahip isteği 14.12: "gerçekten
+/// sığsın, görünsün de"). İki alanın toplam genişliği [total] sabittir; seri
+/// payı [minShare]..[maxShare] arasında denenir ve İKİ ALANDAKİ taşlardan
+/// küçük olanı en büyük yapan pay seçilir (eşitlikte varsayılan [preferShare]
+/// paya en yakın olan). Böylece çok çift açılınca çift alanı genişler, seri
+/// alanı boşuna geniş kalmaz; tersi de geçerli. [pad] alanın iç kenar payı.
+({double seriW, double pairW, double seriTw, double pairTw}) splitMeldZones(
+  List<int> seri,
+  List<int> pairs, {
+  required double total,
+  required double height,
+  required double startTw,
+  double minTw = 4,
+  double pad = 16,
+  double preferShare = 386 / 550,
+  double minShare = .40,
+  double maxShare = .85,
+}) {
+  double twOf(List<int> l, double w) => l.isEmpty ? startTw : fitMeldFlow(l, width: w - pad, height: height, startTw: startTw, minTw: minTw).tw;
+  ({double seriW, double pairW, double seriTw, double pairTw})? best;
+  double bestScore = -1, bestDist = 9;
+  for (var i = (minShare * 100).round(); i <= (maxShare * 100).round(); i++) {
+    final share = i / 100;
+    final a = total * share, b = total - a;
+    final ts = twOf(seri, a), tp = twOf(pairs, b);
+    final score = math.min(ts, tp);
+    final dist = (share - preferShare).abs();
+    if (score > bestScore + 1e-9 || ((score - bestScore).abs() <= 1e-9 && dist < bestDist)) {
+      bestScore = score;
+      bestDist = dist;
+      best = (seriW: a, pairW: b, seriTw: ts, pairTw: tp);
+    }
+  }
+  return best!;
+}
