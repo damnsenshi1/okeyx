@@ -169,10 +169,14 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
   final ValueNotifier<String?> _dragIdN = ValueNotifier<String?>(null);
   final ValueNotifier<int> _hoverSlotN = ValueNotifier<int>(-1);
   List<Rect>? _rackDragRects;
-  /// Sürüklerken canlı yer açma (sahip isteği 13.12 akşam: "kaymak gibi").
-  /// Komşu taşlar hedefe göre 150 ms'de kayar, hedefte ince cam bir iz görünür.
-  /// Eski "hiçbir komşu kıpırdamaz" davranışı için false yapılır.
-  static const bool _rackLiveShift = true;
+  /// Sürüklerken canlı yer açma. Sahip kararı (14.12, 101 Okey Plus videosu):
+  /// KAPALI — sürüklerken hiçbir komşu kıpırdamaz, hedefte iz yoktur.
+  static const bool _rackLiveShift = false;
+  /// Bir sonraki ıstaka değişiminin kayma süresi (null = mesafeye göre).
+  /// Sürükle-bırakta ~40 ms: taş bir karede yerine oturur.
+  int? _rackFlipMsNext;
+  int? _rackFlipMs;
+  Timer? _pendingTapMove;
   /// Sürüklenen taş parmağın üstüne kalkar: parmak taşın alt kenarında durur,
   /// rakam görünür kalır. Hedef yuva parmağa değil kalkan taşın merkezine göre seçilir.
   static const double _rackLiftAnchor = .92;
@@ -365,6 +369,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     _dragIdN.dispose();
     _hoverSlotN.dispose();
     _rackPreviewN.dispose();
+    _pendingTapMove?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     _clock?.cancel();
     _nowMsNotifier.dispose();
@@ -3137,7 +3142,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
         _openingSplashValue = _integer(data['value']);
         unawaited(GameAudio.sfx(mode == 'pairs' ? 'pair_open' : 'series_open', enabled: _soundEnabled, volume: .64));
         final key = _openingSplashKey;
-        Future<void>.delayed(const Duration(milliseconds: 1300), () {
+        Future<void>.delayed(const Duration(milliseconds: 1000), () {
           if (mounted && _openingSplashKey == key) setState(() => _openingSplashKey = null);
         });
       }
@@ -3197,7 +3202,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
         _openingSplashValue = _integer(data['value']);
         // Arkasından hemen başka hamle (taş atma vb.) gelse de yazı kesin silinir.
         final splashKey = _openingSplashKey;
-        Future<void>.delayed(const Duration(milliseconds: 1300), () {
+        Future<void>.delayed(const Duration(milliseconds: 1000), () {
           if (mounted && _openingSplashKey == splashKey) setState(() => _openingSplashKey = null);
         });
         unawaited(GameAudio.sfx(
@@ -4179,8 +4184,8 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
                   Positioned.fill(
                     child: IgnorePointer(
                       child: Align(
-                        // Ortada değil, ıstakanın hemen üstünde (akışı bölmez).
-                        alignment: const Alignment(0, .34),
+                        // Üst şerit (el açma şeridiyle aynı hizada), dokunmayı kesmez.
+                        alignment: const Alignment(0, -.46),
                         child: TweenAnimationBuilder<double>(
                           key: ValueKey(_canOpenFlash),
                           tween: Tween(begin: 0, end: 1),
@@ -4719,7 +4724,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
             if (box is RenderBox && box.attached) delta = box.globalToLocal(rects[to].topLeft);
           }
           return Stack(clipBehavior: Clip.none, fit: StackFit.expand, children: [
-            if (preview.target == slot) Center(child: _rackGhost(tileWidth, h)),
+            if (_rackLiveShift && preview.target == slot) Center(child: _rackGhost(tileWidth, h)),
             TweenAnimationBuilder<Offset>(
               key: ValueKey('shift-$slot-$id'),
               tween: Tween<Offset>(begin: Offset.zero, end: delta),
@@ -4883,11 +4888,11 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       feedback: Material(
         color: Colors.transparent,
         child: Transform.scale(
-          scale: 1.10,
+          scale: 1.0,
           child: Container(
             width: width,
             height: height,
-            decoration: BoxDecoration(borderRadius: BorderRadius.circular(8), boxShadow: const [BoxShadow(color: Color(0x66000000), blurRadius: 14, offset: Offset(0, 10))]),
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(8), boxShadow: const [BoxShadow(color: Color(0x47000000), blurRadius: 8, offset: Offset(0, 5))]),
             child: TileWidget(tile: _tile(renderJson), skinId: _viewerTileSkin, bigNumber: _bigNumbers),
           ),
         ),
@@ -4977,16 +4982,29 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     _lastRackTapMs = now;
 
     if (doubleTap && _canDiscardTile(id)) {
+      // Çift dokunuş: bekleyen taşıma iptal, seçili taş yerinde kalır.
+      _pendingTapMove?.cancel();
+      _pendingTapMove = null;
+      if (_selectedTileId != null) setState(() => _selectedTileId = null);
       unawaited(_discardTile(id));
       return;
     }
-    // Bir taş seçiliyken başka taşa dokunmak: seçili taş oraya kayarak geçer.
+    // Bir taş seçiliyken başka taşa dokunmak: seçili taş oraya geçer. Atma
+    // sırasındaysan bu dokunuş çift dokunuşun ilki olabilir: taşıma 300 ms
+    // bekler; ikinci dokunuş gelirse o taş atılır, seçili taş hiç kıpırdamaz.
     final sel = _selectedTileId;
     if (sel != null && sel != id && _rackSlots.contains(sel)) {
-      // Bu dokunuş bir taşıma yaptı: hemen ardından gelen ikinci dokunuş
-      // "çift dokunup at" sayılmaz (yanlışlıkla taş atılmasın).
-      _lastRackTapId = null;
-      _moveSelectedTo(_rackSlots.indexOf(id));
+      _pendingTapMove?.cancel();
+      if (_canDiscardTile(id)) {
+        _pendingTapMove = Timer(const Duration(milliseconds: 300), () {
+          _pendingTapMove = null;
+          if (!mounted || _selectedTileId != sel || !_rackSlots.contains(id)) return;
+          _moveSelectedTo(_rackSlots.indexOf(id));
+        });
+      } else {
+        _lastRackTapId = null;
+        _moveSelectedTo(_rackSlots.indexOf(id));
+      }
       return;
     }
     if (!_canArrangeRack) return;
@@ -5139,6 +5157,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     final glide = dropTopLeft == null ? null : _rackGlideDelta(targetSlot, dropTopLeft);
     if (from == targetSlot) {
       if (glide != null) {
+        _rackFlipMs = 40;
         _rackFlip = {draggedId: glide};
         _rackFlipSeq++;
         _rackTick.value++;
@@ -5152,16 +5171,12 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     _rackManuallyEdited = true;
     // Bırakılan taş zaten parmağın altında: o anında yerine oturur, yalnız
     // yerinden edilen komşu kısa bir kaymayla en yakın boşluğa geçer.
+    // Okey Plus gibi: bırakılan taş ~40 ms'de (bir kare) oturur, zıplamaz;
+    // yerinden edilen taş da aynı hızla en yakın boşluğa geçer.
+    _rackFlipMsNext = 40;
     _rackChangeAnimated(() {
       _rackSlots.setAll(0, _droppedRack(_rackSlots, draggedId, from, targetSlot));
-      _rackDropPulseId = draggedId;
     }, except: draggedId, rackOnly: true, visualBefore: visualSlots, extraFlips: glide == null ? null : {draggedId: glide});
-    Future<void>.delayed(const Duration(milliseconds: 120), () {
-      if (mounted && _rackDropPulseId == draggedId) {
-        _rackDropPulseId = null;
-        _rackTick.value++;
-      }
-    });
     unawaited(GameAudio.sfx('tile_drop', enabled: _soundEnabled, volume: .86));
   }
 
@@ -5499,6 +5514,8 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
   }
 
   void _rackChangeAnimated(VoidCallback change, {String? except, bool rackOnly = false, Map<String, int>? visualBefore, Map<String, Offset>? extraFlips}) {
+    _rackFlipMs = _rackFlipMsNext;
+    _rackFlipMsNext = null;
     void apply(VoidCallback fn) {
       if (rackOnly) {
         fn();
@@ -5551,7 +5568,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     return TweenAnimationBuilder<double>(
       key: ValueKey('flip-$_rackFlipSeq-$id'),
       tween: Tween(begin: 1, end: 0),
-      duration: Duration(milliseconds: 140 + (delta.distance / 8).clamp(0, 110).round()),
+      duration: Duration(milliseconds: _rackFlipMs ?? 140 + (delta.distance / 8).clamp(0, 110).round()),
       curve: Curves.easeOutCubic,
       builder: (context, v, c) => Transform.translate(offset: delta * v, child: c),
       child: child,
@@ -5582,7 +5599,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
           return;
         }
         final from = Rect.fromCenter(center: av.center, width: to.width * .8, height: to.height * .8);
-        final fl = _fly(from, to, tile: tile, ms: 300, arc: 16);
+        final fl = _fly(from, to, tile: tile, ms: 200, arc: 16);
         fl.onLand = () {
           if (mounted && _incomingDiscard[seat] == id) setState(() => _incomingDiscard.remove(seat));
         };
@@ -5656,7 +5673,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       final deck = _fxRect(_deckKey);
       final to = _rackTileRect(landSlot);
       if (deck != null && to != null) {
-        fl = _fly(Rect.fromLTWH(deck.left, deck.top, deck.width, deck.width * 1.45), to, faceDown: true, ms: 210, arc: 22, hold: true);
+        fl = _fly(Rect.fromLTWH(deck.left, deck.top, deck.width, deck.width * 1.45), to, faceDown: true, ms: 200, arc: 22, hold: true);
       }
     }
     final out = await _act('draw_stock');
@@ -5709,29 +5726,13 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     if (crossing != null) marked = true;
     // Açılış eşiğini geçiren (okey olmayan) çekme: tam ekran sahne yerine
     // ıstakanın üstünde kısa şerit; oyuncu taşlarını oynatmaya devam eder.
-    if (!isOkey && crossing != null && drawn.isNotEmpty) {
-      final text = '${crossing.$1}  ${crossing.$2}';
+    // Okey de dahil: tam ekran sahne yok; ~1 sn üst şerit, dokunmayı kesmez.
+    if ((isOkey || crossing != null) && drawn.isNotEmpty) {
+      final text = isOkey ? 'OKEY ÇEKTİN!${crossing == null ? '' : '  ${crossing.$1}'}' : '${crossing!.$1}  ${crossing.$2}';
       setState(() => _canOpenFlash = text);
-      Future<void>.delayed(const Duration(milliseconds: 1100), () {
+      Future<void>.delayed(const Duration(milliseconds: 1000), () {
         if (mounted && _canOpenFlash == text) setState(() => _canOpenFlash = null);
       });
-    }
-    if (!widget.preferences.reducedMotionEnabled && drawn.isNotEmpty && isOkey) {
-      setState(() {
-        _flyHidden.add(id);
-        _feel = (
-          tile: drawn,
-          title: isOkey ? 'OKEY!' : crossing!.$1,
-          subtitle: isOkey ? (crossing == null ? 'Desteden okey çektin' : '${crossing.$1} • ${crossing.$2}') : crossing!.$2,
-          gold: isOkey,
-          done: () {
-            if (!mounted) return;
-            setState(() => _feel = null);
-            reveal();
-          },
-        );
-      });
-      return;
     }
     if (fl != null && !fl.landed) {
       // Sunucu uçuştan hızlı döndü: taş, uçuş yuvaya inince görünür.
@@ -5764,7 +5765,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       final from = _discardTileRect(leftSeat);
       final to = _rackTileRect(landSlot);
       if (from != null && to != null) {
-        fl = _fly(from, to, tile: leftTop, ms: 210, arc: 18, hold: true);
+        fl = _fly(from, to, tile: leftTop, ms: 200, arc: 18, hold: true);
         setState(() => _incomingDiscard[leftSeat] = '__taken__${leftTop['id']}');
       }
     }
@@ -5793,7 +5794,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       final text = '${crossing.$1}  ${crossing.$2}';
       setState(() => _canOpenFlash = text);
       unawaited(GameAudio.sfx('hot_draw', enabled: _soundEnabled, volume: .6));
-      Future<void>.delayed(const Duration(milliseconds: 1100), () {
+      Future<void>.delayed(const Duration(milliseconds: 1000), () {
         if (mounted && _canOpenFlash == text) setState(() => _canOpenFlash = null);
       });
     }
