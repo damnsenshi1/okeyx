@@ -648,9 +648,9 @@ class _YanciTableScreenState extends State<YanciTableScreen> {
           child: melds.isEmpty
               ? const Center(child: Text('Henüz açılan per yok', textAlign: TextAlign.center, style: TextStyle(fontSize: 11, color: Colors.white38, fontWeight: FontWeight.w800)))
               : Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  if (series.isNotEmpty) Expanded(flex: pairs.isEmpty ? 1 : 2, child: _meldGrid(series, cols: 2)),
+                  if (series.isNotEmpty) Expanded(flex: pairs.isEmpty ? 1 : 2, child: _meldGrid(series, cols: 2, maxCols: 4)),
                   if (series.isNotEmpty && pairs.isNotEmpty) Container(width: 1, margin: const EdgeInsets.symmetric(horizontal: 5), color: const Color(0x33FFE6A8)),
-                  if (pairs.isNotEmpty) Expanded(child: _meldGrid(pairs, cols: 1, maxCols: 2)),
+                  if (pairs.isNotEmpty) Expanded(child: _meldGrid(pairs, cols: 1, maxCols: 3)),
                 ]),
         ),
       ),
@@ -683,43 +683,14 @@ class _YanciTableScreenState extends State<YanciTableScreen> {
   /// kural); hepsi sığana kadar taşlar birlikte küçülür.
   Widget _meldGrid(List<Map<String, dynamic>> melds, {required int cols, int maxCols = 0}) => LayoutBuilder(builder: (context, c) {
         final lengths = [for (final m in melds) math.max(1, _list(m['tiles']).length)];
-        const gapX = 6.0, gapY = 4.0;
-        const minTw = 8.0;
-        const startTw = 22.0;
-        var tw = startTw;
-        var useCols = cols;
-        late List<MeldSlot> slots;
-        late double cellW, rowH;
-        while (true) {
-          cellW = (c.maxWidth - gapX * (useCols - 1)) / useCols;
-          final cap = math.max(1, ((cellW - 5) / (tw + 1)).floor());
-          rowH = tw * 1.38 + 5 + gapY;
-          slots = packMeldColumns(lengths, cap: cap, cols: useCols);
-          if (meldSlotRows(slots) * rowH - gapY <= c.maxHeight + .5) break;
-          if (tw > minTw) {
-            tw = math.max(minTw, tw - .5);
-          } else if (useCols < maxCols) {
-            useCols++;
-            tw = startTw;
-          } else {
-            break;
-          }
-        }
-        // Düzen tercihi: taşlar biraz (en çok %15) küçülünce hiçbir per iki
-        // sütuna taşmıyorsa o boy seçilir; perler sütunlarda yan yana durur.
-        final longest = lengths.reduce(math.max);
-        final noSpanTw = (cellW - 5) / longest - 1;
-        if (useCols > 1 && slots.any((x) => x.span > 1) && noSpanTw >= tw * .85 && noSpanTw >= minTw) {
-          final t2 = noSpanTw.floorToDouble();
-          final cap2 = math.max(1, ((cellW - 5) / (t2 + 1)).floor());
-          final s2 = packMeldColumns(lengths, cap: cap2, cols: useCols);
-          final r2 = t2 * 1.38 + 5 + gapY;
-          if (meldSlotRows(s2) * r2 - gapY <= c.maxHeight + .5) {
-            tw = t2;
-            slots = s2;
-            rowH = r2;
-          }
-        }
+        const gapX = 6.0;
+        // Oyuncu masasıyla aynı kural: az perde istenen sütun, kalabalıkta
+        // boş genişliğe sütun eklenir; taşlar gereksiz küçülmez, taşmaz.
+        final fit = fitMeldColumns(lengths,
+            width: c.maxWidth, height: c.maxHeight, cols: cols, maxCols: math.max(cols, maxCols),
+            startTw: 22, minTw: 8, gapX: gapX, gapY: 4, chipPad: 5, tileStep: 1, rowExtra: 5, aspect: 1.38);
+        final tw = fit.tw, cellW = fit.cellW, rowH = fit.rowH;
+        final slots = fit.slots;
         return ClipRect(
           child: Stack(children: [
             for (var i = 0; i < melds.length; i++)

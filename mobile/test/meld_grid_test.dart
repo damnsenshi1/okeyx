@@ -100,4 +100,34 @@ void main() {
       expect(p, const [MeldSlot(0, 0, 1), MeldSlot(1, 0, 1), MeldSlot(2, 0, 1)]);
     });
   });
+
+  group('fitMeldColumns: kalabalık panoda boş genişlik kullanılır', () {
+    // Ekran görüntüsündeki 101 masası: 12 seri, pano ~560×300.
+    const crowded = [6, 4, 4, 4, 3, 4, 3, 3, 3, 3, 3, 3];
+
+    test('az per: 2 sütun kalır, taşlar büyük', () {
+      final f = fitMeldColumns(const [3, 4, 3], width: 560, height: 300, cols: 2, maxCols: 4, startTw: 30, minTw: 12);
+      expect(f.cols, 2);
+      expect(f.tw, 30);
+      expect(f.fits, isTrue);
+    });
+
+    test('çok per (telefondaki seri alanı ~295×163): sütun eklenir, taşlar büyür, hepsi sığar', () {
+      final two = fitMeldColumns(crowded, width: 295, height: 163, cols: 2, maxCols: 2, startTw: 30, minTw: 9);
+      final f = fitMeldColumns(crowded, width: 295, height: 163, cols: 2, maxCols: 4, startTw: 30, minTw: 9);
+      expect(f.fits, isTrue);
+      expect(f.cols, greaterThan(2));
+      expect(f.tw, greaterThan(two.tw * 1.25)); // 2 sütunda ~11.5, şimdi ~15.5
+      expect(meldSlotRows(f.slots) * f.rowH - 4, lessThanOrEqualTo(164));
+    });
+
+    test('çiftler: önce tek sütun, kalabalıkta sütun eklenir', () {
+      final few = fitMeldColumns(const [2, 2, 2], width: 300, height: 300, cols: 1, maxCols: 3, startTw: 30, minTw: 12);
+      expect(few.cols, 1);
+      final many = fitMeldColumns(List<int>.filled(9, 2), width: 300, height: 300, cols: 1, maxCols: 3, startTw: 30, minTw: 12);
+      expect(many.fits, isTrue);
+      expect(many.cols, greaterThan(1));
+      expect(many.tw, greaterThanOrEqualTo(30 * .72));
+    });
+  });
 }

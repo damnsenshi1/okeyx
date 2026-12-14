@@ -1029,7 +1029,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
 
   Widget _meldChipBody(Map<String, dynamic> meld, List<Map<String, dynamic>> tiles, int owner, String meldKey, double tw) {
     return Container(
-      padding: const EdgeInsets.fromLTRB(4, 3, 3, 4),
+      padding: const EdgeInsets.fromLTRB(4, 2, 3, 3),
       decoration: BoxDecoration(color: const Color(0x2E000000), borderRadius: BorderRadius.circular(8)),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
         for (var i = 0; i < tiles.length; i++)
@@ -1070,27 +1070,21 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
   /// avatar ya da sahiplik şeridi yok. Kaydırma yok.
   Widget _meldColumns(_Frame f, List<Map<String, dynamic>> melds, {required int cols, int maxCols = 0}) => LayoutBuilder(builder: (context, c) {
         final lengths = [for (final m in melds) math.max(1, _list(m['tiles']).length)];
-        const gapX = 8.0, gapY = 6.0;
-        final minTw = f.s(12).clamp(9.0, 18.0).toDouble();
-        var tw = f.s(30).clamp(16.0, 40.0).toDouble();
-        var useCols = cols;
-        late List<MeldSlot> slots;
-        late double cellW, rowH;
-        while (true) {
-          cellW = (c.maxWidth - gapX * (useCols - 1)) / useCols;
-          final cap = math.max(1, ((cellW - 10) / (tw + 1.5)).floor());
-          rowH = tw * 1.42 + 10.2 + gapY;
-          slots = packMeldColumns(lengths, cap: cap, cols: useCols);
-          if (meldSlotRows(slots) * rowH - gapY <= c.maxHeight + 1) break;
-          if (tw > minTw) {
-            tw = math.max(minTw, tw - .5);
-          } else if (useCols < maxCols) {
-            useCols++;
-            tw = f.s(30).clamp(16.0, 40.0).toDouble();
-          } else {
-            break;
-          }
-        }
+        const gapX = 8.0;
+        // Az perde istenen sütun sayısı (seri 2, çift 1) korunur; kalabalıkta
+        // taşları ezmek yerine boş genişliğe sütun eklenir, son sıra taşmaz.
+        final fit = fitMeldColumns(
+          lengths,
+          width: c.maxWidth,
+          height: c.maxHeight,
+          cols: cols,
+          maxCols: math.max(cols, maxCols),
+          startTw: f.s(30).clamp(16.0, 40.0).toDouble(),
+          minTw: f.s(12).clamp(9.0, 18.0).toDouble(),
+          gapX: gapX,
+        );
+        final tw = fit.tw, cellW = fit.cellW, rowH = fit.rowH;
+        final slots = fit.slots;
         return Stack(clipBehavior: Clip.none, children: [
           for (var i = 0; i < melds.length; i++)
             AnimatedPositioned(
@@ -1118,7 +1112,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
               ? (notOpenedHint
                   ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [_ownerHeader(_viewerSeat, 'HENÜZ AÇMADIN', dim: true), Expanded(child: _zoneEmpty('Açılan seriler burada görünür'))])
                   : _zoneEmpty('Açılan seriler burada görünür'))
-              : _meldColumns(f, melds, cols: 2),
+              : _meldColumns(f, melds, cols: 2, maxCols: 4),
     ));
   }
 
@@ -1130,7 +1124,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       child: melds.isEmpty
           ? _zoneEmpty(_isDuz ? 'Klasik Okey' : 'Çift açanlar\nburada görünür')
           // Tek sütun: çiftler alt alta; sığmazsa önce küçülür, en son 2 sütun.
-          : _meldColumns(f, melds, cols: 1, maxCols: 2),
+          : _meldColumns(f, melds, cols: 1, maxCols: 3),
     ));
   }
 

@@ -167,3 +167,66 @@ List<MeldSlot> packMeldColumns(List<int> lengths, {required int cap, int cols = 
 
 /// Kutu düzeninin satır sayısı.
 int meldSlotRows(List<MeldSlot> slots) => slots.isEmpty ? 0 : slots.map((s) => s.row).reduce(math.max) + 1;
+
+/// Bir pano düzeni: kaç sütun, taş genişliği ve her perin kutusu.
+class MeldFit {
+  const MeldFit({required this.cols, required this.tw, required this.slots, required this.cellW, required this.rowH, required this.fits});
+  final int cols;
+  final double tw;
+  final List<MeldSlot> slots;
+  final double cellW;
+  final double rowH;
+  final bool fits;
+}
+
+/// Panoya en okunaklı düzeni seçer (sahip isteği 14.12: "perler çoğalınca
+/// taşlar küçülüyor ama alanın yarısı boş kalıyor, son sıra taşıyor").
+///
+/// İstenen sütun sayısı ([cols]) taşlar rahat boyda ([comfort] × [startTw])
+/// kalarak sığıyorsa o kullanılır (az perde düzen değişmez). Değilse
+/// [cols]..[maxCols] arasındaki her sütun sayısı için sığan en büyük taş boyu
+/// bulunur ve en büyük taşı veren düzen seçilir (eşitlikte az sütun): boş kalan
+/// genişlik kullanılır, taşlar gereksiz küçülmez. Hiçbiri sığmazsa en çok
+/// sütunlu en küçük düzen döner ([fits]=false).
+MeldFit fitMeldColumns(
+  List<int> lengths, {
+  required double width,
+  required double height,
+  required int cols,
+  required int maxCols,
+  required double startTw,
+  required double minTw,
+  double gapX = 8,
+  double gapY = 4,
+  double chipPad = 7,
+  double tileStep = 1.5,
+  double rowExtra = 7,
+  double aspect = 1.42,
+  double comfort = .72,
+}) {
+  MeldFit tryCols(int c) {
+    var tw = startTw;
+    while (true) {
+      final cellW = (width - gapX * (c - 1)) / c;
+      final cap = math.max(1, ((cellW - chipPad) / (tw + tileStep)).floor());
+      final rowH = tw * aspect + rowExtra + gapY;
+      final slots = packMeldColumns(lengths, cap: cap, cols: c);
+      final ok = meldSlotRows(slots) * rowH - gapY <= height + 1;
+      if (ok || tw <= minTw) return MeldFit(cols: c, tw: tw, slots: slots, cellW: cellW, rowH: rowH, fits: ok);
+      tw = math.max(minTw, tw - .5);
+    }
+  }
+
+  final first = math.max(1, cols);
+  final last = math.max(first, maxCols);
+  final base = tryCols(first);
+  if (base.fits && base.tw >= startTw * comfort) return base;
+  MeldFit? best = base.fits ? base : null;
+  MeldFit widest = base;
+  for (var c = first + 1; c <= last; c++) {
+    final f = tryCols(c);
+    widest = f;
+    if (f.fits && (best == null || f.tw > best.tw)) best = f;
+  }
+  return best ?? widest;
+}
