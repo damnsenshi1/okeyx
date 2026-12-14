@@ -99,6 +99,14 @@ Future<void> _loadFonts() async {
     final loader = FontLoader(f.$1)..addFont(rootBundle.load(f.$2));
     await loader.load();
   }
+  // Simgeler kutu yerine gerçek görünsün (Flutter SDK'daki Material yazı tipi).
+  final root = Platform.environment['FLUTTER_ROOT'];
+  final icons = root == null ? null : File('$root/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf');
+  if (icons != null && icons.existsSync()) {
+    final bytes = icons.readAsBytesSync();
+    final loader = FontLoader('MaterialIcons')..addFont(Future.value(ByteData.sublistView(bytes)));
+    await loader.load();
+  }
 }
 
 Future<void> _open(WidgetTester tester, Size logical, double dpr) async {
@@ -107,7 +115,7 @@ Future<void> _open(WidgetTester tester, Size logical, double dpr) async {
   addTearDown(tester.view.reset);
   await tester.pumpWidget(MaterialApp(
     debugShowCheckedModeBanner: false,
-    theme: ThemeData.dark(),
+    theme: ThemeData.dark().copyWith(textTheme: ThemeData.dark().textTheme.apply(fontFamily: 'Nunito')),
     home: YanciTableScreen(api: _FakeApi(_profile), roomId: 'test-masa', soundEnabled: false, vibrationEnabled: false),
   ));
   await tester.pump();

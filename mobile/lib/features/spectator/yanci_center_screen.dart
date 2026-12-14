@@ -705,6 +705,21 @@ class _YanciTableScreenState extends State<YanciTableScreen> {
             break;
           }
         }
+        // Düzen tercihi: taşlar biraz (en çok %15) küçülünce hiçbir per iki
+        // sütuna taşmıyorsa o boy seçilir; perler sütunlarda yan yana durur.
+        final longest = lengths.reduce(math.max);
+        final noSpanTw = (cellW - 5) / longest - 1;
+        if (useCols > 1 && slots.any((x) => x.span > 1) && noSpanTw >= tw * .85 && noSpanTw >= minTw) {
+          final t2 = noSpanTw.floorToDouble();
+          final cap2 = math.max(1, ((cellW - 5) / (t2 + 1)).floor());
+          final s2 = packMeldColumns(lengths, cap: cap2, cols: useCols);
+          final r2 = t2 * 1.38 + 5 + gapY;
+          if (meldSlotRows(s2) * r2 - gapY <= c.maxHeight + .5) {
+            tw = t2;
+            slots = s2;
+            rowH = r2;
+          }
+        }
         return ClipRect(
           child: Stack(children: [
             for (var i = 0; i < melds.length; i++)
