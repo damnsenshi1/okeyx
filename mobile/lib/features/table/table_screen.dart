@@ -610,26 +610,18 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
                 ]),
               ),
               // Seri ve çift alanları (ıstaka genişliğinde, ıstakaya kadar)
-              // Seri/çift genişliği kalabalığa göre paylaşılır: çok çift açılınca
-              // çift alanı genişler; iki alandaki taşlardan küçüğü en büyük olur.
+              // Sahip kararı 14.12 (akşam): seri alanı geniş solda, çift alanı dar
+              // sağda, oran SABİT. İki alandaki taşlar aynı boyda: kalabalık alan
+              // küçülürse diğeri de aynı boya iner, pano tek parça düzgün görünür.
               ...(() {
-                final total = f.x(550) - 8;
-                final z = _isDuz
-                    ? (seriW: f.x(386), pairW: f.x(156), seriTw: 0.0, pairTw: 0.0)
-                    : splitMeldZones(
-                        [for (final m in _meldsOf(pairs: false)) math.max(1, _list(m['tiles']).length)],
-                        [for (final m in _meldsOf(pairs: true)) math.max(1, _list(m['tiles']).length)],
-                        total: total,
-                        height: zoneH - 18,
-                        // Boş kalan alan da okunur genişlikte kalsın (gerçek oyunda
-                        // çift yokken çift alanı çok daralıp yazısı kırılıyordu).
-                        minShare: _meldsOf(pairs: false).isEmpty ? .45 : .20,
-                        maxShare: _meldsOf(pairs: true).isEmpty ? .76 : .92,
-                        startTw: f.s(38).clamp(16.0, 44.0).toDouble(),
-                      );
+                final startTw = f.s(38).clamp(16.0, 44.0).toDouble();
+                double twOf(List<Map<String, dynamic>> ms, double w) => ms.isEmpty
+                    ? startTw
+                    : fitMeldFlow([for (final m in ms) math.max(1, _list(m['tiles']).length)], width: w - 16, height: zoneH - 18, startTw: startTw, minTw: 4).tw;
+                _boardTw = _isDuz ? startTw : math.min(twOf(_meldsOf(pairs: false), f.x(386)), twOf(_meldsOf(pairs: true), f.x(156)));
                 return [
-                  Positioned(left: f.x(214), top: f.y(60), width: z.seriW, height: zoneH, child: RepaintBoundary(child: _seriZone(f))),
-                  Positioned(left: f.x(214) + z.seriW + 8, top: f.y(60), width: z.pairW, height: zoneH, child: RepaintBoundary(child: _ciftZone(f))),
+                  Positioned(left: f.x(214), top: f.y(60), width: f.x(386), height: zoneH, child: RepaintBoundary(child: _seriZone(f))),
+                  Positioned(left: f.x(608), top: f.y(60), width: f.x(156), height: zoneH, child: RepaintBoundary(child: _ciftZone(f))),
                 ];
               })(),
               // Deste ve gösterge
@@ -1095,6 +1087,8 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
   /// yanı boşuna boş kalmaz, son sıra taşmaz. Izgara çizgileri taşlarla hizalı.
   // Panoların son yerleşimi: masadaki perler taş işlenince/yeni per gelince yerinden oynamasın.
   final Map<String, MeldFlowMemo> _meldMemo = {};
+  // İki per alanının ortak taş boyu (her çizimde güncellenir).
+  double _boardTw = 40;
 
   Widget _meldFlow(_Frame f, List<Map<String, dynamic>> melds, {required String zone}) => LayoutBuilder(builder: (context, c) {
         final lengths = [for (final m in melds) math.max(1, _list(m['tiles']).length)];
@@ -1105,7 +1099,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
           lengths,
           width: c.maxWidth,
           height: c.maxHeight,
-          startTw: f.s(38).clamp(16.0, 44.0).toDouble(),
+          startTw: math.min(f.s(38).clamp(16.0, 44.0).toDouble(), _boardTw),
           // Alt sınır yok denecek kadar küçük: her durumda sığar (telefon
           // simülasyonu testi). Gerçekçi masalarda taş 10+ kalır.
           minTw: 4,
@@ -1116,7 +1110,6 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
         );
         _meldMemo[zone] = MeldFlowMemo.of(fit, ids);
         return Stack(clipBehavior: Clip.none, children: [
-          Positioned.fill(child: IgnorePointer(child: RepaintBoundary(child: CustomPaint(painter: MeldHolesPainter(originX: originX, originY: originY, pitchX: fit.pitchX, pitchY: fit.pitchY, tileW: fit.tw, tileH: fit.tw * 1.42))))),
           for (var i = 0; i < melds.length; i++)
             AnimatedPositioned(
               key: ValueKey('mf-${_meldGridId(melds[i])}'),
