@@ -109,3 +109,61 @@ Map<String, MeldCell> placeMeldsOnGrid({
 /// Yerleşimin kullandığı satır sayısı.
 int meldGridRowCount(Map<String, MeldCell> placed) =>
     placed.isEmpty ? 0 : placed.values.map((c) => c.row).reduce(math.max) + 1;
+
+/// Düzenli pano kutusu: satır, sütun ve kapladığı sütun sayısı.
+class MeldSlot {
+  const MeldSlot(this.row, this.col, this.span);
+  final int row;
+  final int col;
+  final int span;
+
+  @override
+  bool operator ==(Object other) => other is MeldSlot && other.row == row && other.col == col && other.span == span;
+
+  @override
+  int get hashCode => Object.hash(row, col, span);
+
+  @override
+  String toString() => 'MeldSlot($row, $col, $span)';
+}
+
+/// Düzenli pano (sahip kararı 14.12): alan [cols] eşit sütuna bölünür, her
+/// per bir kutunun SOLUNA hizalanır, perler masadaki sırayla soldan sağa,
+/// yukarıdan aşağıya dizilir. Kutuya ([cap] taş) sığmayan per aynı satırda
+/// gerektiği kadar kutu kaplar. Boşluk bırakmamak için kısa per ilk boş
+/// kutuya, uzun per ilk yeterli boş satır parçasına konur. Yeni per sona
+/// eklendiğinden eskiler yerinden oynamaz.
+List<MeldSlot> packMeldColumns(List<int> lengths, {required int cap, int cols = 2}) {
+  final out = <MeldSlot>[];
+  if (cols <= 0) return out;
+  final c = math.max(1, cap);
+  final used = <int, List<bool>>{};
+  List<bool> rowOf(int r) => used.putIfAbsent(r, () => List<bool>.filled(cols, false));
+  for (final len in lengths) {
+    final span = math.min(cols, math.max(1, (math.max(1, len) + c - 1) ~/ c));
+    var placed = false;
+    for (var r = 0; !placed && r < 1000; r++) {
+      final row = rowOf(r);
+      for (var col = 0; col + span <= cols; col++) {
+        var free = true;
+        for (var k = col; k < col + span; k++) {
+          if (row[k]) {
+            free = false;
+            break;
+          }
+        }
+        if (!free) continue;
+        for (var k = col; k < col + span; k++) {
+          row[k] = true;
+        }
+        out.add(MeldSlot(r, col, span));
+        placed = true;
+        break;
+      }
+    }
+  }
+  return out;
+}
+
+/// Kutu düzeninin satır sayısı.
+int meldSlotRows(List<MeldSlot> slots) => slots.isEmpty ? 0 : slots.map((s) => s.row).reduce(math.max) + 1;

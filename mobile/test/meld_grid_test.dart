@@ -61,4 +61,43 @@ void main() {
       expect(narrow['b']!.col + 5 <= 8, isTrue);
     });
   });
+
+  group('düzenli pano (packMeldColumns): 2 eşit sütun', () {
+    test('perler soldan sağa, yukarıdan aşağıya; her biri kutusunun solunda', () {
+      final p = packMeldColumns([3, 4, 3, 5], cap: 6);
+      expect(p, const [MeldSlot(0, 0, 1), MeldSlot(0, 1, 1), MeldSlot(1, 0, 1), MeldSlot(1, 1, 1)]);
+    });
+
+    test('kutuya sığmayan uzun per bütün satırı kaplar', () {
+      final p = packMeldColumns([3, 8, 4], cap: 6);
+      expect(p[0], const MeldSlot(0, 0, 1));
+      expect(p[1], const MeldSlot(1, 0, 2));
+      // Kısa per üstteki boş kutuya girer: boşluk kalmaz.
+      expect(p[2], const MeldSlot(0, 1, 1));
+      expect(meldSlotRows(p), 2);
+    });
+
+    test('yeni per sona eklenince eski perlerin kutusu değişmez', () {
+      final a = packMeldColumns([3, 4, 5], cap: 6);
+      final b = packMeldColumns([3, 4, 5, 3], cap: 6);
+      expect(b.sublist(0, 3), a);
+    });
+
+    test('kutular hiçbir zaman çakışmaz ve satırdan taşmaz', () {
+      final lens = [for (var i = 0; i < 30; i++) 2 + (i * 7) % 12];
+      final p = packMeldColumns(lens, cap: 5);
+      final used = <String>{};
+      for (final s in p) {
+        expect(s.col + s.span <= 2, isTrue);
+        for (var k = 0; k < s.span; k++) {
+          expect(used.add('${s.row}:${s.col + k}'), isTrue);
+        }
+      }
+    });
+
+    test('tek sütun (çift alanı): her çift kendi satırında', () {
+      final p = packMeldColumns([2, 2, 2], cap: 4, cols: 1);
+      expect(p, const [MeldSlot(0, 0, 1), MeldSlot(1, 0, 1), MeldSlot(2, 0, 1)]);
+    });
+  });
 }

@@ -122,21 +122,23 @@ TutScript tutorial101() {
 
 /// Klasik Okey senaryosu. Gösterge sarı 3 → okey sarı 4.
 TutScript tutorialKlasik() {
+  // Üst sıra: kırmızı 12-13 _ | mavi 4 _ 6 | kırmızı 1, okey, sarı 2
+  // Alt sıra: siyah 10-11-12 _ | 9'lu grup | (çekilen taş 20'ye gelir)
   final rack = List<GameTile?>.filled(22, null);
   rack[0] = tutTile('r12', 12, tutRed);
   rack[1] = tutTile('r13', 13, tutRed);
-  rack[3] = tutTile('b4', 4, tutBlue);
-  rack[5] = tutTile('b6', 6, tutBlue);
-  rack[6] = tutTile('r9', 9, tutRed);
-  rack[7] = tutTile('k9', 9, tutBlack);
-  rack[8] = tutTile('b9', 9, tutBlue);
-  rack[9] = tutTile('y9', 9, tutYellow);
+  rack[4] = tutTile('b4', 4, tutBlue);
+  rack[6] = tutTile('b6', 6, tutBlue);
+  rack[8] = tutTile('r1', 1, tutRed);
+  rack[9] = tutTile('okey', 4, tutYellow, joker: true);
+  rack[10] = tutTile('y2', 2, tutYellow);
   rack[11] = tutTile('k10', 10, tutBlack);
   rack[12] = tutTile('k11', 11, tutBlack);
   rack[13] = tutTile('k12', 12, tutBlack);
-  rack[15] = tutTile('r1', 1, tutRed);
-  rack[16] = tutTile('y2', 2, tutYellow);
-  rack[17] = tutTile('okey', 4, tutYellow, joker: true);
+  rack[16] = tutTile('r9', 9, tutRed);
+  rack[17] = tutTile('k9', 9, tutBlack);
+  rack[18] = tutTile('b9', 9, tutBlue);
+  rack[19] = tutTile('y9', 9, tutYellow);
   return TutScript(
     mode: 'klasik',
     title: 'KLASİK OKEY ÖĞRETİCİ',
@@ -146,7 +148,7 @@ TutScript tutorialKlasik() {
     deckSlot: 20,
     steps: const [
       TutStep('Gösterge ve okey', 'Klasik Okey\'de 14 taşla oynanır, masaya açma yoktur. Gösterge SARI 3, okey SARI 4: her taşın yerine geçer. Göstergeye dokun.', TutAct.tap, target: 'indicator'),
-      TutStep('Okeyi kullan', 'Okey (sarı 4) mavi 5\'in yerine geçebilir. Okeyi mavi 4 ile mavi 6\'nın arasına sürükle.', TutAct.drag, target: 'slot:4', tileId: 'okey'),
+      TutStep('Okeyi kullan', 'Okey (sarı 4) mavi 5\'in yerine geçebilir. Okeyi mavi 4 ile mavi 6\'nın arasına sürükle.', TutAct.drag, target: 'slot:5', tileId: 'okey'),
       TutStep('12-13-1', 'Klasik Okey\'de 1, 13\'ün arkasına konabilir. Kırmızı 1\'i kırmızı 12-13\'ün yanına sürükle.', TutAct.drag, target: 'slot:2', tileId: 'r1'),
       TutStep('Taş çek', 'Sıra sende. Desteye dokunup bir taş çek.', TutAct.tap, target: 'deck'),
       TutStep('Serini tamamla', 'Siyah 13\'ü siyah 10-11-12\'nin yanına sürükle.', TutAct.drag, target: 'slot:14', tileId: 'k13'),
@@ -356,7 +358,9 @@ class GuidedTutorialScreenState extends State<GuidedTutorialScreen> with SingleT
       backgroundColor: const Color(0xFF2A1208),
       body: SafeArea(
         child: LayoutBuilder(builder: (context, c) {
-          final tw = math.min((c.maxWidth - 40) / (tutRackCols + .6), c.maxHeight * .13).clamp(22.0, 64.0).toDouble();
+          // Taş boyu hem genişliğe (11 yuva) hem yüksekliğe göre: üst çubuk + açıklama +
+          // sayaç ≈170 px sabit, kalan yükseklik ıstakanın 2 sırası ve masa alanına bölünür.
+          final tw = math.min((c.maxWidth - 40) / (tutRackCols + .6), (c.maxHeight - 170) / 4.8).clamp(20.0, 64.0).toDouble();
           return Stack(key: _rootKey, children: [
             Positioned.fill(
               child: DecoratedBox(
@@ -472,7 +476,10 @@ class GuidedTutorialScreenState extends State<GuidedTutorialScreen> with SingleT
                     child: Text('Klasik Okey\'de masaya per açılmaz.\nElindeki 14 taşı diz, son taşla bitir.',
                         textAlign: TextAlign.center, style: TextStyle(color: Colors.white.withValues(alpha: .7), fontWeight: FontWeight.w700)),
                   )
-                : Wrap(spacing: 10, runSpacing: 8, children: [
+                : LayoutBuilder(builder: (context, bc) => FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.topLeft,
+                    child: SizedBox(width: bc.maxWidth, child: Wrap(spacing: 10, runSpacing: 8, children: [
                     for (var i = 0; i < melds.length; i++)
                       DragTarget<String>(
                         key: keyFor('meld:$i'),
@@ -490,11 +497,11 @@ class GuidedTutorialScreenState extends State<GuidedTutorialScreen> with SingleT
                           ),
                         ),
                       ),
-                  ]),
+                  ])))),
           ),
         ),
         const SizedBox(width: 12),
-        Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+        Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
           Row(mainAxisSize: MainAxisSize.min, children: [
             Column(mainAxisSize: MainAxisSize.min, children: [
               GestureDetector(
@@ -522,7 +529,7 @@ class GuidedTutorialScreenState extends State<GuidedTutorialScreen> with SingleT
               const Text('DESTE', style: TextStyle(fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: 1, color: Color(0xFFFFE3A0))),
             ]),
           ]),
-          const SizedBox(height: 12),
+          const SizedBox(width: 12),
           _dropZone(script.mode == 'klasik' ? 'finish' : 'discard', tw),
         ]),
       ]),
@@ -548,8 +555,8 @@ class GuidedTutorialScreenState extends State<GuidedTutorialScreen> with SingleT
           duration: const Duration(milliseconds: 120),
           child: Container(
             key: Key('tut-$name'),
-            width: tw * 1.5,
-            height: tw * 1.7,
+            width: tw * 1.4,
+            height: tw * 1.6,
             alignment: Alignment.center,
             decoration: BoxDecoration(
               color: const Color(0x33000000),
