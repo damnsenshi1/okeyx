@@ -211,7 +211,9 @@ MeldFit fitMeldColumns(
       final cap = math.max(1, ((cellW - chipPad) / (tw + tileStep)).floor());
       final rowH = tw * aspect + rowExtra + gapY;
       final slots = packMeldColumns(lengths, cap: cap, cols: c);
-      final ok = meldSlotRows(slots) * rowH - gapY <= height + 1;
+      // En uzun per tüm sütunlara yayılsa bile tek satıra sığmalı (yoksa per
+      // kutusunda alt satıra kırılır, ör. dar çift alanında 3 / 3).
+      final ok = lengths.every((l) => l <= cap * c) && meldSlotRows(slots) * rowH - gapY <= height + 1;
       if (ok || tw <= minTw) return MeldFit(cols: c, tw: tw, slots: slots, cellW: cellW, rowH: rowH, fits: ok);
       tw = math.max(minTw, tw - .5);
     }
