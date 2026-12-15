@@ -759,7 +759,7 @@ class _YanciTableScreenState extends State<YanciTableScreen> {
         ),
         child: Row(children: [
           if (!rightSide) ...[
-            _seatAvatar(name, avatarUrl, av, active, total, oneTile, false),
+            _seatAvatar(name, avatarUrl, av, active, total, oneTile, online, false),
             const SizedBox(width: 7),
           ],
           Expanded(
@@ -784,22 +784,22 @@ class _YanciTableScreenState extends State<YanciTableScreen> {
           ),
           if (rightSide) ...[
             const SizedBox(width: 7),
-            _seatAvatar(name, avatarUrl, av, active, total, oneTile, true),
+            _seatAvatar(name, avatarUrl, av, active, total, oneTile, online, true),
           ],
         ]),
       ),
     );
   }
 
-  Widget _seatAvatar(String name, String? avatarUrl, double av, bool active, int total, bool oneTile, bool rightSide) =>
+  Widget _seatAvatar(String name, String? avatarUrl, double av, bool active, int total, bool oneTile, bool online, bool rightSide) =>
       Stack(clipBehavior: Clip.none, children: [
         if (active)
           ValueListenableBuilder<int>(valueListenable: _now, builder: (_, _, _) {
             final l = _secondsLeft;
-            return OkxAvatar(name: name, imageUrl: avatarUrl, size: av, ring: l > 0 ? l / total : null, online: true);
+            return OkxAvatar(name: name, imageUrl: avatarUrl, size: av, ring: l > 0 ? l / total : null, online: online);
           })
         else
-          OkxAvatar(name: name, imageUrl: avatarUrl, size: av, online: true),
+          OkxAvatar(name: name, imageUrl: avatarUrl, size: av, online: online),
         if (oneTile) Positioned(
           left: rightSide ? -4 : null,
           right: rightSide ? null : -4,
