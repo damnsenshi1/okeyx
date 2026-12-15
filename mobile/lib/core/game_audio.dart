@@ -100,7 +100,7 @@ class GameAudio {
     } catch(e){ debugPrint('OKEYX_AUDIO_POOL[$name/$asset] $e'); return null; }
   }
   static Future<void> prewarm({bool all=false}) async {
-    for(final n in const ['ui_tap','tile_pick','tile_drop','discard','take_left','turn','countdown','warning','game_start','pair_open','series_open','reward','win','lose','gift_whoosh','gift_tomato','gift_slipper','glass_break','shockwave','coin_shower']) { await _pool(n); }
+    for(final n in const ['ui_tap','tile_pick','tile_drop','discard','take_left','turn','countdown','warning','game_start','pair_open','series_open','reward','win','lose','win_match','lose_match','gift_whoosh','gift_tomato','gift_slipper','glass_break','shockwave','coin_shower']) { await _pool(n); }
   }
   /// Hediye sesleri artık önceden yüklenmez (60+ oynatıcı açıp telefonun ses
   /// sınırını dolduruyordu). İlk atışta havuz kurulur; sınır [_maxPools].
@@ -143,7 +143,7 @@ class GameAudio {
     final now=DateTime.now().millisecondsSinceEpoch;
     if(now-(_lastSfxAt[name]??0)<70)return false;
     _recentSfx.removeWhere((t)=>now-t>300);
-    final important=name=='turn'||name=='warning'||name=='countdown'||name.startsWith('win')||name=='lose';
+    final important=name=='turn'||name=='warning'||name=='countdown'||name.startsWith('win')||name.startsWith('lose');
     if(_recentSfx.length>=4&&!important)return false;
     _lastSfxAt[name]=now;_recentSfx.add(now);
     if(_lastSfxAt.length>200)_lastSfxAt.clear();

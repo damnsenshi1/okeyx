@@ -1,3 +1,8 @@
+OKEYX 1.1.28 (build 382)
+
+• Maç sonunda altın alan herkes (Turbo'da 2. de) "KAZANDIN!" görür ve kısa bir zafer fanfarı çalar.
+• Altın kaybedene "dıt dıt dııııt" üzgün ses çalar.
+
 OKEYX 1.1.26 (build 380)
 
 • Per alanı sade ve düzenli: seri alanı geniş solda, çift alanı dar sağda, her elde aynı. İki alanda taşlar aynı boyda; boş delikler yok, yalnız taşlar.
