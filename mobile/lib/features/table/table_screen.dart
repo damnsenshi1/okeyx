@@ -6735,6 +6735,15 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
         });
       }
     }
+    if (quickMatch) {
+      return _quickMatchWaitingOverlay(
+        players: players,
+        humanCount: humanCount,
+        occupiedCount: occupiedCount,
+        botCount: botCount,
+        tableReady: tableReady,
+      );
+    }
     // Royal Night bekleme odası: Boğaz gecesi arka planı, altın kenarlı mor
     // panel, ahşap-altın masa, çerçeveli avatarlar ve büyük hazır düğmesi.
     return ColoredBox(
@@ -6950,6 +6959,116 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
         decoration: BoxDecoration(color: Colors.white.withValues(alpha: .025), borderRadius: BorderRadius.circular(11), border: Border.all(color: Colors.white10)),
         child: Row(children: [Icon(icon, size: 13, color: color), const SizedBox(width: 4), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(label, style: const TextStyle(fontSize: 9.5, color: OkeyXColors.muted, fontWeight: FontWeight.w900)), Text(value, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w900))]))]),
       );
+
+  Widget _quickMatchWaitingOverlay({
+    required List<Map<String, dynamic>> players,
+    required int humanCount,
+    required int occupiedCount,
+    required int botCount,
+    required bool tableReady,
+  }) {
+    final entryFee = _integer(_state['entry_fee']);
+    final turbo = _state['turbo'] == true;
+    final variant = _isDuz ? 'KLASİK OKEY' : (_state['variant'] == 'fold' ? 'KATLAMALI' : 'KATLAMASIZ');
+    Map<String, dynamic> seatPlayer(int relative) {
+      final seat = (_viewerSeat + relative) % 4;
+      return players.firstWhere((p) => _integer(p['seat'], fallback: -1) == seat,
+        orElse: () => <String, dynamic>{'seat': seat, 'empty': true});
+    }
+    return ColoredBox(
+      color: const Color(0xFF102B45),
+      child: Stack(fit: StackFit.expand, children: [
+        OkxArt(OkxAssets.lobbyBackground, fit: BoxFit.cover, quality: FilterQuality.low,
+          placeholder: const DecoratedBox(decoration: okeyXBackdrop)),
+        const DecoratedBox(decoration: BoxDecoration(gradient: RadialGradient(
+          center: Alignment(0, -.08), radius: 1.15,
+          colors: [Color(0x5536A9D5), Color(0xCC061B32)],
+        ))),
+        Center(child: LayoutBuilder(builder: (context, constraints) {
+          final width = math.min(constraints.maxWidth, constraints.maxHeight * 2.15);
+          return SizedBox(width: width, height: constraints.maxHeight,
+            child: FittedBox(fit: BoxFit.contain, child: SizedBox(width: 1200, height: 560,
+              child: Stack(children: [
+                Positioned(left: 70, right: 70, top: 30, bottom: 26,
+                  child: Container(decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(34),
+                    border: Border.all(color: const Color(0x99D8B477), width: 7),
+                    gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
+                      colors: [Color(0xFF397DB9), Color(0xFF1D568D), Color(0xFF16416F)]),
+                    boxShadow: const [BoxShadow(color: Color(0x88000000), blurRadius: 30, offset: Offset(0, 16))],
+                  ))),
+                Positioned(left: 535, top: 8, child: _waitingSeat(seatPlayer(2), rel: 2)),
+                Positioned(left: 4, top: 220, child: _waitingSeat(seatPlayer(3), rel: 3)),
+                Positioned(right: 4, top: 220, child: _waitingSeat(seatPlayer(1), rel: 1)),
+                Positioned(left: 535, bottom: 0, child: _waitingSeat(seatPlayer(0), mine: true, rel: 0)),
+                Positioned(left: 330, top: 145, width: 540, child: Container(
+                  padding: const EdgeInsets.fromLTRB(28, 22, 28, 20),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(28),
+                    gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter,
+                      colors: [Color(0xFFF8FCFF), Color(0xFFDCEAF5)]),
+                    border: Border.all(color: const Color(0xFFE8C477), width: 3),
+                    boxShadow: const [
+                      BoxShadow(color: Color(0x99000000), blurRadius: 28, offset: Offset(0, 12)),
+                      BoxShadow(color: Color(0x55FFFFFF), blurRadius: 10, spreadRadius: 1),
+                    ],
+                  ),
+                  child: Column(mainAxisSize: MainAxisSize.min, children: [
+                    Container(padding: const EdgeInsets.symmetric(horizontal: 34, vertical: 8),
+                      decoration: BoxDecoration(borderRadius: BorderRadius.circular(18),
+                        gradient: const LinearGradient(colors: [Color(0xFF4E91C8), Color(0xFF235B91)])),
+                      child: const Text('HIZLI OYUN', style: TextStyle(fontSize: 25, fontWeight: FontWeight.w900,
+                        color: Colors.white, letterSpacing: 1.2))),
+                    const SizedBox(height: 12),
+                    Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                      const Icon(Icons.monetization_on_rounded, color: Color(0xFFE6A52B), size: 32),
+                      const SizedBox(width: 8),
+                      Text(okxFormat(entryFee), style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w900,
+                        color: Color(0xFFB96726))),
+                    ]),
+                    const SizedBox(height: 7),
+                    ValueListenableBuilder<int>(valueListenable: _nowMsNotifier, builder: (context, now, _) {
+                      final deadline = _integer(_state['quick_fill_at_ms']);
+                      final seconds = deadline > 0 ? ((deadline - now) / 1000).ceil().clamp(0, 15) : 0;
+                      final message = tableReady ? 'Oyuncular hazır, oyun başlatılıyor'
+                        : seconds > 0 ? 'Diğer oyuncuların hazırlanması bekleniyor ($seconds sn)'
+                        : 'Diğer oyuncuların hazırlanması bekleniyor';
+                      return Text(message, textAlign: TextAlign.center,
+                        style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900, color: Color(0xFF263E55)));
+                    }),
+                    const SizedBox(height: 13),
+                    Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                      _quickWaitChip(variant), const SizedBox(width: 8),
+                      _quickWaitChip(turbo ? 'TURBO' : 'NORMAL'), const SizedBox(width: 8),
+                      _quickWaitChip(_state['assisted'] == false ? 'YARDIMSIZ' : 'YARDIMLI'),
+                    ]),
+                    const SizedBox(height: 12),
+                    Text('$humanCount oyuncu • $occupiedCount/4 koltuk\${botCount > 0 ? ' • $botCount bot' : ''}',
+                      style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: Color(0xFF597187))),
+                  ]),
+                )),
+                Positioned(right: 92, top: 42, child: GestureDetector(
+                  onTap: _busy ? null : _leaveWaitingRoom,
+                  child: Container(padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 9),
+                    decoration: BoxDecoration(color: const Color(0xCC142D46), borderRadius: BorderRadius.circular(20),
+                      border: Border.all(color: const Color(0x88E8C477))),
+                    child: const Row(mainAxisSize: MainAxisSize.min, children: [
+                      Icon(Icons.close_rounded, color: Colors.white, size: 18), SizedBox(width: 5),
+                      Text('İPTAL', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 12)),
+                    ]))),
+                ),
+              ])))); 
+        })),
+      ]),
+    );
+  }
+
+  Widget _quickWaitChip(String label) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 7),
+    decoration: BoxDecoration(color: const Color(0xFFD0E1EF), borderRadius: BorderRadius.circular(18),
+      border: Border.all(color: const Color(0xFFB5CBDD))),
+    child: Text(label, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: Color(0xFF526E85))),
+  );
 
   Widget _waitingSeat(Map<String, dynamic> player, {bool mine = false, int rel = 0}) {
     final bot = player['bot'] == true;
