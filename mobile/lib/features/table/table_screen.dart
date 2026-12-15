@@ -90,6 +90,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
   static const int _rackRows = 2;
   static const int _rackSlotCount = _rackCols * _rackRows;
 
+  final GlobalKey _surfaceKey = GlobalKey();
   final GlobalKey _rackKey = GlobalKey();
   final List<String?> _rackSlots = List<String?>.filled(_rackSlotCount, null);
   final List<GlobalKey> _rackSlotKeys =
@@ -553,6 +554,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
           final hint = _leftHint();
           final gap = f.s(8);
           return Stack(
+            key: _surfaceKey,
             clipBehavior: Clip.none,
             children: [
               Positioned.fill(child: RepaintBoundary(child: OkxFelt(theme: _feltTheme, photo: true))),
@@ -1773,9 +1775,46 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
 
   List<Widget> _chatBubbleWidgets(_Frame f) {
     final widgets = <Widget>[];
+    final surfaceObject = _surfaceKey.currentContext?.findRenderObject();
+    final surface = surfaceObject is RenderBox && surfaceObject.hasSize ? surfaceObject : null;
     for (final entry in _chatBubbles.entries) {
-      final relative = (entry.key - _viewerSeat + 4) % 4;
-      final bubble = _tableChatBubble(entry.value, relative);
+      final seat = entry.key;
+      final relative = (seat - _viewerSeat + 4) % 4;
+      final bubbleWidth = f.s(200).clamp(120.0, 200.0).toDouble();
+      final bubbleHeight = f.s(48).clamp(36.0, 48.0).toDouble();
+      final avatarObject = _avatarKeys[seat]?.currentContext?.findRenderObject();
+      if (surface != null && avatarObject is RenderBox && avatarObject.hasSize && avatarObject.attached) {
+        try {
+          final avatarOrigin = avatarObject.localToGlobal(Offset.zero);
+          final avatarTopLeft = surface.globalToLocal(avatarOrigin);
+          final avatarRect = avatarTopLeft & avatarObject.size;
+          // Sohbet balonu her zaman oyuncunun avatarına bağlıdır. Alt ve üst
+          // koltuklarda dikey, yan koltuklarda yatay konumlanır; ekran dışına
+          // çıkarsa otomatik olarak güvenli alana çekilir.
+          var left = switch (relative) {
+            1 => avatarRect.left - bubbleWidth - 10,
+            3 => avatarRect.right + 10,
+            _ => avatarRect.center.dx - bubbleWidth / 2,
+          };
+          var top = switch (relative) {
+            0 => avatarRect.top - bubbleHeight - 12,
+            2 => avatarRect.bottom + 12,
+            _ => avatarRect.center.dy - bubbleHeight / 2,
+          };
+          left = left.clamp(4.0, math.max(4.0, surface.size.width - bubbleWidth - 4)).toDouble();
+          top = top.clamp(4.0, math.max(4.0, surface.size.height - bubbleHeight - 4)).toDouble();
+          widgets.add(Positioned(
+            left: left,
+            top: top,
+            child: _tableChatBubble(entry.value, relative, maxWidth: bubbleWidth),
+          ));
+          continue;
+        } catch (_) {
+          // Avatar henüz layout almadıysa aşağıdaki oran tabanlı yedek kullanılır.
+        }
+      }
+      // İlk frame / profil anahtarı henüz hazır değilse güvenli yedek konum.
+      final bubble = _tableChatBubble(entry.value, relative, maxWidth: bubbleWidth);
       switch (relative) {
         case 0:
           widgets.add(Positioned(left: f.x(96), top: f.y(300), child: bubble));
@@ -1794,7 +1833,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     return widgets;
   }
 
-  Widget _tableChatBubble(String text, int relative) {
+  Widget _tableChatBubble(String text, int relative, {double maxWidth = 200}) {
     const bg = Color(0xF7F4EAD2);
     var tailAlign = Alignment.bottomCenter;
     var tailOffset = const Offset(0, 5);
@@ -1816,7 +1855,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
         builder: (context, v, child) => Transform.scale(scale: v, child: child),
         child: Stack(clipBehavior: Clip.none, children: [
           ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 200),
+            constraints: BoxConstraints(maxWidth: maxWidth),
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
               decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(13), boxShadow: const [BoxShadow(color: Colors.black38, blurRadius: 8, offset: Offset(0, 3))]),
