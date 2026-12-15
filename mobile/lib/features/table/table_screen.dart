@@ -1803,10 +1803,21 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
           };
           left = left.clamp(4.0, math.max(4.0, surface.size.width - bubbleWidth - 4)).toDouble();
           top = top.clamp(4.0, math.max(4.0, surface.size.height - bubbleHeight - 4)).toDouble();
+          final bubbleAlignment = switch (relative) {
+            1 => Alignment.centerRight,
+            3 => Alignment.centerLeft,
+            _ => Alignment.center,
+          };
           widgets.add(Positioned(
             left: left,
             top: top,
-            child: _tableChatBubble(entry.value, relative, maxWidth: bubbleWidth),
+            child: SizedBox(
+              width: bubbleWidth,
+              child: Align(
+                alignment: bubbleAlignment,
+                child: _tableChatBubble(entry.value, relative, maxWidth: bubbleWidth),
+              ),
+            ),
           ));
           continue;
         } catch (_) {
