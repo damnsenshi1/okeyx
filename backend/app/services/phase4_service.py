@@ -1277,6 +1277,12 @@ class Phase4Service:
             # Salon yalnız kazanılmış bakiye ile oynanır: gerçek altın havuzu ayrılır,
             # motor salon bakiyesi üzerinde çalışır, bitince gerçek altın geri konur.
             self._salon_ensure(a);_real_chips=int(a.get("chips",0));a["chips"]=int(a["salon_chips"])
+            # Salon ve masa bakiyeleri birbirinden bağımsızdır. Motor geçici olarak
+            # salon bakiyesini "chips" alanında kullanırken masa giriş ücretleri için
+            # ayrılmış kilitler bu geçici bakiyeye uygulanmamalıdır. Kilitleri yalnızca
+            # bu işlem süresince devre dışı bırak; işlem sonunda aynen geri yükle.
+            _match_locks=a.get("match_locks")
+            a["match_locks"]={}
             # Geçici takas sırasında diske/Supabase'e yazılmasın: _save sonda tek sefer çağrılır.
             _orig_save=self.store._save;self.store._save=lambda:None
             try:
@@ -1284,6 +1290,10 @@ class Phase4Service:
             finally:
                 self.store._save=_orig_save
                 a["salon_chips"]=max(0,int(a.get("chips",0)));a["chips"]=_real_chips
+                if _match_locks is None:
+                    a.pop("match_locks",None)
+                else:
+                    a["match_locks"]=_match_locks
             if game=="slot" and isinstance(out,dict) and out.get("ok",True) is not False and "multiplier" in out:
                 try:
                     from .food import on_slot as _food_on_slot
