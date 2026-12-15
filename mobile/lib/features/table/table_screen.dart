@@ -7912,9 +7912,11 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     final winningSeats = _list(settlement['winner_seats']).map((e) => _integer(e)).toSet();
     // 101: maçta kimse açmadıysa masa ücretleri iade edilir (kazanan/kaybeden yok).
     final refunded = finished && const {'refund_nobody_opened', 'refund_tie'}.contains('${settlement['result_kind']}');
-    final viewerWon = finished && !refunded && (winningSeats.isNotEmpty ? winningSeats.contains(viewerSeat) : viewerRank <= 2);
+    // Maç sonu: altın alan herkes (Turbo'da 1. ve 2.) KAZANDIN görür; altın
+    // kaybeden KAYBETTİN. Sonuç kaydı yoksa yalnız 1. kazanır.
+    final viewerWon = finished && !refunded && (viewerDelta > 0 || winningSeats.contains(viewerSeat) || (settlement.isEmpty && viewerRank <= 1));
     if (finished && !refunded) {
-      unawaited(GameAudio.sfx(viewerWon ? 'win' : 'lose', enabled: _soundEnabled, volume: .70));
+      unawaited(GameAudio.sfx(viewerWon ? 'win_match' : 'lose_match', enabled: _soundEnabled, volume: viewerWon ? .80 : .75));
       if (viewerWon && viewerDelta > 0) {
         Future<void>.delayed(const Duration(milliseconds: 650), () => unawaited(GameAudio.sfx('coin_shower', enabled: _soundEnabled, volume: .7)));
       }
@@ -9096,7 +9098,8 @@ class _RoundResultDialogState extends State<_RoundResultDialog> {
     // Eşli oyunda birinci gelen eşinse yine "Kazandın"; tekli oyunda yalnızca birinci kazanır.
     final teamWon = mine['team'] != null && top['team'] != null && '${mine['team']}' == '${top['team']}';
     final firstPlace = myRank <= 1 || teamWon;
-    final won = widget.title.contains('KAZANDIN') && (!widget.matchFinished || firstPlace);
+    // Maç sonunda altın alan (Turbo'da 2. de) kazanmış sayılır.
+    final won = widget.title.contains('KAZANDIN') && (!widget.matchFinished || firstPlace || viewerDelta > 0);
     final placed = !won && widget.matchFinished && myRank > 1 && viewerDelta > 0;
     final lost = !won && !placed && (widget.title.contains('KAYBETTİN') || (widget.matchFinished && viewerDelta < 0));
     final heroName = '${(won ? mine['name'] : (widget.rows.isNotEmpty ? widget.rows.first['name'] : mine['name'])) ?? 'Oyuncu'}';
