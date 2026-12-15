@@ -61,3 +61,23 @@ def test_canak_charged_once_per_hand(tmp_path, monkeypatch):
     assert m['canak_pot'] == 1000
     game._table_canak(r.state.room_id, r, m, {'joker_finish': False}, 0)
     assert m['canak_pot'] == 1000
+
+
+def test_pair_finish_breaks_canak(tmp_path, monkeypatch):
+    monkeypatch.setattr('app.services.phase4_service.Phase4Service._active_events', lambda self, now=None: [])
+    s, r, m = _setup(tmp_path, monkeypatch)
+    m['canak_pot'] = 4000
+    before = s.get('p2')['chips']
+    game._table_canak(r.state.room_id, r, m, {'joker_finish': False, 'pair_finish': True}, 1)
+    assert m['canak_pot'] == 0
+    assert m['canak_last']['amount'] == 5000 and m['canak_last']['seat'] == 1
+    assert m['canak_last']['kind'] == 'cift'
+    assert s.get('p2')['chips'] == before - 500 + 5000
+    st = game._state(r.state.room_id, 1)
+    assert st['canak']['pot'] == 0 and st['canak']['last']['kind'] == 'cift'
+
+
+def test_state_includes_viewer_seat_for_result_animation(tmp_path, monkeypatch):
+    _, r, _ = _setup(tmp_path, monkeypatch)
+    state = game._state(r.state.room_id, 1)
+    assert state['viewer_seat'] == 1

@@ -416,6 +416,8 @@ def _chat_rate_limit(m:dict,token:str,kind:str):
 def _state(room_id:str,viewer:int)->dict:
     room=ROOMS[room_id];m=_ensure_meta(room_id,legacy=True)
     state=room.public_state(viewer)
+    # İstemcinin bitiş animasyonunda kazananı kendi koltuğuyla karşılaştırabilmesi için.
+    state['viewer_seat']=int(viewer)
     for p in state['players']:
         seat=p['seat']
         pid=m['player_ids'].get(seat)
