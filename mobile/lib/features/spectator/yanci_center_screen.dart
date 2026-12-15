@@ -735,6 +735,7 @@ class _YanciTableScreenState extends State<YanciTableScreen> {
   Widget _seatCard(Map<String, dynamic> player, double cardH) {
     if (player.isEmpty) return const SizedBox.shrink();
     final seat = _integer(player['seat']);
+    final rightSide = seat == 1;
     final active = seat == _integer(_state['current_seat']) && _state['started'] == true;
     final selected = _popup == 'totem' && seat == _targetSeat;
     final name = '${player['name'] ?? 'Oyuncu'}';
@@ -749,7 +750,7 @@ class _YanciTableScreenState extends State<YanciTableScreen> {
     return GestureDetector(
       onTap: () => setState(() => _targetSeat = seat),
       child: Container(
-        padding: const EdgeInsets.fromLTRB(3, 3, 10, 3),
+        padding: rightSide ? const EdgeInsets.fromLTRB(10, 3, 3, 3) : const EdgeInsets.fromLTRB(3, 3, 10, 3),
         decoration: BoxDecoration(
           gradient: LinearGradient(begin: Alignment.centerLeft, end: Alignment.centerRight, colors: active ? const [Color(0xF21D513A), Color(0xF20B241B)] : const [Color(0xF21B382B), Color(0xF20B1D16)]),
           borderRadius: BorderRadius.circular(cardH / 2),
@@ -757,36 +758,55 @@ class _YanciTableScreenState extends State<YanciTableScreen> {
           boxShadow: [const BoxShadow(color: Color(0x99000000), blurRadius: 10, offset: Offset(0, 4)), if (active) BoxShadow(color: OkeyXColors.neon.withValues(alpha: .35), blurRadius: 14)],
         ),
         child: Row(children: [
-          Stack(clipBehavior: Clip.none, children: [
-            if (active)
-              ValueListenableBuilder<int>(valueListenable: _now, builder: (_, _, _) {
-                final l = _secondsLeft;
-                return OkxAvatar(name: name, imageUrl: avatarUrl, size: av, ring: l > 0 ? l / total : null, online: online);
-              })
-            else
-              OkxAvatar(name: name, imageUrl: avatarUrl, size: av, online: online),
-            if (oneTile) Positioned(right: -4, top: -4, child: _miniTag(Icons.priority_high_rounded, OkeyXColors.danger)),
-          ]),
-          const SizedBox(width: 7),
+          if (!rightSide) ...[
+            _seatAvatar(name, avatarUrl, av, active, total, oneTile, false),
+            const SizedBox(width: 7),
+          ],
           Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
-              Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: (cardH * .3).clamp(10.0, 14.0).toDouble(), height: 1.1, fontWeight: FontWeight.w900, color: Colors.white)),
-              Text.rich(
-                TextSpan(children: [
-                  TextSpan(text: '${_integer(player['hand_count'])} taş • '),
-                  TextSpan(text: status, style: TextStyle(color: opened ? OkeyXColors.neon : null, fontWeight: FontWeight.w900)),
-                  if (score != 0) TextSpan(text: ' • ${score > 0 ? '+' : ''}$score'),
-                ]),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: (cardH * .23).clamp(8.5, 11.5).toDouble(), height: 1.1, color: Colors.white70, fontWeight: FontWeight.w700),
-              ),
-            ]),
+            child: Column(
+              crossAxisAlignment: rightSide ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: rightSide ? TextAlign.right : TextAlign.left, style: TextStyle(fontSize: (cardH * .3).clamp(10.0, 14.0).toDouble(), height: 1.1, fontWeight: FontWeight.w900, color: Colors.white)),
+                Text.rich(
+                  TextSpan(children: [
+                    TextSpan(text: '${_integer(player['hand_count'])} taş • '),
+                    TextSpan(text: status, style: TextStyle(color: opened ? OkeyXColors.neon : null, fontWeight: FontWeight.w900)),
+                    if (score != 0) TextSpan(text: ' • ${score > 0 ? '+' : ''}$score'),
+                  ]),
+                  maxLines: 1,
+                  textAlign: rightSide ? TextAlign.right : TextAlign.left,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: (cardH * .23).clamp(8.5, 11.5).toDouble(), height: 1.1, color: Colors.white70, fontWeight: FontWeight.w700),
+                ),
+              ],
+            ),
           ),
+          if (rightSide) ...[
+            const SizedBox(width: 7),
+            _seatAvatar(name, avatarUrl, av, active, total, oneTile, true),
+          ],
         ]),
       ),
     );
   }
+
+  Widget _seatAvatar(String name, String? avatarUrl, double av, bool active, int total, bool oneTile, bool rightSide) =>
+      Stack(clipBehavior: Clip.none, children: [
+        if (active)
+          ValueListenableBuilder<int>(valueListenable: _now, builder: (_, _, _) {
+            final l = _secondsLeft;
+            return OkxAvatar(name: name, imageUrl: avatarUrl, size: av, ring: l > 0 ? l / total : null, online: true);
+          })
+        else
+          OkxAvatar(name: name, imageUrl: avatarUrl, size: av, online: true),
+        if (oneTile) Positioned(
+          left: rightSide ? -4 : null,
+          right: rightSide ? null : -4,
+          top: -4,
+          child: _miniTag(Icons.priority_high_rounded, OkeyXColors.danger),
+        ),
+      ]);
 
   Widget _miniTag(IconData icon, Color color) => Container(
         width: 16,
