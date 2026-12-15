@@ -104,6 +104,23 @@ def test_slot_spin_through_service_never_breaks(env, tmp_path):
         assert set(out.get('food_chest', {})) <= {'pet_food', 'feed'}
     assert s.get('a')['chips'] == 100_000  # gerçek altın değişmez
 
+def test_slot_uses_salon_balance_without_spending_or_blocking_table_wallet(env):
+    s, _ = env
+    svc = Phase4Service(s)
+    account = s._data['accounts']['a']
+    account['salon_chips'] = 1_000
+    account['match_locks'] = {'active_table': {'amount': 90_000, 'until': 4_000_000_000}}
+    original_locks = {'active_table': {'amount': 90_000, 'until': 4_000_000_000}}
+
+    out = svc.play_side_game('a', 'slot', wager=100, active_lines=[1])
+
+    assert out.get('ok') is True
+    saved = s.get('a')
+    assert saved['chips'] == 100_000  # masa/normal altın bakiyesi değişmez
+    assert saved['match_locks'] == original_locks  # masa giriş kilidi aynen korunur
+    assert saved['salon_chips'] == out['wallet']['salon_chips']
+    assert saved['salon_chips'] == 1_000 - 100 + int(out.get('payout_coins', 0))
+
 
 def test_feed_uses_food_and_auto_free(env):
     s, fw = env
