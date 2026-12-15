@@ -1834,7 +1834,8 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
   }
 
   Widget _tableChatBubble(String text, int relative, {double maxWidth = 200}) {
-    const bg = Color(0xF7F4EAD2);
+    const bg = Color(0xFFF3E8C8);
+    const edge = Color(0xFFE2B64F);
     var tailAlign = Alignment.bottomCenter;
     var tailOffset = const Offset(0, 5);
     if (relative == 1) {
@@ -1858,8 +1859,8 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
             constraints: BoxConstraints(maxWidth: maxWidth),
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
-              decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(13), boxShadow: const [BoxShadow(color: Colors.black38, blurRadius: 8, offset: Offset(0, 3))]),
-              child: Text(text, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xFF1C1237), fontSize: 11.5, fontWeight: FontWeight.w700)),
+              decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(13), border: Border.all(color: edge, width: 1.2), boxShadow: const [BoxShadow(color: Colors.black45, blurRadius: 9, offset: Offset(0, 3)), BoxShadow(color: Color(0x22E2B64F), blurRadius: 8)]),
+              child: Text(text, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xFF173A29), fontSize: 11.5, fontWeight: FontWeight.w800)),
             ),
           ),
           Positioned.fill(
@@ -1867,7 +1868,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
               alignment: tailAlign,
               child: Transform.translate(
                 offset: tailOffset,
-                child: Transform.rotate(angle: .785398, child: const SizedBox(width: 10, height: 10, child: ColoredBox(color: bg))),
+                child: Transform.rotate(angle: .785398, child: Container(width: 10, height: 10, decoration: BoxDecoration(color: bg, border: Border.all(color: edge, width: 1)))),
               ),
             ),
           ),
