@@ -68,7 +68,7 @@ class _YanciCenterScreenState extends State<YanciCenterScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        backgroundColor: const Color(0xFF0E091B),
+        backgroundColor: const Color(0xFF071B14),
         body: OkxRoom(
           child: SafeArea(
             child: Column(children: [
@@ -135,7 +135,7 @@ class _YanciCenterScreenState extends State<YanciCenterScreen> {
         child: Ink(
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xF11C1237), Color(0xF2150D2A), Color(0xFA0B0717)]),
+            gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xF21C3B2C), Color(0xF20E241A), Color(0xFA071711)]),
             borderRadius: BorderRadius.circular(20),
             border: Border.all(color: turbo ? OkeyXColors.gold.withValues(alpha: .48) : OkeyXColors.ruby.withValues(alpha: .32)),
             boxShadow: const [BoxShadow(color: Color(0x55000000), blurRadius: 16, offset: Offset(0, 7))],
@@ -434,7 +434,7 @@ class _YanciTableScreenState extends State<YanciTableScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        backgroundColor: const Color(0xFF12062E),
+        backgroundColor: const Color(0xFF071B14),
         body: _loading
             ? const Center(child: CircularProgressIndicator())
             : _state.isEmpty
@@ -572,14 +572,14 @@ class _YanciTableScreenState extends State<YanciTableScreen> {
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(th * .22),
         // Altın kakmalı cilalı kenar.
-        gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFFE6A8), Color(0xFFD9A441), Color(0xFF8C5A1C), Color(0xFFE8B95C)], stops: [0, .35, .7, 1]),
+        gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFFE9A8), Color(0xFFD9A441), Color(0xFF80501B), Color(0xFFE8B95C)], stops: [0, .35, .7, 1]),
         boxShadow: const [BoxShadow(color: Color(0x99000000), blurRadius: 18, offset: Offset(0, 8))],
       ),
       padding: EdgeInsets.all(rim),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(th * .22 - rim * .6),
         child: Stack(children: [
-          Positioned.fill(child: OkxFelt(theme: 'cloth_royal', borderRadius: BorderRadius.circular(th * .22 - rim * .6))),
+          Positioned.fill(child: OkxFelt(theme: 'cloth_emerald', borderRadius: BorderRadius.circular(th * .22 - rim * .6))),
           // Ortada silik OKEYX amblemi.
           Positioned.fill(
             child: IgnorePointer(
@@ -612,18 +612,29 @@ class _YanciTableScreenState extends State<YanciTableScreen> {
   Widget _discardSlot(int seat) {
     final tile = _map(_map(_state['discards'])['$seat']);
     final active = _state['started'] == true && _integer(_state['current_seat']) == (seat + 1) % 4;
-    return Container(
+    final edge = active ? OkeyXColors.neon : const Color(0x99E7BD69);
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 180),
       padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
-        color: const Color(0x33000000),
-        borderRadius: BorderRadius.circular(7),
-        border: Border.all(color: active ? OkeyXColors.neon.withValues(alpha: .55) : const Color(0x55FFE6A8), width: 1),
+        gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xB9274935), Color(0xCC071A12)]),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: edge.withValues(alpha: active ? .95 : .7), width: active ? 1.6 : 1),
+        boxShadow: [
+          const BoxShadow(color: Color(0x88000000), blurRadius: 7, offset: Offset(0, 3)),
+          if (active) BoxShadow(color: OkeyXColors.neon.withValues(alpha: .28), blurRadius: 10),
+        ],
       ),
       child: tile.isEmpty
-          ? const SizedBox.expand()
+          ? Center(child: Container(
+              width: 5, height: 5,
+              decoration: BoxDecoration(color: const Color(0x66E7BD69), shape: BoxShape.circle, boxShadow: [BoxShadow(color: const Color(0xFFE7BD69).withValues(alpha: .25), blurRadius: 4)]),
+            ))
           : AnimatedSwitcher(
               duration: const Duration(milliseconds: 220),
-              transitionBuilder: (c, a) => FadeTransition(opacity: a, child: ScaleTransition(scale: Tween(begin: 1.25, end: 1.0).animate(CurvedAnimation(parent: a, curve: Curves.easeOutCubic)), child: c)),
+              switchInCurve: Curves.easeOutBack,
+              switchOutCurve: Curves.easeIn,
+              transitionBuilder: (c, a) => FadeTransition(opacity: a, child: ScaleTransition(scale: Tween(begin: 1.18, end: 1.0).animate(CurvedAnimation(parent: a, curve: Curves.easeOutCubic)), child: c)),
               child: SizedBox.expand(key: ValueKey('${tile['id']}'), child: TileWidget(tile: _tile(tile))),
             ),
     );
@@ -740,7 +751,7 @@ class _YanciTableScreenState extends State<YanciTableScreen> {
       child: Container(
         padding: const EdgeInsets.fromLTRB(3, 3, 10, 3),
         decoration: BoxDecoration(
-          gradient: LinearGradient(colors: active ? const [Color(0xF2163A2C), Color(0xF20E1424)] : const [Color(0xF22A1756), Color(0xF2140A2C)]),
+          gradient: LinearGradient(begin: Alignment.centerLeft, end: Alignment.centerRight, colors: active ? const [Color(0xF21D513A), Color(0xF20B241B)] : const [Color(0xF21B382B), Color(0xF20B1D16)]),
           borderRadius: BorderRadius.circular(cardH / 2),
           border: Border.all(color: selected ? OkeyXColors.gold : active ? OkeyXColors.neon : const Color(0xAAE9C277), width: selected || active ? 2 : 1.2),
           boxShadow: [const BoxShadow(color: Color(0x99000000), blurRadius: 10, offset: Offset(0, 4)), if (active) BoxShadow(color: OkeyXColors.neon.withValues(alpha: .35), blurRadius: 14)],
@@ -813,7 +824,7 @@ class _YanciTableScreenState extends State<YanciTableScreen> {
   Widget _popupPanel() => Container(
         padding: const EdgeInsets.fromLTRB(9, 6, 9, 8),
         decoration: BoxDecoration(
-          gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFA2A1852), Color(0xFA140B2C)]),
+          gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFA214633), Color(0xFA0B2118)]),
           borderRadius: BorderRadius.circular(16),
           border: Border.all(color: OkeyXColors.gold.withValues(alpha: .6), width: 1.2),
           boxShadow: const [BoxShadow(color: Color(0xAA000000), blurRadius: 18, offset: Offset(0, 8))],
@@ -869,7 +880,7 @@ class _YanciTableScreenState extends State<YanciTableScreen> {
     return Container(
       margin: const EdgeInsets.fromLTRB(0, 6, 6, 6),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xF2241548), Color(0xF2120B26), Color(0xF20A0617)]),
+        gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xF21C3B2C), Color(0xF20E241A), Color(0xF2071711)]),
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: OkeyXColors.gold.withValues(alpha: .6), width: 1.3),
         boxShadow: const [BoxShadow(color: Color(0x88000000), blurRadius: 14)],
