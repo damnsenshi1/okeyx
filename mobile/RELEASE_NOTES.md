@@ -1,4 +1,5 @@
-OKEYX 1.1.28 (build 382)
+OKEYX 1.1.29 (build 383)
 
-• Maç sonunda altın alan herkes (Turbo'da 2. de) "KAZANDIN!" görür ve kısa bir zafer fanfarı çalar.
-• Altın kaybedene "dıt dıt dııııt" üzgün ses çalar.
+• Hızlı Oyun eşleşme bekleme ekranı yenilendi; eşleşme süreci daha anlaşılır ve akıcı.
+• Oyun masası ve izleyici ekranlarının yerleşimi, taş/per görünümü ve okunabilirliği iyileştirildi.
+• Seri/per alanları ve özel oda bekleme akışı korunmuştur.
