@@ -7043,7 +7043,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
                       _quickWaitChip(_state['assisted'] == false ? 'YARDIMSIZ' : 'YARDIMLI'),
                     ]),
                     const SizedBox(height: 12),
-                    Text('$humanCount oyuncu • $occupiedCount/4 koltuk\${botCount > 0 ? ' • $botCount bot' : ''}',
+                    Text('$humanCount oyuncu • $occupiedCount/4 koltuk${botCount > 0 ? ' • $botCount bot' : ''}',
                       style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: Color(0xFF597187))),
                   ]),
                 )),
