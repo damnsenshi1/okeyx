@@ -1,3 +1,4 @@
+import '../design/store_art.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -150,7 +151,16 @@ class OkxFelt extends StatelessWidget {
               image: DecorationImage(image: _felt, repeat: ImageRepeat.repeat, scale: 1.4),
             ),
           );
-    final filter = tint != null ? ColorFilter.mode(tint!, BlendMode.hue) : okxFeltFilter(theme);
+    // Aralık 2026 paketi örtüleri gerçek kumaş görseliyle çizilir (renk filtresi yok);
+    // taşlar okunur kalsın diye hafif karartılır.
+    final packCloth = theme.startsWith('cloth_') ? storeArt(theme) : null;
+    if (packCloth != null) {
+      base = Stack(fit: StackFit.expand, children: [
+        Image.asset(packCloth, fit: BoxFit.cover, filterQuality: FilterQuality.medium, gaplessPlayback: true, errorBuilder: (_, __, ___) => const ColoredBox(color: OkeyXColors.felt)),
+        const DecoratedBox(decoration: BoxDecoration(gradient: RadialGradient(radius: 1.1, colors: [Color(0x14000000), Color(0x66000000)]))),
+      ]);
+    }
+    final filter = packCloth != null ? null : (tint != null ? ColorFilter.mode(tint!, BlendMode.hue) : okxFeltFilter(theme));
     if (filter != null) {
       base = ColorFiltered(colorFilter: filter, child: base);
     }

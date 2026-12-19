@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../core/app_theme.dart';
 import '../../core/live_hub.dart';
 import '../../design/okx_assets.dart';
+import '../../design/store_art.dart';
 import '../../widgets/chat_feed.dart';
 import '../../widgets/okx_ds.dart';
 import '../../widgets/okx_kit.dart';
@@ -197,7 +198,9 @@ class _DmInboxScreenState extends State<DmInboxScreen> {
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
-                if (cos['badge'] is Map) Text('${(cos['badge'] as Map)['emoji'] ?? ''} ', style: const TextStyle(fontSize: 13)),
+                if (cos['badge'] is Map && storeArt('${(cos['badge'] as Map)['id'] ?? ''}') != null)
+                  Padding(padding: const EdgeInsets.only(right: 4), child: Image.asset(storeArt('${(cos['badge'] as Map)['id']}')!, width: 18, height: 18))
+                else if (cos['badge'] is Map) Text('${(cos['badge'] as Map)['emoji'] ?? ''} ', style: const TextStyle(fontSize: 13)),
                 Flexible(child: chatName(name, nameColor == 'null' ? null : nameColor, size: 14)),
                 const Spacer(),
                 Text(_ago((r['updated_at'] as num?)?.toInt() ?? 0), style: const TextStyle(fontSize: 10.5, color: Colors.white38)),

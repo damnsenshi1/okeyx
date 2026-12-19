@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
+import '../design/store_art.dart';
 import 'gift_art.dart';
 
 /// Bitiş (victory_fx) ve masa giriş (spawn_fx) efektleri. Masada ve
@@ -141,13 +142,41 @@ class _CosmeticFxState extends State<CosmeticFx> with SingleTickerProviderStateM
   @override
   Widget build(BuildContext context) {
     final spec = widget.kind == 'spawn' ? CosmeticFxSpec.spawn(widget.id) : CosmeticFxSpec.victory(widget.id);
-    return IgnorePointer(
-      child: RepaintBoundary(
-        child: CustomPaint(
-          size: Size.infinite,
-          painter: _CosmeticFxPainter(kind: widget.kind, spec: spec, anim: _c, seed: widget.id.hashCode, reduced: widget.reduced),
-        ),
+    final particles = RepaintBoundary(
+      child: CustomPaint(
+        size: Size.infinite,
+        painter: _CosmeticFxPainter(kind: widget.kind, spec: spec, anim: _c, seed: widget.id.hashCode, reduced: widget.reduced),
       ),
+    );
+    // Aralık 2026 paketi: görselli efektler (giriş halkası / zafer amblemi)
+    // parçacıkların önünde büyüyüp parlayarak belirir, sonra söner.
+    final art = storeArt(widget.id);
+    if (art == null) return IgnorePointer(child: particles);
+    final isSpawn = widget.kind == 'spawn';
+    return IgnorePointer(
+      child: Stack(fit: StackFit.expand, children: [
+        particles,
+        AnimatedBuilder(
+          animation: _c,
+          builder: (context, child) {
+            final v = _c.value;
+            final inT = Curves.easeOutBack.transform((v / .28).clamp(0.0, 1.0));
+            final out = v < .72 ? 1.0 : (1 - (v - .72) / .28).clamp(0.0, 1.0);
+            final scale = (isSpawn ? .55 : .35) + inT * (isSpawn ? .5 : .7) + (widget.reduced ? 0 : math.sin(v * math.pi * 3) * .02);
+            return Opacity(
+              opacity: (inT.clamp(0.0, 1.0) * out).toDouble(),
+              child: Transform.rotate(angle: isSpawn && !widget.reduced ? v * .6 : 0, child: Transform.scale(scale: scale, child: child)),
+            );
+          },
+          child: Center(
+            child: FractionallySizedBox(
+              widthFactor: isSpawn ? .95 : .62,
+              heightFactor: isSpawn ? .95 : .62,
+              child: Image.asset(art, fit: BoxFit.contain, filterQuality: FilterQuality.medium, errorBuilder: (_, __, ___) => const SizedBox.shrink()),
+            ),
+          ),
+        ),
+      ]),
     );
   }
 }

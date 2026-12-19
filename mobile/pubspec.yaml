@@ -56,6 +56,18 @@ flutter:
     - assets/okx/3d/win/
     - assets/okx/3d/frames/
     - assets/fx/
+    - assets/store/frame/
+    - assets/store/cloth/
+    - assets/store/rack/
+    - assets/store/avatar/
+    - assets/store/title/
+    - assets/store/badge/
+    - assets/store/spawn/
+    - assets/store/victory/
+    - assets/store/chat_fx/
+    - assets/store/emoji/
+    - assets/store/sound/
+    - assets/store/music/
     - assets/music/
     - assets/music/kits/
   fonts:

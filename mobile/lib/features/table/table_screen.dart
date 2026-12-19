@@ -40,6 +40,7 @@ import '../../design/okx_assets.dart';
 import '../../widgets/okx_3d.dart';
 import 'meld_grid.dart';
 import 'quick_match_waiting_view.dart';
+import '../../design/store_art.dart';
 
 class TableScreen extends StatefulWidget {
   final PlayerProfile profile;
@@ -540,7 +541,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
         'avatar_samurai' => Icon(Icons.shield_rounded, size: size * .52, color: const Color(0xFFE5E9F4)),
         'avatar_cat' => Icon(Icons.pets_rounded, size: size * .52, color: const Color(0xFFFFF1C7)),
         'avatar_phoenix' => Icon(Icons.local_fire_department_rounded, size: size * .55, color: const Color(0xFFFFB36B)),
-        _ => null,
+        _ => storeArt(id) != null && id.startsWith('avatar_') ? ClipOval(child: Image.asset(storeArt(id)!, width: size, height: size, fit: BoxFit.cover)) : null,
       };
 
   Widget _gameSurface() => LayoutBuilder(
@@ -4436,6 +4437,11 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
 
   String _titleLabel(String id) => switch (id) {
         'title_okey_hunter' => 'Okey Avcısı',
+        'title_zumrut' => 'Zümrüt Usta',
+        'title_turkuaz' => 'Turkuaz Şah',
+        'title_lacivert' => 'Gece Kartalı',
+        'title_yakut' => 'Yakut Yürek',
+        'title_sultan' => 'Masa Sultanı',
         'title_pair_master' => 'Çift Ustası',
         'title_series_master' => 'Seri Ustası',
         'title_night_owl' => 'Gece Kuşu',
@@ -6337,7 +6343,11 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
         child = Icon(Icons.local_fire_department_rounded, size: size * .59, color: const Color(0xFFFFB36B));
         break;
       default:
-        child = avatarUrl.isEmpty
+        final packAvatar = cosmeticId.startsWith('avatar_') ? storeArt(cosmeticId) : null;
+        child = packAvatar != null
+            // Aralık 2026 paketi avatarları (kendi altın çerçeveleri görselin içinde).
+            ? Image.asset(packAvatar, width: size, height: size, fit: BoxFit.cover)
+            : avatarUrl.isEmpty
             ? fallback()
             : Image.network(
                 avatarUrl,
@@ -6408,6 +6418,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       'emoji_cafe' => const ['☕','🫖','🧿','🍀','👏','🤝','😄','🪑','😂','❤️'],
       'emoji_troll' => const ['😈','🤡','😏','🙃','👀','🫠','😂','🧂','🐔','🩴'],
       'emoji_neon' => const ['💜','💙','🩵','⚡','🌌','✨','🔥','😎','🎵','⭐'],
+      'emoji_okx' => const [':okx_kahkaha:',':okx_sasir:',':okx_goz:',':okx_kutlama:',':okx_havali:','😂','🔥','👏'],
       _ => const ['😂','😎','🔥','👏','🤝','😱','🍀','⭐'],
     };
   }
