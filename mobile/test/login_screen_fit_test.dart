@@ -48,7 +48,8 @@ void main() {
       expect(r.bottom, lessThanOrEqualTo(size.height));
       if (goldens) await expectLater(find.byType(LoginScreen), matchesGoldenFile('goldens/giris_eposta_$name.png'));
       await tester.tap(find.text('KAYIT'));
-      await tester.pump(const Duration(seconds: 1));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
       expect(tester.takeException(), isNull);
       expect(tester.getRect(find.text('HESAP OLUŞTUR')).bottom, lessThanOrEqualTo(size.height));
       if (goldens) await expectLater(find.byType(LoginScreen), matchesGoldenFile('goldens/giris_kayit_$name.png'));
