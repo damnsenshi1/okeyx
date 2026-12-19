@@ -3,10 +3,10 @@ class AppConfig {
   /// Önizleme derlemesi (yalnız önizleme APK'sında true): Ayarlar'da sistem
   /// ekranlarını açan test menüsü görünür. Yayın derlemesinde kapalıdır.
   static const preview = bool.fromEnvironment('OKEYX_PREVIEW');
-  static const versionName = String.fromEnvironment('OKEYX_VERSION', defaultValue: '1.1.30');
+  static const versionName = String.fromEnvironment('OKEYX_VERSION', defaultValue: '1.1.31');
   /// Gizlilik, kullanım koşulları ve hesap silme sayfalarının adresi.
   static const legalBaseUrl = String.fromEnvironment('OKEYX_LEGAL_URL', defaultValue: 'https://senshilabs.com.tr/okeyx/');
-  static const buildNumber = int.fromEnvironment('OKEYX_BUILD', defaultValue: 384);
+  static const buildNumber = int.fromEnvironment('OKEYX_BUILD', defaultValue: 385);
   static const supabaseUrl = String.fromEnvironment('SUPABASE_URL');
   static const supabaseAnonKey = String.fromEnvironment('SUPABASE_ANON_KEY');
   /// Google Cloud'daki "Web application" OAuth istemci kimliği (gizli değil).
