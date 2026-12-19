@@ -546,6 +546,7 @@ class AccountStore:
             account=self._data.get('accounts',{}).get(player_id)
             if not account:return None
             account['session_token']=secrets.token_urlsafe(32)
+            self._maybe_comeback(player_id,account)
             account['last_seen']=_now()
             self._save()
             return deepcopy(account)
@@ -633,6 +634,7 @@ class AccountStore:
                     a['chips']=max(1_000_000,int(a.get('chips',0) or 0))
                     a['economy_schema_version']=2
                 a['public_id']=self._ensure_unique_public_id(player_id,a.get('public_id'))
+                self._maybe_comeback(player_id,a)
                 a['last_seen']=_now()
                 self._normalize(a)
             self._save()
@@ -1438,7 +1440,33 @@ class AccountStore:
         cfg['daily']={'rewards':list(DAILY_REWARDS)}  # günlük giriş takvimi (istemci gösterir)
         return cfg
 
-    _ECONOMY_DEFAULTS={'commission_percent':15,'canak_percent':10,'welcome_chips':1_000_000}
+    # Geri dönen oyuncu ödülü (madde 24C): miktarlar sahip onayıyla panelden
+    # verilir; 0 = kapalı. Aynı oyuncu en erken 'comeback_cooldown_days' sonra tekrar alır.
+    _ECONOMY_DEFAULTS={'commission_percent':15,'canak_percent':10,'welcome_chips':1_000_000,
+                       'comeback_10_chips':0,'comeback_10_diamonds':0,'comeback_15_chips':0,'comeback_15_diamonds':0,'comeback_cooldown_days':30}
+
+    def _maybe_comeback(self,player_id:str,a:dict)->dict|None:
+        """Kilit içinde, last_seen güncellenmeden ÖNCE çağrılır. 10+ ve 15+ gün
+        sonra dönen oyuncuya (miktar verildiyse) bir kez hoş geldin ödülü."""
+        try:
+            prev=float(a.get('last_seen') or 0)
+            if prev<=0 or a.get('is_guest'):return None
+            days=(_now()-prev)/86400
+            if days<10:return None
+            eco=self.economy();tier='15' if days>=15 else '10'
+            chips=max(0,int(eco.get(f'comeback_{tier}_chips',0) or 0));dia=max(0,int(eco.get(f'comeback_{tier}_diamonds',0) or 0))
+            if chips<=0 and dia<=0:return None
+            cb=a.setdefault('comeback',{})
+            if _now()-float(cb.get('last_at',0) or 0)<max(1,int(eco.get('comeback_cooldown_days',30) or 30))*86400:return None
+            if int(a.get('chips',0) or 0)+chips>CHIPS_CAP:chips=max(0,CHIPS_CAP-int(a.get('chips',0) or 0))
+            a['chips']=int(a.get('chips',0) or 0)+chips
+            a['diamonds']=int(a.get('diamonds',0) or 0)+dia
+            cb.update({'last_at':_now(),'tier':tier,'chips':chips,'diamonds':dia,'count':int(cb.get('count',0) or 0)+1})
+            parts=[x for x in (f'{chips:,} altın'.replace(',','.') if chips else '',f'{dia} elmas' if dia else '') if x]
+            self.add_notification(player_id,'Tekrar hoş geldin!',f"{int(days)} gün sonra döndün; hesabına {' ve '.join(parts)} eklendi.",'reward',{'comeback':tier,'dedupe':f'comeback:{int(_now()//86400)}'})
+            return {'tier':tier,'chips':chips,'diamonds':dia}
+        except Exception:
+            return None
     def economy(self)->dict:
         cfg=self._data.setdefault('economy',{})
         return {k:cfg.get(k,v) for k,v in self._ECONOMY_DEFAULTS.items()}
@@ -1448,6 +1476,11 @@ class AccountStore:
             if 'commission_percent' in patch:cfg['commission_percent']=max(0,min(30,int(patch['commission_percent'])))
             if 'canak_percent' in patch:cfg['canak_percent']=max(0,min(50,int(patch['canak_percent'])))
             if 'welcome_chips' in patch:cfg['welcome_chips']=max(0,min(100_000_000,int(patch['welcome_chips'])))
+            for k in ('comeback_10_chips','comeback_15_chips'):
+                if k in patch:cfg[k]=max(0,min(100_000_000,int(patch[k])))
+            for k in ('comeback_10_diamonds','comeback_15_diamonds'):
+                if k in patch:cfg[k]=max(0,min(10_000,int(patch[k])))
+            if 'comeback_cooldown_days' in patch:cfg['comeback_cooldown_days']=max(15,min(365,int(patch['comeback_cooldown_days'])))
             self._save();return self.economy()
 
     def update_reward_config(self,patch:dict)->dict:
