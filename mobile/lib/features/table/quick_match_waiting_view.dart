@@ -50,7 +50,7 @@ class QuickMatchWaitingView extends StatelessWidget {
             child: FittedBox(fit: BoxFit.contain, child: SizedBox(width: 1200, height: 560,
               child: Stack(clipBehavior: Clip.none, children: [
                 // Masa: altın kenarlı ahşap çerçeve + yeşil çuha (eski hâlinden belirgin küçük).
-                Positioned(left: 300, right: 300, top: 118, bottom: 118, child: Container(
+                Positioned(left: 300, right: 300, top: 100, bottom: 140, child: Container(
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(170),
                     gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter,
@@ -69,7 +69,7 @@ class QuickMatchWaitingView extends StatelessWidget {
                   )),
                 )),
                 // Bilgi paneli (masanın üstünde koyu cam).
-                Positioned(left: 380, right: 380, top: 168, child: Container(
+                Positioned(left: 385, right: 385, top: 140, child: Container(
                   padding: const EdgeInsets.fromLTRB(24, 16, 24, 16),
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(24),
@@ -112,8 +112,8 @@ class QuickMatchWaitingView extends StatelessWidget {
                   ]),
                 )),
                 Positioned(left: 545, top: 0, child: top),
-                Positioned(left: 170, top: 205, child: left),
-                Positioned(right: 170, top: 205, child: right),
+                Positioned(left: 170, top: 185, child: left),
+                Positioned(right: 170, top: 185, child: right),
                 Positioned(left: 545, bottom: 0, child: bottom),
                 Positioned(right: 40, top: 22, child: GestureDetector(
                   onTap: onCancel,
