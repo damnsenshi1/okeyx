@@ -44,7 +44,7 @@ jobs:
         shell: bash
         continue-on-error: true
         run: |
-          OKEYX_GOLDENS=1 flutter test test/rack_golden_test.dart test/final_golden_test.dart test/spectator_screen_test.dart test/per_board_preview_test.dart test/quick_match_waiting_test.dart test/lobby_intro_test.dart --update-goldens 2>&1 | tail -20
+          OKEYX_GOLDENS=1 flutter test test/rack_golden_test.dart test/final_golden_test.dart test/spectator_screen_test.dart test/per_board_preview_test.dart test/quick_match_waiting_test.dart test/lobby_intro_test.dart test/login_screen_fit_test.dart --update-goldens 2>&1 | tail -20
           mkdir -p ../gorsel && cp -f test/goldens/*.png ../gorsel/ 2>/dev/null || true
           # Yapıt indirilemeyen ortamlarda da görülebilsin: PNG'ler parça parça kayda yazılır.
           for f in test/goldens/*.png; do

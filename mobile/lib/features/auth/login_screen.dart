@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/app_theme.dart';
 import '../../core/config.dart';
@@ -9,6 +10,11 @@ import '../../widgets/okx_kit.dart';
 import '../../widgets/tile_widget.dart';
 import 'auth_service.dart';
 import '../../widgets/okx_ds.dart';
+
+// Giriş ekranı tasarım dili (madde 22): koyu yeşil + altın OkeyX.
+const _emerald = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF1F8A5B), Color(0xFF0F5E3D)]);
+const _gold = Color(0xFFE6B450);
+const _goldHi = Color(0xFFFFE08A);
 
 class LoginScreen extends StatefulWidget {
   final AuthService auth;
@@ -94,18 +100,39 @@ class _LoginScreenState extends State<LoginScreen> {
     final controller = TextEditingController(text: _email.text);
     final email = await showDialog<String>(
       context: context,
-      builder: (context) => OkxAlert(
-        title: const Text('Parolayı yenile'),
-        content: TextField(
-          controller: controller,
-          keyboardType: TextInputType.emailAddress,
-          autocorrect: false,
-          decoration: const InputDecoration(labelText: 'E-posta'),
+      barrierColor: const Color(0xC0000805),
+      builder: (context) => Dialog(
+        backgroundColor: Colors.transparent,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 420),
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(18, 16, 18, 14),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(22),
+              gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF103326), Color(0xFF081A13)]),
+              border: Border.all(color: _gold.withValues(alpha: .7), width: 1.3),
+            ),
+            child: SingleChildScrollView(
+              child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                const Row(children: [
+                  Icon(Icons.lock_reset_rounded, color: _gold),
+                  SizedBox(width: 8),
+                  Text('Parolanı yenile', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: _goldHi)),
+                ]),
+                const SizedBox(height: 6),
+                const Text('Hesabına bağlı e-postayı yaz; yeni parola belirlemen için bağlantı gönderelim.', style: TextStyle(fontSize: 12.5, color: Color(0xFFB9D8C8), fontWeight: FontWeight.w700)),
+                const SizedBox(height: 12),
+                TextField(controller: controller, keyboardType: TextInputType.emailAddress, autocorrect: false, autofocus: true, decoration: _dec(Icons.mail_rounded, 'E-posta')),
+                const SizedBox(height: 14),
+                Row(children: [
+                  Expanded(child: TextButton(onPressed: () => Navigator.pop(context), child: const Text('VAZGEÇ', style: TextStyle(fontWeight: FontWeight.w900, color: Colors.white70)))),
+                  const SizedBox(width: 8),
+                  Expanded(child: FilledButton(style: FilledButton.styleFrom(backgroundColor: _gold, foregroundColor: const Color(0xFF2A1A05)), onPressed: () => Navigator.pop(context, controller.text.trim()), child: const Text('BAĞLANTI GÖNDER', style: TextStyle(fontWeight: FontWeight.w900)))),
+                ]),
+              ]),
+            ),
+          ),
         ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Vazgeç')),
-          FilledButton(onPressed: () => Navigator.pop(context, controller.text.trim()), child: const Text('Gönder')),
-        ],
       ),
     );
     controller.dispose();
@@ -124,7 +151,7 @@ class _LoginScreenState extends State<LoginScreen> {
           background: OkxAssetIndex.firstAvailable(const [OkxAssets.authBackground, OkxAssets.lobbyBackground]),
           dim: .22,
           child: Stack(children: [
-            const Positioned.fill(child: IgnorePointer(child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.centerLeft, end: Alignment.centerRight, colors: [Color(0x000B051D), Color(0x660B051D), Color(0xCC0B051D)], stops: [.25, .55, 1]))))),
+            const Positioned.fill(child: IgnorePointer(child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.centerLeft, end: Alignment.centerRight, colors: [Color(0x00041A10), Color(0x99041A10), Color(0xE6041A10)], stops: [.25, .55, 1]))))),
             const Positioned.fill(child: IgnorePointer(child: _FloatingTiles())),
             // Royal Night: solda lobideki karakter (geniş ekranlarda)
             Positioned.fill(child: LayoutBuilder(builder: (context, c) {
@@ -152,7 +179,10 @@ class _LoginScreenState extends State<LoginScreen> {
                 final compact = constraints.maxHeight < 460;
                 final wide = constraints.maxWidth >= 640;
                 final withCharacter = _showCharacter(constraints);
-                final hero = _hero(compact || !wide, logoH: withCharacter ? (constraints.maxHeight * .19).clamp(64.0, 130.0) : null);
+                // E-posta formu kısa (yatay telefon) ekranda: logo küçülür, alanlar iki
+                // sütun olur; böylece klavye kapalıyken kaydırma gerekmez.
+                final twoCol = _showEmail && compact;
+                final hero = twoCol ? const SizedBox.shrink() : _hero(compact || !wide, logoH: withCharacter ? (constraints.maxHeight * .19).clamp(64.0, 130.0) : null);
                 final panel = TweenAnimationBuilder<double>(
                   tween: Tween(begin: 0, end: 1),
                   duration: const Duration(milliseconds: 600),
@@ -162,11 +192,13 @@ class _LoginScreenState extends State<LoginScreen> {
                     radius: 24,
                     glow: true,
                     padding: EdgeInsets.fromLTRB(compact ? 16 : 22, compact ? 10 : 16, compact ? 16 : 22, compact ? 12 : 18),
-                    child: AnimatedSwitcher(duration: const Duration(milliseconds: 220), child: _showEmail ? _emailPanel(compact) : _quickPanel(compact)),
+                    child: AnimatedSwitcher(duration: const Duration(milliseconds: 220), child: _showEmail ? _emailPanel(compact, twoCol: twoCol) : _quickPanel(compact)),
                   ),
                 );
                 // E-posta formunda klavye açılır: kaydırılabilir. Hızlı girişte içerik her
                 // ekrana sığar (gerekirse orantılı küçülür, hiçbir şey kesilmez).
+                // E-posta formu hep kaydırılabilir kapta (klavye açılınca alan
+                // kaybolmasın); kısa ekranda iki sütun sayesinde klavye kapalıyken sığar.
                 Widget frame(Widget child) => _showEmail
                     ? SingleChildScrollView(
                         padding: EdgeInsets.symmetric(horizontal: compact ? 14 : 22, vertical: compact ? 8 : 18),
@@ -179,7 +211,9 @@ class _LoginScreenState extends State<LoginScreen> {
                 return frame(
                       ConstrainedBox(
                         constraints: const BoxConstraints(maxWidth: 1120),
-                        child: withCharacter
+                        child: twoCol
+                            ? Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 680), child: panel))
+                            : withCharacter
                             ? Row(children: [
                                 SizedBox(width: constraints.maxHeight * .97 * .5),
                                 Expanded(
@@ -268,11 +302,11 @@ class _LoginScreenState extends State<LoginScreen> {
           _entryButton(order: 1, compact: compact, icon: Icons.person_rounded, label: 'MİSAFİR OYNA', subtitle: 'Hemen başla, sonra hesabını bağla', style: OkxButtonStyle.brass, onTap: _busy ? null : () => _run(widget.auth.signInAnonymously, working: 'Misafir oturumun hazırlanıyor…')),
           if (_message.isNotEmpty) ...[const SizedBox(height: 10), _messageView()],
           SizedBox(height: compact ? 8 : 10),
-          _entryButton(order: 2, compact: compact, icon: Icons.mail_rounded, label: 'E-POSTA İLE GİR / KAYIT OL', subtitle: 'Hesabın varsa giriş yap, yoksa yeni hesap aç', style: OkxButtonStyle.purple, onTap: _busy ? null : () => setState(() => _showEmail = true)),
+          _entryButton(order: 2, compact: compact, icon: Icons.mail_rounded, label: 'E-POSTA İLE GİR / KAYIT OL', subtitle: 'Hesabın varsa giriş yap, yoksa yeni hesap aç', style: OkxButtonStyle.purple, onTap: _busy ? null : () => setState(() { _showEmail = true; _message = ''; })),
         ],
       );
 
-  Widget _emailPanel(bool compact) => Form(
+  Widget _emailPanel(bool compact, {bool twoCol = false}) => Form(
         key: _formKey,
         child: Column(
           key: const ValueKey('email'),
@@ -305,39 +339,7 @@ class _LoginScreenState extends State<LoginScreen> {
               ]),
             ),
             const SizedBox(height: 10),
-            if (_register) ...[
-              TextFormField(
-                controller: _name,
-                textInputAction: TextInputAction.next,
-                decoration: const InputDecoration(prefixIcon: Icon(Icons.person_rounded), labelText: 'Oyuncu adı', isDense: true),
-                validator: (value) => (value?.trim().length ?? 0) < 2 ? 'En az 2 karakter yaz.' : null,
-              ),
-              const SizedBox(height: 9),
-            ],
-            TextFormField(
-              controller: _email,
-              keyboardType: TextInputType.emailAddress,
-              textInputAction: TextInputAction.next,
-              autocorrect: false,
-              decoration: const InputDecoration(prefixIcon: Icon(Icons.mail_rounded), labelText: 'E-posta', isDense: true),
-              validator: (value) => !(value?.contains('@') ?? false) ? 'Geçerli e-posta yaz.' : null,
-            ),
-            const SizedBox(height: 9),
-            TextFormField(
-              controller: _password,
-              obscureText: _obscure,
-              onFieldSubmitted: (_) => _submit(),
-              decoration: InputDecoration(
-                prefixIcon: const Icon(Icons.lock_rounded),
-                labelText: 'Parola',
-                isDense: true,
-                suffixIcon: IconButton(
-                  onPressed: () => setState(() => _obscure = !_obscure),
-                  icon: Icon(_obscure ? Icons.visibility_rounded : Icons.visibility_off_rounded),
-                ),
-              ),
-              validator: (value) => (value?.length ?? 0) < 8 ? 'En az 8 karakter yaz.' : null,
-            ),
+            ..._fields(twoCol),
             if (!_register)
               Align(
                 alignment: Alignment.centerRight,
@@ -355,14 +357,71 @@ class _LoginScreenState extends State<LoginScreen> {
               onTap: _busy ? null : _submit,
             ),
             const SizedBox(height: 8),
-            const Text(
-              'Devam ederek Kullanım Koşulları ve Gizlilik Politikasını kabul edersin.',
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 10, color: OkeyXColors.dim),
-            ),
+            Wrap(alignment: WrapAlignment.center, crossAxisAlignment: WrapCrossAlignment.center, children: [
+              const Text('Devam ederek ', style: TextStyle(fontSize: 10.5, color: OkeyXColors.dim)),
+              _link('Kullanım Koşulları', 'kullanim-kosullari.html'),
+              const Text(' ve ', style: TextStyle(fontSize: 10.5, color: OkeyXColors.dim)),
+              _link('Gizlilik Politikası', 'gizlilik.html'),
+              const Text('nı kabul edersin.', style: TextStyle(fontSize: 10.5, color: OkeyXColors.dim)),
+            ]),
           ],
         ),
       );
+
+
+  InputDecoration _dec(IconData icon, String label) => InputDecoration(
+        prefixIcon: Icon(icon, color: _gold),
+        labelText: label,
+        isDense: true,
+        filled: true,
+        fillColor: const Color(0x33000000),
+        labelStyle: const TextStyle(color: Color(0xFFB9D8C8), fontWeight: FontWeight.w700),
+        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: _gold.withValues(alpha: .35))),
+        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: _goldHi, width: 1.6)),
+        errorBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: OkeyXColors.danger)),
+        focusedErrorBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: OkeyXColors.danger, width: 1.6)),
+      );
+
+  List<Widget> _fields(bool twoCol) {
+    final name = TextFormField(
+                controller: _name,
+                textInputAction: TextInputAction.next,
+                decoration: _dec(Icons.person_rounded, 'Oyuncu adı'),
+                validator: (value) => (value?.trim().length ?? 0) < 2 ? 'En az 2 karakter yaz.' : null,
+              );
+    final email = TextFormField(
+              controller: _email,
+              keyboardType: TextInputType.emailAddress,
+              textInputAction: TextInputAction.next,
+              autocorrect: false,
+              decoration: _dec(Icons.mail_rounded, 'E-posta'),
+              validator: (value) => !RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(value?.trim() ?? '') ? 'Geçerli bir e-posta yaz.' : null,
+            );
+    final pass = TextFormField(
+              controller: _password,
+              obscureText: _obscure,
+              onFieldSubmitted: (_) => _submit(),
+              decoration: _dec(Icons.lock_rounded, 'Parola').copyWith(
+                suffixIcon: IconButton(
+                  onPressed: () => setState(() => _obscure = !_obscure),
+                  icon: Icon(_obscure ? Icons.visibility_rounded : Icons.visibility_off_rounded, color: Colors.white60),
+                ),
+              ),
+              validator: (value) => (value?.length ?? 0) < 8 ? 'En az 8 karakter yaz.' : null,
+            );
+    if (!twoCol) {
+      return [
+        if (_register) ...[name, const SizedBox(height: 9)],
+        email,
+        const SizedBox(height: 9),
+        pass,
+      ];
+    }
+    // Kısa ekran: iki sütun (kayıtta ad + e-posta üstte, parola altta tam genişlik).
+    return _register
+        ? [Row(crossAxisAlignment: CrossAxisAlignment.start, children: [Expanded(child: name), const SizedBox(width: 9), Expanded(child: email)]), const SizedBox(height: 8), pass]
+        : [Row(crossAxisAlignment: CrossAxisAlignment.start, children: [Expanded(child: email), const SizedBox(width: 9), Expanded(child: pass)])];
+  }
 
   Widget _entryButton({
     int order = 0,
@@ -376,13 +435,13 @@ class _LoginScreenState extends State<LoginScreen> {
   }) {
     final dark = style == OkxButtonStyle.brass;
     final google = style == OkxButtonStyle.green;
-    final fg = google ? const Color(0xFF211640) : (dark ? okxTextDark : Colors.white);
+    final fg = google ? const Color(0xFF0B2A1C) : (dark ? okxTextDark : Colors.white);
     // Royal Night: altın metal çerçeveli, parlak dolgulu giriş düğmeleri.
     final fill = google
         ? const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFFFFFF), Color(0xFFEDE7F6)])
         : dark
             ? brassGradient
-            : purpleGradient;
+            : _emerald;
     // Düğmeler sırayla sağdan kayarak gelir.
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0, end: 1),
@@ -400,7 +459,7 @@ class _LoginScreenState extends State<LoginScreen> {
             borderRadius: BorderRadius.circular(18),
             gradient: okxGoldRim,
             boxShadow: [
-              BoxShadow(color: dark ? const Color(0xFF7A5414) : google ? const Color(0xFF6A5A90) : const Color(0xFF240757), offset: const Offset(0, 3)),
+              BoxShadow(color: dark ? const Color(0xFF7A5414) : google ? const Color(0xFF6A5A90) : const Color(0xFF063A25), offset: const Offset(0, 3)),
               const BoxShadow(color: Color(0x80000000), blurRadius: 14, offset: Offset(0, 7)),
             ],
           ),
@@ -439,6 +498,11 @@ class _LoginScreenState extends State<LoginScreen> {
       ),
     );
   }
+
+  Widget _link(String label, String page) => GestureDetector(
+        onTap: () => launchUrl(Uri.parse('${AppConfig.legalBaseUrl}$page'), mode: LaunchMode.externalApplication),
+        child: Text(label, style: const TextStyle(fontSize: 10.5, color: _goldHi, fontWeight: FontWeight.w800, decoration: TextDecoration.underline, decorationColor: _goldHi)),
+      );
 
   Widget _messageView() => Container(
         width: double.infinity,
@@ -481,6 +545,11 @@ class _LoginScreenState extends State<LoginScreen> {
     if (text.contains('oauth_browser_not_opened')) return 'Google giriş ekranı açılamadı.';
     if (text.contains('network') || text.contains('socket')) return 'İnternet bağlantısı kurulamadı.';
     if (text.contains('supabase_not_configured')) return 'Sunucu yapılandırması eksik.';
+    if (text.contains('weak') && text.contains('password')) return 'Parola çok zayıf. Harf ve rakam karışık, en az 8 karakter kullan.';
+    if (text.contains('rate limit') || text.contains('too many') || text.contains('429')) return 'Çok fazla deneme yapıldı. Birkaç dakika sonra tekrar dene.';
+    if (text.contains('invalid') && text.contains('email')) return 'E-posta adresi geçersiz görünüyor.';
+    if (text.contains('user not found') || text.contains('no user')) return 'Bu e-postayla kayıtlı hesap bulunamadı. Kayıt olabilirsin.';
+    if (text.contains('timeout') || text.contains('timed out')) return 'Sunucu yanıt vermedi. Bağlantını kontrol edip tekrar dene.';
     return 'İşlem tamamlanamadı. Biraz sonra tekrar dene.';
   }
 }
