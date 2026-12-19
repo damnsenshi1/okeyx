@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
@@ -930,6 +931,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 _legalBlock('KULLANIM KOŞULLARI', 'OkeyX eğlence amaçlı bir 101 Okey oyunudur. Hile, taciz, hesap satışı ve oyun ekonomisini kötüye kullanmak yasaktır. Sanal varlıkların gerçek para değeri yoktur ve nakde çevrilemez.'),
                 _legalBlock('GİZLİLİK', 'Oturum, profil, oyun istatistiği ve cihaz tercihleri hizmeti çalıştırmak için işlenir. Parola uygulama veritabanında tutulmaz; kimlik doğrulama Supabase Auth tarafından yönetilir. Hesabını Ayarlar > Hesap ve güvenlik bölümünden silebilirsin.'),
                 _legalBlock('SÜRÜM', 'OkeyX v${AppConfig.versionName}'),
+                const SizedBox(height: 6),
+                // Tam metinler web sitesinde (Google Play de bu adresleri ister).
+                Wrap(spacing: 8, runSpacing: 8, children: [
+                  for (final (label, page) in const [
+                    ('Gizlilik politikası', 'gizlilik.html'),
+                    ('Kullanım koşulları', 'kullanim-kosullari.html'),
+                    ('Topluluk kuralları', 'topluluk-kurallari.html'),
+                    ('Hesap silme', 'hesap-silme.html'),
+                  ])
+                    OutlinedButton.icon(
+                      onPressed: () => unawaited(launchUrl(Uri.parse('${AppConfig.legalBaseUrl}$page'), mode: LaunchMode.externalApplication)),
+                      icon: const Icon(Icons.open_in_new_rounded, size: 16),
+                      label: Text(label),
+                    ),
+                ]),
               ],
             ),
           ),
