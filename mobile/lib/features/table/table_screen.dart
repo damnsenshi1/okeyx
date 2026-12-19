@@ -7705,71 +7705,155 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
 
   Future<void> _showInviteFriendDialog() async {
     try {
-      final friends = await _api.friends();
+      final raw = await _api.friends();
       if (!mounted) return;
+      // Çevrimiçi olanlar önde, masadakiler sonra, çevrimdışılar en sonda.
+      int rank(Map<String, dynamic> f) => f['in_game'] == true ? 1 : (f['online'] == true ? 0 : 2);
+      final friends = [...raw]..sort((x, y) {
+          final c = rank(x).compareTo(rank(y));
+          return c != 0 ? c : '${x['name']}'.toLowerCase().compareTo('${y['name']}'.toLowerCase());
+        });
       // Pencere açık kalır: art arda birden fazla arkadaş davet edilebilir.
       final invited = <String>{};
       final sending = <String>{};
+      var query = '';
+      const gold = Color(0xFFE6B450);
+      String idOf(Map<String, dynamic> f) => '${f['id'] ?? f['user_id'] ?? ''}'.trim();
+      Future<void> invite(String id, String name, StateSetter setDialog) async {
+        setDialog(() => sending.add(id));
+        Map<String, dynamic> out = const {};
+        try { out = await _api.inviteFriend(id); } catch (_) {}
+        if (!mounted) return;
+        setDialog(() {
+          sending.remove(id);
+          if (out['ok'] == true) invited.add(id);
+        });
+        if (out['ok'] != true) _tableNotice('Davet gönderilemedi: ${_friendlyCode('${out['code'] ?? 'hata'}')}');
+      }
       await showDialog<void>(
         context: context,
-        barrierColor: const Color(0xB800070C),
+        barrierColor: const Color(0xC0000805),
         builder: (dialogContext) => StatefulBuilder(builder: (dialogContext, setDialog) {
           final size = MediaQuery.sizeOf(dialogContext);
+          final shown = friends.where((f) => query.isEmpty || '${f['name'] ?? ''}'.toLowerCase().contains(query.toLowerCase())).toList();
+          final invitable = friends.where((f) => f['online'] == true && f['in_game'] != true && idOf(f).isNotEmpty && !invited.contains(idOf(f))).toList();
+          final onlineCount = friends.where((f) => f['online'] == true).length;
           return Dialog(
-            backgroundColor: const Color(0xFF1C1237),
-            insetPadding: const EdgeInsets.symmetric(horizontal: 40, vertical: 18),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: BorderSide(color: OkeyXColors.mint.withValues(alpha: .28))),
+            backgroundColor: Colors.transparent,
+            insetPadding: const EdgeInsets.symmetric(horizontal: 28, vertical: 14),
             child: ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: 520, maxHeight: size.height * .78),
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+              constraints: BoxConstraints(maxWidth: 620, maxHeight: size.height * .9),
+              child: Container(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(24),
+                  gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF103326), Color(0xFF081A13)]),
+                  border: Border.all(color: gold.withValues(alpha: .7), width: 1.4),
+                  boxShadow: const [BoxShadow(color: Color(0xAA000000), blurRadius: 30, offset: Offset(0, 14))],
+                ),
+                padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
                   Row(children: [
-                    const Icon(Icons.group_add_rounded, color: OkeyXColors.mint, size: 20),
-                    const SizedBox(width: 8),
-                    const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text('ARKADAŞLARINI DAVET ET', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w900)),
-                      Text('Masaya çağırmak istediğin arkadaşına dokun.', style: TextStyle(fontSize: 9, color: Colors.white54)),
+                    Container(
+                      width: 36, height: 36,
+                      decoration: BoxDecoration(shape: BoxShape.circle, color: gold.withValues(alpha: .15), border: Border.all(color: gold.withValues(alpha: .6))),
+                      child: const Icon(Icons.group_add_rounded, color: gold, size: 20),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      const Text('ARKADAŞLARINI DAVET ET', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: Color(0xFFFFE08A), letterSpacing: .5)),
+                      Text('$onlineCount çevrimiçi • ${friends.length} arkadaş', style: const TextStyle(fontSize: 11.5, color: Color(0xFF9FC9B4), fontWeight: FontWeight.w700)),
                     ])),
-                    IconButton(onPressed: () => Navigator.pop(dialogContext), icon: const Icon(Icons.close_rounded, size: 19)),
+                    if (invitable.length > 1)
+                      TextButton.icon(
+                        onPressed: () async {
+                          for (final f in invitable) {
+                            await invite(idOf(f), '${f['name'] ?? 'Oyuncu'}', setDialog);
+                          }
+                          _tableNotice('Çevrimiçi arkadaşlarına davet gitti.');
+                        },
+                        icon: const Icon(Icons.campaign_rounded, size: 18, color: gold),
+                        label: const Text('HEPSİNİ ÇAĞIR', style: TextStyle(fontWeight: FontWeight.w900, color: gold, fontSize: 12)),
+                      ),
+                    IconButton(onPressed: () => Navigator.pop(dialogContext), icon: const Icon(Icons.close_rounded, size: 22, color: Colors.white70)),
                   ]),
-                  const SizedBox(height: 7),
+                  if (friends.length > 6) ...[
+                    const SizedBox(height: 6),
+                    SizedBox(
+                      height: 38,
+                      child: TextField(
+                        onChanged: (v) => setDialog(() => query = v.trim()),
+                        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+                        decoration: InputDecoration(
+                          isDense: true,
+                          prefixIcon: const Icon(Icons.search_rounded, size: 18),
+                          hintText: 'Arkadaş ara',
+                          filled: true,
+                          fillColor: Colors.white.withValues(alpha: .05),
+                          contentPadding: const EdgeInsets.symmetric(vertical: 8),
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: gold.withValues(alpha: .3))),
+                          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: gold.withValues(alpha: .25))),
+                        ),
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 8),
                   if (friends.isEmpty)
-                    const Padding(padding: EdgeInsets.symmetric(vertical: 22), child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [Icon(Icons.group_off_rounded, color: Colors.white30), SizedBox(width: 8), Text('Henüz davet edebileceğin arkadaşın yok.', style: TextStyle(fontSize: 9, color: Colors.white54))]))
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 26),
+                      child: Column(children: [
+                        Icon(Icons.group_off_rounded, color: Colors.white38, size: 34),
+                        SizedBox(height: 8),
+                        Text('Henüz arkadaşın yok.', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: Colors.white70)),
+                        Text('Oyunda tanıştığın oyunculara profilinden istek gönderebilirsin.', textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: Colors.white54)),
+                      ]),
+                    )
                   else
-                    Flexible(child: ListView.separated(
+                    Flexible(child: GridView.builder(
                       shrinkWrap: true,
-                      itemCount: friends.length,
-                      separatorBuilder: (_, __) => const SizedBox(height: 5),
+                      gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(maxCrossAxisExtent: 300, mainAxisExtent: 58, crossAxisSpacing: 8, mainAxisSpacing: 8),
+                      itemCount: shown.length,
                       itemBuilder: (_, i) {
-                        final friend = friends[i];
+                        final friend = shown[i];
                         final online = friend['online'] == true;
                         final inGame = friend['in_game'] == true;
-                        final id = '${friend['id'] ?? friend['user_id'] ?? ''}'.trim();
+                        final id = idOf(friend);
                         final name = '${friend['name'] ?? 'Oyuncu'}';
+                        final done = invited.contains(id);
+                        final busy = sending.contains(id);
+                        final canInvite = id.isNotEmpty && online && !inGame && !done && !busy;
+                        final status = inGame ? 'Masada' : (online ? 'Çevrimiçi' : 'Çevrimdışı');
+                        final statusColor = inGame ? const Color(0xFFFFB86B) : (online ? OkeyXColors.mint : Colors.white38);
                         return Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
-                          decoration: BoxDecoration(color: Colors.white.withValues(alpha: .035), borderRadius: BorderRadius.circular(13), border: Border.all(color: Colors.white10)),
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                          decoration: BoxDecoration(
+                            color: done ? OkeyXColors.mint.withValues(alpha: .08) : Colors.white.withValues(alpha: .04),
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(color: done ? OkeyXColors.mint.withValues(alpha: .5) : (online ? gold.withValues(alpha: .28) : Colors.white10)),
+                          ),
                           child: Row(children: [
-                            CircleAvatar(radius: 16, backgroundColor: const Color(0xFF2E1E5A), child: Text(name.isEmpty ? '?' : name.substring(0,1).toUpperCase(), style: const TextStyle(fontWeight: FontWeight.w900))),
+                            Opacity(opacity: online ? 1 : .55, child: OkxFramedAvatar(name: name, imageUrl: '${friend['avatar_url'] ?? ''}'.isEmpty ? null : '${friend['avatar_url']}', size: 38, online: online)),
                             const SizedBox(width: 9),
-                            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                              Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w900)),
-                              Text(inGame ? 'Masada' : (online ? 'Çevrimiçi' : 'Çevrimdışı'), style: TextStyle(fontSize: 9, color: online ? OkeyXColors.mint : Colors.white38)),
+                            Expanded(child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                              Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w900)),
+                              Row(children: [
+                                Container(width: 7, height: 7, decoration: BoxDecoration(shape: BoxShape.circle, color: statusColor)),
+                                const SizedBox(width: 5),
+                                Text(status, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: statusColor)),
+                              ]),
                             ])),
-                            FilledButton.tonal(
-                              onPressed: id.isEmpty || !online || inGame || invited.contains(id) || sending.contains(id) ? null : () async {
-                                setDialog(() => sending.add(id));
-                                Map<String, dynamic> out = const {};
-                                try { out = await _api.inviteFriend(id); } catch (_) {}
-                                if (!mounted) return;
-                                setDialog(() {
-                                  sending.remove(id);
-                                  if (out['ok'] == true) invited.add(id);
-                                });
-                                _tableNotice(out['ok'] == true ? '$name masaya davet edildi.' : 'Davet gönderilemedi: ${_friendlyCode('${out['code'] ?? 'hata'}')}');
-                              },
-                              child: Text(invited.contains(id) ? 'DAVET EDİLDİ ✓' : sending.contains(id) ? 'GÖNDERİLİYOR…' : inGame ? 'MASADA' : (online ? 'DAVET ET' : 'ÇEVRİMDIŞI'), style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w900)),
+                            SizedBox(
+                              height: 32,
+                              child: FilledButton(
+                                style: FilledButton.styleFrom(
+                                  backgroundColor: done ? OkeyXColors.mint.withValues(alpha: .25) : gold,
+                                  foregroundColor: done ? Colors.white : const Color(0xFF2A1A05),
+                                  disabledBackgroundColor: Colors.white.withValues(alpha: done ? .0 : .07),
+                                  disabledForegroundColor: done ? OkeyXColors.mint : Colors.white38,
+                                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                                ),
+                                onPressed: canInvite ? () => unawaited(invite(id, name, setDialog)) : null,
+                                child: Text(done ? 'ÇAĞRILDI ✓' : busy ? '…' : (canInvite ? 'ÇAĞIR' : status.toUpperCase()), style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w900)),
+                              ),
                             ),
                           ]),
                         );
