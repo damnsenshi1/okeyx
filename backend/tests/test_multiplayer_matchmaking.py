@@ -82,3 +82,29 @@ def test_quick_match_four_humans_autostarts_same_authoritative_room(tmp_path, mo
     assert len(game.ROOMS) == 1
 
     _reset_runtime()
+
+
+def test_quick_leave_skips_old_table_but_preserves_reconnect(tmp_path, monkeypatch):
+    _reset_runtime()
+    store = _isolated_store(tmp_path)
+    monkeypatch.setattr(game, 'STORE', store)
+    monkeypatch.setattr(game, '_persist_runtime', lambda force=False: None)
+    try:
+        join = _join(store, 'p1')
+        first = asyncio.run(game.quick_room(join))
+        rid = first['room_id']
+        other = asyncio.run(game.quick_room(_join(store, 'p2')))
+        assert other['room_id'] == rid
+        reconnect = game.ReconnectIn(player_id='p1', account_token=join.account_token)
+        assert game.reconnect_game(reconnect)['room_id'] == rid
+        left = asyncio.run(game.leave_room(rid, game.LeaveIn(
+            seat=first['seat'], reconnect_token=first['reconnect_token'])))
+        assert left['code'] == 'left_free'
+        assert game.reconnect_game(reconnect)['code'] == 'active_game_not_found'
+        second = asyncio.run(game.quick_room(join))
+        assert second['room_id'] != rid
+        assert game.reconnect_game(reconnect)['room_id'] == second['room_id']
+        assert asyncio.run(game.quick_room(join))['room_id'] == second['room_id']
+        assert asyncio.run(game.quick_room(_join(store, 'p3')))['room_id'] == rid
+    finally:
+        _reset_runtime()

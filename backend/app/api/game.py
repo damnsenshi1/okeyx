@@ -1645,6 +1645,9 @@ async def quick_room(body:JoinRoomIn):
         if r.state.phase!='waiting':continue
         m=_ensure_meta(rid)
         if not m.get('quick_match'):continue
+        # A voluntary exit excludes only this room from automatic matching.
+        # A dropped connection still follows the active-seat path above.
+        if body.player_id in m.get('quick_opt_out', ()):continue
         if m.get('password_hash'):continue
         if not _level_compatible(rid,my_level):continue
         if _kicked_recently(m,body.player_id) or _blocked_with_room(m,body.player_id) or _same_device_at_table(m,body.player_id):continue
@@ -2063,29 +2066,37 @@ async def manage_room(room_id:str,body:ManageRoomIn):
         return {'ok':True,'code':'spectators_updated','state':_state(room_id,body.seat)}
     if action=='settings':
         if r.state.phase!='waiting':raise HTTPException(409,'settings_waiting_only')
+        # Check the full request before changing state or evicting spectators.
+        if body.variant is not None:
+            wanted=body.variant if body.variant in ('fold','non_fold','duz') else 'non_fold'
+            # Düz Okey 14 taşla dağıtılır; dağıtılmış masada 101<->Düz geçişi yapılamaz.
+            if (wanted=='duz')!=(r.state.variant=='duz'):raise HTTPException(409,'variant_change_needs_new_room')
+        if body.entry_fee is not None:
+            requested=int(body.entry_fee)
+            if requested not in ALLOWED_ENTRY_FEES:
+                return {'ok':False,'code':'bad_entry_fee'}
+            turbo=r.state.turbo if body.turbo is None else body.turbo
+            liability=requested*(10 if turbo else 1)
+            for pid in m.get('player_ids',{}).values():
+                if not pid:continue
+                acc=STORE.get(pid)
+                if acc and int(acc.get('chips',0) or 0)<liability:
+                    return {'ok':False,'code':'room_player_insufficient_balance','required':liability}
+        if body.password is not None:
+            pw=body.password.strip()
+            if pw and not 3<=len(pw)<=24:return {'ok':False,'code':'bad_room_password'}
+
         if body.room_name is not None:
             name=' '.join(body.room_name.strip().split())[:28]
             if name:r.state.room_name=name
         if body.turn_seconds is not None:r.state.turn_seconds=max(15,min(90,int(body.turn_seconds)))
         if body.turbo is not None:r.state.turbo=bool(body.turbo)
         if body.variant is not None:
-            wanted=body.variant if body.variant in ('fold','non_fold','duz') else 'non_fold'
-            # Düz Okey 14 taşla dağıtılır; dağıtılmış masada 101<->Düz geçişi yapılamaz.
-            if (wanted=='duz')!=(r.state.variant=='duz'):raise HTTPException(409,'variant_change_needs_new_room')
             r.state.variant=wanted
         if body.team_mode is not None:r.state.team_mode='paired' if body.team_mode=='paired' else 'solo'
         if body.assisted is not None:r.state.assisted=bool(body.assisted)
         if body.rounds is not None:r.state.max_rounds=max(1,min(3,int(body.rounds)))
         if body.entry_fee is not None:
-            requested=int(body.entry_fee)
-            if requested not in ALLOWED_ENTRY_FEES:
-                return {'ok':False,'code':'bad_entry_fee'}
-            liability=requested*(10 if r.state.turbo else 1)
-            for pid in m.get('player_ids',{}).values():
-                if not pid:continue
-                acc=STORE.get(pid)
-                if acc and int(acc.get('chips',0) or 0)<liability:
-                    return {'ok':False,'code':'room_player_insufficient_balance','required':liability}
             r.state.entry_fee=requested;r.state.pot=requested*4
         if body.chat_enabled is not None:m['chat_enabled']=bool(body.chat_enabled)
         if body.gifts_enabled is not None:m['gifts_enabled']=bool(body.gifts_enabled)
@@ -2097,10 +2108,8 @@ async def manage_room(room_id:str,body:ManageRoomIn):
         if body.spectator_chat is not None:
             m['spectator_chat']=body.spectator_chat if body.spectator_chat in ('off','spectators','all') else 'spectators'
         if body.password is not None:
-            pw=body.password.strip()
             if not pw:m['password_hash']=None
             else:
-                if len(pw)<3 or len(pw)>24:return {'ok':False,'code':'bad_room_password'}
                 m['password_hash']=hashlib.sha256(pw.encode('utf-8')).hexdigest()
         r.recalculate_turbo()
         _touch(room_id)
@@ -2198,6 +2207,9 @@ async def leave_room(room_id:str,body:LeaveIn):
         await _broadcast(room_id)
         return {'ok':True,'code':'left_empty'}
     if r.state.phase=='waiting' or intro_active or match_over:
+        if m.get('quick_match'):
+            pid=m.get('player_ids',{}).get(body.seat)
+            if pid:m.setdefault('quick_opt_out',set()).add(pid)
         _free_seat_to_placeholder(room_id,body.seat)
         _announce_leave(m,leaver_name)
         _touch(room_id)
