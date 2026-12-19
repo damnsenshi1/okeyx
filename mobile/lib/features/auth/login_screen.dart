@@ -191,6 +191,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   child: OkxPanel(
                     radius: 24,
                     glow: true,
+                    colors: const [Color(0xF2123A2A), Color(0xF2071A12)],
                     padding: EdgeInsets.fromLTRB(compact ? 16 : 22, compact ? 10 : 16, compact ? 16 : 22, compact ? 12 : 18),
                     child: AnimatedSwitcher(duration: const Duration(milliseconds: 220), child: _showEmail ? _emailPanel(compact, twoCol: twoCol) : _quickPanel(compact)),
                   ),
@@ -331,7 +332,7 @@ class _LoginScreenState extends State<LoginScreen> {
             const SizedBox(height: 12),
             Container(
               padding: const EdgeInsets.all(4),
-              decoration: BoxDecoration(color: const Color(0x66000000), borderRadius: BorderRadius.circular(12), border: Border.all(color: OkeyXColors.line)),
+              decoration: BoxDecoration(color: const Color(0x55000000), borderRadius: BorderRadius.circular(12), border: Border.all(color: _gold.withValues(alpha: .35))),
               child: Row(children: [
                 Expanded(child: _modeButton('GİRİŞ', !_register, () => setState(() => _register = false))),
                 const SizedBox(width: 4),
@@ -526,12 +527,18 @@ class _LoginScreenState extends State<LoginScreen> {
           padding: const EdgeInsets.symmetric(vertical: 9),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(9),
-            gradient: selected ? const LinearGradient(colors: [Color(0xFFFFE36B), Color(0xFFFFA928)], begin: Alignment.topCenter, end: Alignment.bottomCenter) : null,
+            // Her iki durumda da degrade (seçili değilken saydam): AnimatedContainer
+            // degradeden "yok"a geçişte eski rengi bırakıyordu.
+            gradient: LinearGradient(
+              colors: selected ? const [Color(0xFFFFE36B), Color(0xFFE6A52B)] : const [Color(0x00000000), Color(0x00000000)],
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+            ),
           ),
           child: Text(
             label,
             textAlign: TextAlign.center,
-            style: TextStyle(color: selected ? okxTextDark : OkeyXColors.muted, fontWeight: FontWeight.w800, fontSize: 12, letterSpacing: .5),
+            style: TextStyle(color: selected ? const Color(0xFF2A1A05) : const Color(0xFFB9D8C8), fontWeight: FontWeight.w900, fontSize: 13, letterSpacing: .6),
           ),
         ),
       );
