@@ -8,6 +8,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/app_theme.dart';
 import '../../core/permissions_gate.dart';
+import 'play_games_status.dart';
 import '../../core/config.dart';
 import '../../core/app_updater.dart';
 import '../../core/game_audio.dart';
@@ -873,6 +874,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   _row(icon: Icons.verified_user_rounded, iconColor: OkeyXColors.cyan, title: 'Hesap doğrulandı', detail: 'Profilin bu cihazdan bağımsız olarak korunuyor.'),
                   const SizedBox(height: 10),
                 ],
+                const PlayGamesStatus(),
                 OkxButton.ghost(label: _profile.isGuest ? 'MİSAFİR OTURUMUNDAN ÇIK' : 'OTURUMU KAPAT', icon: Icons.logout_rounded, height: 48, expand: true, onTap: _busy ? null : _signOut),
               ],
             ),
@@ -1293,7 +1295,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
               TextField(controller: order, maxLength: 64, decoration: const InputDecoration(labelText: 'Sipariş no (GPA.... varsa)')),
               TextField(controller: message, maxLength: 800, maxLines: 4, decoration: const InputDecoration(labelText: 'Ne oldu?')),
-              const Text('Google Play iadeleri için play.google.com > Siparişler bölümünü de kullanabilirsin. İade edilen satın alımların ürünleri hesaptan otomatik geri alınır.', style: TextStyle(fontSize: 10, color: Colors.white54)),
+              const Text('Google Play iadeleri için play.google.com > Siparişler bölümünü de kullanabilirsin. İade durumunu destek bölümünden takip edebilirsin.', style: TextStyle(fontSize: 10, color: Colors.white54)),
             ]),
           ),
           actions: [

@@ -6,6 +6,13 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+// Leave unconfigured builds on the existing OkeyX sign-in flow.
+val gamesProjectId = providers.gradleProperty("OKEYX_GAMES_PROJECT_ID")
+    .orElse(providers.environmentVariable("OKEYX_GAMES_PROJECT_ID")).orElse("").get().trim()
+require(gamesProjectId.isEmpty() || gamesProjectId.matches(Regex("[1-9][0-9]+"))) {
+    "OKEYX_GAMES_PROJECT_ID must be the numeric Play Games project ID"
+}
+
 val keystoreProps = Properties().apply {
     val f = rootProject.file("key.properties")
     if (f.exists()) f.inputStream().use { load(it) }
@@ -34,6 +41,7 @@ android {
         // is added automatically by Flutter. (https://developer.android.com/studio/build/configure-apk-splits#configure-APK-versions)
         // You can force using the value of versionCode by specifying the `-P force-version-code-ignoring-abi=true`
         // flag during build.
+        resValue("string", "okeyx_games_id", gamesProjectId)
         versionCode = flutter.versionCode
         versionName = flutter.versionName
     }
@@ -83,4 +91,5 @@ dependencies {
     implementation("androidx.core:core-ktx:1.13.1")
     // Play Integrity (yumuşak mod; yalnız risk bayrağı)
     implementation("com.google.android.play:integrity:1.4.0")
+    implementation("com.google.android.gms:play-services-games-v2:21.0.0")
 }

@@ -124,11 +124,11 @@ class _LoginScreenState extends State<LoginScreen> {
           background: OkxAssetIndex.firstAvailable(const [OkxAssets.authBackground, OkxAssets.lobbyBackground]),
           dim: .22,
           child: Stack(children: [
-            const Positioned.fill(child: IgnorePointer(child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.centerLeft, end: Alignment.centerRight, colors: [Color(0x000B051D), Color(0x660B051D), Color(0xCC0B051D)], stops: [.25, .55, 1]))))),
+            const Positioned.fill(child: IgnorePointer(child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.centerLeft, end: Alignment.centerRight, colors: [Color(0x6605231C), Color(0xB3042B22), Color(0xF0021D17)], stops: [.25, .55, 1]))))),
             const Positioned.fill(child: IgnorePointer(child: _FloatingTiles())),
             // Royal Night: solda lobideki karakter (geniş ekranlarda)
             Positioned.fill(child: LayoutBuilder(builder: (context, c) {
-              if (!_showCharacter(c)) return const SizedBox.shrink();
+              if (_showEmail || !_showCharacter(c)) return const SizedBox.shrink();
               final h = c.maxHeight * .97;
               return Stack(children: [Positioned(
                 left: 0,
@@ -150,32 +150,42 @@ class _LoginScreenState extends State<LoginScreen> {
             child: LayoutBuilder(
               builder: (context, constraints) {
                 final compact = constraints.maxHeight < 460;
-                final wide = constraints.maxWidth >= 640;
-                final withCharacter = _showCharacter(constraints);
+                final wide = constraints.maxWidth >= 640 || (_showEmail && constraints.maxWidth > constraints.maxHeight);
+                final withCharacter = !_showEmail && _showCharacter(constraints);
                 final hero = _hero(compact || !wide, logoH: withCharacter ? (constraints.maxHeight * .19).clamp(64.0, 130.0) : null);
                 final panel = TweenAnimationBuilder<double>(
                   tween: Tween(begin: 0, end: 1),
                   duration: const Duration(milliseconds: 600),
                   curve: Curves.easeOutCubic,
                   builder: (context, v, child) => Opacity(opacity: v, child: Transform.translate(offset: Offset(0, 18 * (1 - v)), child: child)),
-                  child: OkxPanel(
-                    radius: 24,
-                    glow: true,
-                    padding: EdgeInsets.fromLTRB(compact ? 16 : 22, compact ? 10 : 16, compact ? 16 : 22, compact ? 12 : 18),
-                    child: AnimatedSwitcher(duration: const Duration(milliseconds: 220), child: _showEmail ? _emailPanel(compact) : _quickPanel(compact)),
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
+                        colors: [Color(0xFA10483B), Color(0xFF062C25), Color(0xFF041E19)]),
+                      borderRadius: BorderRadius.circular(24),
+                      border: Border.all(color: const Color(0xA6F5CF78), width: 1.3),
+                      boxShadow: const [BoxShadow(color: Color(0x8000140C), blurRadius: 24, offset: Offset(0, 9))],
+                    ),
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(horizontal: compact ? 16 : 22, vertical: compact ? 10 : 18),
+                      child: AnimatedSwitcher(duration: const Duration(milliseconds: 220), child: _showEmail ? _emailPanel(compact) : _quickPanel(compact)),
+                    ),
                   ),
                 );
-                // E-posta formunda klavye açılır: kaydırılabilir. Hızlı girişte içerik her
-                // ekrana sığar (gerekirse orantılı küçülür, hiçbir şey kesilmez).
-                Widget frame(Widget child) => _showEmail
-                    ? SingleChildScrollView(
-                        padding: EdgeInsets.symmetric(horizontal: compact ? 14 : 22, vertical: compact ? 8 : 18),
-                        child: ConstrainedBox(constraints: BoxConstraints(minHeight: constraints.maxHeight - (compact ? 16 : 36)), child: Center(child: child)),
-                      )
-                    : Padding(
-                        padding: EdgeInsets.symmetric(horizontal: compact ? 14 : 22, vertical: compact ? 6 : 14),
-                        child: Center(child: FittedBox(fit: BoxFit.scaleDown, child: SizedBox(width: constraints.maxWidth - (compact ? 28 : 44), child: child))),
-                      );
+                // The keyboard can leave less than a single input row visible.
+                final keyboard = MediaQuery.viewInsetsOf(context).bottom > 0;
+                Widget frame(Widget child) {
+                  if (_showEmail && keyboard) {
+                    return SingleChildScrollView(
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                      child: Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 480), child: panel)),
+                    );
+                  }
+                  return Padding(
+                    padding: EdgeInsets.symmetric(horizontal: compact ? 14 : 22, vertical: compact ? 6 : 14),
+                    child: Center(child: FittedBox(fit: BoxFit.scaleDown, child: SizedBox(width: math.max(1.0, constraints.maxWidth - (compact ? 28 : 44)), child: child))),
+                  );
+                }
                 return frame(
                       ConstrainedBox(
                         constraints: const BoxConstraints(maxWidth: 1120),
@@ -192,7 +202,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                 ),
                               ])
                             : wide
-                            ? Row(crossAxisAlignment: CrossAxisAlignment.center, children: [Expanded(flex: 50, child: hero), const SizedBox(width: 28), Expanded(flex: 50, child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 500), child: panel))])
+                            ? Row(crossAxisAlignment: CrossAxisAlignment.center, children: [Expanded(flex: _showEmail ? 36 : 50, child: hero), const SizedBox(width: 18), Expanded(flex: _showEmail ? 64 : 50, child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 500), child: panel))])
                             : Column(mainAxisAlignment: MainAxisAlignment.center, mainAxisSize: MainAxisSize.min, children: [ConstrainedBox(constraints: const BoxConstraints(maxWidth: 560), child: hero), SizedBox(height: compact ? 10 : 18), ConstrainedBox(constraints: const BoxConstraints(maxWidth: 520), child: panel)]),
                       ),
                 );
@@ -268,7 +278,7 @@ class _LoginScreenState extends State<LoginScreen> {
           _entryButton(order: 1, compact: compact, icon: Icons.person_rounded, label: 'MİSAFİR OYNA', subtitle: 'Hemen başla, sonra hesabını bağla', style: OkxButtonStyle.brass, onTap: _busy ? null : () => _run(widget.auth.signInAnonymously, working: 'Misafir oturumun hazırlanıyor…')),
           if (_message.isNotEmpty) ...[const SizedBox(height: 10), _messageView()],
           SizedBox(height: compact ? 8 : 10),
-          _entryButton(order: 2, compact: compact, icon: Icons.mail_rounded, label: 'E-POSTA İLE GİR / KAYIT OL', subtitle: 'Hesabın varsa giriş yap, yoksa yeni hesap aç', style: OkxButtonStyle.purple, onTap: _busy ? null : () => setState(() => _showEmail = true)),
+          _entryButton(order: 2, compact: compact, icon: Icons.mail_rounded, label: 'E-POSTA İLE GİR / KAYIT OL', subtitle: 'Hesabın varsa giriş yap, yoksa yeni hesap aç', style: OkxButtonStyle.green, onTap: _busy ? null : () => setState(() => _showEmail = true)),
         ],
       );
 

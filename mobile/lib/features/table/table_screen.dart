@@ -4026,9 +4026,19 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
 
   Future<void> _leaveDuringIntro() async {
     try {
-      await _api.leave();
-    } catch (_) {}
-    await _closeTable();
+      final result = await _api.leave();
+      if (!mounted) return;
+      if (result['ok'] != true) {
+        _tableNotice(_friendlyCode('${result['code']}'));
+        return;
+      }
+    } catch (error) {
+      if (!'$error'.contains('room_not_found')) {
+        _tableNotice('Çıkış doğrulanamadı. Bağlantını kontrol edip tekrar dene.');
+        return;
+      }
+    }
+    if (mounted) await _closeTable('lobby');
   }
 
   /// Bot devraldı. Ekranın rastgele bir yerine dokunmak kontrolü geri ALMAZ
@@ -8284,10 +8294,12 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     } else {
       // Maç bitti, MENÜ: koltuğu sunucuda da bırak. Aksi halde oyuncu her
       // açılışta bu bekleme odasına geri çekiliyordu.
+      // A finished room cannot accept new moves. Do not re-enter it if the
+      // final response is lost. The server also filters finished sessions.
       try {
         await _api.leave();
       } catch (_) {}
-      await _closeTable();
+      if (mounted) await _closeTable('finished');
     }
   }
 
@@ -8923,9 +8935,16 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     await _closeTable();
   }
 
+  bool _closingTable = false;
   Future<void> _closeTable([String? result]) async {
-    await widget.onClose?.call();
-    if (mounted) Navigator.of(context).pop(result);
+    if (_closingTable || !mounted) return;
+    _closingTable = true;
+    try {
+      await widget.onClose?.call();
+      if (mounted) Navigator.of(context).pop(result);
+    } finally {
+      if (mounted) _closingTable = false;
+    }
   }
 
   GameTile _tile(Map<String, dynamic> json) {
