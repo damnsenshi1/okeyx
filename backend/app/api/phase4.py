@@ -511,6 +511,47 @@ def staff_economy(body:StaffPatchIn,x_account_token:str|None=Header(None)):
     try:return _svc().staff_update_economy(body.actor_id,body.patch)
     except PermissionError:raise HTTPException(403,"staff_permission_denied")
 
+class BroadcastIn(BaseModel):
+    actor_id: str
+    title: str
+    body: str
+    audience: str = "all"
+    send_at: float | None = None
+
+
+@router.get("/phase4/staff/{player_id}/broadcasts")
+def staff_broadcasts(player_id: str, x_account_token: str | None = Header(None)):
+    _require(player_id, x_account_token)
+    try: _svc().require_staff(player_id, "staff")
+    except PermissionError: raise HTTPException(403, "staff_permission_denied")
+    from app.services import broadcasts as BC
+    return BC.listing(_svc().store)
+
+
+@router.post("/phase4/staff/broadcasts")
+def staff_broadcast_create(body: BroadcastIn, x_account_token: str | None = Header(None)):
+    _require(body.actor_id, x_account_token)
+    svc = _svc()
+    try: svc.require_staff(body.actor_id, "staff")
+    except PermissionError: raise HTTPException(403, "staff_permission_denied")
+    from app.services import broadcasts as BC
+    out = BC.create(svc.store, body.actor_id, body.title, body.body, body.audience, body.send_at)
+    if out.get("ok"):
+        try: svc._audit(body.actor_id, "broadcast_create", id=out["broadcast"]["id"], audience=body.audience, title=out["broadcast"]["title"])
+        except Exception: pass
+    return out
+
+
+@router.post("/phase4/staff/broadcasts/{bid}/cancel")
+def staff_broadcast_cancel(bid: str, actor_id: str, x_account_token: str | None = Header(None)):
+    _require(actor_id, x_account_token)
+    svc = _svc()
+    try: svc.require_staff(actor_id, "staff")
+    except PermissionError: raise HTTPException(403, "staff_permission_denied")
+    from app.services import broadcasts as BC
+    return BC.cancel(svc.store, bid)
+
+
 @router.post("/phase4/staff/rtp")
 def staff_rtp(body:StaffRtpIn,x_account_token:str|None=Header(None)):
     _require(body.actor_id,x_account_token)

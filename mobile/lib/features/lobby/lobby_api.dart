@@ -791,6 +791,25 @@ class LobbyApiClient {
     return _get('/api/phase4/${profile.userId}/inventory', headers: _authHeaders);
   }
 
+  // Panelden bildirim (madde 20)
+  Future<Map<String, dynamic>> staffBroadcasts() async {
+    await ensureBootstrap();
+    return _get('/api/phase4/staff/${profile.userId}/broadcasts', headers: _authHeaders);
+  }
+
+  Future<Map<String, dynamic>> staffCreateBroadcast({required String title, required String body, String audience = 'all', DateTime? sendAt}) async {
+    await ensureBootstrap();
+    return _post('/api/phase4/staff/broadcasts', {
+      'actor_id': profile.userId, 'title': title, 'body': body, 'audience': audience,
+      if (sendAt != null) 'send_at': sendAt.millisecondsSinceEpoch / 1000,
+    }, headers: _authHeaders);
+  }
+
+  Future<Map<String, dynamic>> staffCancelBroadcast(String id) async {
+    await ensureBootstrap();
+    return _post('/api/phase4/staff/broadcasts/$id/cancel?actor_id=${Uri.encodeQueryComponent(profile.userId)}', const {}, headers: _authHeaders);
+  }
+
   Future<Map<String, dynamic>> staffStore() async {
     await ensureBootstrap();
     return _get('/api/phase4/staff/store', query: {'actor_id': profile.userId}, headers: _authHeaders);

@@ -868,7 +868,13 @@ class AccountStore:
             if not a:return False
             for n in a.get('notifications') or []:
                 if n.get('id')==nid:
-                    if not n.get('read'):n['read']=True;self._save()
+                    if not n.get('read'):
+                        n['read']=True
+                        try:
+                            from app.services import broadcasts as _bc
+                            _bc.mark_opened(self,n.get('data'))
+                        except Exception:pass
+                        self._save()
                     return True
             return False
 
