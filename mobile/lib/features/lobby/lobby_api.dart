@@ -355,6 +355,36 @@ class LobbyApiClient {
     return _post('/api/account/${profile.userId}/achievements/$id/claim', const {}, headers: _authHeaders);
   }
 
+  static List<Map<String, dynamic>>? _giftCatalogCache;
+
+  /// Profil hediyeleri kataloğu (lobi/bekleme alanında profilden hediye için).
+  Future<List<Map<String, dynamic>>> giftCatalog() async {
+    if (_giftCatalogCache != null) return _giftCatalogCache!;
+    final out = await _get('/api/social/gifts/catalog');
+    final raw = out['gifts'];
+    final rows = <Map<String, dynamic>>[];
+    if (raw is Map) {
+      for (final e in raw.entries) {
+        final v = e.value;
+        if (v is Map) rows.add({'id': '${e.key}', ...v.map((k, vv) => MapEntry('$k', vv))});
+      }
+    }
+    return _giftCatalogCache = rows;
+  }
+
+  /// Masada olmadan bir oyuncunun profiline hediye gönder (madde 8).
+  Future<Map<String, dynamic>> sendProfileGift(String toId, String giftType) async {
+    await ensureBootstrap();
+    final rid = '${DateTime.now().microsecondsSinceEpoch}-$toId-$giftType';
+    return _post('/api/social/gift', {'from_id': profile.userId, 'to_id': toId, 'gift_type': giftType, 'request_id': rid.length > 80 ? rid.substring(0, 80) : rid}, headers: _authHeaders);
+  }
+
+  /// Google Play Games hesabını bağla (kod sunucuda Google'da doğrulanır).
+  Future<Map<String, dynamic>> linkPlayGames(String serverAuthCode) async {
+    await ensureBootstrap();
+    return _post('/api/account/${profile.userId}/play-games/link', {'code': serverAuthCode}, headers: _authHeaders);
+  }
+
   Future<Map<String, dynamic>> rewardConfig() async {
     await ensureBootstrap();
     return _get('/api/account/${profile.userId}/reward-config', headers: _authHeaders);
@@ -759,6 +789,31 @@ class LobbyApiClient {
   Future<Map<String, dynamic>> inventory() async {
     await ensureBootstrap();
     return _get('/api/phase4/${profile.userId}/inventory', headers: _authHeaders);
+  }
+
+  /// Ürün medyası yükle (madde 23): kind = image | sound | animation.
+  Future<Map<String, dynamic>> staffUploadMedia(String kind, String filename, String dataB64) async {
+    await ensureBootstrap();
+    return _post('/api/phase4/staff/media', {'actor_id': profile.userId, 'kind': kind, 'filename': filename, 'data_b64': dataB64}, headers: _authHeaders);
+  }
+
+  // Panelden bildirim (madde 20)
+  Future<Map<String, dynamic>> staffBroadcasts() async {
+    await ensureBootstrap();
+    return _get('/api/phase4/staff/${profile.userId}/broadcasts', headers: _authHeaders);
+  }
+
+  Future<Map<String, dynamic>> staffCreateBroadcast({required String title, required String body, String audience = 'all', DateTime? sendAt}) async {
+    await ensureBootstrap();
+    return _post('/api/phase4/staff/broadcasts', {
+      'actor_id': profile.userId, 'title': title, 'body': body, 'audience': audience,
+      if (sendAt != null) 'send_at': sendAt.millisecondsSinceEpoch / 1000,
+    }, headers: _authHeaders);
+  }
+
+  Future<Map<String, dynamic>> staffCancelBroadcast(String id) async {
+    await ensureBootstrap();
+    return _post('/api/phase4/staff/broadcasts/$id/cancel?actor_id=${Uri.encodeQueryComponent(profile.userId)}', const {}, headers: _authHeaders);
   }
 
   Future<Map<String, dynamic>> staffStore() async {

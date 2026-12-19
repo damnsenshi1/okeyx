@@ -89,6 +89,8 @@ class VoiceChatService {
 
   bool get joined => _joined;
   bool get micOn => _micOn;
+  /// Mobil veride sesin geçebilmesi için aracı (TURN) sunucu bilgisi geldi mi?
+  bool get hasRelay => _remoteIce.any((s) => '${s['urls'] ?? s['url'] ?? ''}'.contains('turn'));
   bool get enabled => _joined;
   Set<String> get mutedPlayers => Set.unmodifiable(_muted);
 

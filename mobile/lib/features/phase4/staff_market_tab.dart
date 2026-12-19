@@ -248,6 +248,9 @@ class _StaffMarketTabState extends State<StaffMarketTab> {
     var commission = _d(e['commission_percent'], 15);
     var canak = _d(e['canak_percent'], 10);
     final welcome = TextEditingController(text: '${_i(e['welcome_chips'])}');
+    // Geri dönen oyuncu ödülü (0 = kapalı).
+    final cb = {for (final k in const ['comeback_10_chips', 'comeback_10_diamonds', 'comeback_15_chips', 'comeback_15_diamonds', 'comeback_cooldown_days']) k: TextEditingController(text: '${_i(e[k])}')};
+    Map<String, int> cbValues() => {for (final x in cb.entries) x.key: int.tryParse(x.value.text.trim()) ?? _i(e[x.key])};
     return StatefulBuilder(
       builder: (context, set) => ListView(children: [
         _card(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -260,12 +263,26 @@ class _StaffMarketTabState extends State<StaffMarketTab> {
           Slider(value: canak, min: 0, max: 50, divisions: 50, label: '%${canak.round()}', onChanged: (v) => set(() => canak = v)),
           const SizedBox(height: 8),
           TextField(controller: welcome, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Yeni oyuncu hoş geldin altını')),
+          const SizedBox(height: 14),
+          const Text('Geri dönen oyuncu ödülü', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800)),
+          const Text('10 ya da 15 gün girmeyen oyuncu dönünce bir kez alır. 0 = kapalı.', style: TextStyle(fontSize: 12, color: Colors.white60)),
+          Row(children: [
+            Expanded(child: TextField(controller: cb['comeback_10_chips'], keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: '10 gün • altın'))),
+            const SizedBox(width: 8),
+            Expanded(child: TextField(controller: cb['comeback_10_diamonds'], keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: '10 gün • elmas'))),
+          ]),
+          Row(children: [
+            Expanded(child: TextField(controller: cb['comeback_15_chips'], keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: '15 gün • altın'))),
+            const SizedBox(width: 8),
+            Expanded(child: TextField(controller: cb['comeback_15_diamonds'], keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: '15 gün • elmas'))),
+          ]),
+          TextField(controller: cb['comeback_cooldown_days'], keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Aynı oyuncu en erken kaç gün sonra tekrar alır (15–365)')),
           const SizedBox(height: 12),
           Align(
             alignment: Alignment.centerRight,
             child: FilledButton.icon(
               icon: const Icon(Icons.save_rounded),
-              onPressed: () => _patch('economy', '', {'commission_percent': commission.round(), 'canak_percent': canak.round(), 'welcome_chips': int.tryParse(welcome.text.trim()) ?? _i(e['welcome_chips'])}, 'Ekonomi ayarları kaydedildi.'),
+              onPressed: () => _patch('economy', '', {'commission_percent': commission.round(), 'canak_percent': canak.round(), 'welcome_chips': int.tryParse(welcome.text.trim()) ?? _i(e['welcome_chips']), ...cbValues()}, 'Ekonomi ayarları kaydedildi.'),
               label: const Text('KAYDET'),
             ),
           ),

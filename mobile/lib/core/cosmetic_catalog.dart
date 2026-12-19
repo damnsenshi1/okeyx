@@ -23,6 +23,11 @@ const Map<String, String> kNameColors = {
 };
 
 const Map<String, String> kBadgeEmojis = {
+  'badge_yonca': '🍀',
+  'badge_yildiz': '⭐',
+  'badge_simsek': '⚡',
+  'badge_okey101': '🏅',
+  'badge_tac': '👑',
   'badge_star': '⭐',
   'badge_joker': '🃏',
   'badge_101': '💯',
@@ -32,6 +37,10 @@ const Map<String, String> kBadgeEmojis = {
 };
 
 const Map<String, String> kTitleNames = {
+  'title_zumrut': 'Zümrüt Usta',
+  'title_turkuaz': 'Turkuaz Şah',
+  'title_lacivert': 'Gece Kartalı',
+  'title_yakut': 'Yakut Yürek',
   'title_canak': 'Çanak Kırıcı',
   'title_indicator': 'Gösterge Avcısı',
   'title_kahvehane': 'Kahvehane Ağası',

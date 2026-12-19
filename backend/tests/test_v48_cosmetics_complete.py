@@ -48,8 +48,8 @@ def test_every_sold_item_has_client_support(tmp_path, lib_text):
         elif cat == 'music_kit':
             ok = (MOBILE / 'assets' / 'sfx' / f'{cid}.ogg').exists() and (MOBILE / 'assets' / 'music' / 'kits' / f'{cid}.ogg').exists()
         elif cat == 'sound_pack':
-            suffix = {'sound_wood': '_wood', 'sound_retro': '_retro', 'sound_soft': '_soft'}.get(cid, '')
-            ok = all((MOBILE / 'assets' / 'sfx' / f'{n}{suffix}.ogg').exists() for n in ('tile_pick', 'tile_drop', 'discard'))
+            suffix = '' if cid == 'sound_classic' else '_' + cid.removeprefix('sound_')
+            ok = all((MOBILE / 'assets' / 'sfx' / f'{n}{suffix}.ogg').exists() for n in ('tile_pick', 'tile_drop', 'discard', 'take_left', 'rack_slide', 'turn')) and f"'{cid}'" in lib_text
         else:
             # ıstaka, taş, çuha, çerçeve, zafer/giriş/sohbet efekti: istemci bu kimliği tanımalı
             ok = f"'{cid}'" in lib_text

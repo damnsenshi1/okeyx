@@ -160,9 +160,10 @@ async def _start_background_ops():
     # Canlı hat, senkron uçlardan olayları bu döngüye güvenle aktarır.
     from app.services import live_hub as _live_hub
     _live_hub.attach_loop(asyncio.get_running_loop())
-    from app.api.ops_extra import background_ops_loop
+    from app.api.ops_extra import background_ops_loop, broadcast_loop
     if not os.environ.get('PYTEST_CURRENT_TEST'):
         asyncio.create_task(background_ops_loop())
+        asyncio.create_task(broadcast_loop())
     try:
         from app.api.game import room_janitor_loop
         if not os.environ.get('PYTEST_CURRENT_TEST'):

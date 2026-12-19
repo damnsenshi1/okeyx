@@ -1,0 +1,34 @@
+name: SenshiLabs web sitesi (GitHub Pages)
+
+# site/ klasörü (OkeyX gizlilik, kullanım koşulları, hesap silme) main'e
+# girince GitHub Pages'e yayınlanır. Bir kez: Settings › Pages › Source:
+# "GitHub Actions" seçilmeli; alan adı site/CNAME'de (senshilabs.com.tr).
+on:
+  push:
+    branches: [main]
+    paths: ['site/**', '.github/workflows/site.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@v4

@@ -161,6 +161,12 @@ _RackSkin _skinFor(String style) => switch (style) {
       'cherry' => _RackSkin(_mul(.95, .5, .42, sat: .9), const Color(0xFFD9806A), const Color(0xFF6E2418), const Color(0xFF3A0E08)),
       'marble' => const _RackSkin(null, Color(0xFFF4F2EE), Color(0xFFB9B5AD), Color(0xFF8C887F), texture: false, flat: Color(0xFFE2DED6)),
       'classic' => _RackSkin(_mul(1.05, .82, .58, add: 10), const Color(0xFFF2B866), const Color(0xFFB0661F), const Color(0xFF6A3A12)),
+      // Aralık 2026 paketi (görseller sahibin; ıstaka renk/doku olarak uygulanır).
+      'mese' => _RackSkin(_mul(1.12, .92, .7, add: 16), const Color(0xFFF6D49A), const Color(0xFFC08A48), const Color(0xFF7A5226)),
+      'ceviz_oyma' => _RackSkin(_mul(.7, .5, .36), const Color(0xFFE6B450), const Color(0xFF4A2812), const Color(0xFF2A1408)),
+      'zumrut_kadife' => const _RackSkin(null, Color(0xFFE6B450), Color(0xFF0E4A30), Color(0xFF062A1B), texture: false, flat: Color(0xFF13603E)),
+      'gumus' => const _RackSkin(null, Color(0xFFF2F6FA), Color(0xFF9AA6B2), Color(0xFF5BC8FF), texture: false, flat: Color(0xFFC8D0D8), metalCaps: true),
+      'ejder' => _RackSkin(_mul(.22, .14, .14, sat: .5), const Color(0xFFE6B450), const Color(0xFF140A0A), const Color(0xFFC8322A)),
       // Varsayılan (14.12, 101 Okey Plus görünümü): pürüzsüz bal rengi ahşap,
       // iki rafa göre hafif tonlanan yüzey, çok ince damar, gümüş uç kapakları.
       _ => const _RackSkin(null, Color(0xFFFFE2A6), Color(0xFFB9761E), Color(0xFF9A5E14),
@@ -190,6 +196,11 @@ String realRackStyle({String? equipped, String local = 'walnut'}) {
     'rack_rosegold': 'rosegold',
     'rack_ocean': 'ocean',
     'rack_cherry': 'cherry',
+    'rack_mese': 'mese',
+    'rack_ceviz': 'ceviz_oyma',
+    'rack_zumrut_kadife': 'zumrut_kadife',
+    'rack_gumus': 'gumus',
+    'rack_ejder': 'ejder',
   };
   final e = (equipped ?? '').trim();
   if (cosmetic.containsKey(e)) return cosmetic[e]!;

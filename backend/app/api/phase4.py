@@ -4,7 +4,7 @@ import secrets
 from fastapi import APIRouter, Header, HTTPException
 import hashlib
 import hmac
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from app.core.config import settings
 from app.services.account_store import STORE
@@ -510,6 +510,71 @@ def staff_economy(body:StaffPatchIn,x_account_token:str|None=Header(None)):
     _require(body.actor_id,x_account_token)
     try:return _svc().staff_update_economy(body.actor_id,body.patch)
     except PermissionError:raise HTTPException(403,"staff_permission_denied")
+
+class MediaIn(BaseModel):
+    actor_id: str
+    kind: str
+    filename: str = Field(..., max_length=120)
+    data_b64: str = Field(..., max_length=1_500_000)
+
+
+@router.post("/phase4/staff/media")
+def staff_media_upload(body: MediaIn, x_account_token: str | None = Header(None)):
+    """Ürün görseli/sesi/animasyonu yükle (madde 23); dönen adres ürüne yazılır."""
+    _require(body.actor_id, x_account_token)
+    svc = _svc()
+    try: svc.require_staff(body.actor_id, "economy")
+    except PermissionError: raise HTTPException(403, "staff_permission_denied")
+    from app.services import store_media as SM
+    try:
+        out = SM.upload(body.kind, body.filename, body.data_b64)
+    except SM.MediaError as e:
+        return {"ok": False, "code": e.code}
+    try: svc._audit(body.actor_id, "store_media_upload", kind=body.kind, url=out["url"], bytes=out["bytes"])
+    except Exception: pass
+    return {"ok": True, **out}
+
+
+class BroadcastIn(BaseModel):
+    actor_id: str
+    title: str
+    body: str
+    audience: str = "all"
+    send_at: float | None = None
+
+
+@router.get("/phase4/staff/{player_id}/broadcasts")
+def staff_broadcasts(player_id: str, x_account_token: str | None = Header(None)):
+    _require(player_id, x_account_token)
+    try: _svc().require_staff(player_id, "staff")
+    except PermissionError: raise HTTPException(403, "staff_permission_denied")
+    from app.services import broadcasts as BC
+    return BC.listing(_svc().store)
+
+
+@router.post("/phase4/staff/broadcasts")
+def staff_broadcast_create(body: BroadcastIn, x_account_token: str | None = Header(None)):
+    _require(body.actor_id, x_account_token)
+    svc = _svc()
+    try: svc.require_staff(body.actor_id, "staff")
+    except PermissionError: raise HTTPException(403, "staff_permission_denied")
+    from app.services import broadcasts as BC
+    out = BC.create(svc.store, body.actor_id, body.title, body.body, body.audience, body.send_at)
+    if out.get("ok"):
+        try: svc._audit(body.actor_id, "broadcast_create", id=out["broadcast"]["id"], audience=body.audience, title=out["broadcast"]["title"])
+        except Exception: pass
+    return out
+
+
+@router.post("/phase4/staff/broadcasts/{bid}/cancel")
+def staff_broadcast_cancel(bid: str, actor_id: str, x_account_token: str | None = Header(None)):
+    _require(actor_id, x_account_token)
+    svc = _svc()
+    try: svc.require_staff(actor_id, "staff")
+    except PermissionError: raise HTTPException(403, "staff_permission_denied")
+    from app.services import broadcasts as BC
+    return BC.cancel(svc.store, bid)
+
 
 @router.post("/phase4/staff/rtp")
 def staff_rtp(body:StaffRtpIn,x_account_token:str|None=Header(None)):

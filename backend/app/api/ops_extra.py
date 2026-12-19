@@ -569,6 +569,19 @@ def notify_started_events(now: float | None = None) -> int:
     return sent
 
 
+async def broadcast_loop():
+    """Panelden zamanlanan bildirimleri dakikada bir gönderir (madde 20)."""
+    import asyncio
+    from app.services import broadcasts as BC
+    await asyncio.sleep(60)
+    while True:
+        try:
+            await asyncio.to_thread(BC.process_due, STORE, push_to_player)
+        except Exception as exc:
+            print(f'OKEYX_BROADCAST_FAIL {exc}', flush=True)
+        await asyncio.sleep(60)
+
+
 async def background_ops_loop():
     """Bakım döngüsü (30 dk): günlük çağrı bildirimleri, etkinlik duyurusu; 6 saatte bir Google iade senkronu."""
     import asyncio

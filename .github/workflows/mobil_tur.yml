@@ -30,6 +30,9 @@ jobs:
   mobil:
     runs-on: ubuntu-24.04  # 26.04 imajında emülatör uygulama açılınca çöküyor (9 Aralık'tan beri tur 0/12)
     timeout-minutes: 90
+    env:
+      # Google Play Games proje kimliği (Play Console). Boşsa Play Games kapalı derlenir.
+      OKEYX_PGS_APP_ID: ${{ vars.OKEYX_PGS_APP_ID }}
     steps:
       - uses: actions/checkout@v4
 
@@ -382,7 +385,7 @@ jobs:
           sed -i '/android.permission.REQUEST_INSTALL_PACKAGES/d' android/app/src/main/AndroidManifest.xml
           ok=0
           for i in 1 2 3 4; do
-            flutter build appbundle --release --obfuscate --split-debug-info=build/sembol_play --dart-define-from-file=app_config.json --dart-define=OKEYX_BUILD=$BUILD --dart-define=OKEYX_VERSION=$NAME --dart-define=OKEYX_PREVIEW=false --dart-define=OKEYX_STORE=play && ok=1 && break
+            flutter build appbundle --release --obfuscate --split-debug-info=build/sembol_play --dart-define-from-file=app_config.json --dart-define=OKEYX_BUILD=$BUILD --dart-define=OKEYX_VERSION=$NAME --dart-define=OKEYX_PREVIEW=false --dart-define=OKEYX_STORE=play --dart-define=OKEYX_PGS_SERVER_CLIENT_ID=${{ vars.OKEYX_PGS_SERVER_CLIENT_ID }} && ok=1 && break
             echo "AAB derleme denemesi $i başarısız, $((i*60)) sn sonra tekrar"; sleep $((i*60))
           done
           cp /tmp/AndroidManifest.yedek.xml android/app/src/main/AndroidManifest.xml

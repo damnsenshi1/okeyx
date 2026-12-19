@@ -1,6 +1,8 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+
+import '../design/store_art.dart';
 import 'package:flutter/services.dart';
 
 import '../core/app_theme.dart';
@@ -1011,6 +1013,9 @@ const okxFrames3d = <String>{
   if (f.isEmpty || f == 'frame_none') return null;
   // Kendine özgü 3D çerçeve görseli (boşluk %62 → avatarın 1,61 katı).
   if (okxFrames3d.contains(f)) return (art: 'assets/okx/3d/frames/$f.webp', tint: null, scale: 1.61);
+  // Aralık 2026 mağaza paketi: halka biçimli, ortası boş (iç boşluk ≈ %70).
+  final pack = storeArt(f);
+  if (pack != null && f.startsWith('frame_')) return (art: pack, tint: null, scale: 1.42);
   Color? tint = switch (f) {
     'frame_mint' => const Color(0xFF62E9C0),
     'frame_bosphorus' => const Color(0xFF69D7EE),

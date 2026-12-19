@@ -1,0 +1,75 @@
+/// Aralık 2026 mağaza paketi görselleri (madde 23). Kozmetik kimliği → uygulama
+/// içi görsel. Mağaza önizlemesi ve oyun içi kullanım (çerçeve, örtü, avatar,
+/// unvan levhası, rozet, giriş/bitiş efekti, sohbet balonu, çıkartma) buradan okur.
+const Map<String, String> kStoreArt = {
+  'frame_defne': 'assets/store/frame/frame_defne.webp',
+  'frame_cini': 'assets/store/frame/frame_cini.webp',
+  'frame_buz': 'assets/store/frame/frame_buz.webp',
+  'frame_alev': 'assets/store/frame/frame_alev.webp',
+  'frame_tac_zumrut': 'assets/store/frame/frame_tac_zumrut.webp',
+  'cloth_zumrut_kadife': 'assets/store/cloth/cloth_zumrut_kadife.webp',
+  'cloth_antrasit_izgara': 'assets/store/cloth/cloth_antrasit_izgara.webp',
+  'cloth_turkuaz_cini': 'assets/store/cloth/cloth_turkuaz_cini.webp',
+  'cloth_yildizli_gece': 'assets/store/cloth/cloth_yildizli_gece.webp',
+  'cloth_osmanli_bordo': 'assets/store/cloth/cloth_osmanli_bordo.webp',
+  'rack_mese': 'assets/store/rack/rack_mese.webp',
+  'rack_ceviz': 'assets/store/rack/rack_ceviz.webp',
+  'rack_zumrut_kadife': 'assets/store/rack/rack_zumrut_kadife.webp',
+  'rack_gumus': 'assets/store/rack/rack_gumus.webp',
+  'rack_ejder': 'assets/store/rack/rack_ejder.webp',
+  'avatar_kahveci': 'assets/store/avatar/avatar_kahveci.webp',
+  'avatar_genc': 'assets/store/avatar/avatar_genc.webp',
+  'avatar_beyefendi': 'assets/store/avatar/avatar_beyefendi.webp',
+  'avatar_zeyna': 'assets/store/avatar/avatar_zeyna.webp',
+  'avatar_dede': 'assets/store/avatar/avatar_dede.webp',
+  'title_zumrut': 'assets/store/title/title_zumrut.webp',
+  'title_turkuaz': 'assets/store/title/title_turkuaz.webp',
+  'title_lacivert': 'assets/store/title/title_lacivert.webp',
+  'title_yakut': 'assets/store/title/title_yakut.webp',
+  'title_sultan': 'assets/store/title/title_sultan.webp',
+  'badge_yonca': 'assets/store/badge/badge_yonca.webp',
+  'badge_yildiz': 'assets/store/badge/badge_yildiz.webp',
+  'badge_simsek': 'assets/store/badge/badge_simsek.webp',
+  'badge_okey101': 'assets/store/badge/badge_okey101.webp',
+  'badge_tac': 'assets/store/badge/badge_tac.webp',
+  'spawn_yesil': 'assets/store/spawn/spawn_yesil.webp',
+  'spawn_altin': 'assets/store/spawn/spawn_altin.webp',
+  'spawn_mor': 'assets/store/spawn/spawn_mor.webp',
+  'spawn_ates': 'assets/store/spawn/spawn_ates.webp',
+  'spawn_buz': 'assets/store/spawn/spawn_buz.webp',
+  'victory_kupa': 'assets/store/victory/victory_kupa.webp',
+  'victory_kart': 'assets/store/victory/victory_kart.webp',
+  'victory_101': 'assets/store/victory/victory_101.webp',
+  'victory_tac': 'assets/store/victory/victory_tac.webp',
+  'chat_fx_kalp': 'assets/store/chat_fx/chatfx_kalp.webp',
+  'chat_fx_parti': 'assets/store/chat_fx/chatfx_parti.webp',
+  'chat_fx_kahkaha': 'assets/store/chat_fx/chatfx_kahkaha.webp',
+  'chat_fx_simsek': 'assets/store/chat_fx/chatfx_simsek.webp',
+  'chat_fx_okey101': 'assets/store/chat_fx/chatfx_okey101.webp',
+  'emoji_okx': 'assets/store/emoji/emoji_okx_kahkaha.webp',
+  'sound_zil': 'assets/store/sound/sound_zil.webp',
+  'sound_davul': 'assets/store/sound/sound_davul.webp',
+  'sound_hoparlor': 'assets/store/sound/sound_hoparlor.webp',
+  'sound_gramofon': 'assets/store/sound/sound_gramofon.webp',
+  'sound_8bit': 'assets/store/sound/sound_retro.webp',
+  // Mevcut müzik kitlerine yeni kapaklar.
+  'music_kit_kahvehane': 'assets/store/music/music_kahvehane.webp',
+  'music_kit_karadeniz': 'assets/store/music/music_karadeniz.webp',
+  'music_kit_epic': 'assets/store/music/music_epic.webp',
+  'music_kit_arabesk': 'assets/store/music/music_arabesk.webp',
+  'music_kit_lofi': 'assets/store/music/music_lofi.webp',
+};
+
+String? storeArt(String? id) => kStoreArt[(id ?? '').trim()];
+
+/// OkeyX maskot çıkartmaları (emoji_okx paketi): sohbette ":okx_…:" kodu olarak
+/// gider, alıcıda görsel olarak çizilir.
+const Map<String, String> kOkxStickers = {
+  ':okx_kahkaha:': 'assets/store/emoji/emoji_okx_kahkaha.webp',
+  ':okx_sasir:': 'assets/store/emoji/emoji_okx_sasir.webp',
+  ':okx_goz:': 'assets/store/emoji/emoji_okx_goz.webp',
+  ':okx_kutlama:': 'assets/store/emoji/emoji_okx_kutlama.webp',
+  ':okx_havali:': 'assets/store/emoji/emoji_okx_havali.webp',
+};
+
+String? okxSticker(String text) => kOkxStickers[text.trim()];

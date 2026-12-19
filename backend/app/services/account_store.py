@@ -472,10 +472,27 @@ class AccountStore:
     def remote_status(self)->dict:
         return {'enabled':self._sync is not None,'loaded':self.ready,'error':self._remote_error,'accounts':len(self._data.get('accounts',{}))}
 
+    def link_play_games(self,player_id:str,pgs_id:str,name:str='')->dict:
+        with self._lock:
+            a=self._data['accounts'].get(player_id)
+            if not a:return {'ok':False,'code':'account_not_found'}
+            owner=self._data.setdefault('play_games_links',{}).get(pgs_id)
+            if owner and owner!=player_id and owner in self._data['accounts']:
+                return {'ok':False,'code':'play_games_linked_elsewhere'}
+            prev=(a.get('play_games') or {}).get('player_id')
+            if prev and prev!=pgs_id:self._data['play_games_links'].pop(prev,None)
+            self._data['play_games_links'][pgs_id]=player_id
+            a['play_games']={'player_id':pgs_id,'name':name,'linked_at':_now()}
+            self._save()
+            return {'ok':True,'play_games':deepcopy(a['play_games'])}
+
     def purge_account(self,player_id:str)->bool:
         """Hesabı ve diğer oyuncuların listelerindeki izini siler (KVKK / hesap silme)."""
         with self._lock:
-            existed=self._data['accounts'].pop(player_id,None) is not None
+            gone=self._data['accounts'].pop(player_id,None)
+            existed=gone is not None
+            pg=((gone or {}).get('play_games') or {}).get('player_id')
+            if pg:self._data.setdefault('play_games_links',{}).pop(pg,None)
             for a in self._data['accounts'].values():
                 for key in ('friends','friend_requests','sent_friend_requests','recent_players','blocked','muted'):
                     if isinstance(a.get(key),list):a[key]=[x for x in a[key] if x!=player_id and (not isinstance(x,dict) or x.get('id')!=player_id)]
@@ -546,6 +563,7 @@ class AccountStore:
             account=self._data.get('accounts',{}).get(player_id)
             if not account:return None
             account['session_token']=secrets.token_urlsafe(32)
+            self._maybe_comeback(player_id,account)
             account['last_seen']=_now()
             self._save()
             return deepcopy(account)
@@ -633,6 +651,7 @@ class AccountStore:
                     a['chips']=max(1_000_000,int(a.get('chips',0) or 0))
                     a['economy_schema_version']=2
                 a['public_id']=self._ensure_unique_public_id(player_id,a.get('public_id'))
+                self._maybe_comeback(player_id,a)
                 a['last_seen']=_now()
                 self._normalize(a)
             self._save()
@@ -849,7 +868,13 @@ class AccountStore:
             if not a:return False
             for n in a.get('notifications') or []:
                 if n.get('id')==nid:
-                    if not n.get('read'):n['read']=True;self._save()
+                    if not n.get('read'):
+                        n['read']=True
+                        try:
+                            from app.services import broadcasts as _bc
+                            _bc.mark_opened(self,n.get('data'))
+                        except Exception:pass
+                        self._save()
                     return True
             return False
 
@@ -1254,6 +1279,10 @@ class AccountStore:
             a=self._data['accounts'].get(from_id);b=self._data['accounts'].get(to_id)
             if not a or not b:return {'ok':False,'code':'user_not_found'}
             if to_id in a.get('blocked',[]) or from_id in b.get('blocked',[]):return {'ok':False,'code':'relationship_blocked'}
+            # Hediye kalkanı her yerde geçerli (masa, profil, lobi): alıcı kapattıysa
+            # ya da yalnız arkadaşlara açtıysa (madde 8).
+            shield=str((b.get('notification_prefs') or {}).get('gift_shield') or 'all')
+            if shield=='off' or (shield=='friends' and from_id not in (b.get('friends') or [])):return {'ok':False,'code':'gifts_off'}
             request_id=(request_id or '').strip()[:80]
             fingerprint=f'{to_id}:{gift_type}'
             requests=a.setdefault('gift_requests',{})
@@ -1261,6 +1290,15 @@ class AccountStore:
                 cached=requests[request_id]
                 if cached.get('fingerprint')!=fingerprint:return {'ok':False,'code':'idempotency_conflict'}
                 return deepcopy(cached['result'])
+            # Profilden hediye yağmuru olmasın: aynı kişiye en az 1,2 sn arayla,
+            # dakikada en fazla 8 (masa içi hediyelerin kendi sınırı ayrıca var).
+            if notify:
+                now_t=time.time();log=a.setdefault('gift_pair_log',{})
+                recent=[t for t in log.get(to_id,[]) if now_t-float(t)<60]
+                if (recent and now_t-float(recent[-1])<1.2) or len(recent)>=8:return {'ok':False,'code':'gift_too_fast'}
+                log[to_id]=recent+[now_t]
+                if len(log)>50:
+                    for k in list(log)[:-40]:log.pop(k,None)
             gift=GIFT_CATALOG[gift_type]
             item={'id':uuid.uuid4().hex[:10],'from_id':from_id,'from_name':a['name'],'gift_type':gift_type,'name':gift['name'],'emoji':gift.get('emoji','🎁'),'cost':0,'persistent':bool(gift.get('persistent',False)),'created_at':_now()}
             b.setdefault('gifts_received',[]).insert(0,item);b['gifts_received']=b['gifts_received'][:80]
@@ -1438,7 +1476,33 @@ class AccountStore:
         cfg['daily']={'rewards':list(DAILY_REWARDS)}  # günlük giriş takvimi (istemci gösterir)
         return cfg
 
-    _ECONOMY_DEFAULTS={'commission_percent':15,'canak_percent':10,'welcome_chips':1_000_000}
+    # Geri dönen oyuncu ödülü (madde 24C): miktarlar sahip onayıyla panelden
+    # verilir; 0 = kapalı. Aynı oyuncu en erken 'comeback_cooldown_days' sonra tekrar alır.
+    _ECONOMY_DEFAULTS={'commission_percent':15,'canak_percent':10,'welcome_chips':1_000_000,
+                       'comeback_10_chips':0,'comeback_10_diamonds':0,'comeback_15_chips':0,'comeback_15_diamonds':0,'comeback_cooldown_days':30}
+
+    def _maybe_comeback(self,player_id:str,a:dict)->dict|None:
+        """Kilit içinde, last_seen güncellenmeden ÖNCE çağrılır. 10+ ve 15+ gün
+        sonra dönen oyuncuya (miktar verildiyse) bir kez hoş geldin ödülü."""
+        try:
+            prev=float(a.get('last_seen') or 0)
+            if prev<=0 or a.get('is_guest'):return None
+            days=(_now()-prev)/86400
+            if days<10:return None
+            eco=self.economy();tier='15' if days>=15 else '10'
+            chips=max(0,int(eco.get(f'comeback_{tier}_chips',0) or 0));dia=max(0,int(eco.get(f'comeback_{tier}_diamonds',0) or 0))
+            if chips<=0 and dia<=0:return None
+            cb=a.setdefault('comeback',{})
+            if _now()-float(cb.get('last_at',0) or 0)<max(1,int(eco.get('comeback_cooldown_days',30) or 30))*86400:return None
+            if int(a.get('chips',0) or 0)+chips>CHIPS_CAP:chips=max(0,CHIPS_CAP-int(a.get('chips',0) or 0))
+            a['chips']=int(a.get('chips',0) or 0)+chips
+            a['diamonds']=int(a.get('diamonds',0) or 0)+dia
+            cb.update({'last_at':_now(),'tier':tier,'chips':chips,'diamonds':dia,'count':int(cb.get('count',0) or 0)+1})
+            parts=[x for x in (f'{chips:,} altın'.replace(',','.') if chips else '',f'{dia} elmas' if dia else '') if x]
+            self.add_notification(player_id,'Tekrar hoş geldin!',f"{int(days)} gün sonra döndün; hesabına {' ve '.join(parts)} eklendi.",'reward',{'comeback':tier,'dedupe':f'comeback:{int(_now()//86400)}'})
+            return {'tier':tier,'chips':chips,'diamonds':dia}
+        except Exception:
+            return None
     def economy(self)->dict:
         cfg=self._data.setdefault('economy',{})
         return {k:cfg.get(k,v) for k,v in self._ECONOMY_DEFAULTS.items()}
@@ -1448,6 +1512,11 @@ class AccountStore:
             if 'commission_percent' in patch:cfg['commission_percent']=max(0,min(30,int(patch['commission_percent'])))
             if 'canak_percent' in patch:cfg['canak_percent']=max(0,min(50,int(patch['canak_percent'])))
             if 'welcome_chips' in patch:cfg['welcome_chips']=max(0,min(100_000_000,int(patch['welcome_chips'])))
+            for k in ('comeback_10_chips','comeback_15_chips'):
+                if k in patch:cfg[k]=max(0,min(100_000_000,int(patch[k])))
+            for k in ('comeback_10_diamonds','comeback_15_diamonds'):
+                if k in patch:cfg[k]=max(0,min(10_000,int(patch[k])))
+            if 'comeback_cooldown_days' in patch:cfg['comeback_cooldown_days']=max(15,min(365,int(patch['comeback_cooldown_days'])))
             self._save();return self.economy()
 
     def update_reward_config(self,patch:dict)->dict:

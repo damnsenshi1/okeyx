@@ -12,6 +12,7 @@ import '../../core/app_updater.dart';
 import '../onboarding/onboarding_overlay.dart';
 import '../tutorial/guided_tutorial.dart';
 import 'reward_fx.dart';
+import 'lobby_intro.dart';
 import '../../core/live_features.dart';
 import '../../core/remote_config.dart';
 import '../../core/telemetry.dart';
@@ -1083,7 +1084,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) => Scaffold(
         backgroundColor: OkeyXColors.ink,
-        body: Stack(children: [
+        body: LobbyIntroGate(name: _profile.displayName, reduced: _preferences.reducedMotionEnabled || _preferences.dataSaverEnabled, sound: _preferences.soundEnabled, child: Stack(children: [
           if (_selected == 0)
             Positioned.fill(
               child: OkxLobbyHome(
@@ -1140,7 +1141,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
             ),
           if (_resumeSplash != null)
             Positioned.fill(child: ReconnectSplash(kind: _resumeSplash!)),
-        ]),
+        ])),
       );
 
   // ------------------------------------------------------------ YENİ LOBİ (20.11.23)
@@ -4691,13 +4692,16 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     // hata verse ya da uzun sürse de kaçmasın.
     Future<void>.delayed(const Duration(milliseconds: 600), () => unawaited(_showMatchFood()));
     if (mounted) {
-      if (tableResult == 'store') setState(() => _selected = 6);
+      // Altın bitince masadan gelen oyuncu doğrudan altın paketlerini (MAĞAZA) görür.
+      if (tableResult == 'store') setState(() { _phase4Tab = 0; _selected = 6; });
       // Lobiye dönüş: yalnız lobi müziği değil, oyuncunun ses ayarı neyse o
       // (radyo açıksa radyo) yeniden başlar. Eskiden radyo hiç geri gelmiyordu.
       unawaited(_applyAudio());
     }
-    if (tableResult == 'left' || tableResult == 'lobby') {
-      // Bilinçli ayrılış: aynı masaya otomatik geri girme.
+    if (tableResult == 'left' || tableResult == 'lobby' || tableResult == 'store') {
+      // Bilinçli ayrılış (MENÜ, ayrıl, atılma, maç bitti, altın bitti): aynı
+      // masaya otomatik geri girme. Eskiden maç sonu MENÜ sonuç vermediği için
+      // yeniden bağlanma denenip oyuncu aynı masaya geri gönderiliyordu.
       _resumeSession = null;
     } else {
       try {

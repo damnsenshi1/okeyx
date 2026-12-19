@@ -42,7 +42,34 @@ Future<void> showPlayerProfileSheet(
   bool social = true,
   List<ProfileGift> gifts = const [],
   void Function(String giftId)? onGift,
-}) {
+}) async {
+  // Madde 8: masa dışında (lobi, sohbet, arkadaşlar, bekleme alanı) da profilden
+  // hediye gönderilir; aynı sunucu sistemi (ücretsiz hediyeler, geçmişe yazılır).
+  if (onGift == null && social && playerId.isNotEmpty && playerId != api.profile.userId) {
+    try {
+      final catalog = await api.giftCatalog().timeout(const Duration(seconds: 3));
+      const treats = {'tea', 'coffee', 'simit', 'lokum', 'doner', 'ayran'};
+      gifts = [
+        for (final g in catalog)
+          if (g['reaction'] != true && ((g['cost'] as num?) ?? 0) == 0)
+            ProfileGift('${g['id']}', '${g['name'] ?? g['id']}', treats.contains(g['id']) ? 'İkram' : (g['persistent'] == true ? 'Özel' : 'Sevgi'), GiftArtIcon('${g['id']}', size: 38)),
+      ];
+      if (gifts.isNotEmpty) {
+        final messenger = ScaffoldMessenger.maybeOf(context);
+        onGift = (id) async {
+          try {
+            final out = await api.sendProfileGift(playerId, id);
+            messenger?.showSnackBar(SnackBar(content: Text(out['ok'] == true ? 'Hediyen gönderildi.' : (out['code'] == 'gifts_off' ? 'Bu oyuncu hediyeleri kapatmış.' : 'Hediye gönderilemedi.'))));
+          } catch (_) {
+            messenger?.showSnackBar(const SnackBar(content: Text('Hediye gönderilemedi.')));
+          }
+        };
+      }
+    } catch (_) {}
+  }
+  if (!context.mounted) return;
+  final giftsFinal = gifts;
+  final onGiftFinal = onGift;
   return showGeneralDialog<void>(
     context: context,
     barrierDismissible: true,
@@ -53,7 +80,7 @@ Future<void> showPlayerProfileSheet(
       final v = Curves.easeOutBack.transform(a.value.clamp(0.0, 1.0));
       return Opacity(opacity: a.value.clamp(0.0, 1.0), child: Transform.scale(scale: .9 + .1 * v, child: child));
     },
-    pageBuilder: (ctx, _, __) => _PlayerProfileSheet(api: api, playerId: playerId, seed: seed, actions: actions, social: social, gifts: onGift == null ? const [] : gifts, onGift: onGift),
+    pageBuilder: (ctx, _, __) => _PlayerProfileSheet(api: api, playerId: playerId, seed: seed, actions: actions, social: social, gifts: onGiftFinal == null ? const [] : giftsFinal, onGift: onGiftFinal),
   );
 }
 

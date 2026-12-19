@@ -1,7 +1,7 @@
 name: okeyx_mobile
 description: OkeyX mobile-only 101 Okey client
 publish_to: none
-version: 1.1.29+383
+version: 1.1.30+384
 environment:
   sdk: '>=3.10.0 <4.0.0'
 dependencies:
@@ -18,6 +18,7 @@ dependencies:
   in_app_purchase_android: 0.5.5
   google_mobile_ads: 9.1.0
   image_picker: 1.1.2
+  file_picker: 8.1.7
   image_cropper: 12.2.1
   flutter_webrtc: 1.6.0
   firebase_core: ^3.13.0
@@ -55,6 +56,18 @@ flutter:
     - assets/okx/3d/win/
     - assets/okx/3d/frames/
     - assets/fx/
+    - assets/store/frame/
+    - assets/store/cloth/
+    - assets/store/rack/
+    - assets/store/avatar/
+    - assets/store/title/
+    - assets/store/badge/
+    - assets/store/spawn/
+    - assets/store/victory/
+    - assets/store/chat_fx/
+    - assets/store/emoji/
+    - assets/store/sound/
+    - assets/store/music/
     - assets/music/
     - assets/music/kits/
   fonts:

@@ -34,11 +34,13 @@ class GameAudio {
     const swappable={'tile_pick','tile_drop','discard','take_left','rack_slide','turn'};
     // Klasik pakette her zaman gerçek melamin taş sesleri çalar (kaplamadan bağımsız).
     if(!swappable.contains(name)||_soundPack=='sound_classic')return '$name.ogg';
-    final suffix=switch(_soundPack){'sound_wood'=>'wood','sound_retro'=>'retro','sound_soft'=>'soft',_=>''};
+    final suffix=soundPackSuffix(_soundPack);
     return suffix.isEmpty?'$name.ogg':'${name}_$suffix.ogg';
   }
+  /// Ses paketi → dosya soneki (boş: klasik). Aralık 2026 paketleri dahil.
+  static String soundPackSuffix(String id)=>switch(id){'sound_wood'=>'wood','sound_retro'=>'retro','sound_soft'=>'soft','sound_zil'=>'zil','sound_davul'=>'davul','sound_hoparlor'=>'hoparlor','sound_gramofon'=>'gramofon','sound_8bit'=>'8bit',_=>''};
   static void setSoundPack(String id){
-    final next={'sound_classic','sound_wood','sound_retro','sound_soft'}.contains(id)?id:'sound_classic';
+    final next=soundPackSuffix(id).isNotEmpty?id:'sound_classic';
     _soundPack=next;
   }
   static void setMaterialProfile({required String tiles,required String rack}){
@@ -262,7 +264,7 @@ class GameAudio {
   /// Mağaza önizlemesi: ses paketinin taş seslerini sırayla çalar (taş al, koy, at).
   static Future<void> previewSoundPack(String id,{bool enabled=true}) async {
     if(!enabled)return;
-    final suffix=switch(id){'sound_wood'=>'_wood','sound_retro'=>'_retro','sound_soft'=>'_soft',_=>''};
+    final raw=soundPackSuffix(id);final suffix=raw.isEmpty?'':'_$raw';
     for(final n in const ['tile_pick','tile_drop','discard']){
       try{final p=AudioPlayer();await p.setAudioContext(_ctx);await p.setVolume(_sfxVolume.clamp(.4,1).toDouble());await p.play(AssetSource('sfx/$n$suffix.ogg'));unawaited(Future<void>.delayed(const Duration(seconds:2),p.dispose));}catch(e){debugPrint('OKEYX_SOUNDPACK $e');}
       await Future<void>.delayed(const Duration(milliseconds:420));

@@ -83,6 +83,73 @@ def _billing_products_view(cfg:dict)->list[dict]:
             product["slot_vouchers"]={}
     return products
 
+
+# Aralık 2026 mağaza paketi (sahibin ürettiği görseller; madde 23): her
+# kategoriye 5 yeni ürün. Görseller uygulamada assets/store altında.
+STORE_PACK_2026_12 = [
+    *[{"id": i, "category": "frame", "name": n, "currency": c, "price": p, "rarity": r} for i, n, c, p, r in (
+        ("frame_defne", "Altın Defne Çerçeve", "coins", 45000, "rare"),
+        ("frame_cini", "Osmanlı Çini Çerçeve", "coins", 60000, "epic"),
+        ("frame_buz", "Buz Kristali Çerçeve", "diamonds", 45, "epic"),
+        ("frame_alev", "Alev Halkası Çerçeve", "diamonds", 60, "epic"),
+        ("frame_tac_zumrut", "Zümrüt Taç Çerçeve", "diamonds", 120, "legendary"))],
+    *[{"id": i, "category": "cloth", "name": n, "currency": c, "price": p, "rarity": r} for i, n, c, p, r in (
+        ("cloth_zumrut_kadife", "Zümrüt Kadife Örtü", "coins", 40000, "rare"),
+        ("cloth_antrasit_izgara", "Antrasit Izgara Örtü", "coins", 40000, "rare"),
+        ("cloth_turkuaz_cini", "Turkuaz Çini Örtü", "coins", 65000, "epic"),
+        ("cloth_yildizli_gece", "Yıldızlı Gece Örtü", "diamonds", 50, "epic"),
+        ("cloth_osmanli_bordo", "Osmanlı Bordo Örtü", "diamonds", 90, "legendary"))],
+    *[{"id": i, "category": "rack", "name": n, "currency": c, "price": p, "rarity": r} for i, n, c, p, r in (
+        ("rack_mese", "Açık Meşe Istaka", "coins", 30000, "common"),
+        ("rack_ceviz", "Oymalı Ceviz Istaka", "coins", 50000, "rare"),
+        ("rack_zumrut_kadife", "Zümrüt Kadife Istaka", "coins", 70000, "epic"),
+        ("rack_gumus", "Gümüş Işıltı Istaka", "diamonds", 55, "epic"),
+        ("rack_ejder", "Kızıl Ejder Istaka", "diamonds", 100, "legendary"))],
+    *[{"id": i, "category": "avatar", "name": n, "currency": c, "price": p, "rarity": r} for i, n, c, p, r in (
+        ("avatar_kahveci", "Kahvehane Ustası", "coins", 35000, "rare"),
+        ("avatar_genc", "Genç Usta", "coins", 35000, "rare"),
+        ("avatar_beyefendi", "Beyefendi", "coins", 55000, "epic"),
+        ("avatar_zeyna", "Zeyna", "diamonds", 50, "epic"),
+        ("avatar_dede", "Bilge Dede", "diamonds", 60, "epic"))],
+    *[{"id": i, "category": "title", "name": n, "currency": c, "price": p, "rarity": r} for i, n, c, p, r in (
+        ("title_zumrut", "Zümrüt Usta", "coins", 30000, "rare"),
+        ("title_turkuaz", "Turkuaz Şah", "coins", 30000, "rare"),
+        ("title_lacivert", "Gece Kartalı", "coins", 50000, "epic"),
+        ("title_yakut", "Yakut Yürek", "diamonds", 40, "epic"),
+        ("title_sultan", "Masa Sultanı", "diamonds", 90, "legendary"))],
+    *[{"id": i, "category": "badge", "name": n, "currency": c, "price": p, "rarity": r, "emoji": e} for i, n, c, p, r, e in (
+        ("badge_yonca", "Şans Yoncası", "coins", 20000, "common", "🍀"),
+        ("badge_yildiz", "Gümüş Yıldız", "coins", 30000, "rare", "⭐"),
+        ("badge_simsek", "Alev Kalkan", "coins", 45000, "rare", "⚡"),
+        ("badge_okey101", "101 Madalyası", "diamonds", 35, "epic", "🏅"),
+        ("badge_tac", "Mor Taç", "diamonds", 70, "legendary", "👑"))],
+    *[{"id": i, "category": "spawn_fx", "name": n, "currency": c, "price": p, "rarity": r} for i, n, c, p, r in (
+        ("spawn_yesil", "Zümrüt Girdap", "coins", 40000, "rare"),
+        ("spawn_altin", "Altın Halka", "coins", 55000, "epic"),
+        ("spawn_mor", "Mor Şimşek", "diamonds", 45, "epic"),
+        ("spawn_ates", "Ateş Halkası", "diamonds", 60, "epic"),
+        ("spawn_buz", "Buz Kristali", "diamonds", 80, "legendary"))],
+    *[{"id": i, "category": "victory_fx", "name": n, "currency": c, "price": p, "rarity": r} for i, n, c, p, r in (
+        ("victory_kupa", "Altın Kupa", "coins", 50000, "rare"),
+        ("victory_kart", "Kart Patlaması", "coins", 50000, "rare"),
+        ("victory_101", "101 Işıltısı", "diamonds", 50, "epic"),
+        ("victory_tac", "Taç Giyme", "diamonds", 90, "legendary"))],
+    *[{"id": i, "category": "chat_fx", "name": n, "currency": c, "price": p, "rarity": r} for i, n, c, p, r in (
+        ("chat_fx_kalp", "Kalpli Balon", "coins", 15000, "common"),
+        ("chat_fx_parti", "Parti Balonu", "coins", 20000, "common"),
+        ("chat_fx_kahkaha", "Kahkaha Balonu", "coins", 25000, "rare"),
+        ("chat_fx_simsek", "Şimşek Balonu", "diamonds", 25, "epic"),
+        ("chat_fx_okey101", "101 Balonu", "diamonds", 40, "epic"))],
+    {"id": "emoji_okx", "category": "emoji_pack", "name": "OkeyX Maskot Çıkartmaları", "currency": "diamonds", "price": 35, "rarity": "epic"},
+    *[{"id": i, "category": "sound_pack", "name": n, "currency": c, "price": p, "rarity": r} for i, n, c, p, r in (
+        ("sound_zil", "Altın Zil Sesleri", "coins", 25000, "rare"),
+        ("sound_davul", "Davul Sesleri", "coins", 25000, "rare"),
+        ("sound_hoparlor", "Bas Hoparlör Sesleri", "coins", 35000, "rare"),
+        ("sound_gramofon", "Gramofon Sesleri", "diamonds", 30, "epic"),
+        ("sound_8bit", "8-Bit Konsol Sesleri", "diamonds", 30, "epic"))],
+]
+
+
 DEFAULT_PHASE4_CONFIG: dict[str, Any] = {
     "version": 1,
     "economy_test_mode": True,
@@ -94,6 +161,10 @@ DEFAULT_PHASE4_CONFIG: dict[str, Any] = {
     "rewarded_cooldown_seconds": 180,
     "rewarded_coin_amount": 3_500,
     "rewarded_ticket_amount": 1,
+    # Reklam karşılığı elmas (madde 24F). Miktar sahip onayı ve ekonomi
+    # analizinden sonra panelden açılır; 0 = kapalı (istemci seçeneği göstermez).
+    "rewarded_diamond_amount": 0,
+    "rewarded_diamond_daily_limit": 5,
     "vip": {
         "max_level": 200,
         "thresholds": _tier_curve(200),
@@ -355,6 +426,8 @@ def _slim_old_rng(events:list)->None:
         if isinstance(out,dict) and len(out)>1:
             ev["outcome"]={"action":out.get("action")} if out.get("action") else {}
 
+DEFAULT_PHASE4_CONFIG.setdefault("cosmetics", []).extend(x for x in STORE_PACK_2026_12 if x["id"] not in {c["id"] for c in DEFAULT_PHASE4_CONFIG.get("cosmetics", [])})
+
 class Phase4Service:
     def __init__(self, store: AccountStore):
         self.store = store
@@ -407,6 +480,13 @@ class Phase4Service:
             for item in DEFAULT_PHASE4_CONFIG.get("cosmetics",[]):
                 if str(item.get("id")) not in existing:cfg.setdefault("cosmetics",[]).append(deepcopy(item))
             cfg["cosmetics_v102"]=1
+            cfg["version"]=int(cfg.get("version",1))+1
+        if int(cfg.get("store_pack_2026_12", 0)) < 1:
+            # Aralık 2026 mağaza paketi mevcut mağazaya eklenir (mevcut ürünlere/fiyatlara dokunulmaz).
+            existing={str(x.get("id")) for x in cfg.get("cosmetics",[]) if isinstance(x,dict)}
+            for item in STORE_PACK_2026_12:
+                if str(item.get("id")) not in existing:cfg.setdefault("cosmetics",[]).append(deepcopy(item))
+            cfg["store_pack_2026_12"]=1
             cfg["version"]=int(cfg.get("version",1))+1
         if int(cfg.get("salon_games_version", 0)) < 1:
             for gid in ("scratch","guess"):
@@ -475,7 +555,7 @@ class Phase4Service:
         allowed = {
             "economy_test_mode", "billing_enabled", "ads_enabled", "interstitial_every_matches",
             "interstitial_min_seconds", "rewarded_daily_limit", "rewarded_cooldown_seconds",
-            "rewarded_coin_amount", "rewarded_ticket_amount", "vip", "billing_products", "offers",
+            "rewarded_coin_amount", "rewarded_ticket_amount", "rewarded_diamond_amount", "rewarded_diamond_daily_limit", "vip", "billing_products", "offers",
             "cosmetics", "pass", "side_games", "voice_chat_enabled", "chance_controls",
         }
         clean = {k: deepcopy(v) for k, v in patch.items() if k in allowed}
@@ -895,7 +975,7 @@ class Phase4Service:
             before = deepcopy(item)
             if "name" in payload and str(payload["name"]).strip():
                 item["name"] = str(payload["name"]).strip()[:40]
-            for k, n in (("description", 240), ("image_url", 400), ("preview_url", 400), ("track_url", 400), ("campaign_url", 400), ("badge", 16)):
+            for k, n in (("description", 240), ("image_url", 400), ("preview_url", 400), ("track_url", 400), ("sound_url", 400), ("anim_url", 400), ("campaign_url", 400), ("badge", 16)):
                 if k in payload:
                     v = str(payload.get(k) or "").strip()[:n]
                     if k.endswith("_url") and v and not v.startswith("https://"):
@@ -1153,7 +1233,7 @@ class Phase4Service:
             cfg = self._global()["config"]
             cooldown = max(0, int(cfg.get("rewarded_cooldown_seconds", 180)))
             next_at = int(ads.get("last_rewarded_at", 0)) + cooldown
-            return {"enabled": bool(cfg.get("ads_enabled", True)), "rewarded_claims": int(ads.get("rewarded_claims", 0)), "rewarded_daily_limit": int(cfg.get("rewarded_daily_limit", 8)), "next_rewarded_at": next_at, "can_rewarded": int(ads.get("rewarded_claims", 0)) < int(cfg.get("rewarded_daily_limit", 8)) and _now() >= next_at, "coin_amount": int(cfg.get("rewarded_coin_amount", 3500)), "ticket_amount": int(cfg.get("rewarded_ticket_amount", 1)), "interstitial_every_matches": int(cfg.get("interstitial_every_matches", 3)), "interstitial_min_seconds": int(cfg.get("interstitial_min_seconds", 240))}
+            return {"enabled": bool(cfg.get("ads_enabled", True)), "rewarded_claims": int(ads.get("rewarded_claims", 0)), "rewarded_daily_limit": int(cfg.get("rewarded_daily_limit", 8)), "next_rewarded_at": next_at, "can_rewarded": int(ads.get("rewarded_claims", 0)) < int(cfg.get("rewarded_daily_limit", 8)) and _now() >= next_at, "coin_amount": int(cfg.get("rewarded_coin_amount", 3500)), "ticket_amount": int(cfg.get("rewarded_ticket_amount", 1)), "diamond_amount": int(cfg.get("rewarded_diamond_amount", 0) or 0), "interstitial_every_matches": int(cfg.get("interstitial_every_matches", 3)), "interstitial_min_seconds": int(cfg.get("interstitial_min_seconds", 240))}
         if _locked:
             return body()
         with self.store._lock:
@@ -1183,8 +1263,10 @@ class Phase4Service:
             return {"ok": True, "show_interstitial": show, "reason": "due" if show else "rate_limited", "transitions": int(ads["match_transitions"]), "every": every, "min_seconds": min_seconds}
 
     def start_ad_session(self, player_id: str, reward_kind: str) -> dict[str, Any]:
-        if reward_kind not in {"coins", "ticket"}:
+        if reward_kind not in {"coins", "ticket", "diamonds"}:
             return {"ok": False, "code": "reward_kind_invalid"}
+        if reward_kind == "diamonds" and int(self._global()["config"].get("rewarded_diamond_amount", 0) or 0) <= 0:
+            return {"ok": False, "code": "reward_kind_disabled"}
         with self.store._lock:
             a = self._ensure_account(player_id)
             state = self.ad_state(player_id, _locked=True)
@@ -1214,9 +1296,24 @@ class Phase4Service:
                 return {"ok": False, "code": "ad_rate_limited", "ads": state}
             s["used"] = True; s["used_at"] = _now()
             kind = s["reward_kind"]
-            reward = int(self._global()["config"].get("rewarded_coin_amount", 3500)) if kind == "coins" else int(self._global()["config"].get("rewarded_ticket_amount", 1))
+            cfg = self._global()["config"]
+            reward = {"coins": int(cfg.get("rewarded_coin_amount", 3500)), "diamonds": int(cfg.get("rewarded_diamond_amount", 0) or 0)}.get(kind, int(cfg.get("rewarded_ticket_amount", 1)))
             if kind == "coins":
                 a["chips"] += reward; a["stats"]["chips_won"] += reward
+            elif kind == "diamonds":
+                # Panelden kapatıldıysa (0) oturum açıkken bile elmas verilmez.
+                if reward <= 0:
+                    return {"ok": False, "code": "reward_kind_disabled"}
+                # Elmaslı reklamın kendi günlük sınırı (altınlı reklamdan ayrı).
+                day = _day_key()
+                ads = a.setdefault("ads", {})
+                if ads.get("diamond_day") != day:
+                    ads["diamond_day"], ads["diamond_claims"] = day, 0
+                if int(ads.get("diamond_claims", 0)) >= int(cfg.get("rewarded_diamond_daily_limit", 5) or 5):
+                    return {"ok": False, "code": "ad_rate_limited"}
+                ads["diamond_claims"] = int(ads.get("diamond_claims", 0)) + 1
+                a["diamonds"] += reward
+                a.setdefault("ads", {})["diamonds_earned"] = int(a["ads"].get("diamonds_earned", 0) or 0) + reward
             else:
                 a["tickets"] += reward
             a["ads"]["rewarded_claims"] = int(a["ads"].get("rewarded_claims", 0)) + 1
@@ -1498,8 +1595,15 @@ class Phase4Service:
                 if not str(patch.get("name") or "").strip():return {"ok":False,"code":"name_required"}
                 item={"id":item_id,"category":patch["category"],"name":"","currency":"coins","price":0,"rarity":"common"}
                 items.append(item);created=True
-            keys=("price","currency","discount_percent","store_hidden","name","rarity","featured","sort_order","color","emoji")
+            keys=("price","currency","discount_percent","store_hidden","name","rarity","featured","sort_order","color","emoji","image_url","sound_url","anim_url","description")
             before={k:item.get(k) for k in keys}
+            # Madde 23: panelden yüklenen medya adresleri (yalnız https) ve açıklama.
+            for k in ("image_url","sound_url","anim_url"):
+                if k in patch:
+                    v=str(patch.get(k) or "").strip()[:400]
+                    if v and not v.startswith("https://"):return {"ok":False,"code":f"{k}_must_be_https"}
+                    item[k]=v
+            if "description" in patch:item["description"]=str(patch.get("description") or "").strip()[:240]
             if "price" in patch:item["price"]=max(0,min(1_000_000_000,int(patch["price"])))
             if patch.get("currency") in ("coins","diamonds"):item["currency"]=patch["currency"]
             if "discount_percent" in patch:item["discount_percent"]=max(0,min(90,int(patch["discount_percent"])))

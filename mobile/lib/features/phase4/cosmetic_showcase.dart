@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 
 import '../../core/app_theme.dart';
 import '../../core/game_audio.dart';
+import '../../design/store_art.dart';
 import '../../widgets/cosmetic_fx.dart' show CosmeticFx;
 import '../../widgets/chat_feed.dart' show chatName, chatFxDecoration, chatFxEmoji;
 import '../../widgets/okx_ds.dart' show OkxFramedAvatar, okxFrameStyle;
@@ -197,6 +198,16 @@ class CosmeticPreview extends StatelessWidget {
     final id = '${item['id']}';
     final category = '${item['category']}';
     final accent = cosmeticAccent(id);
+    // Madde 23: panelden görseli yüklenmiş ürün kendi görseliyle görünür.
+    final imageUrl = '${item['image_url'] ?? ''}';
+    if (imageUrl.startsWith('https://')) {
+      return SizedBox(
+        height: height,
+        child: Center(child: Image.network(imageUrl, height: height * .9, fit: BoxFit.contain, filterQuality: FilterQuality.medium, errorBuilder: (_, __, ___) => Icon(Icons.image_not_supported_rounded, color: accent))),
+      );
+    }
+    final art = storeArt(id);
+    Widget artImg(double h) => Image.asset(art!, height: h, fit: BoxFit.contain, filterQuality: FilterQuality.medium, errorBuilder: (_, __, ___) => Icon(_iconFor(category, id), size: 46, color: accent));
     Widget content;
     switch (category) {
       case 'rack': {
@@ -269,6 +280,15 @@ class CosmeticPreview extends StatelessWidget {
           const SizedBox(height: 4),
           const Text('masada, lobide ve sohbette', style: TextStyle(fontSize: 9.5, color: Colors.white38, fontWeight: FontWeight.w700)),
         ]));
+      case 'title' when art != null:
+        // Levhalı unvan: görsel levha + üstünde unvan adı.
+        content = Center(child: Stack(alignment: Alignment.center, children: [
+          artImg(height * .78),
+          Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: Text('${item['name']}'.toUpperCase(), style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: Color(0xFFFFF1C4), letterSpacing: .6, shadows: [Shadow(color: Colors.black, blurRadius: 4)])),
+          ),
+        ]));
       case 'title':
         // Profil kartındaki gibi: isim + altında unvan.
         content = Center(child: Row(mainAxisSize: MainAxisSize.min, children: [
@@ -277,6 +297,16 @@ class CosmeticPreview extends StatelessWidget {
           Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
             const Text('OkeyX Oyuncu', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: Colors.white)),
             Text('«${item['name']}»', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w900, color: accent, shadows: const [Shadow(color: Colors.black54, blurRadius: 6)])),
+          ]),
+        ]));
+      case 'badge' when art != null:
+        content = Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
+          artImg(height * .52),
+          const SizedBox(height: 2),
+          Row(mainAxisSize: MainAxisSize.min, children: [
+            const Text('OkeyX Oyuncu', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: Colors.white)),
+            const SizedBox(width: 3),
+            artImg(15),
           ]),
         ]));
       case 'badge':
@@ -303,18 +333,20 @@ class CosmeticPreview extends StatelessWidget {
         ));
       case 'sound_pack':
         content = Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Icon(Icons.graphic_eq_rounded, size: 34, color: accent),
+          if (art != null) artImg(height * .55) else Icon(Icons.graphic_eq_rounded, size: 34, color: accent),
           const SizedBox(height: 2),
           const Text('DİNLE ile taş seslerini duy', style: TextStyle(fontSize: 9.5, color: Colors.white54, fontWeight: FontWeight.w700)),
         ]));
       case 'music_kit':
         content = Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Icon(Icons.album_rounded, size: 34, color: accent),
+          if (art != null) ClipRRect(borderRadius: BorderRadius.circular(8), child: artImg(height * .55)) else Icon(Icons.album_rounded, size: 34, color: accent),
           const SizedBox(height: 2),
           const Text('Lobi müziği + zafer müziği • DİNLE', style: TextStyle(fontSize: 9.5, color: Colors.white54, fontWeight: FontWeight.w700)),
         ]));
       default:
-        content = Center(child: Icon(_iconFor(category, id), size: 46, color: accent));
+        content = Center(child: art != null
+            ? (category == 'avatar' ? ClipOval(child: artImg(height * .78)) : artImg(height * .82))
+            : Icon(_iconFor(category, id), size: 46, color: accent));
     }
     return Container(
       height: height,

@@ -1,4 +1,8 @@
 import 'dart:async';
+import 'dart:convert';
+
+import 'package:audioplayers/audioplayers.dart';
+import 'package:file_picker/file_picker.dart';
 
 import 'package:flutter/material.dart';
 
@@ -58,6 +62,78 @@ class _StaffCosmeticsTabState extends State<StaffCosmeticsTab> {
   void _toast(String t) {
     if (!mounted) return;
     ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(t), duration: const Duration(seconds: 2)));
+  }
+
+  // ───────── Ürün medyası (madde 23) ─────────
+  final AudioPlayer _preview = AudioPlayer();
+  String _uploading = '';
+
+  @override
+  void dispose() {
+    _preview.dispose();
+    super.dispose();
+  }
+
+  Future<void> _upload(String kind, String key, List<String> exts, Map<String, dynamic> draft, StateSetter set) async {
+    try {
+      final picked = await FilePicker.platform.pickFiles(type: FileType.custom, allowedExtensions: exts, withData: true);
+      final f = picked?.files.single;
+      if (f == null || f.bytes == null) return;
+      set(() => _uploading = kind);
+      final out = await widget.api.staffUploadMedia(kind, f.name, base64Encode(f.bytes!));
+      if (out['ok'] == true) {
+        set(() => draft[key] = '${out['url']}');
+        _toast('Yüklendi (${((out['bytes'] as num? ?? 0) / 1024).round()} KB).');
+      } else {
+        _toast(switch ('${out['code']}') {
+          'media_too_large' => 'Dosya çok büyük (görsel/ses en fazla 1 MB, animasyon 600 KB).',
+          'media_type_invalid' => 'Bu dosya türü desteklenmiyor.',
+          'media_not_lottie' => 'Animasyon geçerli bir Lottie (.json) dosyası değil.',
+          'media_storage_not_configured' || 'media_bucket_missing' => 'Medya deposu henüz kurulmadı.',
+          _ => 'Yüklenemedi: ${out['code']}',
+        });
+      }
+    } catch (e) {
+      _toast('Yüklenemedi: $e');
+    } finally {
+      set(() => _uploading = '');
+    }
+  }
+
+  Widget _mediaSection(Map<String, dynamic> draft, StateSetter set) {
+    final img = '${draft['image_url'] ?? ''}';
+    final snd = '${draft['sound_url'] ?? ''}';
+    final anim = '${draft['anim_url'] ?? ''}';
+    Widget row(String label, IconData icon, String kind, String key, List<String> exts, String url, Widget? preview) => Padding(
+          padding: const EdgeInsets.only(bottom: 6),
+          child: Row(children: [
+            Icon(icon, size: 18, color: url.isEmpty ? Colors.white38 : OkeyXColors.mint),
+            const SizedBox(width: 8),
+            Expanded(child: Text(url.isEmpty ? '$label yok' : '$label yüklendi', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: url.isEmpty ? const Color(0xFFFFB86B) : Colors.white))),
+            if (preview != null) preview,
+            if (url.isNotEmpty) IconButton(tooltip: 'Kaldır', onPressed: () => set(() => draft[key] = ''), icon: const Icon(Icons.delete_outline_rounded, size: 18)),
+            OutlinedButton(
+              onPressed: _uploading.isNotEmpty ? null : () => unawaited(_upload(kind, key, exts, draft, set)),
+              child: Text(_uploading == kind ? '…' : (url.isEmpty ? 'YÜKLE' : 'DEĞİŞTİR'), style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w900)),
+            ),
+          ]),
+        );
+    return Container(
+      padding: const EdgeInsets.fromLTRB(10, 8, 10, 4),
+      decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), color: const Color(0x33000000), border: Border.all(color: OkeyXColors.gold.withValues(alpha: .3))),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Text('MEDYA', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: OkeyXColors.gold, letterSpacing: .6)),
+        const SizedBox(height: 6),
+        row('Görsel', Icons.image_rounded, 'image', 'image_url', const ['png', 'webp', 'jpg', 'jpeg'], img,
+            img.isEmpty ? null : ClipRRect(borderRadius: BorderRadius.circular(6), child: Image.network(img, width: 34, height: 34, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const Icon(Icons.broken_image_rounded, size: 20)))),
+        row('Ses', Icons.music_note_rounded, 'sound', 'sound_url', const ['ogg', 'mp3', 'wav'], snd,
+            snd.isEmpty ? null : IconButton(tooltip: 'Dinle', onPressed: () => unawaited(_preview.play(UrlSource(snd))), icon: const Icon(Icons.play_circle_rounded, size: 22, color: OkeyXColors.mint))),
+        row('Animasyon', Icons.animation_rounded, 'animation', 'anim_url', const ['json', 'webp', 'gif'], anim,
+            anim.isEmpty || anim.endsWith('.json') ? null : ClipRRect(borderRadius: BorderRadius.circular(6), child: Image.network(anim, width: 34, height: 34, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const Icon(Icons.broken_image_rounded, size: 20)))),
+        if (img.isEmpty)
+          const Padding(padding: EdgeInsets.only(bottom: 4), child: Text('Uyarı: görseli olmayan ürün mağazada simgeyle görünür.', style: TextStyle(fontSize: 10.5, color: Color(0xFFFFB86B), fontWeight: FontWeight.w700))),
+      ]),
+    );
   }
 
   @override
@@ -260,6 +336,8 @@ class _StaffCosmeticsTabState extends State<StaffCosmeticsTab> {
                         ]),
                       ],
                       if (c == 'badge') TextField(controller: emojiCtl, maxLength: 4, decoration: const InputDecoration(labelText: 'Rozet emojisi', isDense: true, counterText: ''), onChanged: (_) => set(() {})),
+                      const SizedBox(height: 10),
+                      _mediaSection(draft, set),
                       const SizedBox(height: 14),
                       Row(mainAxisAlignment: MainAxisAlignment.end, children: [
                         TextButton(onPressed: () => Navigator.pop(dc, false), child: const Text('VAZGEÇ')),
@@ -281,6 +359,7 @@ class _StaffCosmeticsTabState extends State<StaffCosmeticsTab> {
                               'store_hidden': draft['store_hidden'] == true,
                               if ('${draft['category']}' == 'name_color') 'color': colorCtl.text.trim(),
                               if ('${draft['category']}' == 'badge') 'emoji': emojiCtl.text.trim(),
+                              for (final k in const ['image_url', 'sound_url', 'anim_url']) k: '${draft[k] ?? ''}',
                             };
                             try {
                               final out = await widget.api.staffPatch('cosmetic', id, patch);
