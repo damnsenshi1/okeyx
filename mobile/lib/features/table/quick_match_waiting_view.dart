@@ -69,7 +69,7 @@ class QuickMatchWaitingView extends StatelessWidget {
                   )),
                 )),
                 // Bilgi paneli (masanın üstünde koyu cam).
-                Positioned(left: 385, right: 385, top: 140, child: Container(
+                Positioned(left: 370, right: 370, top: 140, child: Container(
                   padding: const EdgeInsets.fromLTRB(24, 16, 24, 16),
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(24),
