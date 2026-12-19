@@ -96,7 +96,7 @@ class _LobbyIntroGateState extends State<LobbyIntroGate> with SingleTickerProvid
                 ),
               ),
             ));
-            children.add(Positioned.fill(child: IgnorePointer(child: CustomPaint(painter: _ConfettiPainter(((s - 3.2) / 3.0).clamp(0.0, 1.0)))));
+            children.add(Positioned.fill(child: IgnorePointer(child: CustomPaint(painter: _ConfettiPainter(((s - 3.2) / 3.0).clamp(0.0, 1.0)))))); 
           }
           return Stack(fit: StackFit.expand, children: children);
         },
