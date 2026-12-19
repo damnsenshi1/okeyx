@@ -7023,86 +7023,99 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       return players.firstWhere((p) => _integer(p['seat'], fallback: -1) == seat,
         orElse: () => <String, dynamic>{'seat': seat, 'empty': true});
     }
+    // Premium bekleme ekranı: koyu zümrüt/altın tasarım dili. Masa ekranın
+    // ortasında küçük bir çuha masa; bilgi paneli masanın üstünde yarı saydam
+    // koyu cam. Tüm sahne 1200x560 tuvalde çizilip ekrana sığdırılır.
+    const gold = Color(0xFFE6B450);
+    const goldHi = Color(0xFFFFE08A);
     return ColoredBox(
-      color: const Color(0xFF102B45),
+      color: const Color(0xFF04140E),
       child: Stack(fit: StackFit.expand, children: [
         OkxArt(OkxAssets.lobbyBackground, fit: BoxFit.cover, quality: FilterQuality.low,
           placeholder: const DecoratedBox(decoration: okeyXBackdrop)),
         const DecoratedBox(decoration: BoxDecoration(gradient: RadialGradient(
-          center: Alignment(0, -.08), radius: 1.15,
-          colors: [Color(0x5536A9D5), Color(0xCC061B32)],
+          center: Alignment(0, 0), radius: 1.05,
+          colors: [Color(0x88072A1D), Color(0xF2030E0A)],
         ))),
         Center(child: LayoutBuilder(builder: (context, constraints) {
           final width = math.min(constraints.maxWidth, constraints.maxHeight * 2.15);
           return SizedBox(width: width, height: constraints.maxHeight,
             child: FittedBox(fit: BoxFit.contain, child: SizedBox(width: 1200, height: 560,
-              child: Stack(children: [
-                Positioned(left: 70, right: 70, top: 30, bottom: 26,
-                  child: Container(decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(34),
-                    border: Border.all(color: const Color(0x99D8B477), width: 7),
-                    gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
-                      colors: [Color(0xFF397DB9), Color(0xFF1D568D), Color(0xFF16416F)]),
-                    boxShadow: const [BoxShadow(color: Color(0x88000000), blurRadius: 30, offset: Offset(0, 16))],
-                  ))),
-                Positioned(left: 535, top: 8, child: _waitingSeat(seatPlayer(2), rel: 2)),
-                Positioned(left: 4, top: 220, child: _waitingSeat(seatPlayer(3), rel: 3)),
-                Positioned(right: 4, top: 220, child: _waitingSeat(seatPlayer(1), rel: 1)),
-                Positioned(left: 535, bottom: 0, child: _waitingSeat(seatPlayer(0), mine: true, rel: 0)),
-                Positioned(left: 330, top: 145, width: 540, child: Container(
-                  padding: const EdgeInsets.fromLTRB(28, 22, 28, 20),
+              child: Stack(clipBehavior: Clip.none, children: [
+                // Masa: altın kenarlı ahşap çerçeve + yeşil çuha (eski hâlinden belirgin küçük).
+                Positioned(left: 300, right: 300, top: 118, bottom: 118, child: Container(
                   decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(28),
+                    borderRadius: BorderRadius.circular(170),
                     gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter,
-                      colors: [Color(0xFFF8FCFF), Color(0xFFDCEAF5)]),
-                    border: Border.all(color: const Color(0xFFE8C477), width: 3),
+                      colors: [Color(0xFF6B4426), Color(0xFF3E2512)]),
+                    border: Border.all(color: gold.withValues(alpha: .85), width: 3),
                     boxShadow: const [
-                      BoxShadow(color: Color(0x99000000), blurRadius: 28, offset: Offset(0, 12)),
-                      BoxShadow(color: Color(0x55FFFFFF), blurRadius: 10, spreadRadius: 1),
+                      BoxShadow(color: Color(0xAA000000), blurRadius: 40, offset: Offset(0, 22)),
+                      BoxShadow(color: Color(0x33E6B450), blurRadius: 30, spreadRadius: 2),
                     ],
                   ),
+                  padding: const EdgeInsets.all(16),
+                  child: Container(decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(154),
+                    gradient: const RadialGradient(radius: .95, colors: [Color(0xFF1F7A4F), Color(0xFF125237), Color(0xFF0A3524)]),
+                    border: Border.all(color: const Color(0x66FFE08A), width: 1.4),
+                  )),
+                )),
+                // Bilgi paneli (masanın üstünde koyu cam).
+                Positioned(left: 380, right: 380, top: 168, child: Container(
+                  padding: const EdgeInsets.fromLTRB(24, 16, 24, 16),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(24),
+                    gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter,
+                      colors: [Color(0xEE0F2C21), Color(0xEE071A13)]),
+                    border: Border.all(color: gold.withValues(alpha: .75), width: 1.6),
+                    boxShadow: const [BoxShadow(color: Color(0x99000000), blurRadius: 24, offset: Offset(0, 10))],
+                  ),
                   child: Column(mainAxisSize: MainAxisSize.min, children: [
-                    Container(padding: const EdgeInsets.symmetric(horizontal: 34, vertical: 8),
-                      decoration: BoxDecoration(borderRadius: BorderRadius.circular(18),
-                        gradient: const LinearGradient(colors: [Color(0xFF4E91C8), Color(0xFF235B91)])),
-                      child: const Text('HIZLI OYUN', style: TextStyle(fontSize: 25, fontWeight: FontWeight.w900,
-                        color: Colors.white, letterSpacing: 1.2))),
-                    const SizedBox(height: 12),
+                    ShaderMask(
+                      shaderCallback: (r) => const LinearGradient(colors: [goldHi, gold, Color(0xFFB98A2E)]).createShader(r),
+                      child: const Text('HIZLI OYUN', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w900, color: Colors.white, letterSpacing: 3)),
+                    ),
+                    const SizedBox(height: 6),
                     Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                      const Icon(Icons.monetization_on_rounded, color: Color(0xFFE6A52B), size: 32),
-                      const SizedBox(width: 8),
-                      Text(okxFormat(entryFee), style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w900,
-                        color: Color(0xFFB96726))),
+                      const Icon(Icons.monetization_on_rounded, color: gold, size: 26),
+                      const SizedBox(width: 6),
+                      Text(okxFormat(entryFee), style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900, color: goldHi)),
                     ]),
-                    const SizedBox(height: 7),
+                    const SizedBox(height: 8),
                     ValueListenableBuilder<int>(valueListenable: _nowMsNotifier, builder: (context, now, _) {
                       final deadline = _integer(_state['quick_fill_at_ms']);
                       final seconds = deadline > 0 ? ((deadline - now) / 1000).ceil().clamp(0, 15) : 0;
-                      final message = tableReady ? 'Oyuncular hazır, oyun başlatılıyor'
-                        : seconds > 0 ? 'Diğer oyuncuların hazırlanması bekleniyor ($seconds sn)'
-                        : 'Diğer oyuncuların hazırlanması bekleniyor';
+                      final dots = '.' * (1 + (now ~/ 450) % 3);
+                      final message = tableReady ? 'Oyuncular hazır, oyun başlıyor'
+                        : seconds > 0 ? 'Oyuncular aranıyor$dots  $seconds sn'
+                        : 'Masa hazırlanıyor$dots';
                       return Text(message, textAlign: TextAlign.center,
-                        style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900, color: Color(0xFF263E55)));
+                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Color(0xFFDDEFE5)));
                     }),
-                    const SizedBox(height: 13),
+                    const SizedBox(height: 10),
                     Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                      _quickWaitChip(variant), const SizedBox(width: 8),
-                      _quickWaitChip(turbo ? 'TURBO' : 'NORMAL'), const SizedBox(width: 8),
+                      _quickWaitChip(variant), const SizedBox(width: 6),
+                      _quickWaitChip(turbo ? 'TURBO' : 'NORMAL'), const SizedBox(width: 6),
                       _quickWaitChip(_state['assisted'] == false ? 'YARDIMSIZ' : 'YARDIMLI'),
                     ]),
-                    const SizedBox(height: 12),
-                    Text('$humanCount oyuncu • $occupiedCount/4 koltuk${botCount > 0 ? ' • $botCount bot' : ''}',
-                      style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: Color(0xFF597187))),
+                    const SizedBox(height: 8),
+                    Text('$occupiedCount/4 koltuk dolu${botCount > 0 ? ' • $botCount bot' : ''}',
+                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Color(0xFF8FB5A3))),
                   ]),
                 )),
-                Positioned(right: 92, top: 42, child: GestureDetector(
+                Positioned(left: 545, top: 0, child: _waitingSeat(seatPlayer(2), rel: 2)),
+                Positioned(left: 170, top: 205, child: _waitingSeat(seatPlayer(3), rel: 3)),
+                Positioned(right: 170, top: 205, child: _waitingSeat(seatPlayer(1), rel: 1)),
+                Positioned(left: 545, bottom: 0, child: _waitingSeat(seatPlayer(0), mine: true, rel: 0)),
+                Positioned(right: 40, top: 22, child: GestureDetector(
                   onTap: _busy ? null : _leaveWaitingRoom,
-                  child: Container(padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 9),
-                    decoration: BoxDecoration(color: const Color(0xCC142D46), borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: const Color(0x88E8C477))),
+                  child: Container(padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+                    decoration: BoxDecoration(color: const Color(0xCC07150F), borderRadius: BorderRadius.circular(20),
+                      border: Border.all(color: gold.withValues(alpha: .6))),
                     child: const Row(mainAxisSize: MainAxisSize.min, children: [
-                      Icon(Icons.close_rounded, color: Colors.white, size: 18), SizedBox(width: 5),
-                      Text('İPTAL', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 12)),
+                      Icon(Icons.close_rounded, color: goldHi, size: 18), SizedBox(width: 5),
+                      Text('İPTAL', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 13, letterSpacing: .6)),
                     ]))),
                 ),
               ])))); 
@@ -7112,10 +7125,10 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
   }
 
   Widget _quickWaitChip(String label) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 7),
-    decoration: BoxDecoration(color: const Color(0xFFD0E1EF), borderRadius: BorderRadius.circular(18),
-      border: Border.all(color: const Color(0xFFB5CBDD))),
-    child: Text(label, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: Color(0xFF526E85))),
+    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+    decoration: BoxDecoration(color: const Color(0x2234E7A0), borderRadius: BorderRadius.circular(14),
+      border: Border.all(color: const Color(0x6634E7A0))),
+    child: Text(label, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: Color(0xFFBFF5DC), letterSpacing: .4)),
   );
 
   Widget _waitingSeat(Map<String, dynamic> player, {bool mine = false, int rel = 0}) {
@@ -7139,7 +7152,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     // Hazır durumu: oyuncu HAZIRIM'a basar; masa sahibi ve botlar hep hazırdır.
     final ready = player['ready'] == true || bot || !player.containsKey('ready');
     final (statusText, statusColor) = empty
-        ? (isHost ? ('DAVET / BOT / GEÇ', const Color(0x99FFE3A0)) : ('BURAYA OTUR', OkeyXColors.mint))
+        ? (quickMatch ? ('ARANIYOR…', const Color(0xCCFFE3A0)) : isHost ? ('DAVET / BOT / GEÇ', const Color(0x99FFE3A0)) : ('BURAYA OTUR', OkeyXColors.mint))
         : !connected
             ? ('BAĞLANIYOR…', const Color(0xFFFFB86B))
             : ready
