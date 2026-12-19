@@ -12,6 +12,7 @@ import '../../core/app_updater.dart';
 import '../onboarding/onboarding_overlay.dart';
 import '../tutorial/guided_tutorial.dart';
 import 'reward_fx.dart';
+import 'lobby_intro.dart';
 import '../../core/live_features.dart';
 import '../../core/remote_config.dart';
 import '../../core/telemetry.dart';
@@ -1083,7 +1084,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) => Scaffold(
         backgroundColor: OkeyXColors.ink,
-        body: Stack(children: [
+        body: LobbyIntroGate(name: _profile.displayName, reduced: _preferences.reducedMotionEnabled || _preferences.dataSaverEnabled, sound: _preferences.soundEnabled, child: Stack(children: [
           if (_selected == 0)
             Positioned.fill(
               child: OkxLobbyHome(
@@ -1140,7 +1141,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
             ),
           if (_resumeSplash != null)
             Positioned.fill(child: ReconnectSplash(kind: _resumeSplash!)),
-        ]),
+        ])),
       );
 
   // ------------------------------------------------------------ YENİ LOBİ (20.11.23)
