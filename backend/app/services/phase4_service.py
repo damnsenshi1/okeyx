@@ -97,6 +97,7 @@ DEFAULT_PHASE4_CONFIG: dict[str, Any] = {
     # Reklam karşılığı elmas (madde 24F). Miktar sahip onayı ve ekonomi
     # analizinden sonra panelden açılır; 0 = kapalı (istemci seçeneği göstermez).
     "rewarded_diamond_amount": 0,
+    "rewarded_diamond_daily_limit": 5,
     "vip": {
         "max_level": 200,
         "thresholds": _tier_curve(200),
@@ -478,7 +479,7 @@ class Phase4Service:
         allowed = {
             "economy_test_mode", "billing_enabled", "ads_enabled", "interstitial_every_matches",
             "interstitial_min_seconds", "rewarded_daily_limit", "rewarded_cooldown_seconds",
-            "rewarded_coin_amount", "rewarded_ticket_amount", "rewarded_diamond_amount", "vip", "billing_products", "offers",
+            "rewarded_coin_amount", "rewarded_ticket_amount", "rewarded_diamond_amount", "rewarded_diamond_daily_limit", "vip", "billing_products", "offers",
             "cosmetics", "pass", "side_games", "voice_chat_enabled", "chance_controls",
         }
         clean = {k: deepcopy(v) for k, v in patch.items() if k in allowed}
@@ -1227,6 +1228,14 @@ class Phase4Service:
                 # Panelden kapatıldıysa (0) oturum açıkken bile elmas verilmez.
                 if reward <= 0:
                     return {"ok": False, "code": "reward_kind_disabled"}
+                # Elmaslı reklamın kendi günlük sınırı (altınlı reklamdan ayrı).
+                day = _day_key()
+                ads = a.setdefault("ads", {})
+                if ads.get("diamond_day") != day:
+                    ads["diamond_day"], ads["diamond_claims"] = day, 0
+                if int(ads.get("diamond_claims", 0)) >= int(cfg.get("rewarded_diamond_daily_limit", 5) or 5):
+                    return {"ok": False, "code": "ad_rate_limited"}
+                ads["diamond_claims"] = int(ads.get("diamond_claims", 0)) + 1
                 a["diamonds"] += reward
                 a.setdefault("ads", {})["diamonds_earned"] = int(a["ads"].get("diamonds_earned", 0) or 0) + reward
             else:

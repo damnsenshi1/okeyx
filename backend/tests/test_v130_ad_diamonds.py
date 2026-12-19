@@ -40,3 +40,19 @@ def test_diamond_ad_disabled_mid_session_pays_nothing(tmp_path):
     before = s.get('a')['diamonds']
     assert svc.claim_ad_reward('a', tok)['code'] == 'reward_kind_disabled'
     assert s.get('a')['diamonds'] == before
+
+
+def test_diamond_ad_daily_limit(tmp_path):
+    s = _store(tmp_path)
+    svc = Phase4Service(s)
+    cfg = svc._global()['config']
+    cfg['rewarded_diamond_amount'] = 2
+    cfg['rewarded_diamond_daily_limit'] = 2
+    cfg['rewarded_cooldown_seconds'] = 0
+    got = []
+    for i in range(3):
+        tok = svc.start_ad_session('a', 'diamonds')['token']
+        svc.mark_ad_ssv(tok, f'tx-limit-{i}', user_id='a')
+        got.append(svc.claim_ad_reward('a', tok))
+    assert [g.get('ok') for g in got] == [True, True, False]
+    assert got[2]['code'] == 'ad_rate_limited'
