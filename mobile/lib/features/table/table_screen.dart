@@ -1417,6 +1417,27 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     );
     return Stack(clipBehavior: Clip.none, children: [
       row,
+      // "SIRA SENDE" uyarısı oyuncunun kendi profilinden (avatarından) çıkar:
+      // ortada yüzen yazı yerine avatarın üstünde küçük, parlayan bir rozet.
+      if (seat == _viewerSeat && _showTurnCue && _isSeatActive(seat))
+        Positioned(
+          left: side == 1 ? null : 0,
+          right: side == 1 ? 0 : null,
+          bottom: av + 6,
+          child: IgnorePointer(
+            child: TweenAnimationBuilder<double>(
+              key: ValueKey('turn-cue-$_turnCueSeq'),
+              tween: Tween(begin: 0, end: 1),
+              duration: Duration(milliseconds: _reducedFx ? 1 : 320),
+              curve: Curves.easeOutBack,
+              builder: (context, v, child) => Opacity(
+                opacity: v.clamp(0.0, 1.0).toDouble(),
+                child: Transform.translate(offset: Offset(0, (1 - v) * av * .45), child: Transform.scale(scale: .6 + .4 * v, alignment: Alignment.bottomLeft, child: child)),
+              ),
+              child: _turnCuePill(),
+            ),
+          ),
+        ),
       if (_penaltyBadges[seat] != null)
         Positioned(
           left: side == 1 ? null : av * .7,
@@ -1494,6 +1515,21 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
         _ => f.x(96),
       };
   double _sideButtonWidth(_Frame f) => f.x(86);
+
+  Widget _turnCuePill() => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(99),
+          gradient: const LinearGradient(colors: [Color(0xFF3CF2A8), Color(0xFF12B57A)]),
+          border: Border.all(color: const Color(0xFFFFE08A), width: 1.4),
+          boxShadow: const [BoxShadow(color: Color(0x8834E7A0), blurRadius: 14, spreadRadius: 1), BoxShadow(color: Colors.black45, blurRadius: 6, offset: Offset(0, 2))],
+        ),
+        child: const Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(Icons.touch_app_rounded, size: 15, color: Color(0xFF06291C)),
+          SizedBox(width: 5),
+          Text('SIRA SENDE', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w900, letterSpacing: .6, color: Color(0xFF06291C))),
+        ]),
+      );
 
   bool _isSeatActive(int seat) {
     final phase = '${_state['phase']}';
