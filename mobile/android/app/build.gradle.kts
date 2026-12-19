@@ -19,6 +19,7 @@ val keystoreProps = Properties().apply {
 }
 
 android {
+    buildFeatures { resValues = true }
     namespace = "com.senshilabs.okeyx_mobile"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = "28.2.13676358"
