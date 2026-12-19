@@ -119,7 +119,10 @@ def test_slot_uses_salon_balance_without_spending_or_blocking_table_wallet(env):
     assert saved['chips'] == 100_000  # masa/normal altın bakiyesi değişmez
     assert saved['match_locks'] == original_locks  # masa giriş kilidi aynen korunur
     assert saved['salon_chips'] == out['wallet']['salon_chips']
-    assert saved['salon_chips'] == 1_000 - 100 + int(out.get('payout_coins', 0))
+    payout = int(out.get('payout_coins', 0))
+    bonus = round(payout * int(out.get('event_bonus_percent', 0)) / 100)
+    assert int(out.get('event_bonus_coins', 0)) == bonus
+    assert saved['salon_chips'] == 1_000 - 100 + payout + bonus
 
 
 def test_feed_uses_food_and_auto_free(env):

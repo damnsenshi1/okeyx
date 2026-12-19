@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'catalog_media.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -194,6 +195,11 @@ class CosmeticPreview extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (item['image_media'] != null || item['animation_media'] != null || item['audio_media'] != null) {
+      return CatalogPreview(item:item,height:height, fallback:CosmeticPreview(height:height,item:{
+        ...item, 'image_media':null, 'animation_media':null, 'audio_media':null,
+      }));
+    }
     final id = '${item['id']}';
     final category = '${item['category']}';
     final accent = cosmeticAccent(id);

@@ -39,6 +39,8 @@ jobs:
         run: python -m pytest -q
 
   mobile:
+    env:
+      OKEYX_GAMES_PROJECT_ID: ${{ vars.OKEYX_GAMES_PROJECT_ID }}
     name: Flutter analysis and tests
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -102,3 +104,30 @@ jobs:
           path: mobile/build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
           retention-days: 14
+      - name: Build and verify Play test bundle
+        working-directory: mobile
+        shell: bash
+        run: |
+          set -euo pipefail
+          flutter build appbundle --release --no-pub --dart-define-from-file=app_config.json --dart-define=OKEYX_STORE=play
+          AAB=build/app/outputs/bundle/release/app-release.aab
+          APK=build/app/outputs/flutter-apk/app-release.apk
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -1)
+          "$APKSIGNER" verify --print-certs "$APK" > apk-cert.txt
+          jarsigner -verify "$AAB" | grep -F 'jar verified.'
+          keytool -printcert -jarfile "$AAB" > bundle-cert.txt
+          apk_cert=$(awk '/Signer #1 certificate SHA-256 digest:/{print $NF}' apk-cert.txt)
+          bundle_cert=$(awk '/SHA256:/{print $NF;exit}' bundle-cert.txt | tr -d ':' | tr 'A-F' 'a-f')
+          test -n "$apk_cert" && test "$apk_cert" = "$bundle_cert"
+          sha256sum "$APK" "$AAB" > checksums.txt
+          if [ ! -f android/key.properties ]; then
+            echo "::warning::Debug signing only. Do not distribute these validation artifacts."
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: okeyx-play-validation-${{ github.sha }}
+          path: |
+            mobile/build/app/outputs/bundle/release/app-release.aab
+            mobile/checksums.txt
+          if-no-files-found: error
+          retention-days: 7

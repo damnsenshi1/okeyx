@@ -398,13 +398,30 @@ def staff_snapshot(player_id:str,x_account_token:str|None=Header(None)):
     _require(player_id,x_account_token);svc=_svc()
     try:svc.require_staff(player_id,"moderate")
     except PermissionError:raise HTTPException(403,"staff_permission_denied")
-    return {"ok":True,"staff":svc.staff_me(player_id),**svc.admin_snapshot()}
+    staff = svc.staff_me(player_id)
+    snapshot = svc.admin_snapshot()
+    if "events" in staff["permissions"]:
+        from app.services.announcements import public_rows
+        snapshot["announcements"] = public_rows(STORE)
+    if "rtp" in staff["permissions"]:
+        snapshot["economy_preview"] = svc.preview_economy(player_id)
+    return {"ok":True,"staff":staff,**snapshot}
 
 @router.get("/phase4/staff/{player_id}/players")
 def staff_players(player_id:str,q:str="",x_account_token:str|None=Header(None)):
     _require(player_id,x_account_token)
     try:return {"ok":True,"players":_svc().staff_search_players(player_id,q)}
     except PermissionError:raise HTTPException(403,"staff_permission_denied")
+
+@router.post("/phase4/staff/announcement")
+def staff_announcement(body: StaffRewardConfigIn, x_account_token: str | None = Header(None)):
+    from app.services.announcements import manage
+    _require(body.actor_id, x_account_token)
+    try:
+        return manage(_svc(), body.actor_id, body.config)
+    except PermissionError:
+        raise HTTPException(403, 'staff_permission_denied')
+
 
 @router.post("/phase4/staff/reward-config")
 def staff_reward_config(body:StaffRewardConfigIn,x_account_token:str|None=Header(None)):
@@ -796,3 +813,36 @@ def staff_events(actor_id: str, x_account_token: str | None = Header(None)):
         state = "active" if ev.get("enabled", True) and int(ev.get("starts_at", 0) or 0) <= now < int(ev.get("ends_at", 0) or 0) else ("ended" if int(ev.get("ends_at", 0) or 0) <= now else ("scheduled" if ev.get("enabled", True) else "disabled"))
         rows.append({**ev, "state": state, "stats": stats.get(str(ev.get("id")), {"claims": 0, "coins": 0, "diamonds": 0})})
     return {"ok": True, "events": rows, "archive": list(reversed(g.get("event_archive", [])))[:50]}
+
+
+@router.post('/phase4/staff/media')
+def upload_preview(body: StaffRewardConfigIn, x_account_token: str | None = Header(None)):
+    import base64
+    from app.services.shop_media import put, MAX_BYTES
+    _require(body.actor_id, x_account_token)
+    data = body.config.get('data')
+    kind = body.config.get('kind')
+    if not isinstance(kind, str) or not isinstance(data, str) or len(data) > (MAX_BYTES + 2) // 3 * 4:
+        raise HTTPException(400, 'invalid_media')
+    try:
+        return put(_svc(), body.actor_id, kind, base64.b64decode(data, validate=True))
+    except PermissionError:
+        raise HTTPException(403, 'staff_permission_denied')
+    except (OSError, RuntimeError):
+        raise HTTPException(503, 'media_storage_unavailable')
+    except ValueError:
+        raise HTTPException(400, 'invalid_media')
+
+
+@router.get('/phase4/media/{name}')
+def catalog_preview(name: str):
+    from fastapi.responses import FileResponse
+    from app.services.shop_media import locate
+    try:
+        path = locate(name)
+    except RuntimeError:
+        path = None
+    if not path:
+        raise HTTPException(404, 'missing_media')
+    return FileResponse(path, headers={'X-Content-Type-Options': 'nosniff',
+                                       'Cache-Control': 'public, max-age=86400, immutable'})

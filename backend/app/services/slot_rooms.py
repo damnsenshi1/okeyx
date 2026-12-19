@@ -160,6 +160,9 @@ def on_spin(player_id: str, account: dict, out: dict, store_global: dict, now: f
         return
     jackpot = out.get('jackpot_win') if isinstance(out.get('jackpot_win'), dict) else None
     name = str(account.get('name') or 'Oyuncu')[:24]
+    # Daily ranking remains based on gross payouts. Live reactions show net gains.
+    cost = 0 if out.get('used_voucher') else int(out.get('wager') or 0)
+    net = payout + int(out.get('event_bonus_coins') or 0) - cost
     if payout > 0:
         daily = store_global.setdefault('slot_daily', {})
         today = _day(now)
@@ -176,11 +179,11 @@ def on_spin(player_id: str, account: dict, out: dict, store_global: dict, now: f
         if room and player_id in room['members']:
             room['members'][player_id]['seen'] = now
             room['members'][player_id].update(_profile(account))
-            if payout > 0:
-                room['members'][player_id]['last_win'] = payout
-                room['feed'].append({'name': name, 'payout': payout, 'mult': mult, 'jackpot': (jackpot or {}).get('pool'), 'at': int(now)})
-        if payout > 0 and (jackpot or mult >= BIG_WIN_MULT):
-            _TICKER.append({'name': name, 'payout': payout, 'mult': mult, 'jackpot': (jackpot or {}).get('pool'), 'at': int(now)})
+            room['members'][player_id]['last_win'] = max(0, net)
+            if net > 0:
+                room['feed'].append({'name': name, 'payout': net, 'mult': mult, 'jackpot': (jackpot or {}).get('pool'), 'at': int(now)})
+        if net > 0 and (jackpot or mult >= BIG_WIN_MULT):
+            _TICKER.append({'name': name, 'payout': net, 'mult': mult, 'jackpot': (jackpot or {}).get('pool'), 'at': int(now)})
 
 
 def ranking(store_global: dict, player_id: str = '', now: float | None = None) -> dict:

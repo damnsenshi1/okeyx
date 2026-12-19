@@ -77,3 +77,19 @@ def test_endpoints_join_poll_chat(tmp_path, monkeypatch):
     st = c.get('/api/phase4/slot/room', params={'player_id': 'p2'}, headers=h2).json()
     assert len(st['players']) == 2 and st['chat'][-1]['text'] == 'iyi şanslar' and 'ranking' in st
     assert c.get('/api/phase4/slot/room', params={'player_id': 'p2'}, headers={'x-account-token': 'yanlis'}).status_code == 401
+
+
+def test_net_reaction_clears_after_partial_loss_without_changing_gross_rank():
+    S.reset_for_tests()
+    g = {}
+    S.join('a', _acc('A'), now=1000)
+    S.on_spin('a', _acc('A'), {'payout_coins': 200, 'event_bonus_coins': 10, 'wager': 100}, g, now=1001)
+    snap = S.snapshot('a', now=1002)
+    assert snap['players'][0]['last_win'] == 110
+    assert snap['feed'][-1]['payout'] == 110
+    S.on_spin('a', _acc('A'), {'payout_coins': 50, 'wager': 100}, g, now=1003)
+    snap = S.snapshot('a', now=1004)
+    assert snap['players'][0]['last_win'] == 0
+    assert len(snap['feed']) == 1
+    assert g['slot_daily']['won']['a'] == 250
+    S.reset_for_tests()

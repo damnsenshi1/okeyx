@@ -1,6 +1,8 @@
 package com.senshilabs.okeyx_mobile
 
 import android.content.Intent
+import com.google.android.gms.games.PlayGames
+import com.google.android.gms.games.PlayGamesSdk
 import androidx.core.content.FileProvider
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -32,8 +34,13 @@ class MainActivity : FlutterActivity() {
         captureTap(intent)
     }
 
+    private var gamesReady = false
+
     override fun onCreate(savedInstanceState: android.os.Bundle?) {
         super.onCreate(savedInstanceState)
+        if (getString(R.string.okeyx_games_id).isNotBlank()) {
+            gamesReady = runCatching { PlayGamesSdk.initialize(applicationContext) }.isSuccess
+        }
         captureTap(intent)
         try { OkxNotifyWorker.schedule(this) } catch (e: Exception) { }
         // İzinler artık uygulama içindeki açıklamalı "İzinler" ekranından
@@ -135,8 +142,91 @@ class MainActivity : FlutterActivity() {
         } catch (e: Exception) { emptyList() }
     }
 
+    private var mediaResult: MethodChannel.Result? = null
+
+    @Deprecated("Flutter plugin activity callback")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (requestCode != 7419) {
+            super.onActivityResult(requestCode, resultCode, data)
+            return
+        }
+        val pending = mediaResult ?: return
+        mediaResult = null
+        val uri = data?.data
+        if (resultCode != RESULT_OK || uri == null || uri.scheme != "content") {
+            pending.success(null)
+            return
+        }
+        Thread {
+            val bytes = runCatching {
+                contentResolver.openInputStream(uri)?.use { stream ->
+                    val out = java.io.ByteArrayOutputStream()
+                    val buffer = ByteArray(8192)
+                    while (true) {
+                        val count = stream.read(buffer)
+                        if (count <= 0) break
+                        require(out.size() + count <= 1048576)
+                        out.write(buffer, 0, count)
+                    }
+                    out.toByteArray()
+                }
+            }.getOrNull()
+            runOnUiThread {
+                if (bytes == null) pending.error("invalid_file", "Max 1 MiB", null)
+                else pending.success(bytes)
+            }
+        }.start()
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "okeyx/catalog")
+            .setMethodCallHandler { call, result ->
+                val mime = when (call.method) {
+                    "image" -> "image/png"
+                    "animation" -> "image/gif"
+                    "audio" -> "audio/*"
+                    else -> null
+                }
+                if (mime == null) result.notImplemented()
+                else if (mediaResult != null) result.error("busy", null, null)
+                else {
+                    mediaResult = result
+                    try {
+                        startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                            addCategory(Intent.CATEGORY_OPENABLE)
+                            type = mime
+                        }, 7419)
+                    } catch (e: Exception) {
+                        mediaResult = null
+                        result.error("picker_unavailable", null, null)
+                    }
+                }
+            }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "okeyx/play_games")
+            .setMethodCallHandler { call, result ->
+                if (call.method !in setOf("status", "signIn")) {
+                    result.notImplemented()
+                } else if (getString(R.string.okeyx_games_id).isBlank()) {
+                    result.success("disabled")
+                } else if (!gamesReady) {
+                    result.success("unavailable")
+                } else {
+                    try {
+                        val client = PlayGames.getGamesSignInClient(this)
+                        val task = if (call.method == "signIn") client.signIn() else client.isAuthenticated()
+                        task.addOnCompleteListener { response ->
+                            // This platform status never replaces a Supabase session or grants items.
+                            result.success(when {
+                                response.isCanceled -> "cancelled"
+                                !response.isSuccessful -> "unavailable"
+                                response.result.isAuthenticated -> "connected"
+                                else -> "disconnected"
+                            })
+                        }
+                    } catch (_: Exception) { result.success("unavailable") }
+                }
+            }
         // Bildirim kanalı en baştan hazır olsun: Firebase arka plan bildirimleri bu kanala düşer.
         try { OkxNotifyWorker.ensureChannel(applicationContext) } catch (e: Exception) { }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, shareChannel).setMethodCallHandler { call, result ->

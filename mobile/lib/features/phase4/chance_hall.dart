@@ -405,7 +405,7 @@ class _SlotDialogState extends State<SlotDialog> with TickerProviderStateMixin {
     super.dispose();
   }
 
-  void _sfx(String name, [double v = .8]) => unawaited(GameAudio.sfx(name, enabled: widget.soundEnabled, volume: v));
+  void _sfx(String name, [double v = .8]) { if (mounted) unawaited(GameAudio.sfx(name, enabled: widget.soundEnabled, volume: v)); }
 
   // ───────────────────────── çevirme ─────────────────────────
   Future<void> _pullLever() async {
@@ -476,14 +476,16 @@ class _SlotDialogState extends State<SlotDialog> with TickerProviderStateMixin {
       if (widget.vibrationEnabled) unawaited(HapticFeedback.selectionClick());
     }
     if (!mounted) return;
-    final payout = _int(out['payout_coins']);
+    final wager = out['used_voucher'] == true ? 0 : _int(out['wager'] ?? _totalBet);
+    final payout = _int(out['payout_coins']) + _int(out['event_bonus_coins']);
+    final net = payout - wager;
     final mult = (out['multiplier'] as num?)?.toDouble() ?? 0;
     final pools = _map(out['pools']);
     setState(() {
       _spinning = false;
       _wins = wins;
       _lastWin = payout;
-      _history.insert(0, (_totalBet, payout, DateTime.now()));
+      _history.insert(0, (wager, payout, DateTime.now()));
       if (_history.length > 30) _history.removeLast();
       _wallet = _salonWallet(_map(out['wallet']));
       if (pools.isNotEmpty) {
@@ -493,12 +495,15 @@ class _SlotDialogState extends State<SlotDialog> with TickerProviderStateMixin {
       if (jackpot.isNotEmpty) {
         _log.insert(0, {'name': 'Sen', 'pool': jackpot['pool'], 'count': jackpot['count'], 'amount': jackpot['amount'], 'at': DateTime.now().millisecondsSinceEpoch ~/ 1000});
       }
-      _note = _resultNote(out, wins, jackpot, payout, mult);
+      final detail = _resultNote(out, wins, jackpot, payout, mult);
+      _note = net < 0 ? 'Bu tur −${_compact(-net)} jeton • Ödeme ${_compact(payout)}'
+          : net == 0 ? 'Bu tur başa baş • Net 0 jeton'
+          : 'Net +${_compact(net)} jeton • $detail';
     });
     widget.onWalletChanged?.call(_realWallet(_wallet));
-    if (jackpot.isNotEmpty || (payout > 0 && mult >= 10)) {
+    if (net > 0 && (jackpot.isNotEmpty || mult >= 10)) {
       _showBig(jackpot.isNotEmpty ? (jackpot['pool'] == 'mini' ? 'pool_mini' : 'pool_super') : (mult >= 50 ? 'super' : mult >= 25 ? 'mega' : 'big'), payout);
-    } else if (payout > 0) {
+    } else if (net > 0) {
       _sfx(mult >= 2 ? 'slot_win' : 'coin_count', .8);
       if (widget.vibrationEnabled && mult >= 2) unawaited(HapticFeedback.lightImpact());
     }

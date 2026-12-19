@@ -4696,7 +4696,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       // (radyo açıksa radyo) yeniden başlar. Eskiden radyo hiç geri gelmiyordu.
       unawaited(_applyAudio());
     }
-    if (tableResult == 'left' || tableResult == 'lobby') {
+    if (tableResult == 'left' || tableResult == 'lobby' || tableResult == 'store') {
       // Bilinçli ayrılış: aynı masaya otomatik geri girme.
       _resumeSession = null;
     } else {
@@ -4707,7 +4707,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         }
       } catch (_) {}
       try {
-        _resumeSession = await _api.reconnect();
+        _resumeSession = tableResult == 'finished' ? null : await _api.reconnect();
       } catch (_) {
         _resumeSession = null;
       }
@@ -5431,7 +5431,10 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => SettingsScreen(
-          onDeleteGameData: () async { await _api.deleteGameAccount(); },
+          onDeleteGameData: () async {
+            final result = await _api.deleteGameAccount();
+            if (result['ok'] != true) throw StateError('game_delete_unconfirmed');
+          },
           onNotificationPrefs: (prefs) async {
             await _api.setNotificationPrefs(prefs);
             _account = {..._account, 'notification_prefs': {..._map(_account['notification_prefs']), ...prefs}};

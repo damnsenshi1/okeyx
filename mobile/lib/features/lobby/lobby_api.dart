@@ -899,6 +899,19 @@ class LobbyApiClient {
   Future<Map<String, dynamic>> staffGrantCosmetic(String playerId, String itemId, {String reason = ''}) async { await ensureBootstrap(); return _post('/api/phase4/staff/grant-cosmetic', {'actor_id': profile.userId, 'player_id': playerId, 'item_id': itemId, 'reason': reason}, headers: _authHeaders); }
   Future<Map<String, dynamic>> staffAssistantFaq() async { await ensureBootstrap(); return _get('/api/phase4/staff/assistant-faq', query: {'actor_id': profile.userId}, headers: _authHeaders); }
   Future<Map<String, dynamic>> staffAssistantFaqSave(List<Map<String, dynamic>> rows) async { await ensureBootstrap(); return _post('/api/phase4/staff/assistant-faq', {'actor_id': profile.userId, 'rows': rows}, headers: _authHeaders); }
+  Future<String?> chooseCatalogMedia(String kind) async {
+    final data = await const MethodChannel('okeyx/catalog').invokeMethod<Uint8List>(kind);
+    if (data == null) return null;
+    await ensureBootstrap();
+    final out = await _post('/api/phase4/staff/media', {
+      'actor_id':profile.userId,
+      'config':{'kind':kind,'data':base64Encode(data)},
+    }, headers:_authHeaders);
+    if (out['ok']!=true) throw LobbyApiException('${out['code']}');
+    return out['media'] as String;
+  }
+
+  Future<Map<String,dynamic>> staffAnnouncement(Map<String,dynamic> config) async { await ensureBootstrap(); return _post('/api/phase4/staff/announcement',{'actor_id':profile.userId,'config':config},headers:_authHeaders); }
   Future<Map<String,dynamic>> staffRewardConfig(Map<String,dynamic> config) async { await ensureBootstrap(); return _post('/api/phase4/staff/reward-config',{'actor_id':profile.userId,'config':config},headers:_authHeaders); }
   Future<Map<String,dynamic>> staffUpsertEvent({String? id,required String title,String subtitle='',int? startsAt,int? endsAt,bool enabled=true,String kind='seasonal',Map<String,dynamic>? config}) async { await ensureBootstrap(); return _put('/api/phase4/staff/live-events',{'id':id,'title':title,'subtitle':subtitle,'starts_at':startsAt,'ends_at':endsAt,'enabled':enabled,'kind':kind,'config':config ?? <String,dynamic>{}},query:{'actor_id':profile.userId},headers:_authHeaders); }
   Future<Map<String,dynamic>> staffDeleteEvent(String eventId) async { await ensureBootstrap(); return _delete('/api/phase4/staff/live-events/$eventId',query:{'actor_id':profile.userId},headers:_authHeaders); }
