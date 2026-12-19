@@ -1495,6 +1495,8 @@ class Phase4Service:
             items=self._global()["config"].setdefault("cosmetics",[])
             item=next((x for x in items if x.get("id")==item_id),None)
             created=False
+            if item and patch.get('create'):
+                return {'ok':False, 'code':'id_taken'}
             if not item:
                 if not patch.get("create"):return {"ok":False,"code":"item_not_found"}
                 # Yeni ürün: kimlik küçük harf/rakam/alt çizgi; kategori bilinen biri; ad zorunlu.
@@ -1502,9 +1504,30 @@ class Phase4Service:
                 if patch.get("category") not in self.COSMETIC_CATEGORIES:return {"ok":False,"code":"invalid_category"}
                 if not str(patch.get("name") or "").strip():return {"ok":False,"code":"name_required"}
                 item={"id":item_id,"category":patch["category"],"name":"","currency":"coins","price":0,"rarity":"common"}
-                items.append(item);created=True
-            keys=("price","currency","discount_percent","store_hidden","name","rarity","featured","sort_order","color","emoji")
+                created=True
+            else:
+                index = items.index(item)
+                item = deepcopy(item)
+            for field in ('price','discount_percent','sort_order'):
+                if field in patch and (type(patch[field]) is not int or patch[field] < 0):
+                    return {'ok':False,'code':'invalid_number'}
+            keys=("image_media","animation_media","audio_media","price","currency","discount_percent","store_hidden","name","rarity","featured","sort_order","color","emoji")
             before={k:item.get(k) for k in keys}
+            from app.services.shop_media import locate, TYPES
+            for kind in TYPES:
+                field=kind+'_media'
+                if field not in patch or item.get(field)==patch[field]:
+                    continue
+                if patch[field] is None:
+                    item.pop(field,None)
+                    continue
+                try:
+                    present = locate(patch[field],kind)
+                except RuntimeError:
+                    present = None
+                if not present:
+                    return {'ok':False,'code':'missing_media'}
+                item[field]=patch[field]
             if "price" in patch:item["price"]=max(0,min(1_000_000_000,int(patch["price"])))
             if patch.get("currency") in ("coins","diamonds"):item["currency"]=patch["currency"]
             if "discount_percent" in patch:item["discount_percent"]=max(0,min(90,int(patch["discount_percent"])))
@@ -1517,6 +1540,10 @@ class Phase4Service:
                 c=str(patch["color"] or "").strip()
                 if c=="rainbow" or re.fullmatch(r"#[0-9A-Fa-f]{6}",c):item["color"]=c
             if "emoji" in patch and item.get("category")=="badge":item["emoji"]=str(patch["emoji"] or "")[:8]
+            if created:
+                items.append(item)
+            else:
+                items[index]=item
             self._audit(actor,"cosmetic_create" if created else "cosmetic_update",item_id=item_id,before=before,after={k:item.get(k) for k in keys})
             self.store._save();return {"ok":True,"item":deepcopy(item),"created":created}
     def staff_grant_cosmetic(self,actor,player_id,item_id,reason=""):

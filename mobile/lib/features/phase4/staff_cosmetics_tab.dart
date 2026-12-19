@@ -6,6 +6,7 @@ import '../../core/app_theme.dart';
 import '../../widgets/okx_ds.dart';
 import '../lobby/lobby_api.dart';
 import 'cosmetic_showcase.dart';
+import 'catalog_media.dart';
 
 /// Yönetim • ÜRÜNLER: mağazadaki her kozmetiği bul, canlı önizlemeyle düzenle,
 /// yeni ürün ekle, oyuncuya hediye et. Her işlem denetim kaydına yazılır.
@@ -187,6 +188,7 @@ class _StaffCosmeticsTabState extends State<StaffCosmeticsTab> {
                     Text(nameCtl.text.isEmpty ? '(ad)' : nameCtl.text, textAlign: TextAlign.center, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900)),
                     Text('${_catNames[c] ?? c} • ${_rarities['${draft['rarity']}'] ?? ''}', textAlign: TextAlign.center, style: TextStyle(fontSize: 11, color: rarityColor('${draft['rarity']}'))),
                     const SizedBox(height: 8),
+                    CatalogEditor(item:draft, pick:widget.api.chooseCatalogMedia, refresh:()=>set(() {})),
                     if (creating) const Text('Yeni ürün varsayılan olarak gizli. Yayından önce fiyatı ve görünümü kontrol et.', style:TextStyle(fontSize:11,color:OkeyXColors.gold)),
                     if (!creating)
                       OutlinedButton.icon(
@@ -275,6 +277,8 @@ class _StaffCosmeticsTabState extends State<StaffCosmeticsTab> {
                               return;
                             }
                             final patch = <String, dynamic>{
+                              for (final key in ['image_media','audio_media','animation_media'])
+                                if (draft.containsKey(key)) key:draft[key],
                               if (creating) 'create': true,
                               if (creating) 'category': '${draft['category']}',
                               'name': nameCtl.text.trim(),
@@ -293,6 +297,8 @@ class _StaffCosmeticsTabState extends State<StaffCosmeticsTab> {
                                 if (dc.mounted) Navigator.pop(dc, true);
                               } else {
                                 _toast(switch ('${out['code']}') {
+                                  'missing_media' => 'Medya dosyası bulunamadı.',
+                                  'id_taken' => 'Bu kimlik zaten kullanılıyor.',
                                   'invalid_item_id' => 'Kimlik yalnız küçük harf, rakam ve _ olmalı (3-40).',
                                   'invalid_category' => 'Kategori geçersiz.',
                                   'name_required' => 'Ad gerekli.',
