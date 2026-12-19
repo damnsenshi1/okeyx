@@ -1,7 +1,7 @@
-OKEYX 1.1.29 (build 383)
+OKEYX 1.1.30 (build 384)
 
-• Hızlı Oyun eşleşme bekleme ekranı yenilendi; eşleşme süreci daha anlaşılır.
-• Maç sonu "KAZANDIN!" ve kazanan gösterimi artık her oyuncuda doğru koltuğa göre çıkıyor.
-• Çift bitişte çanak doğru patlıyor; sohbet balonları konuşan oyuncunun profilinden çıkıyor.
-• Şans Salonu slotu masa bakiyesinden tamamen bağımsız çalışıyor.
-• İzleyici ekranının yerleşimi ve okunabilirliği iyileştirildi.
+• Altının masaya yetmiyorsa artık masada beklemezsin: kısa bir uyarıyla lobiye dönüp doğrudan altın paketlerine gidersin.
+• Maç sonu MENÜ, masadan atılma ya da masa kapanınca lobiye dönünce aynı masaya geri gönderilmezsin.
+• Özel masada "Otomatik başlat" artık gerçekten çalışıyor: herkes hazır olunca oyun kendiliğinden başlar.
+• Yeni "Otomatik hazır" anahtarı: bekleme odasına girince kendiliğinden hazır olursun.
+• Masa kurucusu ayar değiştirince herkese kısa bir "Masa ayarları değişti" bildirimi gelir.
