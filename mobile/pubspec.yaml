@@ -18,6 +18,7 @@ dependencies:
   in_app_purchase_android: 0.5.5
   google_mobile_ads: 9.1.0
   image_picker: 1.1.2
+  file_picker: 8.1.7
   image_cropper: 12.2.1
   flutter_webrtc: 1.6.0
   firebase_core: ^3.13.0

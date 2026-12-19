@@ -197,6 +197,14 @@ class CosmeticPreview extends StatelessWidget {
     final id = '${item['id']}';
     final category = '${item['category']}';
     final accent = cosmeticAccent(id);
+    // Madde 23: panelden görseli yüklenmiş ürün kendi görseliyle görünür.
+    final imageUrl = '${item['image_url'] ?? ''}';
+    if (imageUrl.startsWith('https://')) {
+      return SizedBox(
+        height: height,
+        child: Center(child: Image.network(imageUrl, height: height * .9, fit: BoxFit.contain, filterQuality: FilterQuality.medium, errorBuilder: (_, __, ___) => Icon(Icons.image_not_supported_rounded, color: accent))),
+      );
+    }
     Widget content;
     switch (category) {
       case 'rack': {

@@ -4,7 +4,7 @@ import secrets
 from fastapi import APIRouter, Header, HTTPException
 import hashlib
 import hmac
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from app.core.config import settings
 from app.services.account_store import STORE
@@ -510,6 +510,30 @@ def staff_economy(body:StaffPatchIn,x_account_token:str|None=Header(None)):
     _require(body.actor_id,x_account_token)
     try:return _svc().staff_update_economy(body.actor_id,body.patch)
     except PermissionError:raise HTTPException(403,"staff_permission_denied")
+
+class MediaIn(BaseModel):
+    actor_id: str
+    kind: str
+    filename: str = Field(..., max_length=120)
+    data_b64: str = Field(..., max_length=1_500_000)
+
+
+@router.post("/phase4/staff/media")
+def staff_media_upload(body: MediaIn, x_account_token: str | None = Header(None)):
+    """Ürün görseli/sesi/animasyonu yükle (madde 23); dönen adres ürüne yazılır."""
+    _require(body.actor_id, x_account_token)
+    svc = _svc()
+    try: svc.require_staff(body.actor_id, "economy")
+    except PermissionError: raise HTTPException(403, "staff_permission_denied")
+    from app.services import store_media as SM
+    try:
+        out = SM.upload(body.kind, body.filename, body.data_b64)
+    except SM.MediaError as e:
+        return {"ok": False, "code": e.code}
+    try: svc._audit(body.actor_id, "store_media_upload", kind=body.kind, url=out["url"], bytes=out["bytes"])
+    except Exception: pass
+    return {"ok": True, **out}
+
 
 class BroadcastIn(BaseModel):
     actor_id: str

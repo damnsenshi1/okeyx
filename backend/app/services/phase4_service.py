@@ -898,7 +898,7 @@ class Phase4Service:
             before = deepcopy(item)
             if "name" in payload and str(payload["name"]).strip():
                 item["name"] = str(payload["name"]).strip()[:40]
-            for k, n in (("description", 240), ("image_url", 400), ("preview_url", 400), ("track_url", 400), ("campaign_url", 400), ("badge", 16)):
+            for k, n in (("description", 240), ("image_url", 400), ("preview_url", 400), ("track_url", 400), ("sound_url", 400), ("anim_url", 400), ("campaign_url", 400), ("badge", 16)):
                 if k in payload:
                     v = str(payload.get(k) or "").strip()[:n]
                     if k.endswith("_url") and v and not v.startswith("https://"):
@@ -1510,8 +1510,15 @@ class Phase4Service:
                 if not str(patch.get("name") or "").strip():return {"ok":False,"code":"name_required"}
                 item={"id":item_id,"category":patch["category"],"name":"","currency":"coins","price":0,"rarity":"common"}
                 items.append(item);created=True
-            keys=("price","currency","discount_percent","store_hidden","name","rarity","featured","sort_order","color","emoji")
+            keys=("price","currency","discount_percent","store_hidden","name","rarity","featured","sort_order","color","emoji","image_url","sound_url","anim_url","description")
             before={k:item.get(k) for k in keys}
+            # Madde 23: panelden yüklenen medya adresleri (yalnız https) ve açıklama.
+            for k in ("image_url","sound_url","anim_url"):
+                if k in patch:
+                    v=str(patch.get(k) or "").strip()[:400]
+                    if v and not v.startswith("https://"):return {"ok":False,"code":f"{k}_must_be_https"}
+                    item[k]=v
+            if "description" in patch:item["description"]=str(patch.get("description") or "").strip()[:240]
             if "price" in patch:item["price"]=max(0,min(1_000_000_000,int(patch["price"])))
             if patch.get("currency") in ("coins","diamonds"):item["currency"]=patch["currency"]
             if "discount_percent" in patch:item["discount_percent"]=max(0,min(90,int(patch["discount_percent"])))

@@ -791,6 +791,12 @@ class LobbyApiClient {
     return _get('/api/phase4/${profile.userId}/inventory', headers: _authHeaders);
   }
 
+  /// Ürün medyası yükle (madde 23): kind = image | sound | animation.
+  Future<Map<String, dynamic>> staffUploadMedia(String kind, String filename, String dataB64) async {
+    await ensureBootstrap();
+    return _post('/api/phase4/staff/media', {'actor_id': profile.userId, 'kind': kind, 'filename': filename, 'data_b64': dataB64}, headers: _authHeaders);
+  }
+
   // Panelden bildirim (madde 20)
   Future<Map<String, dynamic>> staffBroadcasts() async {
     await ensureBootstrap();
