@@ -4691,13 +4691,16 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     // hata verse ya da uzun sürse de kaçmasın.
     Future<void>.delayed(const Duration(milliseconds: 600), () => unawaited(_showMatchFood()));
     if (mounted) {
-      if (tableResult == 'store') setState(() => _selected = 6);
+      // Altın bitince masadan gelen oyuncu doğrudan altın paketlerini (MAĞAZA) görür.
+      if (tableResult == 'store') setState(() { _phase4Tab = 0; _selected = 6; });
       // Lobiye dönüş: yalnız lobi müziği değil, oyuncunun ses ayarı neyse o
       // (radyo açıksa radyo) yeniden başlar. Eskiden radyo hiç geri gelmiyordu.
       unawaited(_applyAudio());
     }
-    if (tableResult == 'left' || tableResult == 'lobby') {
-      // Bilinçli ayrılış: aynı masaya otomatik geri girme.
+    if (tableResult == 'left' || tableResult == 'lobby' || tableResult == 'store') {
+      // Bilinçli ayrılış (MENÜ, ayrıl, atılma, maç bitti, altın bitti): aynı
+      // masaya otomatik geri girme. Eskiden maç sonu MENÜ sonuç vermediği için
+      // yeniden bağlanma denenip oyuncu aynı masaya geri gönderiliyordu.
       _resumeSession = null;
     } else {
       try {

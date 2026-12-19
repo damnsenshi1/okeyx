@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/gestures.dart';
@@ -272,6 +273,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    unawaited(_loadAutoReady());
     _soundEnabled = widget.preferences.soundEnabled;
     _musicEnabled = widget.preferences.musicEnabled;
     _ambienceEnabled = widget.preferences.tableAmbienceEnabled;
@@ -3287,6 +3289,9 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
 
     unawaited(_syncVoicePeers(value));
     if (value['started'] == true) unawaited(_autoJoinVoice());
+    _checkOutOfCoins(value);
+    _checkSettingsChanged(value);
+    _maybeAutoReady(value);
 
     final currentTurn = _integer(value['current_seat']);
     final introJustEnded = previousIntro > 0 && currentIntro <= nowMs;
@@ -3515,7 +3520,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       final text = '$error';
       if (text.contains('room_not_found') || text.contains('active_game_not_found')) {
         _busy = false;
-        if (mounted) await _closeTable();
+        if (mounted) await _closeTable('lobby');
         return;
       }
       // match_not_finished: başka biri rövanşı başlattı; durum yayını gelecek.
@@ -3991,7 +3996,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     try {
       await _api.leave();
     } catch (_) {}
-    await _closeTable();
+    await _closeTable('left');
   }
 
   /// Bot devraldı. Ekranın rastgele bir yerine dokunmak kontrolü geri ALMAZ
@@ -6866,6 +6871,13 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
                                     Expanded(child:OkxButton.purple(label:'BOT EKLE',icon:Icons.smart_toy_rounded,height:38,fontSize:11.5,padding:const EdgeInsets.symmetric(horizontal:8),onTap:_busy||emptyCount==0?null:_showBotFillMenu)),
                                   ],
                                 ]),
+                                const SizedBox(height:6),
+                                _autoToggleChip(
+                                  label: isHost ? 'OTOMATİK BAŞLAT' : 'OTOMATİK HAZIR',
+                                  hint: isHost ? 'Herkes hazır olunca oyun kendiliğinden başlar' : 'Bekleme odasına girince hazır olursun',
+                                  value: isHost ? _state['auto_rematch'] == true : _autoReady,
+                                  onChanged: _busy ? null : (v) => unawaited(isHost ? _setAutoStart(v) : _setAutoReady(v)),
+                                ),
                                 const SizedBox(height:8),
                                 Row(children:[
                                   Expanded(flex:4,child:OkxButton.red(label:'AYRIL',icon:Icons.logout_rounded,height:52,fontSize:12,padding:const EdgeInsets.symmetric(horizontal:8),onTap:_busy?null:_leaveWaitingRoom)),
@@ -7565,12 +7577,159 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     }
   }
 
-  Future<void> _leaveForStore() async {
-    if (_busy) return;
+  Future<void> _leaveForStore({bool force = false}) async {
+    if (_busy && !force) return;
+    if (_leavingForStore) return;
+    _leavingForStore = true;
     setState(() => _busy = true);
     try { await _api.leave(); } catch (_) {}
     await widget.onClose?.call();
     if (mounted) Navigator.of(context).pop('store');
+  }
+
+  bool _leavingForStore = false;
+  bool _outOfCoinsShown = false;
+  bool _resultOpen = false;
+
+  /// Bu masanın gerektirdiği altın yoksa oyuncu masada bekletilmez: maç
+  /// dışındayken (bekleme odası ya da maç sonu) kısa bir uyarıyla masadan
+  /// çıkarılır ve doğrudan altın paketlerine götürülür. Maç sürerken
+  /// dokunulmaz; hesaplaşma bitince kontrol edilir.
+  int _settingsRev = -1;
+
+  // Otomatik hazır: oyuncunun bu cihazdaki tercihi. Bekleme odasına her
+  // girişte (maç sonu dahil) HAZIRIM kendiliğinden gönderilir.
+  static const _autoReadyKey = 'okeyx_auto_ready';
+  bool _autoReady = false;
+  bool _autoReadySent = false;
+
+  Future<void> _loadAutoReady() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final v = prefs.getBool(_autoReadyKey) ?? false;
+      if (mounted) setState(() => _autoReady = v);
+      _maybeAutoReady(_state);
+    } catch (_) {}
+  }
+
+  Future<void> _setAutoReady(bool v) async {
+    setState(() { _autoReady = v; _autoReadySent = false; });
+    try { (await SharedPreferences.getInstance()).setBool(_autoReadyKey, v); } catch (_) {}
+    if (v) _maybeAutoReady(_state);
+  }
+
+  Future<void> _setAutoStart(bool v) async {
+    try {
+      final out = await _api.manageRoom(action: 'settings', autoRematch: v);
+      final st = _map(out['state']);
+      if (st.isNotEmpty && mounted) setState(() => _state = st);
+      if (out['ok'] != true) _tableNotice(_friendlyCode('${out['code']}'));
+    } catch (e) {
+      _tableNotice(_friendlyCode('$e'));
+    }
+  }
+
+  void _maybeAutoReady(Map<String, dynamic> st) {
+    final waiting = '${st['phase']}' == 'waiting' && st['started'] != true;
+    if (!waiting) { _autoReadySent = false; return; }
+    if (!_autoReady || _autoReadySent || st['quick_match'] == true || st['practice'] == true) return;
+    if (_viewerSeat < 0 || _viewerSeat == _integer(st['owner_seat'])) return;
+    if (tableOutOfCoins(st)) return;
+    final me = _list(st['players']).map(_map).firstWhere((p) => _integer(p['seat'], fallback: -1) == _viewerSeat, orElse: () => const <String, dynamic>{});
+    if (!me.containsKey('ready') || me['ready'] == true) return;
+    _autoReadySent = true;
+    unawaited(_toggleReady(true));
+  }
+
+  Widget _autoToggleChip({required String label, required String hint, required bool value, ValueChanged<bool>? onChanged}) {
+    return Tooltip(
+      message: hint,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: onChanged == null ? null : () => onChanged(!value),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          height: 34,
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            color: value ? const Color(0x3326D07C) : const Color(0x22FFFFFF),
+            border: Border.all(color: value ? OkeyXColors.mint : const Color(0x44FFFFFF)),
+          ),
+          child: Row(children: [
+            Icon(value ? Icons.bolt_rounded : Icons.bolt_outlined, size: 16, color: value ? OkeyXColors.mint : Colors.white54),
+            const SizedBox(width: 6),
+            Expanded(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: value ? Colors.white : Colors.white70))),
+            SizedBox(height: 22, child: FittedBox(child: Switch(value: value, onChanged: onChanged, activeTrackColor: OkeyXColors.mint))),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  /// Kurucu masa ayarını değiştirince herkese (kurucu dahil) bir kez,
+  /// oyunu engellemeyen kısa bir "Masa ayarları değişti" bildirimi.
+  void _checkSettingsChanged(Map<String, dynamic> st) {
+    if (st['settings_rev'] == null) return;
+    final rev = _integer(st['settings_rev']);
+    final previous = _settingsRev;
+    _settingsRev = rev;
+    if (previous < 0 || rev <= previous || !mounted) return;
+    ScaffoldMessenger.maybeOf(context)?.hideCurrentSnackBar();
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(
+      behavior: SnackBarBehavior.floating,
+      duration: const Duration(milliseconds: 2200),
+      width: 300,
+      elevation: 6,
+      backgroundColor: const Color(0xF21C1237),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: const BorderSide(color: OkeyXColors.gold, width: 1)),
+      content: const Row(mainAxisSize: MainAxisSize.min, children: [
+        Icon(Icons.tune_rounded, color: OkeyXColors.gold, size: 18),
+        SizedBox(width: 8),
+        Flexible(child: Text('Masa ayarları değişti', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900))),
+      ]),
+    ));
+  }
+
+  void _checkOutOfCoins(Map<String, dynamic> st) {
+    if (_outOfCoinsShown || _leavingForStore || _resultOpen || !mounted) return;
+    if (!tableOutOfCoins(st)) return;
+    // Maç sonu sonuç ekranı açıksa önce o kapanır; seçim oradan gelir.
+    if ('${st['phase']}' == 'finished') return;
+    unawaited(_outOfCoins(st));
+  }
+
+  Future<void> _outOfCoins(Map<String, dynamic> st) async {
+    if (_outOfCoinsShown || !mounted) return;
+    _outOfCoinsShown = true;
+    final required = _integer(st['required_balance']);
+    final chips = _integer(st['viewer_chips']);
+    unawaited(GameAudio.sfx('lose', enabled: _soundEnabled, volume: .5));
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) {
+        // Oyuncu dokunmasa da 4 sn sonra kendiliğinden geçer.
+        Future<void>.delayed(const Duration(seconds: 4), () {
+          if (Navigator.of(dialogContext).canPop()) Navigator.of(dialogContext).pop();
+        });
+        return AlertDialog(
+          backgroundColor: const Color(0xFF1C1237),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: const BorderSide(color: OkeyXColors.gold, width: 1.2)),
+          title: const Row(children: [Icon(Icons.savings_rounded, color: OkeyXColors.gold), SizedBox(width: 8), Text('Altının bitti', style: TextStyle(fontWeight: FontWeight.w900))]),
+          content: Text('Bu masa için ${okxFormat(required)} altın gerekiyor, sende ${okxFormat(chips)} var. Masadan çıkıp altın paketlerine gidiyorsun.', style: const TextStyle(color: Colors.white70, fontWeight: FontWeight.w700)),
+          actions: [
+            FilledButton.icon(
+              style: FilledButton.styleFrom(backgroundColor: OkeyXColors.gold, foregroundColor: const Color(0xFF2A1A05)),
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              icon: const Icon(Icons.storefront_rounded),
+              label: const Text('ALTIN PAKETLERİ', style: TextStyle(fontWeight: FontWeight.w900)),
+            ),
+          ],
+        );
+      },
+    );
+    await _leaveForStore(force: true);
   }
 
   void _showAccountLinkRequired() {
@@ -7711,7 +7870,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
           SwitchListTile(contentPadding:EdgeInsets.zero,dense:true,title:const Text('Yardımlı'),subtitle:const Text('İşler taş / dizme yardımı'),value:assisted,onChanged:(v)=>setLocal(()=>assisted=v)),
           SwitchListTile(contentPadding:EdgeInsets.zero,dense:true,title:const Text('Sohbet'),value:chatEnabled,onChanged:(v)=>setLocal(()=>chatEnabled=v)),
           SwitchListTile(contentPadding:EdgeInsets.zero,dense:true,title:const Text('Masa hediyeleri'),value:giftsEnabled,onChanged:(v)=>setLocal(()=>giftsEnabled=v)),
-          SwitchListTile(contentPadding:EdgeInsets.zero,dense:true,title:const Text('Otomatik yeniden maç'),value:autoRematch,onChanged:(v)=>setLocal(()=>autoRematch=v)),
+          SwitchListTile(contentPadding:EdgeInsets.zero,dense:true,title:const Text('Otomatik başlat'),subtitle:const Text('Maç bitince bekleme odası açılır; herkes hazır olunca oyun kendiliğinden başlar.',style:TextStyle(fontSize:11)),value:autoRematch,onChanged:(v)=>setLocal(()=>autoRematch=v)),
           const Text('Oyun başladıktan sonra masa kuralları kilitlenir.',style:TextStyle(fontSize:9,color:Colors.white38)),
         ]))),
         actions:[TextButton(onPressed:()=>Navigator.pop(dialogContext,false),child:const Text('VAZGEÇ')),FilledButton(onPressed:()=>Navigator.pop(dialogContext,true),child:const Text('KAYDET'))],
@@ -7863,7 +8022,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     if (!_finishedLeaveScheduled) {
       _finishedLeaveScheduled = true;
       Future<void>.delayed(const Duration(milliseconds: 2600), () {
-        if (mounted) unawaited(_closeTable());
+        if (mounted) unawaited(_closeTable('lobby'));
       });
     }
     return ReconnectSplash(kind: ReconnectKind.finished, onLeave: () => unawaited(_closeTable()));
@@ -8181,6 +8340,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
             .toList()
         : const <(String, String, String, String)>[];
 
+    _resultOpen = true;
     final choice = await showDialog<String>(
       context: context,
       barrierDismissible: false,
@@ -8204,6 +8364,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
         viewerBalance: viewerSettlement['balance_after'] == null ? null : _integer(viewerSettlement['balance_after']),
       ),
     );
+    _resultOpen = false;
 
     if (!mounted) return;
     if (!finished) {
@@ -8218,6 +8379,13 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       }
       return;
     }
+    if (tableOutOfCoins(_state) || (viewerSettlement['balance_after'] != null && _integer(viewerSettlement['balance_after']) < _integer(_state['required_balance']))) {
+      // Altını bu masaya yetmiyor: tekrar oyna / bekleme odası yerine masadan
+      // çıkar ve altın paketlerine götür.
+      _shownRoundKey = null;
+      await _outOfCoins({..._state, if (viewerSettlement['balance_after'] != null) 'viewer_chips': viewerSettlement['balance_after']});
+      return;
+    }
     if (choice == 'rematch') {
       _shownRoundKey = null;
       await _requestRematch();
@@ -8227,7 +8395,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       try {
         await _api.leave();
       } catch (_) {}
-      await _closeTable();
+      await _closeTable('lobby');
     }
   }
 
@@ -8846,7 +9014,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       ),
     );
     if (!mounted) return;
-    await _closeTable();
+    await _closeTable('lobby');
   }
 
   Future<void> _closeTable([String? result]) async {
@@ -11646,3 +11814,16 @@ class _FlashCountState extends State<_FlashCount> with SingleTickerProviderState
         },
       );
 }
+
+/// Masadaki oyuncunun bu masa için altını yetmiyor mu (maç dışında)?
+bool tableOutOfCoins(Map<String, dynamic> st) {
+  if (st['practice'] == true || st['spectator'] == true) return false;
+  final required = int.tryParse('${st['required_balance'] ?? ''}') ?? 0;
+  if (required <= 0) return false;
+  if (st['viewer_chips'] == null) return false;
+  final chips = int.tryParse('${st['viewer_chips']}') ?? 0;
+  final phase = '${st['phase']}';
+  final betweenMatches = phase == 'waiting' || (phase == 'finished' && st['match_finished'] == true);
+  return betweenMatches && chips < required;
+}
+

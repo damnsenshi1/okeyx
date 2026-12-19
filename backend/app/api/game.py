@@ -413,6 +413,12 @@ def _chat_rate_limit(m:dict,token:str,kind:str):
     if now-last<wait:raise HTTPException(429,'chat_cooldown')
     m['chat_times'][token]=now
 
+def _settings_fingerprint(r,m:dict)->tuple:
+    st=r.state
+    return (st.room_name,int(st.turn_seconds),bool(st.turbo),st.variant,st.team_mode,bool(st.assisted),int(st.max_rounds),int(st.entry_fee),
+            bool(m.get('chat_enabled',True)),bool(m.get('gifts_enabled',True)),bool(m.get('auto_rematch',False)),bool(m.get('allow_spectators',True)),
+            str(m.get('spectator_chat') or ''),bool(m.get('password_hash')))
+
 def _state(room_id:str,viewer:int)->dict:
     room=ROOMS[room_id];m=_ensure_meta(room_id,legacy=True)
     state=room.public_state(viewer)
@@ -516,7 +522,7 @@ def _state(room_id:str,viewer:int)->dict:
     # Her rövanşta artar: istemci yeni maçın ilk elini önceki maçtan ayırır.
     state['match_seq']=int(m.get('match_seq',0) or 0)
     state['locked']=bool(m.get('password_hash'))
-    state['chat_enabled']=bool(m.get('chat_enabled',True));state['gifts_enabled']=bool(m.get('gifts_enabled',True));state['auto_rematch']=bool(m.get('auto_rematch',False))
+    state['chat_enabled']=bool(m.get('chat_enabled',True));state['gifts_enabled']=bool(m.get('gifts_enabled',True));state['auto_rematch']=bool(m.get('auto_rematch',False));state['settings_rev']=int(m.get('settings_rev',0) or 0)
     viewer_pid=m.get('player_ids',{}).get(viewer)
     viewer_account=STORE.get(viewer_pid) if viewer_pid else None
     hidden=set((viewer_account or {}).get('muted',[]))|set((viewer_account or {}).get('blocked',[]))
@@ -2063,6 +2069,7 @@ async def manage_room(room_id:str,body:ManageRoomIn):
         return {'ok':True,'code':'spectators_updated','state':_state(room_id,body.seat)}
     if action=='settings':
         if r.state.phase!='waiting':raise HTTPException(409,'settings_waiting_only')
+        _settings_before=_settings_fingerprint(r,m)
         if body.room_name is not None:
             name=' '.join(body.room_name.strip().split())[:28]
             if name:r.state.room_name=name
@@ -2103,6 +2110,11 @@ async def manage_room(room_id:str,body:ManageRoomIn):
                 if len(pw)<3 or len(pw)>24:return {'ok':False,'code':'bad_room_password'}
                 m['password_hash']=hashlib.sha256(pw.encode('utf-8')).hexdigest()
         r.recalculate_turbo()
+        # Gerçekten bir ayar değiştiyse herkese (kurucu dahil) tek bir
+        # "Masa ayarları değişti" bildirimi: sayaç artar, istemci bir kez gösterir.
+        if _settings_fingerprint(r,m)!=_settings_before:
+            m['settings_rev']=int(m.get('settings_rev',0) or 0)+1
+        _try_auto_start(room_id)
         _touch(room_id)
         await _broadcast(room_id)
         return {'ok':True,'code':'settings_updated','state':_state(room_id,body.seat)}
@@ -2123,8 +2135,29 @@ async def set_ready(room_id:str,body:ReadyIn):
     rs=m.setdefault('ready_seats',set())
     if body.ready:rs.add(int(body.seat))
     else:rs.discard(int(body.seat))
+    started=bool(body.ready) and _try_auto_start(room_id)
     _touch(room_id);await _broadcast(room_id)
-    return {'ok':True,'ready':bool(body.ready),'state':_state(room_id,body.seat)}
+    return {'ok':True,'ready':bool(body.ready),'auto_started':started,'state':_state(room_id,body.seat)}
+
+def _try_auto_start(room_id:str)->bool:
+    """Özel masada kurucu "Otomatik başlat"ı açtıysa: dört koltuk dolu ve
+    kurucu dışındaki herkes HAZIR olunca maç kendiliğinden başlar (kurucunun
+    BAŞLAT'a basması beklenmez). Bakiyesi yetmeyen varsa başlamaz."""
+    r=ROOMS.get(room_id);m=ROOM_META.get(room_id)
+    if not r or not m or not m.get('auto_rematch') or m.get('quick_match') or m.get('practice'):return False
+    if r.state.phase!='waiting' or r.state.started:return False
+    if any(seat not in m.get('player_ids',{}) and not (seat in m.setdefault('bot_seats',set()) and r.state.player(seat).bot) for seat in range(4)):return False
+    owner=int(m.get('owner_seat',0) or 0)
+    if any(seat!=owner and seat not in m.setdefault('ready_seats',set()) for seat in m.get('player_ids',{})):return False
+    ok,_code=_charge_entries(room_id)
+    if not ok:return False
+    result=r.start_match(0)
+    if not result.ok:
+        _release_match_locks(room_id);m['economy_charged']=False
+        return False
+    if not m.get('practice'):_announce_in_game(room_id)
+    _canak_round_start(room_id)
+    return True
 
 @router.post('/game/{room_id}/sit')
 async def change_seat(room_id:str,body:SitIn):
