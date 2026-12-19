@@ -3163,7 +3163,10 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
         _lastQueuedGiftId = id;
         added = true;
       }
-      if (added) Future<void>.microtask(_pumpGiftQueue);
+      if (added) {
+        trimGiftQueue(_giftQueue, (g) => _giftByIdOrName('${g['gift_id'] ?? ''}', '${g['value'] ?? ''}')?.style == 'big');
+        Future<void>.microtask(_pumpGiftQueue);
+      }
     }
     for(final next in _list(value['players']).map(_map)){
       final seat=_integer(next['seat']);
@@ -6719,6 +6722,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
           if (_markGift(id)) {
             _giftQueue.add(event);
             _lastQueuedGiftId = id;
+            trimGiftQueue(_giftQueue, (g) => _giftByIdOrName('${g['gift_id'] ?? ''}', '${g['value'] ?? ''}')?.style == 'big');
             _pumpGiftQueue();
           }
           if (_vibrationEnabled) unawaited(Buzz.light());
@@ -11865,3 +11869,17 @@ bool tableOutOfCoins(Map<String, dynamic> st) {
   return betweenMatches && chips < required;
 }
 
+/// Hediye kuyruğu (madde 5): aynı anda çok hediye gelince sıra uzayıp
+/// dakikalarca gecikmesin. En fazla [max] bekleyen tutulur; fazlası için önce
+/// en eski KÜÇÜK hediyeler atlanır (büyük hediyeler ve sıranın sonu korunur).
+/// Atlanan hediyeler sohbet geçmişinde görünmeye devam eder.
+void trimGiftQueue(List<Map<String, dynamic>> queue, bool Function(Map<String, dynamic>) isBig, {int max = 6}) {
+  while (queue.length > max) {
+    final i = queue.indexWhere((g) => !isBig(g));
+    if (i < 0 || i >= queue.length - 1) {
+      queue.removeAt(0);
+    } else {
+      queue.removeAt(i);
+    }
+  }
+}

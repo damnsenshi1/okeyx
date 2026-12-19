@@ -1273,6 +1273,10 @@ class AccountStore:
             a=self._data['accounts'].get(from_id);b=self._data['accounts'].get(to_id)
             if not a or not b:return {'ok':False,'code':'user_not_found'}
             if to_id in a.get('blocked',[]) or from_id in b.get('blocked',[]):return {'ok':False,'code':'relationship_blocked'}
+            # Hediye kalkanı her yerde geçerli (masa, profil, lobi): alıcı kapattıysa
+            # ya da yalnız arkadaşlara açtıysa (madde 8).
+            shield=str((b.get('notification_prefs') or {}).get('gift_shield') or 'all')
+            if shield=='off' or (shield=='friends' and from_id not in (b.get('friends') or [])):return {'ok':False,'code':'gifts_off'}
             request_id=(request_id or '').strip()[:80]
             fingerprint=f'{to_id}:{gift_type}'
             requests=a.setdefault('gift_requests',{})
@@ -1280,6 +1284,15 @@ class AccountStore:
                 cached=requests[request_id]
                 if cached.get('fingerprint')!=fingerprint:return {'ok':False,'code':'idempotency_conflict'}
                 return deepcopy(cached['result'])
+            # Profilden hediye yağmuru olmasın: aynı kişiye en az 1,2 sn arayla,
+            # dakikada en fazla 8 (masa içi hediyelerin kendi sınırı ayrıca var).
+            if notify:
+                now_t=time.time();log=a.setdefault('gift_pair_log',{})
+                recent=[t for t in log.get(to_id,[]) if now_t-float(t)<60]
+                if (recent and now_t-float(recent[-1])<1.2) or len(recent)>=8:return {'ok':False,'code':'gift_too_fast'}
+                log[to_id]=recent+[now_t]
+                if len(log)>50:
+                    for k in list(log)[:-40]:log.pop(k,None)
             gift=GIFT_CATALOG[gift_type]
             item={'id':uuid.uuid4().hex[:10],'from_id':from_id,'from_name':a['name'],'gift_type':gift_type,'name':gift['name'],'emoji':gift.get('emoji','🎁'),'cost':0,'persistent':bool(gift.get('persistent',False)),'created_at':_now()}
             b.setdefault('gifts_received',[]).insert(0,item);b['gifts_received']=b['gifts_received'][:80]

@@ -355,6 +355,30 @@ class LobbyApiClient {
     return _post('/api/account/${profile.userId}/achievements/$id/claim', const {}, headers: _authHeaders);
   }
 
+  static List<Map<String, dynamic>>? _giftCatalogCache;
+
+  /// Profil hediyeleri kataloğu (lobi/bekleme alanında profilden hediye için).
+  Future<List<Map<String, dynamic>>> giftCatalog() async {
+    if (_giftCatalogCache != null) return _giftCatalogCache!;
+    final out = await _get('/api/social/gifts/catalog');
+    final raw = out['gifts'];
+    final rows = <Map<String, dynamic>>[];
+    if (raw is Map) {
+      for (final e in raw.entries) {
+        final v = e.value;
+        if (v is Map) rows.add({'id': '${e.key}', ...v.map((k, vv) => MapEntry('$k', vv))});
+      }
+    }
+    return _giftCatalogCache = rows;
+  }
+
+  /// Masada olmadan bir oyuncunun profiline hediye gönder (madde 8).
+  Future<Map<String, dynamic>> sendProfileGift(String toId, String giftType) async {
+    await ensureBootstrap();
+    final rid = '${DateTime.now().microsecondsSinceEpoch}-$toId-$giftType';
+    return _post('/api/social/gift', {'from_id': profile.userId, 'to_id': toId, 'gift_type': giftType, 'request_id': rid.length > 80 ? rid.substring(0, 80) : rid}, headers: _authHeaders);
+  }
+
   /// Google Play Games hesabını bağla (kod sunucuda Google'da doğrulanır).
   Future<Map<String, dynamic>> linkPlayGames(String serverAuthCode) async {
     await ensureBootstrap();
