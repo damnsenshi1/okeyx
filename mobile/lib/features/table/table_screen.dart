@@ -7607,31 +7607,38 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     unawaited(_toggleReady(true));
   }
 
+  // Not: bekleme panelinde IntrinsicHeight içinde durur; Switch/FittedBox/Tooltip
+  // iç ölçü hesaplayamadığı için yayın derlemesinde görünmüyordu. Yalnız düz
+  // kutularla çizilmiş bir anahtar.
   Widget _autoToggleChip({required String label, required String hint, required bool value, ValueChanged<bool>? onChanged}) {
-    return Tooltip(
-      message: hint,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(14),
-        onTap: onChanged == null ? null : () => onChanged(!value),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
-          height: 34,
-          padding: const EdgeInsets.symmetric(horizontal: 10),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(14),
-            color: value ? const Color(0x3326D07C) : const Color(0x22FFFFFF),
-            border: Border.all(color: value ? OkeyXColors.mint : const Color(0x44FFFFFF)),
-          ),
-          child: Row(children: [
-            Icon(value ? Icons.bolt_rounded : Icons.bolt_outlined, size: 16, color: value ? OkeyXColors.mint : Colors.white54),
-            const SizedBox(width: 6),
-            Expanded(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: value ? Colors.white : Colors.white70))),
-            SizedBox(height: 22, child: FittedBox(child: Switch(value: value, onChanged: onChanged, activeTrackColor: OkeyXColors.mint))),
-          ]),
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onChanged == null ? null : () => onChanged(!value),
+      child: Container(
+        height: 34,
+        padding: const EdgeInsets.symmetric(horizontal: 10),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(14),
+          color: value ? const Color(0x3326D07C) : const Color(0x22FFFFFF),
+          border: Border.all(color: value ? OkeyXColors.mint : const Color(0x44FFFFFF)),
         ),
+        child: Row(children: [
+          Icon(value ? Icons.bolt_rounded : Icons.bolt_outlined, size: 16, color: value ? OkeyXColors.mint : Colors.white54),
+          const SizedBox(width: 6),
+          Expanded(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: value ? Colors.white : Colors.white70))),
+          Container(
+            width: 34,
+            height: 18,
+            padding: const EdgeInsets.all(2),
+            alignment: value ? Alignment.centerRight : Alignment.centerLeft,
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(99), color: value ? OkeyXColors.mint : const Color(0x55FFFFFF)),
+            child: Container(width: 14, height: 14, decoration: const BoxDecoration(shape: BoxShape.circle, color: Colors.white)),
+          ),
+        ]),
       ),
     );
   }
+
 
   /// Kurucu masa ayarını değiştirince herkese (kurucu dahil) bir kez,
   /// oyunu engellemeyen kısa bir "Masa ayarları değişti" bildirimi.
