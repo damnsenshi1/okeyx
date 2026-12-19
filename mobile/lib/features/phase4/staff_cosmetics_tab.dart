@@ -154,8 +154,8 @@ class _StaffCosmeticsTabState extends State<StaffCosmeticsTab> {
   Future<void> _edit(Map<String, dynamic>? item) async {
     final creating = item == null;
     final draft = <String, dynamic>{
-      'id': '', 'category': cat.isEmpty ? 'title' : cat, 'name': '', 'price': 25000, 'currency': 'coins', 'rarity': 'rare',
-      'discount_percent': 0, 'featured': false, 'store_hidden': false, 'sort_order': 500, 'color': '#FFD45A', 'emoji': '⭐',
+      'id': '', 'category': cat.isEmpty ? 'title' : cat, 'name': '', 'price': 0, 'currency': 'coins', 'rarity': 'rare',
+      'discount_percent': 0, 'featured': false, 'store_hidden': true, 'sort_order': 500, 'color': '#FFD45A', 'emoji': '⭐',
       ...?item,
     };
     final idCtl = TextEditingController(text: '${draft['id']}');
@@ -178,15 +178,16 @@ class _StaffCosmeticsTabState extends State<StaffCosmeticsTab> {
               child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 // Canlı önizleme
                 SizedBox(
-                  width: 220,
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  width: (MediaQuery.sizeOf(dc).width * .30).clamp(128.0,220.0).toDouble(),
+                  child: ListView(shrinkWrap:true, children: [
                     Text(creating ? 'YENİ ÜRÜN' : 'ÜRÜNÜ DÜZENLE', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: OkeyXColors.gold)),
                     const SizedBox(height: 8),
                     CosmeticPreview(item: {...draft, 'name': nameCtl.text, 'color': colorCtl.text, 'emoji': emojiCtl.text}, height: 150),
                     const SizedBox(height: 8),
                     Text(nameCtl.text.isEmpty ? '(ad)' : nameCtl.text, textAlign: TextAlign.center, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900)),
                     Text('${_catNames[c] ?? c} • ${_rarities['${draft['rarity']}'] ?? ''}', textAlign: TextAlign.center, style: TextStyle(fontSize: 11, color: rarityColor('${draft['rarity']}'))),
-                    const Spacer(),
+                    const SizedBox(height: 8),
+                    if (creating) const Text('Yeni ürün varsayılan olarak gizli. Yayından önce fiyatı ve görünümü kontrol et.', style:TextStyle(fontSize:11,color:OkeyXColors.gold)),
                     if (!creating)
                       OutlinedButton.icon(
                         onPressed: () => unawaited(_grant(Map<String, dynamic>.from(draft))),
@@ -269,6 +270,10 @@ class _StaffCosmeticsTabState extends State<StaffCosmeticsTab> {
                           label: Text(creating ? 'EKLE' : 'KAYDET'),
                           onPressed: () async {
                             final id = creating ? idCtl.text.trim() : '${draft['id']}';
+                            if (nameCtl.text.trim().isEmpty || id.isEmpty || (int.tryParse(priceCtl.text.trim()) ?? -1) < 0) {
+                              _toast('Ad, kimlik ve geçerli bir fiyat gerekli.');
+                              return;
+                            }
                             final patch = <String, dynamic>{
                               if (creating) 'create': true,
                               if (creating) 'category': '${draft['category']}',

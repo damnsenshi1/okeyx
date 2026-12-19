@@ -892,7 +892,10 @@ class Phase4Service:
                 item = {"id": item_id or f"{cat}_{uuid.uuid4().hex[:6]}", "category": cat, "name": name[:40], "currency": "coins", "price": 0, "rarity": "common", "created_at": _now()}
                 if any(x.get("id") == item["id"] for x in rows):
                     return {"ok": False, "code": "id_taken"}
+            # Do not leak partial edits when a URL or sale window is invalid.
             before = deepcopy(item)
+            if not creating:
+                item = deepcopy(item)
             if "name" in payload and str(payload["name"]).strip():
                 item["name"] = str(payload["name"]).strip()[:40]
             for k, n in (("description", 240), ("image_url", 400), ("preview_url", 400), ("track_url", 400), ("campaign_url", 400), ("badge", 16)):
@@ -922,6 +925,8 @@ class Phase4Service:
             item["updated_at"] = _now()
             if creating:
                 rows.append(item)
+            else:
+                rows[rows.index(before)] = item
             self._global()["config"]["version"] = int(self._global()["config"].get("version", 1)) + 1
             self._audit(actor, "store_create" if creating else "store_update", item_id=item["id"], before=None if creating else before, after=deepcopy(item))
             self.store._save()
@@ -1153,7 +1158,7 @@ class Phase4Service:
             cfg = self._global()["config"]
             cooldown = max(0, int(cfg.get("rewarded_cooldown_seconds", 180)))
             next_at = int(ads.get("last_rewarded_at", 0)) + cooldown
-            return {"enabled": bool(cfg.get("ads_enabled", True)), "rewarded_claims": int(ads.get("rewarded_claims", 0)), "rewarded_daily_limit": int(cfg.get("rewarded_daily_limit", 8)), "next_rewarded_at": next_at, "can_rewarded": int(ads.get("rewarded_claims", 0)) < int(cfg.get("rewarded_daily_limit", 8)) and _now() >= next_at, "coin_amount": int(cfg.get("rewarded_coin_amount", 3500)), "ticket_amount": int(cfg.get("rewarded_ticket_amount", 1)), "interstitial_every_matches": int(cfg.get("interstitial_every_matches", 3)), "interstitial_min_seconds": int(cfg.get("interstitial_min_seconds", 240))}
+            return {"enabled": bool(cfg.get("ads_enabled", True)), "rewarded_claims": int(ads.get("rewarded_claims", 0)), "rewarded_daily_limit": int(cfg.get("rewarded_daily_limit", 8)), "next_rewarded_at": next_at, "can_rewarded": bool(cfg.get("ads_enabled", True)) and int(ads.get("rewarded_claims", 0)) < int(cfg.get("rewarded_daily_limit", 8)) and _now() >= next_at, "coin_amount": int(cfg.get("rewarded_coin_amount", 3500)), "ticket_amount": int(cfg.get("rewarded_ticket_amount", 1)), "interstitial_every_matches": int(cfg.get("interstitial_every_matches", 3)), "interstitial_min_seconds": int(cfg.get("interstitial_min_seconds", 240))}
         if _locked:
             return body()
         with self.store._lock:
@@ -1656,6 +1661,13 @@ class Phase4Service:
             g["admin_audit"] = g["admin_audit"][-300:]
             self.store._save()
             return {"ok": True}
+
+    def preview_economy(self, actor):
+        from app.services.economy_preview import economy_preview
+        self.require_staff(actor, 'rtp')
+        with self.store._lock:
+            return economy_preview(self.store._data.get("accounts", {}).values(),
+                                   self._global()["ad_sessions"].values(), _now())
 
     def admin_snapshot(self) -> dict[str, Any]:
         with self.store._lock:

@@ -225,7 +225,25 @@ class _FunVillageScreenState extends State<FunVillageScreen> with TickerProvider
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text), behavior: SnackBarBehavior.floating, duration: const Duration(milliseconds: 1900)));
   }
 
-  void _sfx(String name, [double v = .7]) => unawaited(GameAudio.sfx(name, enabled: widget.soundEnabled, volume: v));
+  int _animalSoundId = 0;
+
+  void _sfx(String name, [double v = .7]) {
+    if (mounted) unawaited(GameAudio.sfx(name, enabled: widget.soundEnabled, volume: v));
+  }
+
+  void _petResponse(int ms, String kind, String sound, double volume) {
+    final stage = _stageKey;
+    Future<void>.delayed(Duration(milliseconds: ms), () {
+      if (mounted && _stageKey == stage && _petKind == kind) _sfx(sound, volume);
+    });
+  }
+
+  void _farmResponse(int ms, String sound, double volume) {
+    final id = _animalSoundId;
+    Future<void>.delayed(Duration(milliseconds: ms), () {
+      if (mounted && id == _animalSoundId) _sfx(sound, volume);
+    });
+  }
 
   Future<Map<String, dynamic>?> _run(Future<Map<String, dynamic>> Function() call) async {
     if (_busy) return null;
@@ -587,22 +605,23 @@ class _FunVillageScreenState extends State<FunVillageScreen> with TickerProvider
     final out = await _run(() => widget.api.petAction(kind, action));
     if (out == null) return;
     HapticFeedback.lightImpact();
+    if (!mounted || _petKind != kind) return;
     _stage(action);
     final cat = kind == 'cat';
     switch (action) {
       case 'feed':
         // Kap yere konur, çıtır çıtır yer, sonra memnun bir ses.
         _sfx('pet_crunch', .75);
-        Future<void>.delayed(const Duration(milliseconds: 1500), () => _sfx(cat ? 'pet_purr' : 'pet_lap', .55));
+        _petResponse(1500, kind, cat ? 'pet_purr' : 'pet_lap', .55);
         _floater('stage', const Offset(.5, .28), '-1', icon: 'pet_food', color: Colors.white);
       case 'play':
         _sfx('pet_squeak', .7);
-        Future<void>.delayed(const Duration(milliseconds: 650), () => _sfx(cat ? 'pet_meow' : 'pet_bark', .6));
+        _petResponse(650, kind, cat ? 'pet_meow' : 'pet_bark', .6);
       case 'bath':
         _sfx('pet_bubbles', .7);
       default:
         _sfx('pet_love', .7);
-        Future<void>.delayed(const Duration(milliseconds: 900), () => _sfx(cat ? 'pet_purr' : 'pet_bark', cat ? .6 : .45));
+        _petResponse(900, kind, cat ? 'pet_purr' : 'pet_bark', cat ? .6 : .45);
     }
     final pet = _m(out['pet']);
     if (pet.isNotEmpty) {
@@ -724,6 +743,8 @@ class _FunVillageScreenState extends State<FunVillageScreen> with TickerProvider
   Widget _petSwitch(String kind, bool on) => GestureDetector(
         onTap: () => setState(() {
           _petKind = kind;
+          _stageKey++;
+          _stageAction = '';
           _lastTouch = DateTime.now();
         }),
         child: AnimatedContainer(
@@ -1088,6 +1109,7 @@ class _FunVillageScreenState extends State<FunVillageScreen> with TickerProvider
   }
 
   Future<void> _animalTap(Map<String, dynamic> a, Offset at) async {
+    _animalSoundId++;
     final kind = '${a['kind']}';
     if (_i(a['stored']) > 0) {
       final out = await _run(() => widget.api.farmOp('collect_animals'));
@@ -1112,9 +1134,7 @@ class _FunVillageScreenState extends State<FunVillageScreen> with TickerProvider
       HapticFeedback.lightImpact();
       _animalAct(a['id'], 'eat');
       _sfx('farm_munch', .75);
-      Future<void>.delayed(const Duration(milliseconds: 1400), () {
-        if (mounted) _sfx(kind == 'chicken' ? 'farm_cluck' : 'farm_moo', .55);
-      });
+      _farmResponse(1400, kind == 'chicken' ? 'farm_cluck' : 'farm_moo', .55);
       _particles('farm', at, 'crumbs', count: 14, size: 150);
       _floater('farm', at - const Offset(0, .05), '-1', icon: 'feed', color: Colors.white);
       await _load(silent: true);
@@ -1135,7 +1155,11 @@ class _FunVillageScreenState extends State<FunVillageScreen> with TickerProvider
       _animalAct(id is Map ? id['id'] : id, 'eat');
     }
     _sfx('farm_munch', .75);
-    Future<void>.delayed(const Duration(milliseconds: 1300), () => _sfx('farm_moo', .45));
+    _animalSoundId++;
+    final fed = _l(out['fed']).map((x) => x is Map ? x['id'] : x).toSet();
+    final kinds = _l(out['animals']).map(_m).where((a) => fed.contains(a['id'])).map((a) => a['kind']).toSet();
+    if (kinds.contains('chicken')) _farmResponse(1300, 'farm_cluck', .55);
+    if (kinds.contains('cow')) _farmResponse(kinds.contains('chicken') ? 2500 : 1300, 'farm_moo', .45);
     _floater('farm', const Offset(.5, .5), '-${_l(out['fed']).length}', icon: 'feed', color: Colors.white);
     await _load(silent: true);
   }

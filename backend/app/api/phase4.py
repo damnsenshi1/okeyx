@@ -398,13 +398,30 @@ def staff_snapshot(player_id:str,x_account_token:str|None=Header(None)):
     _require(player_id,x_account_token);svc=_svc()
     try:svc.require_staff(player_id,"moderate")
     except PermissionError:raise HTTPException(403,"staff_permission_denied")
-    return {"ok":True,"staff":svc.staff_me(player_id),**svc.admin_snapshot()}
+    staff = svc.staff_me(player_id)
+    snapshot = svc.admin_snapshot()
+    if "events" in staff["permissions"]:
+        from app.services.announcements import public_rows
+        snapshot["announcements"] = public_rows(STORE)
+    if "rtp" in staff["permissions"]:
+        snapshot["economy_preview"] = svc.preview_economy(player_id)
+    return {"ok":True,"staff":staff,**snapshot}
 
 @router.get("/phase4/staff/{player_id}/players")
 def staff_players(player_id:str,q:str="",x_account_token:str|None=Header(None)):
     _require(player_id,x_account_token)
     try:return {"ok":True,"players":_svc().staff_search_players(player_id,q)}
     except PermissionError:raise HTTPException(403,"staff_permission_denied")
+
+@router.post("/phase4/staff/announcement")
+def staff_announcement(body: StaffRewardConfigIn, x_account_token: str | None = Header(None)):
+    from app.services.announcements import manage
+    _require(body.actor_id, x_account_token)
+    try:
+        return manage(_svc(), body.actor_id, body.config)
+    except PermissionError:
+        raise HTTPException(403, 'staff_permission_denied')
+
 
 @router.post("/phase4/staff/reward-config")
 def staff_reward_config(body:StaffRewardConfigIn,x_account_token:str|None=Header(None)):

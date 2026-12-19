@@ -31,6 +31,7 @@ import '../fun/mascot_poses.dart';
 import 'game_api.dart';
 import 'gift_fx.dart';
 import 'table_feedback.dart';
+import '../../widgets/live_face.dart';
 import 'table_extras.dart';
 import 'series_score.dart';
 import 'table_fx.dart';
@@ -118,6 +119,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
   int _lastRackTapMs = 0;
   final ValueNotifier<int> _nowMsNotifier =
       ValueNotifier<int>(DateTime.now().millisecondsSinceEpoch);
+  int _displaySequence = 0;
   int _seenEventSequence = 0;
   String _lastStateRevision = '';
   String _eventText = '';
@@ -1515,6 +1517,26 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     return _state['started'] == true && seat == _integer(_state['current_seat']) && !const {'waiting', 'finished'}.contains(phase) && !_introActive;
   }
 
+  Widget _reactingAvatar(Widget core, String playerId, int seat, double size, bool active, bool custom) {
+    final last = _map(_state['last_event']);
+    final ownEvent = last['seat'] == seat ? '${last['type']}' : '';
+    final settle = _map(_state['settlement']);
+    final winners = _list(settle['winner_seats']);
+    final won = _state['phase'] == 'finished' && winners.isNotEmpty ? winners.contains(seat) : null;
+    final gift = !_giftAnimations || (_giftToSeat != seat && _giftToSeat != -1) ? '' : _giftId ?? '';
+    final mood = publicExpression(active:active, event:ownEvent, gift:gift, winner:won);
+    final expressive = mood != Expression.idle && mood != Expression.thinking;
+    if (custom && !expressive) return core;
+    final face = LiveFace(persona:personaFor(playerId),expression:mood,
+      size:size * (custom ? .53 : .9),reduced:_reducedMotion || widget.preferences.dataSaverEnabled,
+      eventKey:gift.isNotEmpty ? _giftEventId ?? '' : expressive ? '${last['seq']}' : '');
+    return Stack(alignment:Alignment.center,children:[
+      core,
+      if(custom) Positioned(right:0,bottom:0,child:IgnorePointer(child:face))
+      else IgnorePointer(child:face),
+    ]);
+  }
+
   Widget _seatAvatarInner(Map<String, dynamic> player, double size, {bool timerBelow = false}) {
     final seat = _integer(player['seat'], fallback: -9);
     final active = _isSeatActive(seat);
@@ -1598,7 +1620,8 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
             bottom: -size * .35,
             child: CosmeticFx(key: ValueKey('spawn-$seat-$_lastIntroUntilMs'), kind: 'spawn', id: '${_map(player['loadout'])['spawn_fx']}', duration: const Duration(milliseconds: 2000)),
           ),
-        core,
+        _reactingAvatar(core, pid.isEmpty ? name : pid, seat, size, active,
+            _avatarUrlOf(player) != null || _cosmeticIcon(cosmetic, size) != null),
         // Profil çerçevesi (mağaza): lobideki ve profildeki görselin aynısı,
         // avatarın ÜSTÜNE (ortası şeffaf) çizilir; eskiden arkada kalıp görünmüyordu.
         if (okxFrameStyle(_frameOf(player)) != null)
@@ -3082,7 +3105,10 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       // Dağıtım animasyonu intro bitince _fxDeal ile ve ıstaka açılışıyla eşzamanlı oynar.
     } catch (_) {}
     try {
-      if ('${_state['phase']}' != 'finished' && '${value['phase']}' == 'finished' &&
+      final result = _map(value['settlement']);
+      final winnerSeats = _list(result['winner_seats']);
+      final won = result.isEmpty ? value['winner_seat'] == viewerSeatForAudio : winnerSeats.contains(viewerSeatForAudio);
+      if (won && '${_state['phase']}' != 'finished' && '${value['phase']}' == 'finished' &&
           !_reducedMotion && !widget.preferences.dataSaverEnabled) {
         _fx.confetti();
       }
@@ -3189,6 +3215,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     }
     if (sequence > _seenEventSequence) {
       _seenEventSequence = sequence;
+      final display = ++_displaySequence;
       final lastEvent = shownEvent;
       _eventType = '${lastEvent['type'] ?? ''}';
       final eventSeat = _integer(lastEvent['seat']);
@@ -3276,7 +3303,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       Future<void>.delayed(
         _eventType == 'opened' ? const Duration(milliseconds: 2100) : const Duration(seconds: 3),
         () {
-          if (mounted && _seenEventSequence == sequence) {
+          if (mounted && _displaySequence == display) {
             setState(() {
               _eventText = '';
               _eventType = '';
@@ -4578,13 +4605,13 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
 
   void _tableNotice(String text) {
     if (!mounted) return;
-    final sequence = ++_seenEventSequence;
+    final sequence = ++_displaySequence;
     setState(() {
       _eventText = text;
       _eventType = 'info';
     });
     Future<void>.delayed(const Duration(seconds: 2), () {
-      if (mounted && _seenEventSequence == sequence) {
+      if (mounted && _displaySequence == sequence) {
         setState(() {
           _eventText = '';
           _eventType = '';
@@ -7648,7 +7675,9 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
 
   Future<void> _showInviteFriendDialog() async {
     try {
-      final friends = await _api.friends();
+      final friends = [...await _api.friends()];
+      int priority(Map<String, dynamic> row) => row['online'] != true ? 2 : row['in_game'] == true ? 1 : 0;
+      friends.sort((a, b) => priority(a).compareTo(priority(b)));
       if (!mounted) return;
       // Pencere açık kalır: art arda birden fazla arkadaş davet edilebilir.
       final invited = <String>{};
@@ -7659,11 +7688,11 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
         builder: (dialogContext) => StatefulBuilder(builder: (dialogContext, setDialog) {
           final size = MediaQuery.sizeOf(dialogContext);
           return Dialog(
-            backgroundColor: const Color(0xFF1C1237),
-            insetPadding: const EdgeInsets.symmetric(horizontal: 40, vertical: 18),
+            backgroundColor: const Color(0xFF092E27),
+            insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: BorderSide(color: OkeyXColors.mint.withValues(alpha: .28))),
             child: ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: 520, maxHeight: size.height * .78),
+              constraints: BoxConstraints(maxWidth: 580, maxHeight: size.height * .86),
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -7672,13 +7701,13 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
                     const SizedBox(width: 8),
                     const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text('ARKADAŞLARINI DAVET ET', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w900)),
-                      Text('Masaya çağırmak istediğin arkadaşına dokun.', style: TextStyle(fontSize: 9, color: Colors.white54)),
+                      Text('Masaya çağırmak istediğin arkadaşına dokun.', style: TextStyle(fontSize: 12, color: Colors.white54)),
                     ])),
                     IconButton(onPressed: () => Navigator.pop(dialogContext), icon: const Icon(Icons.close_rounded, size: 19)),
                   ]),
                   const SizedBox(height: 7),
                   if (friends.isEmpty)
-                    const Padding(padding: EdgeInsets.symmetric(vertical: 22), child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [Icon(Icons.group_off_rounded, color: Colors.white30), SizedBox(width: 8), Text('Henüz davet edebileceğin arkadaşın yok.', style: TextStyle(fontSize: 9, color: Colors.white54))]))
+                    const Padding(padding: EdgeInsets.symmetric(vertical: 22), child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [Icon(Icons.group_off_rounded, color: Colors.white30), SizedBox(width: 8), Text('Henüz davet edebileceğin arkadaşın yok.', style: TextStyle(fontSize: 12, color: Colors.white54))]))
                   else
                     Flexible(child: ListView.separated(
                       shrinkWrap: true,
@@ -7694,25 +7723,25 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
                           padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
                           decoration: BoxDecoration(color: Colors.white.withValues(alpha: .035), borderRadius: BorderRadius.circular(13), border: Border.all(color: Colors.white10)),
                           child: Row(children: [
-                            CircleAvatar(radius: 16, backgroundColor: const Color(0xFF2E1E5A), child: Text(name.isEmpty ? '?' : name.substring(0,1).toUpperCase(), style: const TextStyle(fontWeight: FontWeight.w900))),
+                            CircleAvatar(radius: 16, backgroundColor: const Color(0xFF1A5040), child: Text(name.isEmpty ? '?' : name.substring(0,1).toUpperCase(), style: const TextStyle(fontWeight: FontWeight.w900))),
                             const SizedBox(width: 9),
                             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                              Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w900)),
-                              Text(inGame ? 'Masada' : (online ? 'Çevrimiçi' : 'Çevrimdışı'), style: TextStyle(fontSize: 9, color: online ? OkeyXColors.mint : Colors.white38)),
+                              Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w900)),
+                              Text(inGame ? 'Masada' : (online ? 'Çevrimiçi' : 'Çevrimdışı'), style: TextStyle(fontSize: 12, color: online ? OkeyXColors.mint : Colors.white38)),
                             ])),
                             FilledButton.tonal(
                               onPressed: id.isEmpty || !online || inGame || invited.contains(id) || sending.contains(id) ? null : () async {
                                 setDialog(() => sending.add(id));
                                 Map<String, dynamic> out = const {};
                                 try { out = await _api.inviteFriend(id); } catch (_) {}
-                                if (!mounted) return;
+                                if (!mounted || !dialogContext.mounted) return;
                                 setDialog(() {
                                   sending.remove(id);
                                   if (out['ok'] == true) invited.add(id);
                                 });
                                 _tableNotice(out['ok'] == true ? '$name masaya davet edildi.' : 'Davet gönderilemedi: ${_friendlyCode('${out['code'] ?? 'hata'}')}');
                               },
-                              child: Text(invited.contains(id) ? 'DAVET EDİLDİ ✓' : sending.contains(id) ? 'GÖNDERİLİYOR…' : inGame ? 'MASADA' : (online ? 'DAVET ET' : 'ÇEVRİMDIŞI'), style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w900)),
+                              child: Text(invited.contains(id) ? 'DAVET EDİLDİ ✓' : sending.contains(id) ? 'GÖNDERİLİYOR…' : inGame ? 'MASADA' : (online ? 'DAVET ET' : 'ÇEVRİMDIŞI'), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w900)),
                             ),
                           ]),
                         );
@@ -7751,16 +7780,16 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     var teamMode='${_state['team_mode'] ?? 'solo'}';
     var rounds=_integer(_state['max_rounds'],fallback:3).clamp(1,3);
     var entry=_integer(_state['entry_fee'],fallback:5000);
-    const fees=<int>[1000,5000,10000,25000,100000,250000,500000,1000000,5000000];
+    const fees=<int>[500,1000,2000,5000,10000,20000,25000,50000,100000,250000,500000,1000000,5000000];
     if(!fees.contains(entry)) entry=5000;
     final wasLocked=_state['locked']==true;
     var lockOn=wasLocked;
     final pass=TextEditingController();
     try{
       final save=await showDialog<bool>(context:context,builder:(dialogContext)=>StatefulBuilder(builder:(context,setLocal)=>OkxAlert(
-        backgroundColor:const Color(0xFF1A1134),
+        backgroundColor:const Color(0xFF092E27),
         title:const Row(children:[Icon(Icons.tune_rounded,color:OkeyXColors.gold),SizedBox(width:8),Text('Masa ayarları')]),
-        content:SizedBox(width:430,child:SingleChildScrollView(padding:const EdgeInsets.only(top:12),child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[
+        content:SizedBox(width:520,child:SingleChildScrollView(padding:const EdgeInsets.only(top:12),child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[
           // Üstte boşluk: kayan etiket ('Masa adı') kırpılmasın.
           TextField(controller:name,maxLength:28,decoration:const InputDecoration(labelText:'Masa adı',counterText:'',prefixIcon:Icon(Icons.edit_rounded,size:18))),
           SwitchListTile(contentPadding:EdgeInsets.zero,dense:true,title:const Text('Şifreli masa'),subtitle:Text(lockOn?(wasLocked?'Şifre var • değiştirmek için yenisini yaz':'Yeni şifre belirle'):'Herkes katılabilir'),value:lockOn,onChanged:(v)=>setLocal(()=>lockOn=v)),

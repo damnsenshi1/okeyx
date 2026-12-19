@@ -305,12 +305,12 @@ WEEKLY_MISSIONS=[
 ]
 
 # Önemli bildirimler anında FCM ile gider (yedek yoklama Android'de 15+ dk gecikir).
-PUSH_KINDS={'friend_request','friend','friend_table','invite','gift_received','canak','vip','support','season','referral','tournament','daily_ready','event','admin','moderation','social_transfer','club_reward'}
+PUSH_KINDS={'announcement','friend_request','friend','friend_table','invite','gift_received','canak','vip','support','season','referral','tournament','daily_ready','event','admin','moderation','social_transfer','club_reward'}
 
 # ── Bildirim politikası (tek kaynak) ─────────────────────────────────────────
 # Telefona (push ya da Android yedek yoklaması) düşüp düşmeyeceğine yalnız burası
 # karar verir; uygulama içi zil her zaman tam listeyi gösterir.
-NOTI_PROMO_KINDS={'event','tournament','canak','daily_ready','season','referral','club_reward','vip'}
+NOTI_PROMO_KINDS={'announcement','event','tournament','canak','daily_ready','season','referral','club_reward','vip'}
 NOTI_ALWAYS_KINDS={'support','moderation','admin'}
 NOTI_GROUP_WINDOW=600  # aynı kişiden 10 dk içindeki hediye/transfer tek bildirimde toplanır
 
@@ -325,7 +325,7 @@ def noti_pref_key(kind:str)->str|None:
     if kind.startswith('friend'):return 'friend'
     if kind=='invite':return 'invite'
     if kind in ('gift_received','social_transfer'):return 'gift'
-    if kind in ('event','tournament','canak'):return 'event'
+    if kind in ('announcement','event','tournament','canak'):return 'event'
     if kind in ('daily_ready',):return 'daily'
     if kind in ('season','referral','club_reward','vip'):return 'reward'
     return None
@@ -849,7 +849,14 @@ class AccountStore:
             if not a:return False
             for n in a.get('notifications') or []:
                 if n.get('id')==nid:
-                    if not n.get('read'):n['read']=True;self._save()
+                    if not n.get('read'):
+                        n['read'] = True
+                        if n.get('kind') == 'announcement':
+                            key = (n.get('data') or {}).get('notice_id')
+                            notice = self._data.get('phase4', {}).get('announcements', {}).get(key)
+                            if notice:
+                                notice['opened'] += 1
+                        self._save()
                     return True
             return False
 

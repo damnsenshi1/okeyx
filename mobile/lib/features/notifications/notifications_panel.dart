@@ -15,7 +15,7 @@ class NotiKind {
         'friend' => const NotiKind('social', Icons.handshake_rounded, OkeyXColors.mint),
         'gift_received' || 'social_transfer' => const NotiKind('social', Icons.redeem_rounded, OkeyXColors.ruby),
         'achievement' || 'level' || 'season' || 'referral' || 'club_reward' || 'canak' || 'vip' => const NotiKind('rewards', Icons.workspace_premium_rounded, OkeyXColors.gold),
-        'event' || 'tournament' => const NotiKind('rewards', Icons.celebration_rounded, OkeyXColors.amber),
+        'event' || 'announcement' || 'tournament' => const NotiKind('rewards', Icons.celebration_rounded, OkeyXColors.amber),
         'support' => const NotiKind('support', Icons.support_agent_rounded, OkeyXColors.cyan),
         'moderation' || 'admin' => const NotiKind('support', Icons.shield_rounded, OkeyXColors.amber),
         _ => const NotiKind('system', Icons.notifications_rounded, OkeyXColors.muted),
@@ -111,7 +111,7 @@ class _NotificationsPanelState extends State<_NotificationsPanel> {
           margin: const EdgeInsets.fromLTRB(0, 8, 8, 8),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(22),
-            gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF1C1236), Color(0xFF0F0A1D)]),
+            gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF103C32), Color(0xFF051F1B)]),
             border: Border.all(color: OkeyXColors.gold.withValues(alpha: .35)),
             boxShadow: const [BoxShadow(color: Color(0xCC000000), blurRadius: 30, offset: Offset(-6, 0))],
           ),
@@ -123,7 +123,7 @@ class _NotificationsPanelState extends State<_NotificationsPanel> {
                   width: 34,
                   height: 34,
                   decoration: BoxDecoration(shape: BoxShape.circle, color: OkeyXColors.gold.withValues(alpha: .12), border: Border.all(color: OkeyXColors.gold.withValues(alpha: .5))),
-                  child: const Icon(Icons.notifications_rounded, color: OkeyXColors.gold, size: 18),
+                  child: Image.asset('assets/brand/okeyx_logo.webp', fit: BoxFit.contain, semanticLabel: 'OkeyX'),
                 ),
                 const SizedBox(width: 10),
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -233,7 +233,7 @@ class _NotificationsPanelState extends State<_NotificationsPanel> {
       margin: const EdgeInsets.only(bottom: 7),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(14),
-        color: unread ? const Color(0xFF20153E) : const Color(0x0DFFFFFF),
+        color: unread ? const Color(0xFF15483A) : const Color(0x0DFFFFFF),
         border: Border.all(color: unread ? k.color.withValues(alpha: .35) : Colors.white.withValues(alpha: .05)),
       ),
       child: IntrinsicHeight(

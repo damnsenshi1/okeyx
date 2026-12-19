@@ -1222,13 +1222,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (!accepted) return;
     setState(() => _busy = true);
     try {
-      try {
-        await widget.onDeleteGameData?.call();
-      } catch (_) {}
+      final deleteData = widget.onDeleteGameData;
+      if (deleteData == null) throw StateError('game_delete_unavailable');
+      await deleteData();
       await widget.auth.deleteAccount();
       if (mounted) Navigator.pop(context);
     } catch (_) {
-      _snack('Hesap silinemedi. Oturumu yenileyip tekrar dene.', error: true);
+      _snack('Silme işleminin tamamlandığı doğrulanamadı. Destek ile iletişime geç.', error: true);
       if (mounted) setState(() => _busy = false);
     }
   }

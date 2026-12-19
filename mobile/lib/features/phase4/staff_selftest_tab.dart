@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/app_theme.dart';
+import '../../widgets/live_face.dart';
 import '../../core/live_hub.dart';
 import '../../core/net_probe.dart';
 import '../lobby/lobby_api.dart';
@@ -21,6 +22,8 @@ class StaffSelfTestTab extends StatefulWidget {
 
 class _StaffSelfTestTabState extends State<StaffSelfTestTab> {
   int _games = 200;
+  Expression _expression = Expression.idle;
+  int _previewId = 0;
   bool _push = true;
   bool _running = false;
   int _progress = 0;
@@ -244,6 +247,24 @@ class _StaffSelfTestTabState extends State<StaffSelfTestTab> {
   Widget build(BuildContext context) {
     final r = _result;
     return ListView(padding: const EdgeInsets.all(4), children: [
+      ExpansionTile(
+        title: const Text('Karakter tepkilerini önizle'),
+        children: [
+          Wrap(spacing: 12, runSpacing: 8, children: [
+            for (final persona in Persona.values)
+              Column(mainAxisSize: MainAxisSize.min, children: [
+                LiveFace(persona: persona, expression: _expression, size: 60, eventKey: '$_previewId'),
+                Text(const ['Komik','Ciddi','Heyecanlı','Utangaç','Kendine güvenen'][persona.index]),
+              ]),
+          ]),
+          Wrap(spacing: 6, children: [
+            for (final mood in Expression.values)
+              ChoiceChip(selected:_expression == mood,
+                label:Text(const ['Bekle','Düşün','Heyecan','Şaşır','Sevin','Üzül','Kız','Zafer','Sevgi','Pasta'][mood.index]),
+                onSelected:(_) => setState(() { _expression = mood; _previewId++; })),
+          ]),
+        ],
+      ),
       _simCard(),
       Container(
         padding: const EdgeInsets.all(12),

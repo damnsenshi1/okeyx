@@ -5431,7 +5431,10 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => SettingsScreen(
-          onDeleteGameData: () async { await _api.deleteGameAccount(); },
+          onDeleteGameData: () async {
+            final result = await _api.deleteGameAccount();
+            if (result['ok'] != true) throw StateError('game_delete_unconfirmed');
+          },
           onNotificationPrefs: (prefs) async {
             await _api.setNotificationPrefs(prefs);
             _account = {..._account, 'notification_prefs': {..._map(_account['notification_prefs']), ...prefs}};

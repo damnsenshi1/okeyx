@@ -586,7 +586,14 @@ async def background_ops_loop():
             except Exception:
                 pass
         tick += 1
-        await asyncio.sleep(1800)
+        from app.services.announcements import deliver
+        for _ in range(30):
+            try:
+                await asyncio.to_thread(deliver, STORE)
+            except Exception:
+                import logging
+                logging.getLogger(__name__).exception('Announcement delivery failed')
+            await asyncio.sleep(60)
 
 
 # ---------------------------------------------------------------- performance diagnostics
