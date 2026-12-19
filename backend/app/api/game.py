@@ -530,6 +530,7 @@ def _state(room_id:str,viewer:int)->dict:
     state['required_balance']=_required_balance(int(state.get('entry_fee',0) or 0),bool(state.get('turbo')))
     state['canak']={'enabled':bool(m.get('canak_enabled',True)) and not m.get('practice'),'pot':int(m.get('canak_pot',0) or 0),'fee':_canak_fee(room),'last':m.get('canak_last')}
     state['state_version']=int(m.get('state_version',1) or 1)
+    state['settings_revision']=int(m.get('settings_revision',0))
     state['server_boot']=SERVER_BOOT_ID
     state['quick_fill_at_ms']=int(float(m.get('quick_fill_at',0) or 0)*1000) if m.get('quick_match') and not room.state.started else 0
     state['quick_fill_seconds']=max(0,int(float(m.get('quick_fill_at',0) or 0)-_now()+.999)) if m.get('quick_match') and not room.state.started and m.get('quick_fill_at') else 0
@@ -1423,6 +1424,7 @@ def _append_chat(room_id:str,seat:int,kind:str,value:str,to_seat:int|None=None)-
     target=room.state.player(to_seat) if to_seat is not None and 0<=int(to_seat)<4 else None
     event={'id':uuid.uuid4().hex[:10],'seat':seat,'player_id':m.get('player_ids',{}).get(seat),'name':p.name,'kind':kind,'value':value[:120],'to_seat':to_seat,'to_name':target.name if target else None,'created_at':int(_now())}
     if kind=='gift':
+        event['to_player_id']=m.get('player_ids',{}).get(to_seat)
         reactions=m.setdefault('reactions',[])
         reactions.append(event);m['reactions']=reactions[-20:]
     else:
@@ -2005,6 +2007,16 @@ async def game_action(room_id:str,body:ActionIn):
     return _fast_json(await _execute_action(room_id,body))
 
 
+def _room_settings_key(room, meta):
+    """Compare effective settings locally. Never broadcast the password digest."""
+    state = room.state
+    return (state.room_name, state.turn_seconds, state.turbo, state.variant,
+            state.team_mode, state.assisted, state.max_rounds, state.entry_fee,
+            meta.get('chat_enabled', True), meta.get('gifts_enabled', True),
+            meta.get('auto_rematch', False), _spectate_policy(meta),
+            meta.get('spectator_chat') or 'all', meta.get('password_hash'))
+
+
 @router.post('/game/{room_id}/manage')
 async def manage_room(room_id:str,body:ManageRoomIn):
     r=ROOMS.get(room_id)
@@ -2066,6 +2078,7 @@ async def manage_room(room_id:str,body:ManageRoomIn):
         return {'ok':True,'code':'spectators_updated','state':_state(room_id,body.seat)}
     if action=='settings':
         if r.state.phase!='waiting':raise HTTPException(409,'settings_waiting_only')
+        prior_settings = _room_settings_key(r, m)
         # Check the full request before changing state or evicting spectators.
         if body.variant is not None:
             wanted=body.variant if body.variant in ('fold','non_fold','duz') else 'non_fold'
@@ -2111,6 +2124,9 @@ async def manage_room(room_id:str,body:ManageRoomIn):
             if not pw:m['password_hash']=None
             else:
                 m['password_hash']=hashlib.sha256(pw.encode('utf-8')).hexdigest()
+        if _room_settings_key(r, m) == prior_settings:
+            return {'ok':True,'code':'settings_updated','state':_state(room_id,body.seat)}
+        m['settings_revision'] = int(m.get('settings_revision',0)) + 1
         r.recalculate_turbo()
         _touch(room_id)
         await _broadcast(room_id)

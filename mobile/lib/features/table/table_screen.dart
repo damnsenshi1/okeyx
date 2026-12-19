@@ -30,6 +30,7 @@ import '../community/player_profile_sheet.dart';
 import '../fun/mascot_poses.dart';
 import 'game_api.dart';
 import 'gift_fx.dart';
+import 'table_feedback.dart';
 import 'table_extras.dart';
 import 'series_score.dart';
 import 'table_fx.dart';
@@ -69,7 +70,10 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
   late final GameApiClient _api;
   Map<String, dynamic> _state = const {};
   bool _autoFilled = false;
-  bool _autoStarted = false;
+  late bool _autoStart;
+  bool _autoReady = false;
+  bool _autoPending = false;
+  String? _lastAutoAttempt;
   final TableFxController _fx = TableFxController();
   Timer? _clock;
   bool _loading = true;
@@ -136,7 +140,17 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
   bool _quickOpen = false;
   // Okey / açılış eşiği "hissetme" anı (yalnız bende).
   ({Map<String, dynamic> tile, String title, String subtitle, bool gold, VoidCallback done})? _feel;
-  String? _feelThresholdHand;
+  int _flashGeneration = 0;
+  final _settingsRevision = SettingsRevision();
+  late bool _reducedMotion;
+  late bool _giftAnimations;
+  void _flashOpening(String text) {
+    final generation = ++_flashGeneration;
+    setState(() => _canOpenFlash = text);
+    Future<void>.delayed(const Duration(seconds: 1), () {
+      if (mounted && generation == _flashGeneration) setState(() => _canOpenFlash = null);
+    });
+  }
   String? _canOpenFlash;
   final Set<String> _peekJokerIds = <String>{};
   List<List<Map<String, dynamic>>> _lastLocalSeriesGroups = const [];
@@ -272,7 +286,10 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _autoStart = widget.autoStart;
     _soundEnabled = widget.preferences.soundEnabled;
+    _reducedMotion = widget.preferences.reducedMotionEnabled;
+    _giftAnimations = widget.preferences.giftAnimations;
     _musicEnabled = widget.preferences.musicEnabled;
     _ambienceEnabled = widget.preferences.tableAmbienceEnabled;
     _radioEnabled = widget.preferences.radioEnabled;
@@ -523,7 +540,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
   /// Hediye ve kozmetik (giriş/bitiş) efektleri: yalnız "Animasyonlar: SADE"
   /// ya da "Hediye animasyonları" kapalıyken sadeleşir. "Düşük cihaz modu"
   /// bunları KAPATMAZ (yalnız dağıtma/ışık gibi ağır efektleri kapatır).
-  bool get _reducedFx => widget.preferences.reducedMotionEnabled || !widget.preferences.giftAnimations;
+  bool get _reducedFx => _reducedMotion || !_giftAnimations;
 
   String? _avatarUrlOf(Map<String, dynamic> player) {
     final seat = _integer(player['seat'], fallback: -9);
@@ -1777,7 +1794,11 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     final widgets = <Widget>[];
     final surfaceObject = _surfaceKey.currentContext?.findRenderObject();
     final surface = surfaceObject is RenderBox && surfaceObject.hasSize ? surfaceObject : null;
-    for (final entry in _chatBubbles.entries) {
+    final visible = <int, String>{
+      if (_showTurnCue && _myTurn && _isSeatActive(_viewerSeat)) _viewerSeat: 'SIRA SENDE',
+      ..._chatBubbles,
+    };
+    for (final entry in visible.entries) {
       final seat = entry.key;
       final relative = (seat - _viewerSeat + 4) % 4;
       final bubbleWidth = f.s(200).clamp(120.0, 200.0).toDouble();
@@ -2806,6 +2827,8 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
 
 
   UserPreferences get _tablePreferences => widget.preferences.copyWith(
+        reducedMotionEnabled: _reducedMotion,
+        giftAnimations: _giftAnimations,
         soundEnabled: _soundEnabled,
         vibrationEnabled: _vibrationEnabled,
         radioEnabled: _radioEnabled,
@@ -2953,7 +2976,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
   /// uçar (101'de 7 tur = 21 taş, Klasik'te 5 tur), en sonda gösterge açılır.
   /// Kendi ıstakandaki taşlar, kendi destene düştüğü anda belirir.
   void _fxDeal() {
-    if (widget.preferences.reducedMotionEnabled || widget.preferences.dataSaverEnabled) return;
+    if (_reducedMotion || widget.preferences.dataSaverEnabled) return;
     for (var round = 0; round < _dealRounds; round++) {
       for (var k = 0; k < 4; k++) {
         final seat = (_viewerSeat + k) % 4;
@@ -2987,7 +3010,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
   }
 
   void _fxOnTableEvent(String type, int seat, Map<String, dynamic> next) {
-    if (widget.preferences.reducedMotionEnabled || widget.preferences.dataSaverEnabled) return;
+    if (_reducedMotion || widget.preferences.dataSaverEnabled) return;
     if (_state['started'] != true || _viewerSeat < 0) return;
     const stock = Offset(.815, .22);
     switch (type) {
@@ -3038,6 +3061,11 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     final revision = _stateRevision(value);
     if (revision == _lastStateRevision) return;
     _lastStateRevision = revision;
+    if (value['phase'] != 'waiting') _lastAutoAttempt = null;
+    if (_settingsRevision.observe('${value['room_id']}:${value['server_boot']}', _integer(value['settings_revision'])) &&
+        value['phase'] == 'waiting' && _online) {
+      Future<void>.microtask(() => _tableNotice('Masa ayarları değişti.'));
+    }
     final viewerSeatForAudio = _integer(value['viewer_seat']);
     final viewerForAudio = _list(value['players']).map(_map).firstWhere((p) => _integer(p['seat']) == viewerSeatForAudio, orElse: () => const <String,dynamic>{});
     final nextSoundPack = '${_map(viewerForAudio['loadout'])['sound_pack'] ?? 'sound_classic'}';
@@ -3055,7 +3083,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     } catch (_) {}
     try {
       if ('${_state['phase']}' != 'finished' && '${value['phase']}' == 'finished' &&
-          !widget.preferences.reducedMotionEnabled && !widget.preferences.dataSaverEnabled) {
+          !_reducedMotion && !widget.preferences.dataSaverEnabled) {
         _fx.confetti();
       }
     } catch (_) {}
@@ -3270,7 +3298,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       _loading = false;
       if (previousIntro > 0 && currentIntro <= 0) {
         _dealSequence++;
-        _dealAnimating = !(widget.preferences.reducedMotionEnabled || widget.preferences.dataSaverEnabled);
+        _dealAnimating = !(_reducedMotion || widget.preferences.dataSaverEnabled);
         if (_viewerSeat >= 0) _fxDeal();
         Future<void>.delayed(Duration(milliseconds: _dealStepMs * _dealRounds * 4 + _dealFlightMs + 400), () {
           if (mounted && _dealAnimating) setState(() => _dealAnimating = false);
@@ -3355,10 +3383,16 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
   /// Her hediyenin çarpma/varış sesi.
   static String _giftSound(String id) => giftSoundFor(id);
 
-  /// Hediye kuyruğu: biri bitmeden diğeri başlamaz (büyükler 2,9 sn, diğerleri 1,1 sn).
+  /// Yeni hediye başlamadan önce animasyon ve sesin tamamlanmasını bekle.
   void _pumpGiftQueue() {
     if (_giftPlaying || _giftQueue.isEmpty || !mounted) return;
-    final next = _giftQueue.removeAt(0);
+    final next = {..._giftQueue.removeAt(0)};
+    final target = giftRecipient(next, _list(_state['players']).map(_map));
+    if (_isMutedEvent(next) || (next['to_player_id'] != null && target == null)) {
+      scheduleMicrotask(_pumpGiftQueue);
+      return;
+    }
+    next['to_seat'] = target;
     _giftPlaying = true;
     try {
       _handleChatEvent(next);
@@ -3366,8 +3400,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       debugPrint('OKEYX_GIFT_ERROR: $e');
     }
     final def = _giftByIdOrName('${next['gift_id'] ?? ''}', '${next['value'] ?? ''}');
-    final wait = def?.style == 'big' ? 2900 : 850;
-    Future<void>.delayed(Duration(milliseconds: _reducedFx ? 200 : wait), () {
+    Future<void>.delayed(giftInterval(def?.id ?? '', def?.style ?? ''), () {
       _giftPlaying = false;
       _pumpGiftQueue();
     });
@@ -3411,8 +3444,8 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
               if (mounted) setState(() {});
             });
           }
-          if (def.style == 'stick') {
-            Future<void>.delayed(Duration(milliseconds: _reducedFx ? 0 : 560), () {
+          if (def.style == 'stick' && !_reducedFx) {
+            Future<void>.delayed(const Duration(milliseconds: 780), () {
               if (!mounted) return;
               setState(() => _stuckGifts[stickSeat] = _StuckGift(def.id, chatId));
               Future<void>.delayed(const Duration(milliseconds: 2300), () {
@@ -3460,8 +3493,12 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       final giftDef = _giftByIdOrName(_giftId, _giftKind);
       final sound = _giftSound(giftDef?.id ?? _giftKind.toLowerCase());
       // Ses, hediye hedefe çarptığı anda (uçuşun sonunda) çalar.
-      unawaited(GameAudio.sfx('gift_whoosh', enabled: _soundEnabled, volume: .55));
-      unawaited(Future<void>.delayed(Duration(milliseconds: giftDef?.style == 'big' ? 0 : 760), () => GameAudio.sfx(sound, enabled: _soundEnabled, volume: sound == 'gift_slipper' ? .95 : .8)));
+      if (_reducedFx) _tableNotice(_giftText);
+      if (!_reducedFx && giftDef?.style != 'big') unawaited(GameAudio.sfx('gift_whoosh', enabled: _soundEnabled, volume: .55));
+      Future<void>.delayed(Duration(milliseconds: _reducedFx || giftDef?.style == 'big' ? 0 : 780), () {
+        if (!mounted || _giftEventId != chatId || _isMutedEvent(newest)) return;
+        unawaited(GameAudio.sfx(sound, enabled: _soundEnabled, volume: sound == 'gift_slipper' ? .95 : .8));
+      });
       if (_vibrationEnabled) {
         final heavy = sound == 'gift_slipper' || sound == 'gift_fish' || giftDef?.style == 'big';
         unawaited(heavy ? Buzz.heavy() : Buzz.medium());
@@ -4192,7 +4229,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
                         // Üst şerit (el açma şeridiyle aynı hizada), dokunmayı kesmez.
                         alignment: const Alignment(0, -.46),
                         child: TweenAnimationBuilder<double>(
-                          key: ValueKey(_canOpenFlash),
+                          key: ValueKey(_flashGeneration),
                           tween: Tween(begin: 0, end: 1),
                           duration: const Duration(milliseconds: 200),
                           curve: Curves.easeOut,
@@ -4210,11 +4247,11 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
                   Positioned.fill(child: _introOverlay()),
                 if (_state['viewer_afk_bot'] == true)
                   Positioned.fill(child: _afkOverlay()),
-                if (_giftKind.isNotEmpty)
+                if (_giftKind.isNotEmpty && _giftAnimations && !_reducedMotion)
                   Positioned.fill(
                     child: IgnorePointer(child: _giftOverlay()),
                   ),
-                if (_bigGift != null)
+                if (_bigGift != null && _giftAnimations && !_reducedMotion)
                   Positioned.fill(child: _bigGiftOverlay()),
                 if (_canakBreak != null)
                   Positioned.fill(child: IgnorePointer(child: _canakBreakOverlay())),
@@ -5735,12 +5772,9 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     // uzanıp taşı ovaladığı "hissetme" anı (sahip isteği 14.12 akşam). Dokununca
     // atlanır; "animasyonları azalt" açıksa yalnız kısa üst şerit gösterilir.
     if ((isOkey || crossing != null) && drawn.isNotEmpty) {
-      if (widget.preferences.reducedMotionEnabled) {
+      if (_reducedMotion) {
         final text = isOkey ? 'OKEY ÇEKTİN!${crossing == null ? '' : '  ${crossing.$1}'}' : '${crossing!.$1}  ${crossing.$2}';
-        setState(() => _canOpenFlash = text);
-        Future<void>.delayed(const Duration(milliseconds: 1000), () {
-          if (mounted && _canOpenFlash == text) setState(() => _canOpenFlash = null);
-        });
+        _flashOpening(text);
       } else {
         setState(() {
           _flyHidden.add(id);
@@ -5817,11 +5851,8 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     final crossing = _openingCrossing(beforeScore, beforePairs);
     if (crossing != null && mounted) {
       final text = '${crossing.$1}  ${crossing.$2}';
-      setState(() => _canOpenFlash = text);
+      _flashOpening(text);
       unawaited(GameAudio.sfx('hot_draw', enabled: _soundEnabled, volume: .6));
-      Future<void>.delayed(const Duration(milliseconds: 1000), () {
-        if (mounted && _canOpenFlash == text) setState(() => _canOpenFlash = null);
-      });
     }
     if (fl != null) {
       void reveal() {
@@ -5863,20 +5894,14 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
   /// Çekilen taş açılış eşiğini ilk kez geçirdiyse (99 → 104 gibi) açıklama döner.
   /// Elde bir kez; açmış oyuncuda ya da önizleme yoksa null.
   (String, String)? _openingCrossing(int beforeScore, int beforePairs) {
-    if (_viewer['opened'] == true || _feelThresholdHand == _rackHandKey) return null;
-    final minScore = _integer(_state['min_opening_score'], fallback: 101);
-    final minPairs = _integer(_state['min_opening_pairs'], fallback: 5);
-    final afterScore = _integer(_state['opening_preview_score']);
-    final afterPairs = _integer(_state['opening_preview_pairs']);
-    if (beforeScore < minScore && afterScore >= minScore) {
-      _feelThresholdHand = _rackHandKey;
-      return ('AÇABİLİRSİN!', '$beforeScore → $afterScore');
-    }
-    if (beforePairs < minPairs && afterPairs >= minPairs) {
-      _feelThresholdHand = _rackHandKey;
-      return ('ÇİFT AÇABİLİRSİN!', '$beforePairs → $afterPairs çift');
-    }
-    return null;
+    return openingFeedback(
+      opened: _viewer['opened'] == true || _state['variant'] == 'duz',
+      oldScore: beforeScore, oldPairs: beforePairs,
+      minScore: _integer(_state['min_opening_score'], fallback: 101),
+      minPairs: _integer(_state['min_opening_pairs'], fallback: 5),
+      score: _integer(_state['opening_preview_score']),
+      pairs: _integer(_state['opening_preview_pairs']),
+    );
   }
 
   bool _isExcitingDraw(
@@ -5916,7 +5941,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
         alignment: const Alignment(0, .30),
         child: TweenAnimationBuilder<double>(
           key: ValueKey(_drawRevealSeq),
-          duration: (widget.preferences.reducedMotionEnabled || widget.preferences.dataSaverEnabled) ? Duration.zero : const Duration(milliseconds: 430),
+          duration: (_reducedMotion || widget.preferences.dataSaverEnabled) ? Duration.zero : const Duration(milliseconds: 430),
           tween: Tween(begin: 0, end: 1),
           curve: Curves.easeOutBack,
           builder: (context, value, child) => Transform.translate(
@@ -6728,12 +6753,31 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       if (widget.autoBotLevel != null && !_autoFilled && emptyCount > 0) {
         _autoFilled = true;
         WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(_autoFillBots(widget.autoBotLevel!)));
-      } else if (widget.autoStart && !_autoStarted && tableReady && current >= required) {
-        _autoStarted = true;
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) unawaited(_startMatchFromWaiting(required, current));
-        });
       }
+    }
+    final automatic = waitingAction(host: isHost, enabled: isHost ? _autoStart : _autoReady,
+        waiting: _state['phase'] == 'waiting' && _state['started'] != true,
+        quick: quickMatch, funded: current >= required, ready: myReady,
+        occupied: occupiedCount, pending: notReadyCount, supported: readySupported);
+    if (automatic == null) _lastAutoAttempt = null;
+    final attempt = '$automatic:${_state['room_id']}:${_state['state_version']}:$_viewerSeat';
+    if (automatic != null && !_busy && !_autoPending && _lastAutoAttempt != attempt) {
+      _autoPending = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
+        try {
+          if (!mounted || _busy || _state['phase'] != 'waiting' ||
+              attempt != '$automatic:${_state['room_id']}:${_state['state_version']}:$_viewerSeat') return;
+          _lastAutoAttempt = attempt;
+          if (automatic == WaitingAction.start && _autoStart) {
+            await _startMatchFromWaiting(required, current);
+          } else if (automatic == WaitingAction.ready && _autoReady) {
+            await _toggleReady(true);
+          }
+        } finally {
+          _autoPending = false;
+          if (mounted) setState(() {});
+        }
+      });
     }
     if (quickMatch) {
       return _quickMatchWaitingOverlay(
@@ -6857,7 +6901,20 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
                                   const SizedBox(width:6),
                                   Expanded(child:OkxButton.ghost(label:'AYAR',icon:Icons.tune_rounded,height:38,fontSize:11.5,padding:const EdgeInsets.symmetric(horizontal:8),onTap:isHost?_showRoomSettingsDialog:null)),
                                 ]),
-                                // Davet herkese açık: masadaki her oyuncu kendi arkadaşını çağırabilir.
+                                if (readySupported) ...[
+                                    const SizedBox(height: 6),
+                                    _menuChoice(isHost
+                                        ? 'Otomatik başlat • ${_autoStart ? "Açık" : "Kapalı"}'
+                                        : 'Otomatik hazır • ${_autoReady ? "Açık" : "Kapalı"}',
+                                        isHost ? _autoStart : _autoReady, () {
+                                      setState(() {
+                                        _lastAutoAttempt = null;
+                                        if (isHost) { _autoStart = !_autoStart; }
+                                        else { _autoReady = !_autoReady; }
+                                      });
+                                    }),
+                                  ],
+                                  // Davet herkese açık: masadaki her oyuncu kendi arkadaşını çağırabilir.
                                 const SizedBox(height:6),
                                 Row(children:[
                                   Expanded(child:OkxButton.purple(label:'DAVET',icon:Icons.person_add_alt_1_rounded,height:38,fontSize:11.5,padding:const EdgeInsets.symmetric(horizontal:8),onTap:emptyCount==0?null:(widget.profile.isGuest?_showAccountLinkRequired:_showInviteFriendDialog))),
@@ -7197,6 +7254,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
   }
 
   Future<void> _toggleReady(bool ready) async {
+    if (!ready) setState(() => _autoReady = false);
     try {
       final out = await _api.setReady(ready);
       if (out['ok'] == true) {
@@ -7910,7 +7968,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     return TweenAnimationBuilder<double>(
       key:ValueKey(_rageEventKey),
       tween:Tween(begin:0,end:1),
-      duration:(widget.preferences.reducedMotionEnabled||widget.preferences.dataSaverEnabled)?Duration.zero:const Duration(milliseconds:1900),
+      duration:(_reducedMotion||widget.preferences.dataSaverEnabled)?Duration.zero:const Duration(milliseconds:1900),
       curve:Curves.bounceOut,
       builder:(context,v,_)=>Stack(children:[
         Positioned(left:(anchor.dx-25).clamp(2.0,size.width-50),top:(-60+(anchor.dy-44+60)*v).clamp(-60.0,size.height-50),child:Transform.rotate(angle:(1-v)*-.8,child:Container(width:50,height:50,decoration:BoxDecoration(shape:BoxShape.circle,color:const Color(0xFF2B1C54),border:Border.all(color:OkeyXColors.cyan,width:2),boxShadow:const [BoxShadow(color:Color(0x8866E8FF),blurRadius:15)]),child:const Icon(Icons.smart_toy_rounded,color:OkeyXColors.cyan,size:28)))),
@@ -7959,7 +8017,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       'victory_fx_crown'=>const Color(0xFFFFD76A),
       _=>ruleColor,
     };
-    final reduced=widget.preferences.reducedMotionEnabled;
+    final reduced=_reducedMotion;
     return IgnorePointer(
       child: ColoredBox(
         color: const Color(0xA6040010),
@@ -8050,7 +8108,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     if (_vibrationEnabled) {
       unawaited(Buzz.heavy());
     }
-    final wait = widget.preferences.reducedMotionEnabled || widget.preferences.dataSaverEnabled
+    final wait = _reducedMotion || widget.preferences.dataSaverEnabled
         ? const Duration(milliseconds: 80)
         : Duration(milliseconds:cinematic?980:420);
     Future<void>.delayed(wait, () {
@@ -8084,7 +8142,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     final refunded = finished && const {'refund_nobody_opened', 'refund_tie'}.contains('${settlement['result_kind']}');
     // Maç sonu: altın alan herkes (Turbo'da 1. ve 2.) KAZANDIN görür; altın
     // kaybeden KAYBETTİN. Sonuç kaydı yoksa yalnız 1. kazanır.
-    final viewerWon = finished && !refunded && (viewerDelta > 0 || winningSeats.contains(viewerSeat) || (settlement.isEmpty && viewerRank <= 1));
+    final viewerWon = finished && !refunded && (viewerDelta > 0 || winningSeats.contains(viewerSeat) || (settlement.isEmpty && viewerRank == 1));
     if (finished && !refunded) {
       unawaited(GameAudio.sfx(viewerWon ? 'win_match' : 'lose_match', enabled: _soundEnabled, volume: viewerWon ? .80 : .75));
       if (viewerWon && viewerDelta > 0) {
@@ -8108,6 +8166,8 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
           'round_score': _integer(scores['$seat']),
           'total': _integer(totals['$seat']),
           'delta': _integer(r['delta']),
+          'winner': paidWinner(refunded: refunded, delta: _integer(r['delta']),
+              declared: winningSeats.contains(seat), fallbackFirst: false),
           'note': _map(breakdown['$seat'])['note'] ?? '',
           'bd': _map(breakdown['$seat']),
           'opening_mode': p['opening_mode'],
@@ -8615,6 +8675,20 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
                       _notifyTablePreferences();
                     },
                   )),
+                ]),
+                const SizedBox(height: 8),
+                Row(children: [
+                  Expanded(child: _menuChoice(_reducedMotion ? 'Hareket azaltıldı' : 'Animasyonlar', !_reducedMotion, () {
+                    setState(() => _reducedMotion = !_reducedMotion);
+                    setLocal(() {});
+                    _notifyTablePreferences();
+                  })),
+                  const SizedBox(width: 6),
+                  Expanded(child: _menuChoice(_giftAnimations ? 'Hediye efekti açık' : 'Hediye efekti kapalı', _giftAnimations, () {
+                    setState(() => _giftAnimations = !_giftAnimations);
+                    setLocal(() {});
+                    _notifyTablePreferences();
+                  })),
                 ]),
                 const SizedBox(height: 8),
                 _menuVolumeSlider(
@@ -9269,7 +9343,7 @@ class _RoundResultDialogState extends State<_RoundResultDialog> {
     final teamWon = mine['team'] != null && top['team'] != null && '${mine['team']}' == '${top['team']}';
     final firstPlace = myRank <= 1 || teamWon;
     // Maç sonunda altın alan (Turbo'da 2. de) kazanmış sayılır.
-    final won = widget.title.contains('KAZANDIN') && (!widget.matchFinished || firstPlace || viewerDelta > 0);
+    final won = widget.title.contains('KAZANDIN') && (!widget.matchFinished || mine['winner'] == true || (mine['winner'] == null && (firstPlace || viewerDelta > 0)));
     final placed = !won && widget.matchFinished && myRank > 1 && viewerDelta > 0;
     final lost = !won && !placed && (widget.title.contains('KAYBETTİN') || (widget.matchFinished && viewerDelta < 0));
     final heroName = '${(won ? mine['name'] : (widget.rows.isNotEmpty ? widget.rows.first['name'] : mine['name'])) ?? 'Oyuncu'}';
@@ -9534,6 +9608,7 @@ class _RoundResultDialogState extends State<_RoundResultDialog> {
     final name = '${row['name'] ?? 'Oyuncu'}';
     final round = _i(row['round_score']);
     final total = _i(row['total']);
+    final winner = widget.matchFinished && row['winner'] is bool ? row['winner'] == true : rank == 1;
     final medal = _medals[rank];
     final valueColor = widget.matchFinished
         ? (delta >= 0 ? OkeyXColors.mint : OkeyXColors.danger)
@@ -9544,15 +9619,15 @@ class _RoundResultDialogState extends State<_RoundResultDialog> {
       padding: const EdgeInsets.all(1.6),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(16),
-        gradient: rank == 1 ? okxGoldRim : null,
-        color: rank == 1 ? null : (mine ? const Color(0x66FFD278) : const Color(0x22FFFFFF)),
-        boxShadow: [if (rank == 1) const BoxShadow(color: Color(0x66FFC24A), blurRadius: 16), const BoxShadow(color: Color(0x55000000), blurRadius: 6, offset: Offset(0, 3))],
+        gradient: winner ? okxGoldRim : null,
+        color: winner ? null : (mine ? const Color(0x66FFD278) : const Color(0x22FFFFFF)),
+        boxShadow: [if (winner) const BoxShadow(color: Color(0x66FFC24A), blurRadius: 16), const BoxShadow(color: Color(0x55000000), blurRadius: 6, offset: Offset(0, 3))],
       ),
       child: Container(
         padding: EdgeInsets.symmetric(horizontal: 10, vertical: compact ? 4 : 7),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(14.4),
-          gradient: LinearGradient(colors: rank == 1 ? const [Color(0xFF4A2A10), Color(0xFF2A1660)] : mine ? const [Color(0xFF3A2A60), Color(0xFF221448)] : const [Color(0xFF2A1A55), Color(0xFF170C38)]),
+          gradient: LinearGradient(colors: winner ? const [Color(0xFF4A2A10), Color(0xFF2A1660)] : mine ? const [Color(0xFF3A2A60), Color(0xFF221448)] : const [Color(0xFF2A1A55), Color(0xFF170C38)]),
         ),
         child: Row(children: [
           // Madalya
@@ -9569,13 +9644,13 @@ class _RoundResultDialogState extends State<_RoundResultDialog> {
             child: Text('$rank', style: TextStyle(fontFamily: OkeyXFonts.number, fontSize: compact ? 14 : 16, color: medal == null ? Colors.white70 : const Color(0xFF2A1A05))),
           ),
           const SizedBox(width: 8),
-          OkxAvatar(name: name, size: compact ? 28 : 34, highlight: rank == 1),
+          OkxAvatar(name: name, size: compact ? 28 : 34, highlight: winner),
           const SizedBox(width: 9),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
-                Flexible(child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: compact ? 13 : 15, fontWeight: FontWeight.w900, color: rank == 1 ? const Color(0xFFFFE9B0) : OkeyXColors.cream))),
-                if (rank == 1) Container(margin: const EdgeInsets.only(left: 6), padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1), decoration: BoxDecoration(borderRadius: BorderRadius.circular(99), gradient: const LinearGradient(colors: [Color(0xFFFFE08A), Color(0xFFE0A43A)])), child: const Text('KAZANAN', style: TextStyle(fontSize: 9, fontWeight: FontWeight.w900, color: Color(0xFF2A1A05)))),
+                Flexible(child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: compact ? 13 : 15, fontWeight: FontWeight.w900, color: winner ? const Color(0xFFFFE9B0) : OkeyXColors.cream))),
+                if (winner) Container(margin: const EdgeInsets.only(left: 6), padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1), decoration: BoxDecoration(borderRadius: BorderRadius.circular(99), gradient: const LinearGradient(colors: [Color(0xFFFFE08A), Color(0xFFE0A43A)])), child: const Text('KAZANAN', style: TextStyle(fontSize: 9, fontWeight: FontWeight.w900, color: Color(0xFF2A1A05)))),
                 if (mine) Container(margin: const EdgeInsets.only(left: 6), padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1), decoration: BoxDecoration(borderRadius: BorderRadius.circular(99), color: OkeyXColors.gold), child: const Text('SEN', style: TextStyle(fontSize: 9, fontWeight: FontWeight.w900, color: Color(0xFF2A1A05)))),
               ]),
               Text(_scoreReason(row), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: OkeyXColors.muted)),

@@ -61,3 +61,25 @@ def test_valid_update_still_applies(table):
     assert result['ok'] and result['code'] == 'settings_updated'
     assert (state.room_name, state.entry_fee, state.pot) == ('Yeni masa', 1000, 4000)
     assert meta['password_hash']
+
+
+def test_settings_revision_is_shared_and_idempotent(table):
+    state, meta, update = table
+    rid = state.room_id
+    guest = game.STORE.ensure('guest', name='Guest', is_guest=True)
+    peer = asyncio.run(game.join_room(rid, game.JoinRoomIn(
+        name='Guest', player_id='guest', account_token=guest['session_token'])))
+    assert peer['state']['settings_revision'] == 0
+    first = update(room_name='Güncel', turn_seconds=49, chat_enabled=False)['state']
+    assert first['settings_revision'] == 1
+    assert game._state(rid, peer['seat'])['settings_revision'] == 1
+    duplicate = update(room_name=' Güncel ', turn_seconds=49, chat_enabled=False)['state']
+    assert duplicate['state_version'] == first['state_version']
+    assert duplicate['settings_revision'] == 1
+    assert update(password='abc')['state']['settings_revision'] == 2
+    assert update(password='abc')['state']['settings_revision'] == 2
+    assert update(password='x')['ok'] is False
+    assert meta['settings_revision'] == 2
+    event = game._append_chat(rid, 0, 'gift', 'Çay', peer['seat'])
+    assert event['to_player_id'] == 'guest'
+    assert game._state(rid, peer['seat'])['reactions'][-1]['to_player_id'] == 'guest'
