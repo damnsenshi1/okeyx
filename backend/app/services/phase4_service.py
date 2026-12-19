@@ -94,6 +94,9 @@ DEFAULT_PHASE4_CONFIG: dict[str, Any] = {
     "rewarded_cooldown_seconds": 180,
     "rewarded_coin_amount": 3_500,
     "rewarded_ticket_amount": 1,
+    # Reklam karşılığı elmas (madde 24F). Miktar sahip onayı ve ekonomi
+    # analizinden sonra panelden açılır; 0 = kapalı (istemci seçeneği göstermez).
+    "rewarded_diamond_amount": 0,
     "vip": {
         "max_level": 200,
         "thresholds": _tier_curve(200),
@@ -475,7 +478,7 @@ class Phase4Service:
         allowed = {
             "economy_test_mode", "billing_enabled", "ads_enabled", "interstitial_every_matches",
             "interstitial_min_seconds", "rewarded_daily_limit", "rewarded_cooldown_seconds",
-            "rewarded_coin_amount", "rewarded_ticket_amount", "vip", "billing_products", "offers",
+            "rewarded_coin_amount", "rewarded_ticket_amount", "rewarded_diamond_amount", "vip", "billing_products", "offers",
             "cosmetics", "pass", "side_games", "voice_chat_enabled", "chance_controls",
         }
         clean = {k: deepcopy(v) for k, v in patch.items() if k in allowed}
@@ -1153,7 +1156,7 @@ class Phase4Service:
             cfg = self._global()["config"]
             cooldown = max(0, int(cfg.get("rewarded_cooldown_seconds", 180)))
             next_at = int(ads.get("last_rewarded_at", 0)) + cooldown
-            return {"enabled": bool(cfg.get("ads_enabled", True)), "rewarded_claims": int(ads.get("rewarded_claims", 0)), "rewarded_daily_limit": int(cfg.get("rewarded_daily_limit", 8)), "next_rewarded_at": next_at, "can_rewarded": int(ads.get("rewarded_claims", 0)) < int(cfg.get("rewarded_daily_limit", 8)) and _now() >= next_at, "coin_amount": int(cfg.get("rewarded_coin_amount", 3500)), "ticket_amount": int(cfg.get("rewarded_ticket_amount", 1)), "interstitial_every_matches": int(cfg.get("interstitial_every_matches", 3)), "interstitial_min_seconds": int(cfg.get("interstitial_min_seconds", 240))}
+            return {"enabled": bool(cfg.get("ads_enabled", True)), "rewarded_claims": int(ads.get("rewarded_claims", 0)), "rewarded_daily_limit": int(cfg.get("rewarded_daily_limit", 8)), "next_rewarded_at": next_at, "can_rewarded": int(ads.get("rewarded_claims", 0)) < int(cfg.get("rewarded_daily_limit", 8)) and _now() >= next_at, "coin_amount": int(cfg.get("rewarded_coin_amount", 3500)), "ticket_amount": int(cfg.get("rewarded_ticket_amount", 1)), "diamond_amount": int(cfg.get("rewarded_diamond_amount", 0) or 0), "interstitial_every_matches": int(cfg.get("interstitial_every_matches", 3)), "interstitial_min_seconds": int(cfg.get("interstitial_min_seconds", 240))}
         if _locked:
             return body()
         with self.store._lock:
@@ -1183,8 +1186,10 @@ class Phase4Service:
             return {"ok": True, "show_interstitial": show, "reason": "due" if show else "rate_limited", "transitions": int(ads["match_transitions"]), "every": every, "min_seconds": min_seconds}
 
     def start_ad_session(self, player_id: str, reward_kind: str) -> dict[str, Any]:
-        if reward_kind not in {"coins", "ticket"}:
+        if reward_kind not in {"coins", "ticket", "diamonds"}:
             return {"ok": False, "code": "reward_kind_invalid"}
+        if reward_kind == "diamonds" and int(self._global()["config"].get("rewarded_diamond_amount", 0) or 0) <= 0:
+            return {"ok": False, "code": "reward_kind_disabled"}
         with self.store._lock:
             a = self._ensure_account(player_id)
             state = self.ad_state(player_id, _locked=True)
@@ -1214,9 +1219,16 @@ class Phase4Service:
                 return {"ok": False, "code": "ad_rate_limited", "ads": state}
             s["used"] = True; s["used_at"] = _now()
             kind = s["reward_kind"]
-            reward = int(self._global()["config"].get("rewarded_coin_amount", 3500)) if kind == "coins" else int(self._global()["config"].get("rewarded_ticket_amount", 1))
+            cfg = self._global()["config"]
+            reward = {"coins": int(cfg.get("rewarded_coin_amount", 3500)), "diamonds": int(cfg.get("rewarded_diamond_amount", 0) or 0)}.get(kind, int(cfg.get("rewarded_ticket_amount", 1)))
             if kind == "coins":
                 a["chips"] += reward; a["stats"]["chips_won"] += reward
+            elif kind == "diamonds":
+                # Panelden kapatıldıysa (0) oturum açıkken bile elmas verilmez.
+                if reward <= 0:
+                    return {"ok": False, "code": "reward_kind_disabled"}
+                a["diamonds"] += reward
+                a.setdefault("ads", {})["diamonds_earned"] = int(a["ads"].get("diamonds_earned", 0) or 0) + reward
             else:
                 a["tickets"] += reward
             a["ads"]["rewarded_claims"] = int(a["ads"].get("rewarded_claims", 0)) + 1

@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:crypto/crypto.dart';
+import '../../core/config.dart';
 import '../../widgets/okx_kit.dart';
 import '../../design/okx_assets.dart';
 
@@ -278,7 +279,11 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
       ..sort((a, b) => (a['owned'] == true ? 1 : 0).compareTo(b['owned'] == true ? 1 : 0));
     final cosmetics = _cosmeticFilter == 'all' ? allCosmetics : allCosmetics.where((x) => '${x['category']}' == _cosmeticFilter).toList();
     final bySku = {for (final p in products) '${p['sku'] ?? ''}': p};
+    final ads = _map(_hub['ads']);
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      // Gerçek AdMob birimi tanımlanana kadar (test kimliğinde Google doğrulaması
+      // gelmez, ödül verilemez) şerit gizli kalır.
+      if (ads['enabled'] == true && !AppConfig.admobRewardedId.contains('3940256099942544')) _rewardedAdStrip(ads),
       if (offers.isNotEmpty) ...[
         Row(children:[_title('GÜNLÜK FIRSATLAR'), const Spacer(), const _Badge('HER GÜN YENİLENİR')]),
         SizedBox(
@@ -1111,6 +1116,46 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
     if (choice != null) await _playGame(game, choice: choice);
   }
 
+  /// Ödüllü reklam şeridi (madde 24F): altın her zaman, elmas yalnız panelden
+  /// miktar verildiyse görünür. Ödül sunucuda Google doğrulamasından sonra verilir.
+  Widget _rewardedAdStrip(Map<String, dynamic> ads) {
+    final used = _int(ads['rewarded_claims']);
+    final limit = _int(ads['rewarded_daily_limit']);
+    final can = ads['can_rewarded'] == true;
+    final diamonds = _int(ads['diamond_amount']);
+    final left = (limit - used).clamp(0, 999);
+    Widget btn(String label, IconData icon, Color color, String kind) => Expanded(
+          child: FilledButton.icon(
+            style: FilledButton.styleFrom(backgroundColor: color.withValues(alpha: .18), foregroundColor: Colors.white, side: BorderSide(color: color.withValues(alpha: .6)), padding: const EdgeInsets.symmetric(vertical: 10)),
+            onPressed: can && !_busy ? () => unawaited(_rewardAd(kind)) : null,
+            icon: Icon(icon, color: color, size: 18),
+            label: Text(label, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 12)),
+          ),
+        );
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(11),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(16),
+        gradient: const LinearGradient(colors: [Color(0xFF123126), Color(0xFF0D2219)]),
+        border: Border.all(color: OkeyXColors.gold.withValues(alpha: .35)),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          const Icon(Icons.ondemand_video_rounded, color: OkeyXColors.gold, size: 20),
+          const SizedBox(width: 7),
+          const Expanded(child: Text('REKLAM İZLE, ÖDÜL KAZAN', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13))),
+          Text(can ? 'Bugün $left hak' : (left == 0 ? 'Yarın yenilenir' : 'Biraz bekle'), style: const TextStyle(color: Colors.white60, fontSize: 11, fontWeight: FontWeight.w800)),
+        ]),
+        const SizedBox(height: 8),
+        Row(children: [
+          btn('+${_compact(_int(ads['coin_amount']))} ALTIN', Icons.monetization_on_rounded, OkeyXColors.gold, 'coins'),
+          if (diamonds > 0) ...[const SizedBox(width: 8), btn('+$diamonds ELMAS', Icons.diamond_rounded, OkeyXColors.cyan, 'diamonds')],
+        ]),
+      ]),
+    );
+  }
+
   Future<void> _rewardAd(String kind) => _run(() async {
         final out = await _ads.showRewarded(widget.api, rewardKind: kind);
         final code = '${out['code'] ?? ''}';
@@ -1120,6 +1165,7 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
                 'ad_not_verified_yet' => 'Google reklam doğrulaması gelmedi; ödül verilmedi. Biraz sonra tekrar dene.',
                 'ad_not_completed' => 'Reklam sonuna kadar izlenmedi; ödül verilmedi.',
                 'ad_rate_limited' => 'Bugünlük reklam ödülü hakkın doldu.',
+                'reward_kind_disabled' => 'Bu reklam ödülü şu an kapalı.',
                 'ad_load_failed' || 'ad_show_failed' || 'ad_timeout' => 'Şu an reklam yüklenemedi. Biraz sonra tekrar dene.',
                 _ => code.isEmpty ? 'Reklam hazır değil.' : 'Reklam ödülü alınamadı (kod: $code).',
               });
