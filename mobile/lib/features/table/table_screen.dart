@@ -526,7 +526,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
   /// Hediye ve kozmetik (giriş/bitiş) efektleri: yalnız "Animasyonlar: SADE"
   /// ya da "Hediye animasyonları" kapalıyken sadeleşir. "Düşük cihaz modu"
   /// bunları KAPATMAZ (yalnız dağıtma/ışık gibi ağır efektleri kapatır).
-  bool get _reducedFx => widget.preferences.reducedMotionEnabled || !widget.preferences.giftAnimations;
+  bool get _reducedFx => _reducedMotion || !widget.preferences.giftAnimations;
 
   String? _avatarUrlOf(Map<String, dynamic> player) {
     final seat = _integer(player['seat'], fallback: -9);
@@ -2844,7 +2844,12 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
   }
 
 
+  // Masadan açılıp kapatılabilen animasyon tercihi (lobideki ayarla aynı).
+  bool? _reducedMotionLocal;
+  bool get _reducedMotion => _reducedMotionLocal ?? widget.preferences.reducedMotionEnabled;
+
   UserPreferences get _tablePreferences => widget.preferences.copyWith(
+        reducedMotionEnabled: _reducedMotion,
         soundEnabled: _soundEnabled,
         vibrationEnabled: _vibrationEnabled,
         radioEnabled: _radioEnabled,
@@ -2992,7 +2997,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
   /// uçar (101'de 7 tur = 21 taş, Klasik'te 5 tur), en sonda gösterge açılır.
   /// Kendi ıstakandaki taşlar, kendi destene düştüğü anda belirir.
   void _fxDeal() {
-    if (widget.preferences.reducedMotionEnabled || widget.preferences.dataSaverEnabled) return;
+    if (_reducedMotion || widget.preferences.dataSaverEnabled) return;
     for (var round = 0; round < _dealRounds; round++) {
       for (var k = 0; k < 4; k++) {
         final seat = (_viewerSeat + k) % 4;
@@ -3026,7 +3031,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
   }
 
   void _fxOnTableEvent(String type, int seat, Map<String, dynamic> next) {
-    if (widget.preferences.reducedMotionEnabled || widget.preferences.dataSaverEnabled) return;
+    if (_reducedMotion || widget.preferences.dataSaverEnabled) return;
     if (_state['started'] != true || _viewerSeat < 0) return;
     const stock = Offset(.815, .22);
     switch (type) {
@@ -3094,7 +3099,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     } catch (_) {}
     try {
       if ('${_state['phase']}' != 'finished' && '${value['phase']}' == 'finished' &&
-          !widget.preferences.reducedMotionEnabled && !widget.preferences.dataSaverEnabled) {
+          !_reducedMotion && !widget.preferences.dataSaverEnabled) {
         _fx.confetti();
       }
     } catch (_) {}
@@ -3309,7 +3314,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       _loading = false;
       if (previousIntro > 0 && currentIntro <= 0) {
         _dealSequence++;
-        _dealAnimating = !(widget.preferences.reducedMotionEnabled || widget.preferences.dataSaverEnabled);
+        _dealAnimating = !(_reducedMotion || widget.preferences.dataSaverEnabled);
         if (_viewerSeat >= 0) _fxDeal();
         Future<void>.delayed(Duration(milliseconds: _dealStepMs * _dealRounds * 4 + _dealFlightMs + 400), () {
           if (mounted && _dealAnimating) setState(() => _dealAnimating = false);
@@ -5777,7 +5782,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     // uzanıp taşı ovaladığı "hissetme" anı (sahip isteği 14.12 akşam). Dokununca
     // atlanır; "animasyonları azalt" açıksa yalnız kısa üst şerit gösterilir.
     if ((isOkey || crossing != null) && drawn.isNotEmpty) {
-      if (widget.preferences.reducedMotionEnabled) {
+      if (_reducedMotion) {
         final text = isOkey ? 'OKEY ÇEKTİN!${crossing == null ? '' : '  ${crossing.$1}'}' : '${crossing!.$1}  ${crossing.$2}';
         setState(() => _canOpenFlash = text);
         Future<void>.delayed(const Duration(milliseconds: 1000), () {
@@ -5958,7 +5963,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
         alignment: const Alignment(0, .30),
         child: TweenAnimationBuilder<double>(
           key: ValueKey(_drawRevealSeq),
-          duration: (widget.preferences.reducedMotionEnabled || widget.preferences.dataSaverEnabled) ? Duration.zero : const Duration(milliseconds: 430),
+          duration: (_reducedMotion || widget.preferences.dataSaverEnabled) ? Duration.zero : const Duration(milliseconds: 430),
           tween: Tween(begin: 0, end: 1),
           curve: Curves.easeOutBack,
           builder: (context, value, child) => Transform.translate(
@@ -8026,7 +8031,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     return TweenAnimationBuilder<double>(
       key:ValueKey(_rageEventKey),
       tween:Tween(begin:0,end:1),
-      duration:(widget.preferences.reducedMotionEnabled||widget.preferences.dataSaverEnabled)?Duration.zero:const Duration(milliseconds:1900),
+      duration:(_reducedMotion||widget.preferences.dataSaverEnabled)?Duration.zero:const Duration(milliseconds:1900),
       curve:Curves.bounceOut,
       builder:(context,v,_)=>Stack(children:[
         Positioned(left:(anchor.dx-25).clamp(2.0,size.width-50),top:(-60+(anchor.dy-44+60)*v).clamp(-60.0,size.height-50),child:Transform.rotate(angle:(1-v)*-.8,child:Container(width:50,height:50,decoration:BoxDecoration(shape:BoxShape.circle,color:const Color(0xFF2B1C54),border:Border.all(color:OkeyXColors.cyan,width:2),boxShadow:const [BoxShadow(color:Color(0x8866E8FF),blurRadius:15)]),child:const Icon(Icons.smart_toy_rounded,color:OkeyXColors.cyan,size:28)))),
@@ -8075,7 +8080,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       'victory_fx_crown'=>const Color(0xFFFFD76A),
       _=>ruleColor,
     };
-    final reduced=widget.preferences.reducedMotionEnabled;
+    final reduced=_reducedMotion;
     return IgnorePointer(
       child: ColoredBox(
         color: const Color(0xA6040010),
@@ -8166,7 +8171,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     if (_vibrationEnabled) {
       unawaited(Buzz.heavy());
     }
-    final wait = widget.preferences.reducedMotionEnabled || widget.preferences.dataSaverEnabled
+    final wait = _reducedMotion || widget.preferences.dataSaverEnabled
         ? const Duration(milliseconds: 80)
         : Duration(milliseconds:cinematic?980:420);
     Future<void>.delayed(wait, () {
@@ -8742,6 +8747,31 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
                   )),
                 ]),
                 const SizedBox(height: 8),
+                Row(children: [
+                  Expanded(child: _menuQuickTile(
+                    Icons.animation_rounded,
+                    'ANİMASYONLAR',
+                    _reducedMotion ? 'Kapalı' : 'Açık',
+                    () {
+                      setState(() => _reducedMotionLocal = !_reducedMotion);
+                      setLocal(() {});
+                      _notifyTablePreferences();
+                    },
+                  )),
+                  const SizedBox(width: 6),
+                  Expanded(child: _menuQuickTile(
+                    _voiceMicOn ? Icons.mic_rounded : Icons.mic_off_rounded,
+                    'MİKROFON',
+                    _voiceBusy ? 'Bağlanıyor…' : (_voiceMicOn ? 'Açık' : 'Kapalı'),
+                    () async {
+                      await _toggleVoice();
+                      setLocal(() {});
+                    },
+                  )),
+                ]),
+                const SizedBox(height: 8),
+                _voicePanel(setLocal),
+                const SizedBox(height: 8),
                 _menuVolumeSlider(
                   icon: Icons.graphic_eq_rounded,
                   label: 'Oyun sesleri',
@@ -8885,6 +8915,57 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
           child: Text(label, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: selected ? OkeyXColors.gold : OkeyXColors.cream)),
         ),
       );
+
+  /// Sesli sohbet durumu ve oyuncu başına susturma (madde 14). Susturma yalnız
+  /// bu cihazda o oyuncunun sesini kapatır; diğerlerini etkilemez.
+  Widget _voicePanel(StateSetter setLocal) {
+    final others = _list(_state['players']).map(_map).where((p) {
+      final pid = '${p['player_id'] ?? ''}';
+      return pid.isNotEmpty && p['bot'] != true && _integer(p['seat'], fallback: -1) != _viewerSeat;
+    }).toList();
+    final voice = _voiceChat;
+    final joined = voice?.joined == true;
+    final relay = voice?.hasRelay == true;
+    final status = !joined
+        ? 'Sesli sohbete bağlı değilsin. Mikrofonu açınca bağlanırsın.'
+        : relay
+            ? 'Bağlı • mobil veride de çalışır (aracı sunucu hazır)'
+            : 'Bağlı • aracı sunucu yok: mobil veride ses gitmeyebilir';
+    return Container(
+      padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+      decoration: BoxDecoration(color: Colors.white.withValues(alpha: .035), borderRadius: BorderRadius.circular(13), border: Border.all(color: Colors.white10)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Text('SESLİ SOHBET', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w900, letterSpacing: .6, color: OkeyXColors.gold)),
+        const SizedBox(height: 4),
+        Row(children: [
+          Icon(joined ? (relay ? Icons.check_circle_rounded : Icons.warning_amber_rounded) : Icons.headset_off_rounded, size: 15, color: joined ? (relay ? OkeyXColors.mint : const Color(0xFFFFB86B)) : Colors.white54),
+          const SizedBox(width: 6),
+          Expanded(child: Text(status, style: const TextStyle(fontSize: 10.5, color: Colors.white70, fontWeight: FontWeight.w700))),
+        ]),
+        if (others.isNotEmpty) ...[
+          const SizedBox(height: 6),
+          Wrap(spacing: 6, runSpacing: 6, children: [
+            for (final p in others)
+              Builder(builder: (context) {
+                final pid = '${p['player_id']}';
+                final name = '${p['name'] ?? 'Oyuncu'}';
+                final muted = _voiceMutedPlayers.contains(pid);
+                return FilterChip(
+                  selected: muted,
+                  showCheckmark: false,
+                  avatar: Icon(muted ? Icons.volume_off_rounded : Icons.volume_up_rounded, size: 16, color: muted ? const Color(0xFFFF8A80) : OkeyXColors.mint),
+                  label: Text(muted ? '$name • susturuldu' : name, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
+                  onSelected: (_) async {
+                    await _toggleVoiceMute(pid, name);
+                    setLocal(() {});
+                  },
+                );
+              }),
+          ]),
+        ],
+      ]),
+    );
+  }
 
   Widget _menuQuickTile(IconData icon, String title, String value, VoidCallback onTap) => Material(
         color: Colors.white.withValues(alpha: .035),

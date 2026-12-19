@@ -135,8 +135,59 @@ class MainActivity : FlutterActivity() {
         } catch (e: Exception) { emptyList() }
     }
 
+    // ───── Google Play Games (madde 1) ─────
+    private var pgsReady = false
+    private fun pgsAppId(): String = try { getString(R.string.game_services_project_id).trim() } catch (e: Exception) { "" }
+    private fun pgsInit(): Boolean {
+        if (pgsAppId().isEmpty()) return false
+        if (!pgsReady) {
+            try { com.google.android.gms.games.PlayGamesSdk.initialize(applicationContext); pgsReady = true } catch (e: Exception) { return false }
+        }
+        return true
+    }
+
+    private fun pgsPlayer(serverClientId: String?, result: MethodChannel.Result) {
+        val players = com.google.android.gms.games.PlayGames.getPlayersClient(this)
+        players.currentPlayer.addOnCompleteListener { pt ->
+            val p = if (pt.isSuccessful) pt.result else null
+            val base = mutableMapOf<String, Any?>("signed_in" to true, "player_id" to p?.playerId, "name" to p?.displayName)
+            if (serverClientId.isNullOrBlank()) { result.success(base); return@addOnCompleteListener }
+            com.google.android.gms.games.PlayGames.getGamesSignInClient(this)
+                .requestServerSideAccess(serverClientId, false)
+                .addOnCompleteListener { ct ->
+                    if (ct.isSuccessful) base["server_auth_code"] = ct.result
+                    else base["code_error"] = ct.exception?.message ?: "server_access_failed"
+                    result.success(base)
+                }
+        }
+    }
+
+    private fun handlePlayGames(call: io.flutter.plugin.common.MethodCall, result: MethodChannel.Result) {
+        when (call.method) {
+            "available" -> result.success(pgsAppId().isNotEmpty())
+            "signIn" -> {
+                if (!pgsInit()) { result.success(mapOf("signed_in" to false, "error" to "not_configured")); return }
+                val serverClientId = call.argument<String>("serverClientId")
+                val client = com.google.android.gms.games.PlayGames.getGamesSignInClient(this)
+                client.isAuthenticated.addOnCompleteListener { t ->
+                    val ok = t.isSuccessful && t.result.isAuthenticated
+                    if (ok) { pgsPlayer(serverClientId, result); return@addOnCompleteListener }
+                    if (call.argument<Boolean>("silent") == true) { result.success(mapOf("signed_in" to false)); return@addOnCompleteListener }
+                    client.signIn().addOnCompleteListener { s ->
+                        if (s.isSuccessful && s.result.isAuthenticated) pgsPlayer(serverClientId, result)
+                        else result.success(mapOf("signed_in" to false, "error" to (s.exception?.message ?: "cancelled")))
+                    }
+                }
+            }
+            else -> result.notImplemented()
+        }
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "okeyx/play_games").setMethodCallHandler { call, result ->
+            try { handlePlayGames(call, result) } catch (e: Exception) { result.success(mapOf("signed_in" to false, "error" to (e.message ?: "error"))) }
+        }
         // Bildirim kanalı en baştan hazır olsun: Firebase arka plan bildirimleri bu kanala düşer.
         try { OkxNotifyWorker.ensureChannel(applicationContext) } catch (e: Exception) { }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, shareChannel).setMethodCallHandler { call, result ->

@@ -1047,6 +1047,21 @@ def tournament_claim(player_id:str,x_account_token:str|None=Header(None)):
     return T.claim_previous(STORE,_prev_week_key(),player_id)
 
 
+class PlayGamesLinkIn(BaseModel):
+    code:str
+
+
+@router.post('/account/{player_id}/play-games/link')
+def play_games_link(player_id:str,body:PlayGamesLinkIn,x_account_token:str|None=Header(None)):
+    """Google Play Games hesabını OkeyX hesabına bağlar (bir Play Games
+    oyuncusu yalnız bir OkeyX hesabına). Kimlik Google'dan sunucuda okunur."""
+    _require(player_id,x_account_token)
+    from app.services import play_games as PG
+    try:info=PG.verify_code(body.code)
+    except PG.PlayGamesError as e:return {'ok':False,'code':e.code}
+    return STORE.link_play_games(player_id,info['player_id'],info['name'])
+
+
 @router.post('/account/{player_id}/delete')
 def delete_my_account(player_id:str,x_account_token:str|None=Header(None)):
     """Oyun sunucusundaki hesabı kalıcı siler (Supabase girişi ayrıca silinir)."""

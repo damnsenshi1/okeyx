@@ -472,10 +472,27 @@ class AccountStore:
     def remote_status(self)->dict:
         return {'enabled':self._sync is not None,'loaded':self.ready,'error':self._remote_error,'accounts':len(self._data.get('accounts',{}))}
 
+    def link_play_games(self,player_id:str,pgs_id:str,name:str='')->dict:
+        with self._lock:
+            a=self._data['accounts'].get(player_id)
+            if not a:return {'ok':False,'code':'account_not_found'}
+            owner=self._data.setdefault('play_games_links',{}).get(pgs_id)
+            if owner and owner!=player_id and owner in self._data['accounts']:
+                return {'ok':False,'code':'play_games_linked_elsewhere'}
+            prev=(a.get('play_games') or {}).get('player_id')
+            if prev and prev!=pgs_id:self._data['play_games_links'].pop(prev,None)
+            self._data['play_games_links'][pgs_id]=player_id
+            a['play_games']={'player_id':pgs_id,'name':name,'linked_at':_now()}
+            self._save()
+            return {'ok':True,'play_games':deepcopy(a['play_games'])}
+
     def purge_account(self,player_id:str)->bool:
         """Hesabı ve diğer oyuncuların listelerindeki izini siler (KVKK / hesap silme)."""
         with self._lock:
-            existed=self._data['accounts'].pop(player_id,None) is not None
+            gone=self._data['accounts'].pop(player_id,None)
+            existed=gone is not None
+            pg=((gone or {}).get('play_games') or {}).get('player_id')
+            if pg:self._data.setdefault('play_games_links',{}).pop(pg,None)
             for a in self._data['accounts'].values():
                 for key in ('friends','friend_requests','sent_friend_requests','recent_players','blocked','muted'):
                     if isinstance(a.get(key),list):a[key]=[x for x in a[key] if x!=player_id and (not isinstance(x,dict) or x.get('id')!=player_id)]

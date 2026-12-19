@@ -355,6 +355,12 @@ class LobbyApiClient {
     return _post('/api/account/${profile.userId}/achievements/$id/claim', const {}, headers: _authHeaders);
   }
 
+  /// Google Play Games hesabını bağla (kod sunucuda Google'da doğrulanır).
+  Future<Map<String, dynamic>> linkPlayGames(String serverAuthCode) async {
+    await ensureBootstrap();
+    return _post('/api/account/${profile.userId}/play-games/link', {'code': serverAuthCode}, headers: _authHeaders);
+  }
+
   Future<Map<String, dynamic>> rewardConfig() async {
     await ensureBootstrap();
     return _get('/api/account/${profile.userId}/reward-config', headers: _authHeaders);

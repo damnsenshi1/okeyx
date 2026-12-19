@@ -24,6 +24,9 @@ class Settings(BaseSettings):
     runtime_snapshot_path:str='data/active_rooms.bin'
     runtime_secret:str=''
     google_play_service_account_json:str=''
+    # Google Play Games hesap bağlama: Google Cloud "Web uygulaması" OAuth istemcisi.
+    pgs_oauth_client_id:str=''
+    pgs_oauth_client_secret:str=''
     android_package:str='com.senshilabs.okeyx_mobile'
     # AdMob ödüllü reklam sunucu doğrulaması (SSV). true iken ödül yalnız Google
     # imzalı geri çağrı geldikten sonra verilir.

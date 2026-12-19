@@ -10,6 +10,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/app_theme.dart';
 import '../../core/permissions_gate.dart';
 import '../../core/config.dart';
+import '../../core/play_games.dart';
+import '../lobby/lobby_api.dart';
 import '../../core/app_updater.dart';
 import '../../core/game_audio.dart';
 import '../../core/live_features.dart';
@@ -99,6 +101,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       if (v is bool) _pushPref[k] = v;
     });
     unawaited(_loadLiveFeatures());
+    unawaited(_loadPlayGames());
   }
 
   @override
@@ -874,6 +877,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   _row(icon: Icons.verified_user_rounded, iconColor: OkeyXColors.cyan, title: 'Hesap doğrulandı', detail: 'Profilin bu cihazdan bağımsız olarak korunuyor.'),
                   const SizedBox(height: 10),
                 ],
+                if (_pgsAvailable && !_profile.isGuest) ...[
+                  OkxButton.ghost(label: _pgsLinked ? 'PLAY GAMES BAĞLI ✓' : 'PLAY GAMES İLE BAĞLA', icon: Icons.sports_esports_rounded, height: 48, expand: true, onTap: _busy || _pgsLinked ? null : _linkPlayGames),
+                  const SizedBox(height: 10),
+                ],
                 OkxButton.ghost(label: _profile.isGuest ? 'MİSAFİR OTURUMUNDAN ÇIK' : 'OTURUMU KAPAT', icon: Icons.logout_rounded, height: 48, expand: true, onTap: _busy ? null : _signOut),
               ],
             ),
@@ -1193,6 +1200,45 @@ class _SettingsScreenState extends State<SettingsScreen> {
     setState(() => _busy = true);
     await widget.auth.signOut();
     if (mounted) Navigator.pop(context);
+  }
+
+  bool _pgsAvailable = false;
+  bool _pgsLinked = false;
+
+  Future<void> _loadPlayGames() async {
+    final ok = await PlayGames.available();
+    if (mounted && ok != _pgsAvailable) setState(() => _pgsAvailable = ok);
+  }
+
+  Future<void> _linkPlayGames() async {
+    setState(() => _busy = true);
+    try {
+      final r = await PlayGames.signIn();
+      if (r['signed_in'] != true) {
+        _snack('Play Games girişi yapılmadı.', error: true);
+        return;
+      }
+      final code = '${r['server_auth_code'] ?? ''}';
+      if (code.isEmpty) {
+        _snack('Play Games girişi yapıldı ama hesap bağlama şu an kullanılamıyor.', error: true);
+        return;
+      }
+      final out = await LobbyApiClient(_profile).linkPlayGames(code);
+      if (out['ok'] == true) {
+        if (mounted) setState(() => _pgsLinked = true);
+        _snack('Play Games hesabın bağlandı.');
+      } else {
+        _snack(switch ('${out['code']}') {
+          'play_games_linked_elsewhere' => 'Bu Play Games hesabı başka bir OkeyX hesabına bağlı.',
+          'play_games_not_configured' => 'Play Games bağlama henüz açılmadı.',
+          _ => 'Play Games hesabı bağlanamadı.',
+        }, error: true);
+      }
+    } catch (_) {
+      _snack('Play Games hesabı bağlanamadı.', error: true);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   Future<void> _deleteAccount() async {

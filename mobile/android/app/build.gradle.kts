@@ -17,6 +17,11 @@ android {
     ndkVersion = "28.2.13676358"
     ndkVersion = flutter.ndkVersion
 
+    // AGP 9'da resValue varsayılan kapalı; Play Games proje kimliği için açık.
+    buildFeatures {
+        resValues = true
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -36,6 +41,11 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        // Google Play Games (madde 1): Play Console › Play Games Services ›
+        // Yapılandırma sayfasındaki proje kimliği. CI'da OKEYX_PGS_APP_ID değişkeni.
+        // Boşsa Play Games kapalı kalır (SDK hiç başlatılmaz, uygulama etkilenmez).
+        val pgsAppId = (System.getenv("OKEYX_PGS_APP_ID") ?: (project.findProperty("pgsAppId") as String?) ?: "").trim()
+        resValue("string", "game_services_project_id", pgsAppId)
     }
 
     signingConfigs {
@@ -83,4 +93,6 @@ dependencies {
     implementation("androidx.core:core-ktx:1.13.1")
     // Play Integrity (yumuşak mod; yalnız risk bayrağı)
     implementation("com.google.android.play:integrity:1.4.0")
+    // Google Play Games Services v2 (giriş; proje kimliği yoksa kullanılmaz)
+    implementation("com.google.android.gms:play-services-games-v2:21.0.0")
 }
