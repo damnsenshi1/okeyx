@@ -3770,15 +3770,6 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
   /// dokunarak kendisi kapatabilir.
   bool get _manualOkeyClose => !_assisted;
 
-  int _rackBreakCount(int rowStart) {
-    var count = 0;
-    for (var col = 1; col < _rackCols; col++) {
-      final id = _rackSlots[rowStart + col];
-      if (id != null && _rackGroupStarts.contains(id)) count++;
-    }
-    return count;
-  }
-
   List<List<String>> _rackVisualGroups({int minimum = 1}) =>
       rackVisualGroups(_rackSlots, rows: _rackRows, cols: _rackCols, groupStarts: _rackGroupStarts, minimum: minimum);
 
@@ -4646,53 +4637,44 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
           final screen = MediaQuery.sizeOf(context);
           final narrow = screen.width <= 900 || screen.height <= 520;
           var groupGap = compact ? 7.0 : 10.0;
-          final canonicalBreakCount = math.max(_rackBreakCount(0), _rackBreakCount(_rackCols));
-
-          // 101 Plus tipi fiziksel ıstaka: yan yana yuvalar ekranın tamamına
-          // yayılmaz. Taş yüksekliğinden türetilen kompakt yuvalar soldan
-          // başlar; böylece komşu taşlar arasında sadece ince bir çizgi kalır.
+          // Sahip isteği (20 Aralık): üst ve alt sıradaki yuvalar alt alta tam
+          // hizalı olsun ve ıstakanın sağında taş konulamayan ölü alan kalmasın.
+          // Grup boşlukları iki sıranın BİRLEŞİMİNDEN hesaplanır (iki sıra aynı
+          // sütun konumlarını paylaşır) ve 18 yuva ıstakanın tam genişliğine yayılır.
+          final gapCols = <int>{
+            for (var col = 1; col < _rackCols; col++)
+              for (final r in const [0, 1])
+                if (_rackSlots[r * _rackCols + col] != null && _rackGroupStarts.contains(_rackSlots[r * _rackCols + col])) col,
+          };
           var tileHeight = constraints.maxHeight
               .clamp(20.0, narrow ? 69.0 : 80.0)
               .toDouble();
-          // Istakanın tamamı kullanılsın: taş genişliği, 18 yuvanın ıstakayı
-          // soldan sağa dolduracağı kadar seçilir (taş oranı .62–.80 arası).
-          final rackInsetFit = compact ? 8.0 : 12.0;
-          final startFit = compact ? 3.0 : 5.0;
-          final fillWidth = (constraints.maxWidth - rackInsetFit - startFit - canonicalBreakCount * groupGap) / (_rackCols * .955);
-          var tileWidth = fillWidth
+          final rackInset = compact ? 8.0 : 12.0;
+          final startX = compact ? 3.0 : 5.0;
+          final usable = constraints.maxWidth - rackInset - startX;
+          var slotStep = (usable - gapCols.length * groupGap) / _rackCols;
+          if (slotStep < 8) {
+            groupGap = 0;
+            slotStep = usable / _rackCols;
+          }
+          // Taş görselinin iki yanında ~%4 şeffaf pay var: yuva sıkışıksa taşlar
+          // bitişik, genişse yuvanın ortasında eşit aralıkla durur.
+          var tileWidth = (slotStep / .955)
               .clamp(tileHeight * .62, tileHeight * .80)
               .clamp(narrow ? 20.0 : 26.0, narrow ? 60.0 : 64.0)
               .toDouble();
-          // Taş görselinin iki yanında ~%4 şeffaf pay var; yuvalar bu payı
-          // örtecek kadar sık dizilir, ıstakadaki taşlar gerçek gibi bitişik durur.
-          var slotStep = tileWidth * .955;
-          var contentWidth = (_rackCols * slotStep) + (canonicalBreakCount * groupGap);
-          final rackInset = compact ? 8.0 : 12.0;
-          final startX = compact ? 3.0 : 5.0;
-          if (contentWidth + startX > constraints.maxWidth - rackInset) {
-            final factor = rackContentScale(
-              availableWidth: constraints.maxWidth - rackInset,
-              slotContentWidth: contentWidth,
-              leadingInset: startX,
-            );
+          if (tileWidth * .955 > slotStep) {
+            final factor = (slotStep / (tileWidth * .955)).clamp(.3, 1.0).toDouble();
             tileWidth *= factor;
             tileHeight *= factor;
-            slotStep = tileWidth * .955;
-            groupGap *= factor;
           }
-          // Physical rack slots never recenter as tiles leave the hand. The
-          // player's spatial memory stays intact: five remaining tiles do not
-          // suddenly float in the middle of a metre-wide rack.
 
           _rackTileW = tileWidth;
           _rackTileH = tileHeight.clamp(1.0, constraints.maxHeight).toDouble();
           var gapsBefore = 0;
           final lefts = List<double>.filled(_rackCols, 0);
           for (var col = 0; col < _rackCols; col++) {
-            if (col > 0) {
-              final id = _rackSlots[rowStart + col];
-              if (id != null && _rackGroupStarts.contains(id)) gapsBefore++;
-            }
+            if (gapCols.contains(col)) gapsBefore++;
             lefts[col] = startX + col * slotStep + gapsBefore * groupGap;
           }
 

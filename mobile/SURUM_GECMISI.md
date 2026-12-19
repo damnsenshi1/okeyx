@@ -1,3 +1,8 @@
+OKEYX 1.1.31 (build 385)
+
+• Istaka yerleşimi düzeltildi: üst ve alt sıradaki taşlar artık alt alta tam hizalı duruyor.
+• Istakanın sağ ucu dahil görünen her yuvaya taş sürükleyip bırakabilirsin; ölü alan kalmadı.
+
 OKEYX 1.1.30 (build 384)
 
 • Altının masaya yetmiyorsa kısa bir uyarıyla lobiye dönüp doğrudan altın paketlerine gidersin; lobiye dönünce aynı masaya geri gönderilmezsin.
