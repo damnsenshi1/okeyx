@@ -88,6 +88,8 @@ class _LobbyIntroGateState extends State<LobbyIntroGate> with SingleTickerProvid
           if (s >= 3.2) {
             final inT = Curves.easeOutBack.transform(((s - 3.2) / .55).clamp(0.0, 1.0));
             final outT = ((s - 5.6) / .6).clamp(0.0, 1.0);
+            // Konfeti şeridin ARKASINDA (yazının üstüne düşmesin).
+            children.add(Positioned.fill(child: IgnorePointer(child: CustomPaint(painter: _ConfettiPainter(((s - 3.2) / 3.0).clamp(0.0, 1.0))))));
             children.add(Positioned.fill(
               child: IgnorePointer(
                 child: Opacity(
@@ -96,7 +98,6 @@ class _LobbyIntroGateState extends State<LobbyIntroGate> with SingleTickerProvid
                 ),
               ),
             ));
-            children.add(Positioned.fill(child: IgnorePointer(child: CustomPaint(painter: _ConfettiPainter(((s - 3.2) / 3.0).clamp(0.0, 1.0)))))); 
           }
           return Stack(fit: StackFit.expand, children: children);
         },
@@ -183,6 +184,7 @@ class _WelcomeRibbon extends StatelessWidget {
       width: w,
       child: Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
         Container(
+          width: w,
           padding: const EdgeInsets.symmetric(horizontal: 26, vertical: 14),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(18),
@@ -193,7 +195,7 @@ class _WelcomeRibbon extends StatelessWidget {
           child: ShaderMask(
             blendMode: BlendMode.srcATop,
             shaderCallback: (r) => LinearGradient(begin: Alignment(-1.6 + 3.2 * shine, 0), end: Alignment(-1.0 + 3.2 * shine, 0), colors: const [Color(0x00FFFFFF), Color(0x99FFFFFF), Color(0x00FFFFFF)]).createShader(r),
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.center, children: [
               Text.rich(
                 TextSpan(children: [
                   const TextSpan(text: 'Hoş geldin, ', style: TextStyle(color: Colors.white)),
