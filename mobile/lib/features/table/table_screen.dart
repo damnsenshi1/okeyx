@@ -29,7 +29,6 @@ import '../../widgets/real_rack.dart';
 import '../auth/profile_repository.dart';
 import '../lobby/lobby_api.dart';
 import '../community/player_profile_sheet.dart';
-import '../fun/mascot_poses.dart';
 import 'game_api.dart';
 import 'gift_fx.dart';
 import 'table_extras.dart';
@@ -42,6 +41,8 @@ import '../../widgets/okx_3d.dart';
 import 'meld_grid.dart';
 import 'quick_match_waiting_view.dart';
 import '../../design/store_art.dart';
+import '../../widgets/live_character.dart';
+import '../../widgets/living_pet.dart';
 
 class TableScreen extends StatefulWidget {
   final PlayerProfile profile;
@@ -537,7 +538,25 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     return url.isEmpty || url == 'null' ? null : url;
   }
 
-  Widget? _cosmeticIcon(String id, double size) => switch (id) {
+  /// Koltuktaki canlı karakterin ve evcil dostun o anki tepkisi: sırası gelen
+  /// düşünür, kazanan kutlar, kaybeden üzülür, açmış olan keyiflidir.
+  (CharMood, PetEvent) _seatMood(int seat, Map<String, dynamic> player) {
+    final phase = '${_state['phase']}';
+    if (phase == 'finished' && _state['started'] == true) {
+      final settlement = _map(_state['settlement']);
+      final winners = _list(settlement['winner_seats']).map((e) => _integer(e)).toSet();
+      final ws = _integer(settlement['winner_seat'], fallback: _integer(_state['winner_seat'], fallback: -1));
+      if (ws < 0 && winners.isEmpty) return (CharMood.idle, PetEvent.none);
+      return seat == ws || winners.contains(seat) ? (CharMood.celebrate, PetEvent.win) : (CharMood.sad, PetEvent.lose);
+    }
+    if (_isSeatActive(seat)) return (CharMood.think, PetEvent.turn);
+    if (player['opened'] == true) return (CharMood.happy, PetEvent.none);
+    return (CharMood.idle, PetEvent.none);
+  }
+
+  Widget? _cosmeticIcon(String id, double size, {CharMood mood = CharMood.idle}) => isLiveCharacter(id)
+      ? LiveCharacter(id: id, size: size, mood: mood, reduced: _reducedFx)
+      : switch (id) {
         'avatar_fox' => Icon(Icons.pets_rounded, size: size * .52, color: const Color(0xFFFFD17A)),
         'avatar_samurai' => Icon(Icons.shield_rounded, size: size * .52, color: const Color(0xFFE5E9F4)),
         'avatar_cat' => Icon(Icons.pets_rounded, size: size * .52, color: const Color(0xFFFFF1C7)),
@@ -1557,7 +1576,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
           ring: ring,
           online: online,
           highlight: speaking,
-          child: _cosmeticIcon(cosmetic, size),
+          child: _cosmeticIcon(cosmetic, size, mood: _seatMood(seat, player).$1),
         );
     final framed = okxFrameStyle(_frameOf(player)) != null;
     // Süre halkası ve sayaç çerçevenin ÜSTÜNDE ve dışında çizilir: 3D çerçeve
@@ -1682,16 +1701,14 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
             right: -size * .34,
             bottom: -size * .16,
             child: IgnorePointer(
-              child: Image.asset(
-                mascotPoseAsset(
-                  '${_map(player['pet'])['kind']}',
-                  '${_state['phase']}' == 'finished' && _integer(_state['winner_seat']) == seat
-                      ? 'celebrate'
-                      : '${_map(player['pet'])['mood'] ?? 'happy'}',
-                ),
+              // Canlı dost: nefes alır, kendi poz değiştirir; sıra, galibiyet ve
+              // yenilgiye tepki verir.
+              child: LivingPet(
+                kind: '${_map(player['pet'])['kind']}',
                 height: size * .52,
-                cacheHeight: (size * 1.6).round(),
-                filterQuality: FilterQuality.medium,
+                mood: '${_map(player['pet'])['mood'] ?? 'happy'}',
+                event: _seatMood(seat, player).$2,
+                reduced: _reducedFx,
               ),
             ),
           ),
@@ -6319,7 +6336,9 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
         break;
       default:
         final packAvatar = cosmeticId.startsWith('avatar_') ? storeArt(cosmeticId) : null;
-        child = packAvatar != null
+        child = isLiveCharacter(cosmeticId)
+            ? LiveCharacter(id: cosmeticId, size: size, reduced: _reducedFx)
+            : packAvatar != null
             // Aralık 2026 paketi avatarları (kendi altın çerçeveleri görselin içinde).
             ? Image.asset(packAvatar, width: size, height: size, fit: BoxFit.cover)
             : avatarUrl.isEmpty

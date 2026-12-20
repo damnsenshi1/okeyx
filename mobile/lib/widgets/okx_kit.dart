@@ -1,4 +1,5 @@
 import '../design/store_art.dart';
+import 'live_character.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -724,7 +725,7 @@ class OkxAvatar extends StatelessWidget {
     final colors = _palette[seed % _palette.length];
     final letter = name.trim().isEmpty ? '?' : name.trim().substring(0, 1).toUpperCase();
     final pack = (avatarId ?? '').startsWith('avatar_') ? storeArt(avatarId) : null;
-    final url = pack != null ? null : imageUrl;
+    final url = pack != null || isLiveCharacter(avatarId) ? null : imageUrl;
     final ImageProvider? img = pack != null ? AssetImage(pack) : (url != null && url.isNotEmpty ? NetworkImage(url) : null);
     final inner = Container(
       width: size,
@@ -740,7 +741,9 @@ class OkxAvatar extends StatelessWidget {
       ),
       alignment: Alignment.center,
       child: child ??
-          (img != null
+          (isLiveCharacter(avatarId)
+              ? LiveCharacter(id: avatarId!, size: size, reduced: MediaQuery.maybeDisableAnimationsOf(context) ?? false)
+              : img != null
               ? null
               : Text(letter, style: TextStyle(fontFamily: OkeyXFonts.serif, fontWeight: FontWeight.w700, fontSize: size * .42, color: OkeyXColors.cream))),
     );

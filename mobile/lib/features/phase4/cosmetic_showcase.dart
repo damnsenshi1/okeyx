@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import '../../core/app_theme.dart';
 import '../../core/game_audio.dart';
 import '../../design/store_art.dart';
+import '../../widgets/live_character.dart';
 import '../../widgets/cosmetic_fx.dart' show CosmeticFx;
 import '../../widgets/chat_feed.dart' show chatName, chatFxDecoration, chatFxEmoji;
 import '../../widgets/okx_ds.dart' show OkxFramedAvatar, okxFrameStyle;
@@ -342,6 +343,16 @@ class CosmeticPreview extends StatelessWidget {
           if (art != null) ClipRRect(borderRadius: BorderRadius.circular(8), child: artImg(height * .55)) else Icon(Icons.album_rounded, size: 34, color: accent),
           const SizedBox(height: 2),
           const Text('Lobi müziği + zafer müziği • DİNLE', style: TextStyle(fontSize: 9.5, color: Colors.white54, fontWeight: FontWeight.w700)),
+        ]));
+      case 'avatar' when isLiveCharacter(id):
+        // Canlı karakter önizlemesi: tüm tepkileri sırayla oynar.
+        content = Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Container(
+            decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: accent, width: 2), boxShadow: [BoxShadow(color: accent.withValues(alpha: .35), blurRadius: 14)]),
+            child: LiveCharacter(id: id, size: height * .72, showcase: true),
+          ),
+          const SizedBox(height: 3),
+          const Text('CANLI • tepkileri izle', style: TextStyle(fontSize: 9, fontWeight: FontWeight.w900, color: Colors.white70, letterSpacing: .5)),
         ]));
       default:
         content = Center(child: art != null
