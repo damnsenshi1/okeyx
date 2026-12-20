@@ -7095,7 +7095,10 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
                             : 'OYUNCU';
     final frameId = '${player['profile_frame'] ?? _map(player['loadout'])['frame'] ?? ''}';
     final vip = _integer(player['vip_level']);
-    final avatar = (!empty && !bot) ? SizedBox(width: 66, height: 66, child: Center(child: OkxFramedAvatar(name: rawName, imageUrl: _avatarUrlOf(player), frameId: frameId.isEmpty ? (vip > 0 ? 'frame_vip' : null) : frameId, size: 46, online: connected))) : Container(
+    final avatarId = '${_map(player['loadout'])['avatar'] ?? ''}';
+    final avatar = (!empty && !bot) ? SizedBox(width: 66, height: 66, child: Center(child: OkxFramedAvatar(name: rawName, imageUrl: _avatarUrlOf(player), avatarId: avatarId, frameId: frameId.isEmpty ? (vip > 0 ? 'frame_vip' : null) : frameId, size: 46, online: connected)))
+        // Botun canlı karakteri varsa robot simgesi yerine o görünür.
+        : (!empty && isLiveCharacter(avatarId)) ? SizedBox(width: 66, height: 66, child: Center(child: OkxAvatar(name: rawName, size: 54, child: LiveCharacter(id: avatarId, size: 54, reduced: _reducedFx)))) : Container(
       width: 54,
       height: 54,
       decoration: BoxDecoration(
@@ -8402,6 +8405,14 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
             .toList()
         : const <(String, String, String, String)>[];
 
+    // Sonuç ekranında harf yerine oyuncunun fotoğrafı / avatarı / canlı karakteri.
+    for (final r in rows) {
+      final p = players.firstWhere((x) => _integer(x['seat'], fallback: -1) == _integer(r['seat'], fallback: -2), orElse: () => const <String, dynamic>{});
+      if (p.isEmpty) continue;
+      r['avatar_url'] = _avatarUrlOf(p);
+      r['avatar_id'] = '${_map(p['loadout'])['avatar'] ?? ''}';
+      r['frame_id'] = '${p['profile_frame'] ?? ''}';
+    }
     _resultOpen = true;
     final choice = await showDialog<String>(
       context: context,
@@ -9578,7 +9589,8 @@ class _RoundResultDialogState extends State<_RoundResultDialog> {
     final won = widget.title.contains('KAZANDIN') && (!widget.matchFinished || firstPlace || viewerDelta > 0);
     final placed = !won && widget.matchFinished && myRank > 1 && viewerDelta > 0;
     final lost = !won && !placed && (widget.title.contains('KAYBETTİN') || (widget.matchFinished && viewerDelta < 0));
-    final heroName = '${(won ? mine['name'] : (widget.rows.isNotEmpty ? widget.rows.first['name'] : mine['name'])) ?? 'Oyuncu'}';
+    final heroRow = won ? mine : (widget.rows.isNotEmpty ? widget.rows.first : mine);
+    final heroName = '${heroRow['name'] ?? 'Oyuncu'}';
     final balance = widget.viewerBalance;
     final showCoins = widget.matchFinished && viewerDelta > 0 && balance != null;
     final titleText = won
@@ -9622,7 +9634,7 @@ class _RoundResultDialogState extends State<_RoundResultDialog> {
                             height: compact ? 96 : 120,
                             child: Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
                               if (won) Positioned.fill(child: OkxArt(OkxAssets.laurel, fit: BoxFit.contain, placeholder: const SizedBox.shrink())),
-                              OkxAvatar(name: heroName, size: compact ? 54 : 70, highlight: won),
+                              _resultAvatar(heroRow, heroName, compact ? 54 : 70, highlight: won, mood: CharMood.celebrate),
                               if (won) Positioned(top: -10, child: OkxArt(OkxAssets.sqPrivate, width: 46, height: 36, placeholder: const Icon(Icons.workspace_premium_rounded, size: 26, color: OkeyXColors.gold))),
                             ]),
                           ),
@@ -9780,7 +9792,7 @@ class _RoundResultDialogState extends State<_RoundResultDialog> {
             height: compact ? 92 : 118,
             child: Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
               if (won) Positioned.fill(child: OkxArt(OkxAssets.laurel, fit: BoxFit.contain, placeholder: const SizedBox.shrink())),
-              OkxAvatar(name: heroName, size: compact ? 54 : 70, highlight: won),
+              _resultAvatar(heroRow, heroName, compact ? 54 : 70, highlight: won, mood: CharMood.celebrate),
               if (won) Positioned(top: -12, child: OkxArt(OkxAssets.sqPrivate, width: compact ? 40 : 50, height: compact ? 32 : 40, placeholder: const Icon(Icons.workspace_premium_rounded, size: 28, color: OkeyXColors.gold))),
             ]),
           ),
@@ -9832,6 +9844,21 @@ class _RoundResultDialogState extends State<_RoundResultDialog> {
     3: [Color(0xFFFFD2A6), Color(0xFFD08A4E), Color(0xFF8A4F22)],
   };
 
+  /// Sonuç ekranı avatarı: canlı karakter (kazanan kutlar, kaybeden üzülür),
+  /// paket avatarı, fotoğraf ve profil çerçevesi; hiçbiri yoksa baş harf.
+  Widget _resultAvatar(Map<String, dynamic> row, String name, double size, {bool highlight = false, CharMood mood = CharMood.idle}) {
+    final id = '${row['avatar_id'] ?? ''}';
+    final url = row['avatar_url'] is String ? row['avatar_url'] as String : null;
+    final frame = '${row['frame_id'] ?? ''}';
+    if (isLiveCharacter(id)) {
+      return OkxAvatar(name: name, size: size, highlight: highlight, child: LiveCharacter(id: id, size: size, mood: mood, moodKey: 'result'));
+    }
+    if (frame.isNotEmpty && frame != 'null' && !highlight) {
+      return OkxFramedAvatar(name: name, imageUrl: url, avatarId: id, frameId: frame, size: size);
+    }
+    return OkxAvatar(name: name, imageUrl: url, avatarId: id, size: size, highlight: highlight);
+  }
+
   /// Sıralama satırı: madalyalı kart, sırayla sağdan kayarak gelir; birinci parlar.
   Widget _resultRow(Map<String, dynamic> row, bool compact) {
     final rank = _i(row['rank']);
@@ -9875,7 +9902,7 @@ class _RoundResultDialogState extends State<_RoundResultDialog> {
             child: Text('$rank', style: TextStyle(fontFamily: OkeyXFonts.number, fontSize: compact ? 14 : 16, color: medal == null ? Colors.white70 : const Color(0xFF2A1A05))),
           ),
           const SizedBox(width: 8),
-          OkxAvatar(name: name, size: compact ? 28 : 34, highlight: rank == 1),
+          _resultAvatar(row, name, compact ? 30 : 38, highlight: rank == 1, mood: rank == 1 ? CharMood.celebrate : (widget.matchFinished && delta < 0 ? CharMood.sad : CharMood.happy)),
           const SizedBox(width: 9),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

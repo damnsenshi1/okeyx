@@ -8,7 +8,7 @@ import '../../core/app_theme.dart';
 
 /// Hızlı oyun eşleşme bekleme ekranı (premium: koyu zümrüt + altın). Masa
 /// ortada küçük bir çuha masa, bilgi paneli masanın üstünde koyu cam. Tüm
-/// sahne 1200x560 tuvalde çizilip ekrana sığdırılır.
+/// sahne 1200x640 tuvalde çizilip ekrana sığdırılır.
 class QuickMatchWaitingView extends StatelessWidget {
   const QuickMatchWaitingView({super.key, required this.entryFee, required this.variantLabel, required this.turbo, required this.assisted,
       required this.occupiedCount, required this.botCount, required this.tableReady, required this.fillAtMs, required this.nowMs,
@@ -32,7 +32,7 @@ class QuickMatchWaitingView extends StatelessWidget {
   Widget build(BuildContext context) {
     // Premium bekleme ekranı: koyu zümrüt/altın tasarım dili. Masa ekranın
     // ortasında küçük bir çuha masa; bilgi paneli masanın üstünde yarı saydam
-    // koyu cam. Tüm sahne 1200x560 tuvalde çizilip ekrana sığdırılır.
+    // koyu cam. Tüm sahne 1200x640 tuvalde çizilip ekrana sığdırılır.
     const gold = Color(0xFFE6B450);
     const goldHi = Color(0xFFFFE08A);
     return ColoredBox(
@@ -45,12 +45,13 @@ class QuickMatchWaitingView extends StatelessWidget {
           colors: [Color(0x88072A1D), Color(0xF2030E0A)],
         ))),
         Center(child: LayoutBuilder(builder: (context, constraints) {
-          final width = math.min(constraints.maxWidth, constraints.maxHeight * 2.15);
+          // Tuval 1200x640: üst ve alt koltuk ekrana kenar boşluğuyla sığar.
+          final width = math.min(constraints.maxWidth, constraints.maxHeight * 1200 / 640);
           return SizedBox(width: width, height: constraints.maxHeight,
-            child: FittedBox(fit: BoxFit.contain, child: SizedBox(width: 1200, height: 560,
+            child: FittedBox(fit: BoxFit.contain, child: SizedBox(width: 1200, height: 640,
               child: Stack(clipBehavior: Clip.none, children: [
                 // Masa: altın kenarlı ahşap çerçeve + yeşil çuha (eski hâlinden belirgin küçük).
-                Positioned(left: 300, right: 300, top: 100, bottom: 140, child: Container(
+                Positioned(left: 300, right: 300, top: 140, bottom: 170, child: Container(
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(170),
                     gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter,
@@ -69,7 +70,7 @@ class QuickMatchWaitingView extends StatelessWidget {
                   )),
                 )),
                 // Bilgi paneli (masanın üstünde koyu cam).
-                Positioned(left: 370, right: 370, top: 140, child: Container(
+                Positioned(left: 370, right: 370, top: 180, child: Container(
                   padding: const EdgeInsets.fromLTRB(24, 16, 24, 16),
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(24),
@@ -111,10 +112,10 @@ class QuickMatchWaitingView extends StatelessWidget {
                       style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Color(0xFF8FB5A3))),
                   ]),
                 )),
-                Positioned(left: 545, top: 0, child: top),
-                Positioned(left: 170, top: 185, child: left),
-                Positioned(right: 170, top: 185, child: right),
-                Positioned(left: 545, bottom: 0, child: bottom),
+                Positioned(left: 545, top: 22, child: top),
+                Positioned(left: 170, top: 230, child: left),
+                Positioned(right: 170, top: 230, child: right),
+                Positioned(left: 545, bottom: 18, child: bottom),
                 Positioned(right: 40, top: 22, child: GestureDetector(
                   onTap: onCancel,
                   child: Container(padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
