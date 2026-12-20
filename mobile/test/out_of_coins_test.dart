@@ -27,4 +27,15 @@ void main() {
     expect(tableOutOfCoins(st(required: 0)), isFalse);
     expect(tableOutOfCoins({'phase': 'waiting', 'required_balance': 1000}), isFalse);
   });
+
+  // Sahip bildirimi 20.12.2026: "param var, menüye basıyorum altının yok diyor".
+  test('maç sonu MENÜ altın kontrolü yapmaz, yalnız TEKRAR OYNA yapar', () {
+    final poor = st(phase: 'finished', finished: true);
+    expect(matchEndNeedsCoins('menu', poor, 10), isFalse);
+    expect(matchEndNeedsCoins(null, poor, 10), isFalse);
+    expect(matchEndNeedsCoins('rematch', poor, null), isTrue);
+    final rich = st(phase: 'finished', finished: true, chips: 29400000000, required: 50000000);
+    expect(matchEndNeedsCoins('rematch', rich, 29400000000), isFalse);
+    expect(matchEndNeedsCoins('rematch', rich, 10), isTrue);
+  });
 }

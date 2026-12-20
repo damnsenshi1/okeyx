@@ -31,6 +31,7 @@ import '../lobby/lobby_api.dart';
 import '../community/player_profile_sheet.dart';
 import 'game_api.dart';
 import 'gift_fx.dart';
+import 'gift_reaction.dart';
 import 'table_extras.dart';
 import 'series_score.dart';
 import 'table_fx.dart';
@@ -134,6 +135,8 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
   String? _giftEventId;
   int? _impactSeat;
   final Map<int, GlobalKey> _avatarKeys = {};
+  // Bekleme odasındaki koltuk avatarları (hediye oraya uçsun diye ayrı anahtar).
+  final Map<int, GlobalKey> _waitingAvatarKeys = {};
   bool _reactionsPrimed = false;
   int _canakSeenAt = -1;
   Map<String, dynamic>? _canakBreak;
@@ -545,8 +548,8 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     // Hediye tepkisi önce gelir: yumruk/domates gibi atılanlarda acıyla sarsılır,
     // çiçek/ikram gibi güzel hediyelerde sevinir (≈2,6 sn).
     final hit = _seatHits[seat];
-    if (hit != null && DateTime.now().millisecondsSinceEpoch - hit.$1 < 2600) {
-      return hit.$2 ? (CharMood.hurt, PetEvent.surprised) : (CharMood.love, PetEvent.win);
+    if (hit != null && DateTime.now().millisecondsSinceEpoch - hit.$1 < _giftReactMs) {
+      return giftReactionMood(hit.$2);
     }
     final phase = '${_state['phase']}';
     if (phase == 'finished' && _state['started'] == true) {
@@ -1600,20 +1603,16 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
         : avatar(null);
     // Hediye darbesi: fotoğraflı/karakterli her avatar kısa bir sarsılma yapar.
     final hitKey = _seatHits[seat]?.$3;
-    final hitBad = _seatHits[seat]?.$2 ?? false;
+    final hitKind = _seatHits[seat]?.$2 ?? GiftReaction.happy;
+    // Hediyeye göre ayrı hareket: darbede sarsılma, bombada savrulma, domateste
+    // ezilme, kokuda geri çekilme, sevgide kalp atışı, kutlamada zıplayıp dönme.
     final shaken = hitKey == null || _reducedFx
         ? core
         : TweenAnimationBuilder<double>(
             key: ValueKey('hit-$hitKey'),
             tween: Tween(begin: 0, end: 1),
-            duration: const Duration(milliseconds: 900),
-            builder: (context, v, child) {
-              final d = (1 - v);
-              return Transform.translate(
-                offset: Offset(hitBad ? math.sin(v * 44) * size * .07 * d : 0, hitBad ? 0 : -math.sin(v * math.pi) * size * .12),
-                child: Transform.scale(scale: hitBad ? 1 - .08 * math.sin(v * math.pi) : 1 + .08 * math.sin(v * math.pi), child: child),
-              );
-            },
+            duration: Duration(milliseconds: giftReactionMotionMs(hitKind)),
+            builder: (context, v, child) => giftReactionTransform(hitKind, v, size, child!),
             child: core,
           );
     final timerLayer = !active
@@ -2643,14 +2642,17 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
   /// haritasındaki yaklaşık konuma düşer.
   Offset _giftAnchor(int? seat, Size size, BuildContext overlayContext) {
     if (seat != null && seat >= 0) {
-      try {
-        final avatar = _avatarKeys[seat]?.currentContext?.findRenderObject();
-        final overlay = overlayContext.findRenderObject();
-        if (avatar is RenderBox && overlay is RenderBox && avatar.hasSize && overlay.hasSize && avatar.attached && overlay.attached) {
-          final global = avatar.localToGlobal(avatar.size.center(Offset.zero));
-          return overlay.globalToLocal(global);
-        }
-      } catch (_) {}
+      // Önce bekleme odası koltuğu (açıksa), sonra masadaki avatar.
+      for (final key in [_waitingAvatarKeys[seat], _avatarKeys[seat]]) {
+        try {
+          final avatar = key?.currentContext?.findRenderObject();
+          final overlay = overlayContext.findRenderObject();
+          if (avatar is RenderBox && overlay is RenderBox && avatar.hasSize && overlay.hasSize && avatar.attached && overlay.attached) {
+            final global = avatar.localToGlobal(avatar.size.center(Offset.zero));
+            return overlay.globalToLocal(global);
+          }
+        } catch (_) {}
+      }
     }
     return _reactionAnchor(seat, size);
   }
@@ -3440,7 +3442,9 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
 
   final List<Map<String, dynamic>> _giftQueue = <Map<String, dynamic>>[];
   /// Koltuğa gelen son hediye: (zaman ms, atılan/kötü mü, olay kimliği).
-  final Map<int, (int, bool, String)> _seatHits = <int, (int, bool, String)>{};
+  /// Koltuğa gelen son hediye: (zaman ms, tepki türü, sohbet id).
+  final Map<int, (int, GiftReaction, String)> _seatHits = <int, (int, GiftReaction, String)>{};
+  static const int _giftReactMs = 3400;
   String _lastQueuedGiftId = '';
   // Oynatılan/kuyruğa alınan her hediye ayrı ayrı izlenir: tek bir "son id"
   // işaretçisi, araya giren başka oyuncunun hediyesini atlatıyordu.
@@ -3496,6 +3500,14 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
         _giftEventId = chatId;
         _giftId = def?.id ?? giftId;
         _giftKind = giftName;
+        // Hedefli her hediye (büyükler dahil) hedefteki karakteri kendine göre tepki verdirir.
+        if (def != null && toSeatRaw != null && toSeatRaw >= 0) {
+          final reactSeat = toSeatRaw;
+          _seatHits[reactSeat] = (DateTime.now().millisecondsSinceEpoch, giftReactionFor(def.id, def.style), chatId);
+          Future<void>.delayed(const Duration(milliseconds: _giftReactMs + 100), () {
+            if (mounted && _seatHits[reactSeat]?.$3 == chatId) setState(() => _seatHits.remove(reactSeat));
+          });
+        }
         if (def != null && def.style == 'big') {
           final toName = toSeatRaw == null || toSeatRaw < 0 ? '' : '${newest['to_name'] ?? ''}';
           _bigGift = _BigGift(def.id, def.name, '${newest['name'] ?? 'Oyuncu'}', toName, chatId, def.id);
@@ -3504,11 +3516,6 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
           });
         } else if (def != null && toSeatRaw != null && toSeatRaw >= 0) {
           final stickSeat = toSeatRaw;
-          // Canlı karakter/dost tepkisi (atılan hediye = darbe).
-          _seatHits[stickSeat] = (DateTime.now().millisecondsSinceEpoch, def.style == 'stick', chatId);
-          Future<void>.delayed(const Duration(milliseconds: 2700), () {
-            if (mounted && _seatHits[stickSeat]?.$3 == chatId) setState(() => _seatHits.remove(stickSeat));
-          });
           final nowSec = DateTime.now().millisecondsSinceEpoch ~/ 1000;
           // İz/rozet: yüze atılanların izi 5 sn sonra silinir, ikramlar 5 dk (sunucuyla aynı).
           _localTraces.putIfAbsent(stickSeat, () => <String, int>{})[def.id] = nowSec + (def.style == 'stick' ? 5 : 300);
@@ -4742,7 +4749,19 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
 
           _rackTileW = tileWidth;
           _rackTileH = tileHeight.clamp(1.0, constraints.maxHeight).toDouble();
-          final lefts = List<double>.generate(_rackCols, (col) => startX + col * slotStep);
+          // Sahip geri bildirimi (20.12.2026, 2. tur): perler arasındaki boş yuva
+          // bir taş genişliğinde olunca boşluk "devasa" görünüyordu. İki dolu yuva
+          // arasındaki tek boş yuva (grup ayracı) dar çizilir; taş boyu değişmez.
+          // Bırakma hedefleri gerçek yuva kutularından ölçüldüğü için sürükleme
+          // doğru yuvayı bulmaya devam eder.
+          bool filled(int col) => col >= 0 && col < _rackCols && _rackSlots[rowStart + col] != null;
+          final widths = List<double>.generate(_rackCols, (col) => !filled(col) && filled(col - 1) && filled(col + 1) ? slotStep * .38 : slotStep);
+          final lefts = <double>[];
+          var x = startX;
+          for (var col = 0; col < _rackCols; col++) {
+            lefts.add(x);
+            x += widths[col];
+          }
 
           return SizedBox(
             width: constraints.maxWidth,
@@ -4754,7 +4773,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
                   Positioned(
                     left: lefts[col],
                     top: 0,
-                    width: slotStep,
+                    width: widths[col],
                     height: constraints.maxHeight,
                     child: _rackSlotTarget(
                       rowStart + col,
@@ -7172,9 +7191,14 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     final frameId = '${player['profile_frame'] ?? _map(player['loadout'])['frame'] ?? ''}';
     final vip = _integer(player['vip_level']);
     final avatarId = '${_map(player['loadout'])['avatar'] ?? ''}';
-    final avatar = (!empty && !bot) ? SizedBox(width: 66, height: 66, child: Center(child: OkxFramedAvatar(name: rawName, imageUrl: _avatarUrlOf(player), avatarId: avatarId, frameId: frameId.isEmpty ? (vip > 0 ? 'frame_vip' : null) : frameId, size: 46, online: connected)))
+    // Bekleme odasında da hediye hedef koltuğa uçar ve karakter tepki verir
+    // (sahip bildirimi 20.12.2026: su balonu AYAR düğmesine düşüyordu).
+    final waitingHit = empty || seat < 0 ? null : _seatHits[seat];
+    final waitingLive = waitingHit != null && DateTime.now().millisecondsSinceEpoch - waitingHit.$1 < _giftReactMs;
+    final waitingMood = waitingLive ? giftReactionMood(waitingHit!.$2).$1 : CharMood.idle;
+    final avatarCore = (!empty && !bot) ? SizedBox(width: 66, height: 66, child: Center(child: OkxFramedAvatar(name: rawName, imageUrl: _avatarUrlOf(player), avatarId: avatarId, frameId: frameId.isEmpty ? (vip > 0 ? 'frame_vip' : null) : frameId, size: 46, online: connected)))
         // Botun canlı karakteri varsa robot simgesi yerine o görünür.
-        : (!empty && isLiveCharacter(avatarId)) ? SizedBox(width: 66, height: 66, child: Center(child: OkxAvatar(name: rawName, size: 54, child: LiveCharacter(id: avatarId, size: 54, reduced: _reducedFx)))) : Container(
+        : (!empty && isLiveCharacter(avatarId)) ? SizedBox(width: 66, height: 66, child: Center(child: OkxAvatar(name: rawName, size: 54, child: LiveCharacter(id: avatarId, size: 54, mood: waitingMood, moodKey: waitingHit?.$3, reduced: _reducedFx)))) : Container(
       width: 54,
       height: 54,
       decoration: BoxDecoration(
@@ -7190,6 +7214,16 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
               ? Icon(Icons.smart_toy_rounded, size: 24, color: teamColor)
               : null,
     );
+    final keyed = seat < 0 || empty ? avatarCore : KeyedSubtree(key: _waitingAvatarKeys.putIfAbsent(seat, () => GlobalKey()), child: avatarCore);
+    final avatar = !waitingLive || _reducedFx
+        ? keyed
+        : TweenAnimationBuilder<double>(
+            key: ValueKey('wait-hit-${waitingHit!.$3}'),
+            tween: Tween(begin: 0, end: 1),
+            duration: Duration(milliseconds: giftReactionMotionMs(waitingHit!.$2)),
+            builder: (context, v, child) => giftReactionTransform(waitingHit!.$2, v, 54, child!),
+            child: keyed,
+          );
     final card = SizedBox(
       width: 110,
       child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -7765,14 +7799,16 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     _outOfCoinsShown = true;
     final required = _integer(st['required_balance']);
     final chips = _integer(st['viewer_chips']);
+    final turbo = st['turbo'] == true;
+    final stake = _integer(st['entry_fee']);
     unawaited(GameAudio.sfx('lose', enabled: _soundEnabled, volume: .5));
-    await showDialog<void>(
+    // Seçim oyuncunun: dokunmazsa 8 sn sonra lobiye döner (mağazaya zorlamaz).
+    final pick = await showDialog<String>(
       context: context,
       barrierDismissible: false,
       builder: (dialogContext) {
-        // Oyuncu dokunmasa da 4 sn sonra kendiliğinden geçer.
-        Future<void>.delayed(const Duration(seconds: 4), () {
-          if (Navigator.of(dialogContext).canPop()) Navigator.of(dialogContext).pop();
+        Future<void>.delayed(const Duration(seconds: 8), () {
+          if (Navigator.of(dialogContext).canPop()) Navigator.of(dialogContext).pop('lobby');
         });
         // Premium "altın yetmiyor" ekranı: gereken / bakiye kartları, eksik
         // miktar çubuğu, 4 sn geri sayım halkası ve altın paketleri düğmesi.
@@ -7823,7 +7859,13 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
                       child: const Text('ALTININ YETMİYOR', style: TextStyle(fontFamily: OkeyXFonts.number, fontSize: 22, color: Colors.white, letterSpacing: 1.2)),
                     ),
                     const SizedBox(height: 4),
-                    const Text('Bu masada oynamaya devam etmek için biraz daha altın gerekiyor.', textAlign: TextAlign.center, style: TextStyle(color: Colors.white70, fontWeight: FontWeight.w700, fontSize: 12.5)),
+                    Text(
+                      turbo
+                          ? 'Turbo masada yeni maça başlamak için bakiyenin masa bedelinin (${okxFormat(stake)}) 10 katı olması gerekir.'
+                          : 'Bu masada yeni maça başlamak için biraz daha altın gerekiyor.',
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(color: Colors.white70, fontWeight: FontWeight.w700, fontSize: 12.5),
+                    ),
                     const SizedBox(height: 12),
                     Row(children: [stat('MASA İÇİN GEREKEN', required, const Color(0xFFFFD166)), const SizedBox(width: 8), stat('SENİN BAKİYEN', chips, const Color(0xFFFF8B9D))]),
                     const SizedBox(height: 10),
@@ -7837,20 +7879,30 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
                     const SizedBox(height: 5),
                     Text('Eksik: ${okxFormat(missing)} altın', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w900, color: Color(0xFFFFD166))),
                     const SizedBox(height: 12),
-                    SizedBox(
-                      width: double.infinity,
-                      child: FilledButton.icon(
-                        style: FilledButton.styleFrom(backgroundColor: OkeyXColors.gold, foregroundColor: const Color(0xFF2A1A05), padding: const EdgeInsets.symmetric(vertical: 12), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
-                        onPressed: () => Navigator.of(dialogContext).pop(),
-                        icon: const Icon(Icons.storefront_rounded),
-                        label: const Text('ALTIN PAKETLERİNE GİT', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: .6)),
+                    Row(children: [
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: const BorderSide(color: Color(0x88FFE3A0)), padding: const EdgeInsets.symmetric(vertical: 12), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
+                          onPressed: () => Navigator.of(dialogContext).pop('lobby'),
+                          icon: const Icon(Icons.home_rounded, size: 18),
+                          label: const Text('LOBİYE DÖN', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: .4)),
+                        ),
                       ),
-                    ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: FilledButton.icon(
+                          style: FilledButton.styleFrom(backgroundColor: OkeyXColors.gold, foregroundColor: const Color(0xFF2A1A05), padding: const EdgeInsets.symmetric(vertical: 12), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
+                          onPressed: () => Navigator.of(dialogContext).pop('store'),
+                          icon: const Icon(Icons.storefront_rounded, size: 18),
+                          label: const Text('ALTIN AL', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: .4)),
+                        ),
+                      ),
+                    ]),
                     const SizedBox(height: 6),
                     TweenAnimationBuilder<double>(
                       tween: Tween(begin: 1, end: 0),
-                      duration: const Duration(seconds: 4),
-                      builder: (context, v, _) => Text('${(v * 4).ceil()} sn içinde mağazaya geçiliyor', style: const TextStyle(fontSize: 10.5, color: Colors.white54, fontWeight: FontWeight.w800)),
+                      duration: const Duration(seconds: 8),
+                      builder: (context, v, _) => Text('${(v * 8).ceil()} sn içinde lobiye dönülüyor', style: const TextStyle(fontSize: 10.5, color: Colors.white54, fontWeight: FontWeight.w800)),
                     ),
                   ]),
                 ),
@@ -7860,7 +7912,12 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
         );
       },
     );
-    await _leaveForStore(force: true);
+    if (pick == 'store') {
+      await _leaveForStore(force: true);
+    } else {
+      try { await _api.leave(); } catch (_) {}
+      await _closeTable('lobby');
+    }
   }
 
   void _showAccountLinkRequired() {
@@ -8605,9 +8662,11 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       }
       return;
     }
-    if (tableOutOfCoins(_state) || (viewerSettlement['balance_after'] != null && _integer(viewerSettlement['balance_after']) < _integer(_state['required_balance']))) {
-      // Altını bu masaya yetmiyor: tekrar oyna / bekleme odası yerine masadan
-      // çıkar ve altın paketlerine götür.
+    // MENÜ her zaman lobiye götürür (sahip bildirimi 20.12.2026: "param var,
+    // menüye basıyorum altının yok diyor"). Altın kontrolü yalnız TEKRAR
+    // OYNA / bekleme odası için yapılır.
+    if (matchEndNeedsCoins(choice, _state, viewerSettlement['balance_after'] == null ? null : _integer(viewerSettlement['balance_after']))) {
+      // Altını bu masada yeni maça yetmiyor: nedenini göster, seçimi oyuncuya bırak.
       _shownRoundKey = null;
       await _outOfCoins({..._state, if (viewerSettlement['balance_after'] != null) 'viewer_chips': viewerSettlement['balance_after']});
       return;
@@ -9255,7 +9314,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       return;
     }
     if (active && turbo) {
-      _tableNotice('Turbo maç bitmeden çıkılamaz. Uygulamayı kapatırsan yerine bot oynar ve sonuç hesabına yazılır; döndüğünde ne olduğunu görürsün.');
+      _tableNotice('Turbo maçta masadan çıkılamaz. Uygulamayı kapatırsan yerine bot oynar; el bitince masadan çıkarılırsın ve maç sonucu hesabına yazılır.');
       unawaited(GameAudio.sfx('warning', enabled: _soundEnabled, volume: .52));
       return;
     }
@@ -12131,6 +12190,15 @@ class _FlashCountState extends State<_FlashCount> with SingleTickerProviderState
           );
         },
       );
+}
+
+/// Maç sonu seçiminden sonra "altın yetmiyor" ekranı gerekir mi? MENÜ her
+/// zaman doğrudan lobiye gider; yalnız TEKRAR OYNA bakiyeye bakar.
+bool matchEndNeedsCoins(String? choice, Map<String, dynamic> st, int? balanceAfter) {
+  if (choice != 'rematch') return false;
+  if (tableOutOfCoins(st)) return true;
+  final required = int.tryParse('${st['required_balance'] ?? ''}') ?? 0;
+  return balanceAfter != null && required > 0 && balanceAfter < required;
 }
 
 /// Masadaki oyuncunun bu masa için altını yetmiyor mu (maç dışında)?

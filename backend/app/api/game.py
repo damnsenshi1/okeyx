@@ -1822,6 +1822,8 @@ def reconnect_game(body:ReconnectIn):
         seat=next((s for s,pid in meta.get('player_ids',{}).items() if pid==body.player_id),None)
         if seat is None:continue
         if body.player_id in (meta.get('departed_ids') or set()):continue
+        # Turbo maçta el sonunda kopuk diye çıkarılan oyuncu maç sürerken geri çekilmez.
+        if body.player_id in (meta.get('turbo_dropped_ids') or set()) and not room.state.match_finished:continue
         if room.state.match_finished:
             if body.player_id not in meta.setdefault('finish_notified',set()):
                 finished.append((meta.get('created_at',0),room_id,meta))
@@ -1991,6 +1993,27 @@ async def _execute_action(room_id:str,body:ActionIn):
     # Yayın arka planda: hamlenin cevabı yavaş bir oyuncunun soketini beklemez.
     _spawn_broadcast(room_id)
     return response
+
+def _drop_turbo_disconnected(room_id:str)->bool:
+    """Turbo maçta el bitince bağlantısı kopuk (45 sn'den uzun) oyuncu masadan
+    çıkarılır (sahip kararı 20.12.2026: "turbo oyunda masadan çıkma olmasın,
+    el bitince bağlantısı yoksa çıkarılsın"). Koltuğu bot oynamaya devam eder;
+    oyuncu maçın hesaplaşmasında kalır (kural ve ekonomi değişmez), yalnız
+    uygulamayı açınca bu masaya geri çekilmez, lobiye düşer. Maç bitince
+    sonucu yine bildirilir."""
+    r=ROOMS.get(room_id);m=ROOM_META.get(room_id)
+    if not r or not m or not r.state.turbo:return False
+    dropped=m.setdefault('turbo_dropped_ids',set());changed=False
+    for seat,pid in list(m.get('player_ids',{}).items()):
+        if not pid or pid in dropped or m.get('connected',{}).get(seat,False):continue
+        disc=m.get('disconnect_at',{}).get(seat)
+        if not disc or _now()-float(disc)<DISCONNECT_GRACE_SECONDS:continue
+        dropped.add(pid)
+        p=r.state.player(seat)
+        if not p.bot:r.takeover_by_bot(seat,'afk')
+        _announce_leave(m,str(p.name or 'Oyuncu'),bot=True)
+        changed=True
+    return changed
 
 def _reset_seats_for_waiting(room_id:str,actor:int|None=None)->None:
     """Maç sonu bekleme odası: hazırlar sıfırlanır, bağlantısı kopan ya da
@@ -2554,6 +2577,7 @@ async def room_watchdog():
                 # oynar; maç sonunda hesaplaşmaya o da sonucuna göre katılır.
                 if room.state.started and room.state.phase=='finished' and not room.state.match_finished:
                     fin=m.get('hand_finished_at')
+                    if room.state.turbo and _drop_turbo_disconnected(rid):changed=True
                     if not fin:
                         m['hand_finished_at']=now
                     elif now-float(fin)>=NEXT_HAND_AUTO_SECONDS:
