@@ -14,7 +14,8 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
-enum CharMood { idle, think, happy, celebrate, sad, surprised, love }
+/// [hurt]: masada kendisine yumruk/domates gibi "atılan" hediye geldi.
+enum CharMood { idle, think, happy, celebrate, sad, surprised, love, hurt }
 
 enum _Hair { short, quiff, slick, long, bald }
 
@@ -114,7 +115,29 @@ const Map<String, LiveCharacterSpec> kLiveCharacters = {
   ),
 };
 
-bool isLiveCharacter(String? id) => id != null && kLiveCharacters.containsKey(id);
+bool isLiveCharacter(String? id) => id != null && (kLiveCharacters.containsKey(id) || kArtCharacters.containsKey(id));
+
+/// Resimli canlı karakterler (sahibin gönderdiği ifade setleri). Her ruh hâli
+/// ayrı bir çizim; geçişler yumuşak, üstüne nefes/zıplama/sarsılma hareketi.
+const Map<String, String> kArtCharacters = {
+  'avatar_canli_leyla': 'leyla',
+  'avatar_canli_can': 'can',
+};
+
+String artCharacterAsset(String id, CharMood mood) {
+  final who = kArtCharacters[id] ?? 'leyla';
+  final m = switch (mood) {
+    CharMood.idle => 'idle',
+    CharMood.happy => 'happy',
+    CharMood.celebrate => 'celebrate',
+    CharMood.think => 'think',
+    CharMood.surprised => 'surprised',
+    CharMood.sad => 'sad',
+    CharMood.love => 'love',
+    CharMood.hurt => 'angry',
+  };
+  return 'assets/store/chars/char_${who}_$m.webp';
+}
 
 /// Daire içine sığan canlı karakter. [moodKey] değişince tepki yeniden oynar.
 class LiveCharacter extends StatefulWidget {
@@ -202,12 +225,26 @@ class _LiveCharacterState extends State<LiveCharacter> with SingleTickerProvider
 
   CharMood _moodAt(double t) {
     if (!widget.showcase) return widget.mood;
-    const cycle = [CharMood.idle, CharMood.happy, CharMood.think, CharMood.celebrate, CharMood.surprised, CharMood.love, CharMood.sad];
+    const cycle = [CharMood.idle, CharMood.happy, CharMood.think, CharMood.celebrate, CharMood.surprised, CharMood.love, CharMood.hurt, CharMood.sad];
     return cycle[(t / 2.4).floor() % cycle.length];
   }
 
   @override
   Widget build(BuildContext context) {
+    if (kArtCharacters.containsKey(widget.id)) {
+      return RepaintBoundary(
+        child: SizedBox(
+          width: widget.size,
+          height: widget.size,
+          child: ClipOval(
+            child: ValueListenableBuilder<double>(
+              valueListenable: _time,
+              builder: (context, t, _) => _ArtCharacterFrame(id: widget.id, mood: _moodAt(t), t: t, since: (t - (widget.showcase ? (t ~/ 2.4) * 2.4 : _moodStart)).clamp(0.0, 999.0), seed: _seed, still: widget.reduced, size: widget.size),
+            ),
+          ),
+        ),
+      );
+    }
     final spec = kLiveCharacters[widget.id] ?? kLiveCharacters.values.first;
     return RepaintBoundary(
       child: SizedBox(
@@ -288,6 +325,13 @@ class _CharacterPainter extends CustomPainter {
       case CharMood.happy:
       case CharMood.love:
         headTilt = still ? .04 : math.sin(t * 2.2) * .07;
+      case CharMood.hurt:
+        // Darbe: baş sağa sola sarsılır, sönümlenir.
+        final decay = (1 - since / 1.4).clamp(0.0, 1.0);
+        headTilt = still ? .06 : math.sin(since * 38) * .16 * decay;
+        bounce = still ? 0 : 1.5 * decay;
+        lookX = 0;
+        lookY = .3;
       case CharMood.idle:
         break;
     }
@@ -324,6 +368,7 @@ class _CharacterPainter extends CustomPainter {
     if (mood == CharMood.celebrate) _confetti(canvas, since);
     if (mood == CharMood.think) _thinkDots(canvas, t);
     if (mood == CharMood.sad) _tear(canvas, since, headDy);
+    if (mood == CharMood.hurt) _dizzy(canvas, since, headDy);
 
     canvas.restore();
   }
@@ -521,6 +566,16 @@ class _CharacterPainter extends CustomPainter {
         if (spec.female) _lashes(canvas, c, sx, closed: true);
         continue;
       }
+      if (mood == CharMood.hurt) {
+        final pe = Paint()
+          ..color = dark
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.5
+          ..strokeCap = StrokeCap.round;
+        // ">" ve "<" sıkılmış gözler
+        canvas.drawPath(Path()..moveTo(c.dx - sx * 3, c.dy - 2.4)..lineTo(c.dx + sx * 2, c.dy)..lineTo(c.dx - sx * 3, c.dy + 2.4), pe);
+        continue;
+      }
       final wide = mood == CharMood.surprised ? 1.25 : 1.0;
       final rx = (spec.female ? 3.5 : 3.2) * wide;
       final ry = (spec.female ? 3.3 : 2.8) * wide * (1 - blink * .92);
@@ -569,6 +624,7 @@ class _CharacterPainter extends CustomPainter {
       var innerY = 0.0, outerY = 0.0, archY = -1.3;
       switch (mood) {
         case CharMood.sad:
+        case CharMood.hurt:
           innerY = -2.2;
           outerY = .8;
           archY = -.4;
@@ -630,6 +686,13 @@ class _CharacterPainter extends CustomPainter {
       case CharMood.think:
         // yana kaymış düşünceli ağız
         canvas.drawPath(Path()..moveTo(c.dx - 2, c.dy + .6)..quadraticBezierTo(c.dx + 1.5, c.dy + .2, c.dx + 4.5, c.dy - .8), stroke);
+      case CharMood.hurt:
+        // "Ah!" zikzak ağız
+        final z = Path()..moveTo(c.dx - 4.5, c.dy + 1.2);
+        for (var i = 1; i <= 6; i++) {
+          z.lineTo(c.dx - 4.5 + i * 1.5, c.dy + (i.isOdd ? -.6 : 1.4));
+        }
+        canvas.drawPath(z, stroke);
       case CharMood.idle:
         canvas.drawPath(Path()..moveTo(c.dx - 4, c.dy)..quadraticBezierTo(c.dx, c.dy + 2.2, c.dx + 4, c.dy), stroke);
     }
@@ -875,8 +938,101 @@ class _CharacterPainter extends CustomPainter {
     );
   }
 
+  void _dizzy(Canvas canvas, double since, double headDy) {
+    // Başın üstünde dönen yıldızlar ve darbe parlaması.
+    final flash = (1 - since / .35).clamp(0.0, 1.0);
+    if (flash > 0) canvas.drawCircle(Offset(50, 40 + headDy), 30 + (1 - flash) * 12, Paint()..color = Colors.white.withValues(alpha: .35 * flash));
+    for (var i = 0; i < 3; i++) {
+      final a = since * 5 + i * math.pi * 2 / 3;
+      final p = Offset(50 + math.cos(a) * 16, 17 + headDy + math.sin(a) * 4);
+      _star(canvas, p, 2.6, const Color(0xFFFFD166));
+    }
+  }
+
+  void _star(Canvas canvas, Offset c, double r, Color color) {
+    final path = Path();
+    for (var i = 0; i < 10; i++) {
+      final rr = i.isEven ? r : r * .45;
+      final a = -math.pi / 2 + i * math.pi / 5;
+      final pt = c + Offset(math.cos(a) * rr, math.sin(a) * rr);
+      if (i == 0) {
+        path.moveTo(pt.dx, pt.dy);
+      } else {
+        path.lineTo(pt.dx, pt.dy);
+      }
+    }
+    canvas.drawPath(path..close(), Paint()..color = color);
+  }
+
   static double lerp(double a, double b, double t) => a + (b - a) * t;
 
   @override
   bool shouldRepaint(covariant _CharacterPainter old) => old.spec != spec || old.still != still;
+}
+
+
+/// Resimli karakter karesi: ruh hâline göre çizim (yumuşak geçiş), nefes,
+/// kutlamada zıplama, darbede sarsılma + parlama, şaşkınlıkta sıçrama.
+class _ArtCharacterFrame extends StatelessWidget {
+  final String id;
+  final CharMood mood;
+  final double t;
+  final double since;
+  final int seed;
+  final bool still;
+  final double size;
+  const _ArtCharacterFrame({required this.id, required this.mood, required this.t, required this.since, required this.seed, required this.still, required this.size});
+
+  @override
+  Widget build(BuildContext context) {
+    final ph = (seed % 100) / 100 * math.pi * 2;
+    final breath = still ? 0.0 : math.sin(t * 2 * math.pi / 3.4 + ph);
+    var dx = 0.0, dy = -breath * size * .012, rot = 0.0, scale = 1.0 + breath * .008;
+    switch (mood) {
+      case CharMood.celebrate:
+        dy -= still ? 0 : (math.sin(since * math.pi * 2 * 1.5)).abs() * size * .07;
+        rot = still ? 0 : math.sin(since * 6) * .05;
+      case CharMood.hurt:
+        final decay = (1 - since / 1.3).clamp(0.0, 1.0);
+        dx = still ? 0 : math.sin(since * 42) * size * .06 * decay;
+        rot = still ? 0 : math.sin(since * 30) * .08 * decay;
+      case CharMood.surprised:
+        dy -= size * .05 * (1 - (since / .45).clamp(0.0, 1.0));
+        scale += .05 * (1 - (since / .45).clamp(0.0, 1.0));
+      case CharMood.love:
+      case CharMood.happy:
+        rot = still ? 0 : math.sin(t * 2.2) * .035;
+      case CharMood.think:
+        rot = .03;
+      case CharMood.sad:
+        dy += size * .03;
+      case CharMood.idle:
+        rot = still ? 0 : math.sin(t * .8 + ph) * .02;
+    }
+    final bg = switch (mood) {
+      CharMood.celebrate || CharMood.happy || CharMood.love => const [Color(0xFF8A2B4E), Color(0xFF2A0F2E)],
+      CharMood.hurt => const [Color(0xFF8A2020), Color(0xFF2A0808)],
+      CharMood.sad => const [Color(0xFF2F4A7A), Color(0xFF0E1630)],
+      _ => const [Color(0xFF1F6B4F), Color(0xFF0A2A1E)],
+    };
+    final flash = mood == CharMood.hurt ? (1 - since / .3).clamp(0.0, 1.0) : 0.0;
+    return Stack(fit: StackFit.expand, children: [
+      DecoratedBox(decoration: BoxDecoration(gradient: RadialGradient(center: const Alignment(0, -.3), radius: .95, colors: bg))),
+      Transform.translate(
+        offset: Offset(dx, dy + size * .04),
+        child: Transform.rotate(
+          angle: rot,
+          child: Transform.scale(
+            scale: scale * 1.08,
+            alignment: Alignment.bottomCenter,
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 220),
+              child: Image.asset(artCharacterAsset(id, mood), key: ValueKey(mood), fit: BoxFit.cover, alignment: Alignment.topCenter, filterQuality: FilterQuality.medium, gaplessPlayback: true, cacheWidth: (size * 3).round()),
+            ),
+          ),
+        ),
+      ),
+      if (flash > 0) ColoredBox(color: Colors.white.withValues(alpha: .45 * flash)),
+    ]);
+  }
 }

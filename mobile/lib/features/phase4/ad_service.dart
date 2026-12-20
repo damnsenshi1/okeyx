@@ -22,7 +22,7 @@ class AdService {
 
     final completer = Completer<Map<String, dynamic>>();
     RewardedAd.load(
-      adUnitId: AppConfig.admobRewardedId,
+      adUnitId: rewardKind == 'diamonds' ? AppConfig.admobRewardedDiamondId : AppConfig.admobRewardedId,
       request: const AdRequest(),
       rewardedAdLoadCallback: RewardedAdLoadCallback(
         onAdLoaded: (ad) {

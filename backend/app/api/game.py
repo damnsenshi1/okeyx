@@ -537,7 +537,15 @@ def _state(room_id:str,viewer:int)->dict:
     state['settlement']=m.get('settlement')
     viewer_player=next((x for x in state['players'] if int(x.get('seat',-1))==int(viewer)),{})
     state['viewer_afk_bot']=bool(viewer_player.get('afk_bot'))
-    state['viewer_chips']=int(viewer_player.get('chips',0) or 0)
+    # Bakiye hesabın kendisinden okunur (sahip bildirimi 20.12.2026: 29,5 Mr
+    # bakiyeyle "50 Mn gerekiyor" denip masadan atılıyordu). Koltuk kaydında
+    # altın yoksa (ör. yerine bot oynarken) 0 sayılmaz; bilinmiyor (None) döner.
+    if viewer_account:
+        state['viewer_chips']=spendable_chips(viewer_account)
+    elif viewer_player.get('chips') is not None:
+        state['viewer_chips']=int(viewer_player.get('chips') or 0)
+    else:
+        state['viewer_chips']=None
     state['required_balance']=_required_balance(int(state.get('entry_fee',0) or 0),bool(state.get('turbo')))
     state['canak']={'enabled':bool(m.get('canak_enabled',True)) and not m.get('practice'),'pot':int(m.get('canak_pot',0) or 0),'fee':_canak_fee(room),'last':m.get('canak_last')}
     state['state_version']=int(m.get('state_version',1) or 1)
@@ -2281,6 +2289,14 @@ def _announce_leave(m:dict,name:str,bot:bool=False)->None:
     m.setdefault('chat',[]).append(event);m['chat']=m['chat'][-30:]
     m.setdefault('chat_archive',[]).append(event);m['chat_archive']=m['chat_archive'][-1000:]
 
+# Çıkartma paketleri (istemcide kStickerPacks ile aynı).
+STICKER_PACKS={
+    'emoji_okx':(':okx_kahkaha:',':okx_sasir:',':okx_goz:',':okx_kutlama:',':okx_havali:'),
+    'emoji_kemal':(':okx_k_sevinc:',':okx_k_goz:',':okx_k_sinir:',':okx_k_aglama:',':okx_k_sevgi:'),
+    'emoji_ikram':(':okx_alkis:',':okx_kalp:',':okx_cay:',':okx_parti:',':okx_tac:'),
+    'emoji_leylacan':(':okx_l_kahkaha:',':okx_l_sasir:',':okx_l_sinir:',':okx_l_aglama:',':okx_l_super:',':okx_c_kahkaha:',':okx_c_sasir:',':okx_c_sinir:',':okx_c_uzgun:',':okx_c_hey:'),
+}
+
 @router.post('/game/{room_id}/chat')
 async def table_chat(room_id:str,body:ChatIn):
     r=ROOMS.get(room_id)
@@ -2301,7 +2317,10 @@ async def table_chat(room_id:str,body:ChatIn):
     value=body.value.strip()
     if body.kind=='emoji':
         allowed={'😂','😎','🔥','👏','🤝','😱','🍀','⭐','❤️','🥳','😅','🤩','😈','🤔','🙈','💯','👑','🎯','🫶','🤣','🎉','🕺','💃','✨','🏆','☕','🫖','🧿','😄','🪑','🤡','😏','🙃','👀','🫠','🧂','🐔','🩴','💜','💙','🩵','⚡','🌌','🎵'}
-        if value not in allowed:raise HTTPException(400,'emoji_not_allowed')
+        if value not in allowed:
+            # Mağaza çıkartma paketleri (":okx_…:" kodları): yalnız paketi takılı oyuncu gönderir.
+            pack=str(((STORE.get(sender_id) or {}).get('equipped') or {}).get('emoji_pack') or '') if sender_id else ''
+            if value not in STICKER_PACKS.get(pack,()):raise HTTPException(400,'emoji_not_allowed')
         _chat_rate_limit(m,body.reconnect_token,body.kind)
     elif body.kind=='quick':
         allowed={

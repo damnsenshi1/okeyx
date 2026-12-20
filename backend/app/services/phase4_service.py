@@ -159,7 +159,7 @@ DEFAULT_PHASE4_CONFIG: dict[str, Any] = {
     "interstitial_min_seconds": 240,
     "rewarded_daily_limit": 8,
     "rewarded_cooldown_seconds": 180,
-    "rewarded_coin_amount": 3_500,
+    "rewarded_coin_amount": 25_000,  # sahip: "şimdilik 25k altın reklamı" (20.12.2026)
     "rewarded_ticket_amount": 1,
     # Reklam karşılığı elmas (madde 24F). Miktar sahip onayı ve ekonomi
     # analizinden sonra panelden açılır; 0 = kapalı (istemci seçeneği göstermez).
@@ -441,6 +441,57 @@ LIVE_CHARACTERS_2026_12 = [
 ]
 DEFAULT_PHASE4_CONFIG["cosmetics"].extend(x for x in LIVE_CHARACTERS_2026_12 if x["id"] not in {c["id"] for c in DEFAULT_PHASE4_CONFIG["cosmetics"]})
 
+# Aralık 2026 taş kaplamaları (sahibin gönderdiği görsellerden; rakamı temizlenmiş gövdeler).
+TILES_2026_12 = [
+    {"id": i, "category": "tiles", "name": n, "currency": c, "price": p, "rarity": r} for i, n, c, p, r in (
+        ("tiles_ceviz", "Oymalı Ceviz Taşlar", "coins", 45000, "rare"),
+        ("tiles_sedef", "Sedef Taşlar", "coins", 60000, "epic"),
+        ("tiles_yesil_neon", "Yeşil Neon Taşlar", "coins", 65000, "epic"),
+        ("tiles_zumrut_mermer", "Zümrüt Mermer Taşlar", "diamonds", 70, "epic"),
+        ("tiles_obsidyen_altin", "Altın Damarlı Obsidyen Taşlar", "diamonds", 90, "legendary"),
+    )
+]
+DEFAULT_PHASE4_CONFIG["cosmetics"].extend(x for x in TILES_2026_12 if x["id"] not in {c["id"] for c in DEFAULT_PHASE4_CONFIG["cosmetics"]})
+
+# Aralık 2026 ek paket: sahibin gönderdiği kalan görseller (avatarlar, kadife örtüler).
+EXTRA_PACK_2026_12 = [
+    {"id": i, "category": c, "name": n, "currency": cur, "price": p, "rarity": r} for i, c, n, cur, p, r in (
+        ("avatar_fesli_dede", "avatar", "Fesli Dede", "coins", 40000, "rare"),
+        ("avatar_kurdeleli_selin", "avatar", "Kurdeleli Selin", "coins", 45000, "rare"),
+        ("avatar_zumrut_leyla", "avatar", "Zümrüt Leyla", "diamonds", 45, "epic"),
+        ("avatar_kasketli_usta", "avatar", "Kasketli Usta", "coins", 40000, "rare"),
+        ("avatar_hayalperest_derya", "avatar", "Hayalperest Derya", "diamonds", 55, "epic"),
+        ("cloth_kadife_kirmizi", "cloth", "Kırmızı Kadife", "coins", 30000, "common"),
+        ("cloth_kadife_lacivert", "cloth", "Lacivert Kadife", "coins", 30000, "common"),
+        ("cloth_kadife_yesil", "cloth", "Yeşil Kadife", "coins", 30000, "common"),
+        ("cloth_kadife_mor", "cloth", "Mor Kadife", "coins", 35000, "common"),
+    )
+]
+DEFAULT_PHASE4_CONFIG["cosmetics"].extend(x for x in EXTRA_PACK_2026_12 if x["id"] not in {c["id"] for c in DEFAULT_PHASE4_CONFIG["cosmetics"]})
+
+# Sahibin 20.12.2026 sabah gönderdiği görseller: resimli canlı karakterler,
+# avatarlar, çıkartma paketleri ve sohbet efektleri.
+EXTRA_PACK2_2026_12 = [
+    {"id": i, "category": c, "name": n, "currency": cur, "price": p, "rarity": r, **({"description": d} if d else {})} for i, c, n, cur, p, r, d in (
+        ("avatar_canli_leyla", "avatar", "Canlı Karakter • Leyla", "diamonds", 75, "legendary", "8 ifadeli Leyla: masada güler, düşünür, şaşırır; yumruk yiyince sinirlenir, kazanınca coşar."),
+        ("avatar_canli_can", "avatar", "Canlı Karakter • Can", "diamonds", 75, "legendary", "8 ifadeli Can: göz kırpar, kahkaha atar, kaybedince başını tutar."),
+        ("avatar_kalpli_ayla", "avatar", "Kalpli Ayla", "coins", 45000, "rare", ""),
+        ("avatar_havali_kerem", "avatar", "Havalı Kerem", "coins", 45000, "rare", ""),
+        ("avatar_kulaklikli_baran", "avatar", "Kulaklıklı Baran", "diamonds", 40, "epic", ""),
+        ("avatar_yoncali_melis", "avatar", "Yoncalı Melis", "diamonds", 50, "epic", ""),
+        ("emoji_kemal", "emoji_pack", "Garson Kemal Çıkartmaları", "diamonds", 30, "epic", "5 canlı çıkartma: sevinç, göz kırpma, sinir, ağlama, sevgi."),
+        ("emoji_ikram", "emoji_pack", "Kahvehane İkram Çıkartmaları", "coins", 40000, "rare", "Alkış, kalp, çay, parti ve taç: zıplayarak gelen canlı çıkartmalar."),
+        ("emoji_leylacan", "emoji_pack", "Leyla & Can İfadeleri", "diamonds", 45, "epic", "Leyla ile Can'ın 10 canlı ifadesi."),
+        ("chat_fx_yaziyor", "chat_fx", "Neon Balon", "coins", 30000, "rare", ""),
+        ("chat_fx_kral_parti", "chat_fx", "Kral Parti", "diamonds", 40, "epic", ""),
+        ("chat_fx_ofkeli", "chat_fx", "Öfke Balonu", "coins", 35000, "rare", ""),
+        ("chat_fx_begeni", "chat_fx", "Beğeni Balonu", "coins", 30000, "rare", ""),
+        ("chat_fx_soru", "chat_fx", "Şaşkın Balon", "coins", 30000, "rare", ""),
+        ("chat_fx_uzgun", "chat_fx", "Hüzün Balonu", "coins", 30000, "rare", ""),
+    )
+]
+DEFAULT_PHASE4_CONFIG["cosmetics"].extend(x for x in EXTRA_PACK2_2026_12 if x["id"] not in {c["id"] for c in DEFAULT_PHASE4_CONFIG["cosmetics"]})
+
 class Phase4Service:
     def __init__(self, store: AccountStore):
         self.store = store
@@ -500,6 +551,29 @@ class Phase4Service:
             for item in STORE_PACK_2026_12:
                 if str(item.get("id")) not in existing:cfg.setdefault("cosmetics",[]).append(deepcopy(item))
             cfg["store_pack_2026_12"]=1
+            cfg["version"]=int(cfg.get("version",1))+1
+        if int(cfg.get("extra_pack2_2026_12", 0)) < 1:
+            existing={str(x.get("id")) for x in cfg.get("cosmetics",[]) if isinstance(x,dict)}
+            for item in EXTRA_PACK2_2026_12:
+                if str(item.get("id")) not in existing:cfg.setdefault("cosmetics",[]).append(deepcopy(item))
+            cfg["extra_pack2_2026_12"]=1
+            cfg["version"]=int(cfg.get("version",1))+1
+        if int(cfg.get("extra_pack_2026_12", 0)) < 1:
+            existing={str(x.get("id")) for x in cfg.get("cosmetics",[]) if isinstance(x,dict)}
+            for item in EXTRA_PACK_2026_12:
+                if str(item.get("id")) not in existing:cfg.setdefault("cosmetics",[]).append(deepcopy(item))
+            cfg["extra_pack_2026_12"]=1
+            cfg["version"]=int(cfg.get("version",1))+1
+        if int(cfg.get("tiles_2026_12", 0)) < 1:
+            existing={str(x.get("id")) for x in cfg.get("cosmetics",[]) if isinstance(x,dict)}
+            for item in TILES_2026_12:
+                if str(item.get("id")) not in existing:cfg.setdefault("cosmetics",[]).append(deepcopy(item))
+            cfg["tiles_2026_12"]=1
+            cfg["version"]=int(cfg.get("version",1))+1
+        if int(cfg.get("ad_coin_25k_2026_12", 0)) < 1:
+            # Sahip kararı (20.12.2026): altın reklamı şimdilik 25.000 altın.
+            cfg["rewarded_coin_amount"]=25_000
+            cfg["ad_coin_25k_2026_12"]=1
             cfg["version"]=int(cfg.get("version",1))+1
         if int(cfg.get("live_characters_2026_12", 0)) < 1:
             existing={str(x.get("id")) for x in cfg.get("cosmetics",[]) if isinstance(x,dict)}

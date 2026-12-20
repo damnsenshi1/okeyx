@@ -1,4 +1,5 @@
 import '../design/store_art.dart';
+import 'animated_sticker.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -137,6 +138,12 @@ BoxDecoration chatFxDecoration(String? fx, bool mine) {
     'chat_fx_simsek' => BoxDecoration(borderRadius: BorderRadius.circular(10), gradient: const LinearGradient(colors: [Color(0x337B3FE4), Color(0x1A66E8FF)]), border: Border.all(color: const Color(0xCCFFD45A), width: 1.2), boxShadow: const [BoxShadow(color: Color(0x447B3FE4), blurRadius: 10)]),
     'chat_fx_okey101' => BoxDecoration(borderRadius: BorderRadius.circular(10), gradient: const LinearGradient(colors: [Color(0x330F5E3D), Color(0x26E6B450)]), border: Border.all(color: const Color(0xDDE6B450), width: 1.3), boxShadow: const [BoxShadow(color: Color(0x44E6B450), blurRadius: 10)]),
     'chat_fx_royal' => BoxDecoration(borderRadius: BorderRadius.circular(10), gradient: const LinearGradient(colors: [Color(0x267B3FE4), Color(0x1AFFD45A)]), border: Border.all(color: const Color(0xCCFFD45A), width: 1.2), boxShadow: const [BoxShadow(color: Color(0x337B3FE4), blurRadius: 10)]),
+    'chat_fx_yaziyor' => BoxDecoration(borderRadius: BorderRadius.circular(10), gradient: const LinearGradient(colors: [Color(0x2633C7FF), Color(0x1AC04CFF)]), border: Border.all(color: const Color(0xCCFFD45A), width: 1.2), boxShadow: const [BoxShadow(color: Color(0x3333C7FF), blurRadius: 10)]),
+    'chat_fx_kral_parti' => BoxDecoration(borderRadius: BorderRadius.circular(10), gradient: const LinearGradient(colors: [Color(0x33FFD45A), Color(0x1AFF5AA8), Color(0x1A4CB8FF)]), border: Border.all(color: const Color(0xEEFFD45A), width: 1.4), boxShadow: const [BoxShadow(color: Color(0x55FFD45A), blurRadius: 12)]),
+    'chat_fx_ofkeli' => BoxDecoration(borderRadius: BorderRadius.circular(10), gradient: const LinearGradient(colors: [Color(0x33FF3B30), Color(0x1AFFB020)]), border: Border.all(color: const Color(0xDDFF5A3D), width: 1.3), boxShadow: const [BoxShadow(color: Color(0x44FF3B30), blurRadius: 10)]),
+    'chat_fx_begeni' => BoxDecoration(borderRadius: BorderRadius.circular(10), gradient: const LinearGradient(colors: [Color(0x26FF4D6D), Color(0x1A3D7BFF)]), border: Border.all(color: const Color(0xCCFFD45A), width: 1.2)),
+    'chat_fx_soru' => BoxDecoration(borderRadius: BorderRadius.circular(10), color: const Color(0x1FFF3B30), border: Border.all(color: const Color(0xCCFFD45A), width: 1.2)),
+    'chat_fx_uzgun' => BoxDecoration(borderRadius: BorderRadius.circular(10), gradient: const LinearGradient(colors: [Color(0x268A5CFF), Color(0x1A3DA9FF)]), border: Border.all(color: const Color(0xCC9A7BFF), width: 1.2), boxShadow: const [BoxShadow(color: Color(0x338A5CFF), blurRadius: 10)]),
     _ => BoxDecoration(color: base, borderRadius: BorderRadius.circular(10)),
   };
 }
@@ -152,6 +159,12 @@ String chatFxEmoji(String? fx) => switch (fx) {
       'chat_fx_kahkaha' => '😂',
       'chat_fx_simsek' => '⚡',
       'chat_fx_okey101' => '🏆',
+      'chat_fx_yaziyor' => '💬',
+      'chat_fx_kral_parti' => '👑',
+      'chat_fx_ofkeli' => '😡',
+      'chat_fx_begeni' => '❤️',
+      'chat_fx_soru' => '⁉️',
+      'chat_fx_uzgun' => '😢',
       _ => '',
     };
 
@@ -393,7 +406,10 @@ class _ChatFeedState extends State<ChatFeed> {
                   Flexible(child: Text('«${l.title}»', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: fs - 3, fontStyle: FontStyle.italic, fontWeight: FontWeight.w800, color: const Color(0xFFE9C46A)))),
                 ],
                 const Spacer(),
-                if (fxMark.isNotEmpty && !l.deleted) Text(fxMark, style: TextStyle(fontSize: fs - 3)),
+                // Mağaza sohbet efekti: görselli olanlar mesajın yanında zıplayarak belirir.
+                if (!l.deleted && storeArt(l.chatFx) != null)
+                  AnimatedSticker(key: ValueKey('fx-${l.id}'), asset: storeArt(l.chatFx)!, size: fs + 12, liveFor: const Duration(seconds: 3), sparkles: false, reduced: MediaQuery.maybeDisableAnimationsOf(context) ?? false)
+                else if (fxMark.isNotEmpty && !l.deleted) Text(fxMark, style: TextStyle(fontSize: fs - 3)),
                 Text(time, style: TextStyle(fontSize: fs - 3, color: Colors.white30)),
                 if (l.mine && l.seen) ...[
                   const SizedBox(width: 3),
@@ -422,7 +438,7 @@ class _ChatFeedState extends State<ChatFeed> {
                       ],
                     ]),
                   ),
-                if (l.text.isNotEmpty) (okxSticker(l.text) != null ? Image.asset(okxSticker(l.text)!, height: 56) : Text(l.text, style: TextStyle(fontSize: fs, color: Colors.white.withValues(alpha: .85)))),
+                if (l.text.isNotEmpty) (okxSticker(l.text) != null ? AnimatedSticker(key: ValueKey('st-${l.id}'), asset: okxSticker(l.text)!, size: 56, reduced: MediaQuery.maybeDisableAnimationsOf(context) ?? false) : Text(l.text, style: TextStyle(fontSize: fs, color: Colors.white.withValues(alpha: .85)))),
               ],
             ]),
           ),
@@ -440,7 +456,7 @@ class _ChatFeedState extends State<ChatFeed> {
         : Column(crossAxisAlignment: mine ? CrossAxisAlignment.end : CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
             if (l.stickerEmoji != null) Text(l.stickerEmoji!, style: const TextStyle(fontSize: 26)),
             if (l.stickerLabel != null) Text(l.stickerLabel!, style: TextStyle(fontSize: fs, fontWeight: FontWeight.w900, color: mine ? const Color(0xFF2A1A05) : OkeyXColors.cream)),
-            if (l.text.isNotEmpty) (okxSticker(l.text) != null ? Image.asset(okxSticker(l.text)!, height: 64) : Text(l.text, style: TextStyle(fontSize: fs + .5, height: 1.25, fontWeight: FontWeight.w700, color: mine ? const Color(0xFF2A1A05) : Colors.white.withValues(alpha: .92)))),
+            if (l.text.isNotEmpty) (okxSticker(l.text) != null ? AnimatedSticker(key: ValueKey('st-${l.id}'), asset: okxSticker(l.text)!, size: 64, reduced: MediaQuery.maybeDisableAnimationsOf(context) ?? false) : Text(l.text, style: TextStyle(fontSize: fs + .5, height: 1.25, fontWeight: FontWeight.w700, color: mine ? const Color(0xFF2A1A05) : Colors.white.withValues(alpha: .92)))),
           ]);
     final bubble = Container(
       constraints: const BoxConstraints(maxWidth: 260),

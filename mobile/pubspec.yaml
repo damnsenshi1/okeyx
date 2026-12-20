@@ -61,6 +61,8 @@ flutter:
     - assets/store/cloth/
     - assets/store/rack/
     - assets/store/avatar/
+    - assets/store/chars/
+    - assets/store/lobby/
     - assets/store/title/
     - assets/store/badge/
     - assets/store/spawn/

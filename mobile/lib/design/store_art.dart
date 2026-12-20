@@ -12,6 +12,10 @@ const Map<String, String> kStoreArt = {
   'cloth_turkuaz_cini': 'assets/store/cloth/cloth_turkuaz_cini.webp',
   'cloth_yildizli_gece': 'assets/store/cloth/cloth_yildizli_gece.webp',
   'cloth_osmanli_bordo': 'assets/store/cloth/cloth_osmanli_bordo.webp',
+  'cloth_kadife_kirmizi': 'assets/store/cloth/cloth_kadife_kirmizi.webp',
+  'cloth_kadife_lacivert': 'assets/store/cloth/cloth_kadife_lacivert.webp',
+  'cloth_kadife_yesil': 'assets/store/cloth/cloth_kadife_yesil.webp',
+  'cloth_kadife_mor': 'assets/store/cloth/cloth_kadife_mor.webp',
   'rack_mese': 'assets/store/rack/rack_mese.webp',
   'rack_ceviz': 'assets/store/rack/rack_ceviz.webp',
   'rack_zumrut_kadife': 'assets/store/rack/rack_zumrut_kadife.webp',
@@ -22,6 +26,11 @@ const Map<String, String> kStoreArt = {
   'avatar_beyefendi': 'assets/store/avatar/avatar_beyefendi.webp',
   'avatar_zeyna': 'assets/store/avatar/avatar_zeyna.webp',
   'avatar_dede': 'assets/store/avatar/avatar_dede.webp',
+  'avatar_fesli_dede': 'assets/store/avatar/avatar_fesli_dede.webp',
+  'avatar_kurdeleli_selin': 'assets/store/avatar/avatar_kurdeleli_selin.webp',
+  'avatar_zumrut_leyla': 'assets/store/avatar/avatar_zumrut_leyla.webp',
+  'avatar_kasketli_usta': 'assets/store/avatar/avatar_kasketli_usta.webp',
+  'avatar_hayalperest_derya': 'assets/store/avatar/avatar_hayalperest_derya.webp',
   'title_zumrut': 'assets/store/title/title_zumrut.webp',
   'title_turkuaz': 'assets/store/title/title_turkuaz.webp',
   'title_lacivert': 'assets/store/title/title_lacivert.webp',
@@ -58,6 +67,27 @@ const Map<String, String> kStoreArt = {
   'music_kit_epic': 'assets/store/music/music_epic.webp',
   'music_kit_arabesk': 'assets/store/music/music_arabesk.webp',
   'music_kit_lofi': 'assets/store/music/music_lofi.webp',
+  'music_kit_retro': 'assets/store/music/music_retro.webp',
+  'music_kit_anadolu': 'assets/store/music/music_anadolu.webp',
+  'music_kit_rumeli': 'assets/store/music/music_rumeli.webp',
+  'music_kit_istanbul': 'assets/store/music/music_istanbul.webp',
+  'music_kit_lounge': 'assets/store/music/music_lounge.webp',
+  // Ek avatarlar (20.12.2026).
+  'avatar_kalpli_ayla': 'assets/store/avatar/avatar_kalpli_ayla.webp',
+  'avatar_havali_kerem': 'assets/store/avatar/avatar_havali_kerem.webp',
+  'avatar_kulaklikli_baran': 'assets/store/avatar/avatar_kulaklikli_baran.webp',
+  'avatar_yoncali_melis': 'assets/store/avatar/avatar_yoncali_melis.webp',
+  // Yeni sohbet efektleri.
+  'chat_fx_yaziyor': 'assets/store/chat_fx/chatfx_yaziyor.webp',
+  'chat_fx_kral_parti': 'assets/store/chat_fx/chatfx_kral_parti.webp',
+  'chat_fx_ofkeli': 'assets/store/chat_fx/chatfx_ofkeli.webp',
+  'chat_fx_begeni': 'assets/store/chat_fx/chatfx_begeni.webp',
+  'chat_fx_soru': 'assets/store/chat_fx/chatfx_soru.webp',
+  'chat_fx_uzgun': 'assets/store/chat_fx/chatfx_uzgun.webp',
+  // Yeni çıkartma paketleri (mağaza kapağı).
+  'emoji_kemal': 'assets/store/emoji/sticker_kemal_sevinc.webp',
+  'emoji_ikram': 'assets/store/emoji/sticker_ikram_cay.webp',
+  'emoji_leylacan': 'assets/store/chars/char_leyla_love.webp',
 };
 
 String? storeArt(String? id) => kStoreArt[(id ?? '').trim()];
@@ -70,6 +100,37 @@ const Map<String, String> kOkxStickers = {
   ':okx_goz:': 'assets/store/emoji/emoji_okx_goz.webp',
   ':okx_kutlama:': 'assets/store/emoji/emoji_okx_kutlama.webp',
   ':okx_havali:': 'assets/store/emoji/emoji_okx_havali.webp',
+  // Garson Kemal (emoji_kemal)
+  ':okx_k_sevinc:': 'assets/store/emoji/sticker_kemal_sevinc.webp',
+  ':okx_k_goz:': 'assets/store/emoji/sticker_kemal_goz_kirp.webp',
+  ':okx_k_sinir:': 'assets/store/emoji/sticker_kemal_sinirli.webp',
+  ':okx_k_aglama:': 'assets/store/emoji/sticker_kemal_aglama.webp',
+  ':okx_k_sevgi:': 'assets/store/emoji/sticker_kemal_sevgi.webp',
+  // Kahvehane ikramları (emoji_ikram)
+  ':okx_alkis:': 'assets/store/emoji/sticker_ikram_alkis.webp',
+  ':okx_kalp:': 'assets/store/emoji/sticker_ikram_kalp.webp',
+  ':okx_cay:': 'assets/store/emoji/sticker_ikram_cay.webp',
+  ':okx_parti:': 'assets/store/emoji/sticker_ikram_parti.webp',
+  ':okx_tac:': 'assets/store/emoji/sticker_ikram_tac.webp',
+  // Leyla & Can ifadeleri (emoji_leylacan)
+  ':okx_l_kahkaha:': 'assets/store/chars/char_leyla_celebrate.webp',
+  ':okx_l_sasir:': 'assets/store/chars/char_leyla_surprised.webp',
+  ':okx_l_sinir:': 'assets/store/chars/char_leyla_angry.webp',
+  ':okx_l_aglama:': 'assets/store/chars/char_leyla_sad.webp',
+  ':okx_l_super:': 'assets/store/chars/char_leyla_love.webp',
+  ':okx_c_kahkaha:': 'assets/store/chars/char_can_celebrate.webp',
+  ':okx_c_sasir:': 'assets/store/chars/char_can_surprised.webp',
+  ':okx_c_sinir:': 'assets/store/chars/char_can_angry.webp',
+  ':okx_c_uzgun:': 'assets/store/chars/char_can_sad.webp',
+  ':okx_c_hey:': 'assets/store/chars/char_can_happy.webp',
+};
+
+/// Çıkartma paketleri: sohbet "İfade" sekmesinde gösterilecek kodlar.
+const Map<String, List<String>> kStickerPacks = {
+  'emoji_okx': [':okx_kahkaha:', ':okx_sasir:', ':okx_goz:', ':okx_kutlama:', ':okx_havali:'],
+  'emoji_kemal': [':okx_k_sevinc:', ':okx_k_goz:', ':okx_k_sinir:', ':okx_k_aglama:', ':okx_k_sevgi:'],
+  'emoji_ikram': [':okx_alkis:', ':okx_kalp:', ':okx_cay:', ':okx_parti:', ':okx_tac:'],
+  'emoji_leylacan': [':okx_l_kahkaha:', ':okx_l_sasir:', ':okx_l_sinir:', ':okx_l_aglama:', ':okx_l_super:', ':okx_c_kahkaha:', ':okx_c_sasir:', ':okx_c_sinir:', ':okx_c_uzgun:', ':okx_c_hey:'],
 };
 
 String? okxSticker(String text) => kOkxStickers[text.trim()];
