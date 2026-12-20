@@ -24,7 +24,7 @@ class LivingPet extends StatefulWidget {
 }
 
 class _LivingPetState extends State<LivingPet> with TickerProviderStateMixin {
-  late final AnimationController _breath = AnimationController(vsync: this, duration: const Duration(milliseconds: 2600));
+  late final AnimationController _breath = AnimationController(vsync: this, duration: const Duration(milliseconds: 700));
   late final AnimationController _hop = AnimationController(vsync: this, duration: const Duration(milliseconds: 520));
   Timer? _timer;
   int _step = 0;
@@ -40,18 +40,20 @@ class _LivingPetState extends State<LivingPet> with TickerProviderStateMixin {
     super.initState();
     _step = widget.kind.hashCode.abs() % _idle.length;
     _pose = _computePose();
-    if (!widget.reduced) {
-      _breath.repeat(reverse: true);
-      _startTimer();
-    }
+    if (!widget.reduced) _startTimer();
   }
 
   void _startTimer() {
     _timer?.cancel();
-    _timer = Timer.periodic(const Duration(milliseconds: 2800), (_) {
+    // Karakterlerle aynı saat: 10 sn'lik döngünün 5. saniyesinde poz değişir
+    // (kısa sıçrama + esneme); geri kalan sürede dost sabit durur.
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final wait = (15000 - now % 10000) % 10000;
+    _timer = Timer(Duration(milliseconds: wait + 20), () {
       if (!mounted) return;
       _step++;
       _setPose(_computePose());
+      _startTimer();
     });
   }
 
@@ -77,7 +79,12 @@ class _LivingPetState extends State<LivingPet> with TickerProviderStateMixin {
   void _setPose(String next) {
     if (next == _pose) return;
     setState(() => _pose = next);
-    if (!widget.reduced) _hop.forward(from: 0);
+    if (!widget.reduced) {
+      _hop.forward(from: 0);
+      _breath.forward(from: 0).then((_) {
+        if (mounted) _breath.reverse();
+      });
+    }
   }
 
   @override
@@ -88,7 +95,6 @@ class _LivingPetState extends State<LivingPet> with TickerProviderStateMixin {
         _timer?.cancel();
         _breath.stop();
       } else {
-        _breath.repeat(reverse: true);
         _startTimer();
       }
     }
