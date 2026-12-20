@@ -9627,7 +9627,7 @@ class _RoundResultDialogState extends State<_RoundResultDialog> {
                       child: RepaintBoundary(
                         key: _shareCardKey,
                         child: wide
-                            ? _landscapeResult(won: won, lost: lost, compact: compact, heroName: heroName, titleText: titleText, viewerDelta: viewerDelta, mine: mine)
+                            ? _landscapeResult(won: won, lost: lost, compact: compact, heroName: heroName, heroRow: heroRow, titleText: titleText, viewerDelta: viewerDelta, mine: mine)
                             : Column(mainAxisSize: MainAxisSize.min, children: [
                           SizedBox(
                             width: compact ? 120 : 150,
@@ -9780,7 +9780,7 @@ class _RoundResultDialogState extends State<_RoundResultDialog> {
     );
   }
 
-  Widget _landscapeResult({required bool won, required bool lost, required bool compact, required String heroName, required String titleText, required int viewerDelta, required Map<String, dynamic> mine}) {
+  Widget _landscapeResult({required bool won, required bool lost, required bool compact, required String heroName, required Map<String, dynamic> heroRow, required String titleText, required int viewerDelta, required Map<String, dynamic> mine}) {
     final finishLine = '${widget.finishTag} • ${widget.matchFinished ? 'MAÇ SONU' : 'EL'} ${widget.roundIndex}/${widget.maxRounds}${widget.turbo ? ' • TURBO ×${widget.multiplier}' : ''}'.toUpperCase();
     return Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
       Expanded(flex: 4, child: Padding(
