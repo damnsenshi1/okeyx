@@ -480,7 +480,12 @@ def _state(room_id:str,viewer:int)->dict:
             bot_level=p.get('bot_level') or 'medium'
             p['level']={'easy':8,'medium':18,'hard':32,'afk':18}.get(bot_level,18)
             p['chips']={'easy':25_000,'medium':85_000,'hard':250_000,'afk':85_000}.get(bot_level,85_000)
-            p['vip_level']=0;p['vip_badge']='';p['name_color']='';p['profile_frame']='';p['loadout']={}
+            p['vip_level']=0;p['vip_badge']='';p['name_color']='';p['profile_frame']=''
+            # Botlar da canlı karakterle oturur, bazılarının evcil dostu olur (masa canlı görünsün).
+            _h=sum(ord(ch) for ch in str(p.get('name') or p.get('seat') or 'bot'))
+            _chars=('avatar_canli_kahveci','avatar_canli_genc','avatar_canli_beyefendi','avatar_canli_zeyna','avatar_canli_dede')
+            p['loadout']={'avatar':_chars[_h%len(_chars)]}
+            if _h%3!=0:p['pet']={'kind':'cat' if _h%2 else 'dog','mood':'happy'}
             p['gifts_received']=[]
             p['public_stats']={
                 'games':{'easy':38,'medium':146,'hard':412,'afk':0}.get(bot_level,146),
