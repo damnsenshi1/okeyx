@@ -124,8 +124,8 @@ void main() {
       tester.view.physicalSize = const Size(1280, 720);
       tester.view.devicePixelRatio = 1;
       final rows = <Map<String, dynamic>>[
-        {'rank': 1, 'seat': 0, 'name': 'Furkan', 'remaining': 0, 'round_score': -101, 'total': -101, 'delta': 16500, 'bd': {'base': -101}},
-        {'rank': 2, 'seat': 1, 'name': 'Ali', 'remaining': 10, 'round_score': 10, 'total': 10, 'delta': 2500, 'bd': {'base': 10}},
+        {'rank': 1, 'seat': 0, 'name': 'Furkan', 'remaining': 0, 'round_score': -101, 'total': -101, 'delta': 16500, 'bd': {'base': -101}, 'avatar_id': 'avatar_canli_kahveci'},
+        {'rank': 2, 'seat': 1, 'name': 'Ali', 'remaining': 10, 'round_score': 10, 'total': 10, 'delta': 2500, 'bd': {'base': 10}, 'avatar_id': 'avatar_canli_zeyna'},
         {'rank': 3, 'seat': 2, 'name': 'Veli', 'remaining': 20, 'round_score': 20, 'total': 20, 'delta': -14000, 'bd': {'base': 20}},
         {'rank': 4, 'seat': 3, 'name': 'Ayşe', 'remaining': 80, 'round_score': 80, 'total': 80, 'delta': -14000, 'bd': {'base': 80}},
       ];
