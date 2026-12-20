@@ -4222,6 +4222,35 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     final firstRowCount = result.$3.clamp(1, _rackCols).toInt();
     var topCol = 0;
     var bottomCol = 0;
+    // Sahip isteği (20.12): perler arasında GERÇEK bir boş yuva olsun (SERİ/ÇİFT
+    // DİZ sonrası da). Her grup bir boşlukla ayrılır; sıraya sığmayan grup alt
+    // sıraya geçer (grup bölünmez). Yer yetmezse eski bitişik dizilime dönülür.
+    final groups = <List<String>>[];
+    for (final id in order) {
+      if (groups.isEmpty || result.$2.contains(id)) groups.add(<String>[]);
+      groups.last.add(id);
+    }
+    final placed = <int, String>{};
+    var row = 0, col = 0;
+    var fits = true;
+    for (final g in groups) {
+      if (col > 0) col++;
+      if (col + g.length > _rackCols) {
+        row++;
+        col = 0;
+      }
+      if (row >= _rackRows || g.length > _rackCols) {
+        fits = false;
+        break;
+      }
+      for (final id in g) {
+        placed[row * _rackCols + col++] = id;
+      }
+    }
+    if (fits) {
+      placed.forEach((slot, id) => _rackSlots[slot] = id);
+      return;
+    }
     for (var i = 0; i < order.length && i < _rackSlotCount; i++) {
       if (i < firstRowCount && topCol < _rackCols) {
         _rackSlots[topCol++] = order[i];
