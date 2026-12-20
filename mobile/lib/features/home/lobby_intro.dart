@@ -149,19 +149,6 @@ class _CinematicSky extends StatelessWidget {
             child: const OkxArt(OkxAssets.lobbyBackground, fit: BoxFit.cover, quality: FilterQuality.medium, placeholder: SizedBox.shrink()),
           ),
         ),
-        // Boğaz'da süzülen vapur (sahibin gönderdiği görsel)
-        LayoutBuilder(builder: (context, c) {
-          final p = (t / 3.4).clamp(0.0, 1.0);
-          final h = c.maxHeight * .24;
-          return Stack(children: [
-            Positioned(
-              left: c.maxWidth * (-.35 + 1.35 * p),
-              bottom: c.maxHeight * .1 + math.sin(t * 3) * 3,
-              height: h,
-              child: Transform.rotate(angle: math.sin(t * 2.4) * .015, child: Image.asset('assets/store/lobby/scene_vapur.webp', fit: BoxFit.contain, errorBuilder: (_, __, ___) => const SizedBox.shrink())),
-            ),
-          ]);
-        }),
         // sinema şeritleri
         Align(alignment: Alignment.topCenter, child: FractionallySizedBox(heightFactor: .09 * (1 - fly * .6), widthFactor: 1, child: const ColoredBox(color: Colors.black))),
         Align(alignment: Alignment.bottomCenter, child: FractionallySizedBox(heightFactor: .09 * (1 - fly * .6), widthFactor: 1, child: const ColoredBox(color: Colors.black))),
