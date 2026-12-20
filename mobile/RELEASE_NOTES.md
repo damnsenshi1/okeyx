@@ -1,8 +1,12 @@
-OKEYX 1.1.32 (build 386)
+OKEYX 1.1.33 (build 387)
 
-• Canlı karakterler geldi: Kahveci Rıza, Genç Usta Emre, Beyefendi Nihat, Zeyna ve Bilge Dede. Masada göz kırpar, nefes alır; sırası gelince düşünür, kazanınca kollarını kaldırıp kutlar, kaybedince üzülür. Mağazada, Avatar bölümünde.
-• Evcil dostlar canlandı: köyde ve masada 16 pozun hepsi görünüyor; dost kendi kendine poz değiştirir, sahibinin sırasında dikkat kesilir, galibiyette zıplar.
-• Şans Salonu "Günlük Hak" düzeltildi.
-• Seçtiğin avatar artık lobide ve profilinde de görünüyor.
-• Altın gönderirken harf klavyesi açılır: 500K, 2,5M, 1Mr gibi yazabilirsin.
-• 10 gün ve üzeri aradan sonra dönen oyunculara hoş geldin hediyesi (altın + elmas).
+• Yeni canlı karakterler Leyla ve Can: 8 ifade; masada güler, düşünür, şaşırır, kazanınca coşar.
+• Karakterler artık hediyelere tepki veriyor: yumruk ya da domates gelince sarsılıp sinirleniyor, çiçek gelince seviniyor.
+• Animasyonlu çıkartmalar çalışıyor: Garson Kemal, Kahvehane İkramları ve Leyla & Can paketleri zıplayarak geliyor.
+• Mağaza yenilendi: canlı karakter vitrini, ikonlu kategoriler (Karakterler, Avatar, Çıkartma) ve ekrana tam oturan ızgara.
+• Yeni taş kaplamaları (Ceviz, Sedef, Yeşil Neon, Zümrüt Mermer, Altın Damarlı Obsidyen), yeni avatarlar, kadife örtüler, sohbet efektleri ve müzik kapakları.
+• Giriş ve bitiş efektleri artık gerçek animasyonlu: patlama, ışık hüzmesi ve ışıltıyla çıkış.
+• Istaka: taşlar düz ızgarada alt alta hizalı; yan yana taşlar ayrık görünmüyor.
+• Bakiyen yetiyorken masadan atılma hatası düzeltildi; "altın yetmiyor" ekranı yenilendi.
+• Sonuç ekranında oyuncu resimleri ve karakterler; Hızlı Oyun ekranı ve "masa ayarları değişti" bildirimi düzenlendi.
+• Altın reklamı artık 25.000 altın veriyor.

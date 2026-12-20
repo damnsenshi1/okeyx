@@ -59,12 +59,14 @@ class TileWidget extends StatelessWidget {
   /// Blender ile işlenmiş gerçek taş gövdeleri (assets/tiles). Rakam, nokta,
   /// okey taşı ve sahte okey bu gövdenin ön yüzüne oyma gibi çizilir.
   /// Koyu gövdeli setlerde rakamlar parlak renklerle (siyah → beyaz) çizilir.
-  static bool darkSkin(String skinId) => const {'tiles_neon', 'tiles_midnight', 'tiles_ember', 'tiles_carbon', 'tiles_obsidian'}.contains(skinId);
+  static bool darkSkin(String skinId) => const {'tiles_neon', 'tiles_midnight', 'tiles_ember', 'tiles_carbon', 'tiles_obsidian', 'tiles_ceviz', 'tiles_yesil_neon', 'tiles_obsidyen_altin', 'tiles_zumrut_mermer'}.contains(skinId);
   static const List<Color> darkNumberColors = [Color(0xFFFF5D6C), Color(0xFF5CC2FF), Color(0xFFF4F1EA), Color(0xFFFFD23F)];
 
   static String bodyAsset(String skinId) {
     final key = skinId.startsWith('tiles_') ? skinId.substring(6) : skinId;
-    const known = {'ivory', 'royal', 'marble', 'midnight', 'ember', 'carbon', 'neon', 'sakura', 'ice', 'bosphorus', 'jade', 'rosegold', 'lavender', 'obsidian'};
+    // Aralık 2026 paketi (sahibin gönderdiği görsellerden, rakamı temizlenmiş gövdeler):
+    // ceviz, sedef, yesil_neon, obsidyen_altin, zumrut_mermer.
+    const known = {'ivory', 'royal', 'marble', 'midnight', 'ember', 'carbon', 'neon', 'sakura', 'ice', 'bosphorus', 'jade', 'rosegold', 'lavender', 'obsidian', 'ceviz', 'sedef', 'yesil_neon', 'obsidyen_altin', 'zumrut_mermer'};
     return 'assets/tiles/blank_${known.contains(key) ? key : 'ivory'}.webp';
   }
 
@@ -365,6 +367,7 @@ _TileSkinStyle _skin(String id) => switch (id) {
       'tiles_sakura' => const _TileSkinStyle([Color(0xFFFFF6FA), Color(0xFFFBDDEA), Color(0xFFEFB6CF)], [Color(0xFFDE9BB8), Color(0xFF8E4A68)], Color(0xFFD07AA0)),
       'tiles_ice' => const _TileSkinStyle([Color(0xFFF6FDFF), Color(0xFFDDF3FB), Color(0xFFB4E0F0)], [Color(0xFF93C8DD), Color(0xFF3F7389)], Color(0xFF6FB2CC)),
       'tiles_bosphorus' => const _TileSkinStyle([Color(0xFFF4F8FF), Color(0xFFD9E6F8), Color(0xFFAFC6E8)], [Color(0xFF8AA7D2), Color(0xFF2E4D7C)], Color(0xFF5B80B5)),
+      'tiles_sedef' => const _TileSkinStyle([Color(0xFFFFFFFF), Color(0xFFF3EEF6), Color(0xFFD9D2E6)], [Color(0xFFD8B45A), Color(0xFF8A6420)], Color(0xFFC9A042)),
       _ => const _TileSkinStyle([Color(0xFFFFFEF8), Color(0xFFF8F0DC), Color(0xFFECDFBF)], [Color(0xFFD8C599), Color(0xFF7B6640)], Color(0xFFB8A07A)),
     };
 

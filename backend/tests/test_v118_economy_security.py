@@ -214,8 +214,10 @@ def test_ad_ssv_user_match_and_single_transaction(store):
 
 
 def test_ad_reward_amount_unchanged(store):
+    # Reklam ödülü yalnız sahip onayıyla değişir. 20.12.2026 sahip onayı:
+    # "şimdilik 25k altın reklamı" → 25.000 (önceki değer 3.500).
     svc = Phase4Service(store)
-    assert int(svc._global()['config'].get('rewarded_coin_amount', 3500)) == 3500
+    assert int(svc._global()['config'].get('rewarded_coin_amount', 25000)) == 25000
 
 
 # ───────── genel ─────────

@@ -20,18 +20,26 @@ Future<void> _loadFonts() async {
   }
 }
 
-Widget _seat(String name, String status, {bool empty = false}) => SizedBox(
+// Gerçek koltuğa yakın ölçü: 66'lık avatar kutusu + isim + etiket + durum çipi.
+Widget _seat(String name, String status, {bool empty = false, Key? key}) => SizedBox(
+      key: key,
       width: 110,
       child: Column(mainAxisSize: MainAxisSize.min, children: [
-        Container(
+        SizedBox(width: 66, height: 66, child: Center(child: Container(
           width: 54,
           height: 54,
           decoration: BoxDecoration(shape: BoxShape.circle, color: empty ? const Color(0x33000000) : const Color(0xFF1C1237), border: Border.all(color: const Color(0xCCE8C478), width: empty ? 1.4 : 2.2)),
           child: Icon(empty ? Icons.add_rounded : Icons.person_rounded, color: const Color(0xCCE8C478)),
-        ),
+        ))),
         const SizedBox(height: 4),
         Text(name, style: const TextStyle(color: Color(0xFFFFE3A0), fontWeight: FontWeight.w900, fontSize: 13)),
-        Text(status, style: TextStyle(color: empty ? const Color(0xCCFFE3A0) : const Color(0xFF34E7A0), fontWeight: FontWeight.w900, fontSize: 10)),
+        const Text('OYUNCU', style: TextStyle(color: Color(0xCCFFE3A0), fontWeight: FontWeight.w900, fontSize: 10)),
+        const SizedBox(height: 4),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), border: Border.all(color: const Color(0xFF34E7A0))),
+          child: Text(status, style: TextStyle(color: empty ? const Color(0xCCFFE3A0) : const Color(0xFF34E7A0), fontWeight: FontWeight.w900, fontSize: 10)),
+        ),
       ]),
     );
 
@@ -62,10 +70,10 @@ void main() {
             tableReady: false,
             fillAtMs: 1_012_000,
             nowMs: now,
-            top: _seat('Bekleniyor', 'ARANIYOR…', empty: true),
+            top: _seat('Bekleniyor', 'ARANIYOR…', empty: true, key: const Key('ust')),
             left: _seat('Bekleniyor', 'ARANIYOR…', empty: true),
             right: _seat('Bekleniyor', 'ARANIYOR…', empty: true),
-            bottom: _seat('Furkan', 'HAZIR ✓'),
+            bottom: _seat('Furkan', 'HAZIR ✓', key: const Key('alt')),
             onCancel: () {},
           ),
         ),
@@ -76,6 +84,12 @@ void main() {
       expect(find.text('HIZLI OYUN'), findsOneWidget);
       expect(find.textContaining('Oyuncular aranıyor'), findsOneWidget);
       expect(find.text('İPTAL'), findsOneWidget);
+      // Sahip bildirimi (20.12.2026): üst koltuk ve alttaki HAZIR çipi ekrandan
+      // taşıyordu. Koltuklar kenar boşluğuyla ekranın içinde kalmalı.
+      final ust = tester.getRect(find.byKey(const Key('ust')));
+      final alt = tester.getRect(find.byKey(const Key('alt')));
+      expect(ust.top, greaterThanOrEqualTo(6), reason: 'üst koltuk: $ust');
+      expect(alt.bottom, lessThanOrEqualTo(size.height - 6), reason: 'alt koltuk: $alt');
       if (goldens) {
         await expectLater(find.byType(QuickMatchWaitingView), matchesGoldenFile('goldens/bekleme_hizli_$name.png'));
       }

@@ -360,9 +360,9 @@ class _LoginScreenState extends State<LoginScreen> {
             const SizedBox(height: 8),
             Wrap(alignment: WrapAlignment.center, crossAxisAlignment: WrapCrossAlignment.center, children: [
               const Text('Devam ederek ', style: TextStyle(fontSize: 10.5, color: OkeyXColors.dim)),
-              _link('Kullanım Koşulları', 'kullanim-kosullari.html'),
+              _link('Kullanım Koşulları', 'kosullar'),
               const Text(' ve ', style: TextStyle(fontSize: 10.5, color: OkeyXColors.dim)),
-              _link('Gizlilik Politikası', 'gizlilik.html'),
+              _link('Gizlilik Politikası', 'policy'),
               const Text('nı kabul edersin.', style: TextStyle(fontSize: 10.5, color: OkeyXColors.dim)),
             ]),
           ],

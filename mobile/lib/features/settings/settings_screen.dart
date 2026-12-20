@@ -942,10 +942,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 // Tam metinler web sitesinde (Google Play de bu adresleri ister).
                 Wrap(spacing: 8, runSpacing: 8, children: [
                   for (final (label, page) in const [
-                    ('Gizlilik politikası', 'gizlilik.html'),
-                    ('Kullanım koşulları', 'kullanim-kosullari.html'),
-                    ('Topluluk kuralları', 'topluluk-kurallari.html'),
-                    ('Hesap silme', 'hesap-silme.html'),
+                    ('Gizlilik politikası', 'policy'),
+                    ('Kullanım koşulları', 'kosullar'),
+                    ('Topluluk kuralları', 'topluluk'),
+                    ('Hesap silme', 'hesap-silme'),
                   ])
                     OutlinedButton.icon(
                       onPressed: () => unawaited(launchUrl(Uri.parse('${AppConfig.legalBaseUrl}$page'), mode: LaunchMode.externalApplication)),

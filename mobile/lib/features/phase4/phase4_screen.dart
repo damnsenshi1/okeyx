@@ -15,6 +15,7 @@ import '../lobby/lobby_api.dart';
 import 'ad_service.dart';
 import 'commerce_service.dart';
 import 'cosmetic_showcase.dart';
+import '../../widgets/live_character.dart';
 
 class Phase4Screen extends StatefulWidget {
   final LobbyApiClient api;
@@ -277,7 +278,12 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
     // Mağaza: alınmamışlar önde, sahip olunanlar (KULLAN / TAKILI) arkada.
     final allCosmetics = _list(_hub['cosmetics']).map(_map).where((x) => x['default'] != true).toList()
       ..sort((a, b) => (a['owned'] == true ? 1 : 0).compareTo(b['owned'] == true ? 1 : 0));
-    final cosmetics = _cosmeticFilter == 'all' ? allCosmetics : allCosmetics.where((x) => '${x['category']}' == _cosmeticFilter).toList();
+    final cosmetics = _cosmeticFilter == 'all'
+        ? allCosmetics
+        : _cosmeticFilter == 'characters'
+            ? allCosmetics.where((x) => isLiveCharacter('${x['id']}')).toList()
+            : allCosmetics.where((x) => '${x['category']}' == _cosmeticFilter).toList();
+    final characters = _list(_hub['cosmetics']).map(_map).where((x) => isLiveCharacter('${x['id']}')).toList();
     final bySku = {for (final p in products) '${p['sku'] ?? ''}': p};
     final ads = _map(_hub['ads']);
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -360,29 +366,40 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
         ),
       ),
       const SizedBox(height: 12),
+      // Canlı karakterler için özel vitrin (sahip isteği: "karakterleri özel kataloğa koy").
+      if (characters.isNotEmpty) _characterShowcase(characters),
+      const SizedBox(height: 10),
       Row(children:[_titleWidget('KOZMETİK MAĞAZASI'),const Spacer(),_Badge('${allCosmetics.length} ÜRÜN')]),
       const SizedBox(height:6),
       SizedBox(
-        height:40,
+        height:42,
         child:ListView(
           scrollDirection:Axis.horizontal,
           children:[
-            for(final entry in const <(String,String)>[('all','TÜMÜ'),('tiles','TAŞ'),('rack','ISTAKA'),('cloth','MASA TEMASI'),('frame','ÇERÇEVE'),('badge','ROZET'),('title','UNVAN'),('name_color','İSİM RENGİ'),('chat_fx','SOHBET EFEKTİ'),('music_kit','MÜZİK KİTİ'),('victory_fx','BİTİŞ ANİMASYONU'),('spawn_fx','GİRİŞ ANİMASYONU'),('sound_pack','SES')])
+            for(final entry in const <(String,String,IconData)>[
+              ('all','TÜMÜ',Icons.apps_rounded),('characters','KARAKTERLER',Icons.theater_comedy_rounded),('avatar','AVATAR',Icons.face_rounded),
+              ('tiles','TAŞ',Icons.grid_view_rounded),('rack','ISTAKA',Icons.horizontal_rule_rounded),('cloth','MASA TEMASI',Icons.texture_rounded),
+              ('frame','ÇERÇEVE',Icons.crop_square_rounded),('emoji_pack','ÇIKARTMA',Icons.emoji_emotions_rounded),('chat_fx','SOHBET EFEKTİ',Icons.chat_bubble_rounded),
+              ('badge','ROZET',Icons.military_tech_rounded),('title','UNVAN',Icons.workspace_premium_rounded),('name_color','İSİM RENGİ',Icons.format_color_text_rounded),
+              ('victory_fx','BİTİŞ ANİMASYONU',Icons.celebration_rounded),('spawn_fx','GİRİŞ ANİMASYONU',Icons.login_rounded),('music_kit','MÜZİK KİTİ',Icons.library_music_rounded),('sound_pack','SES',Icons.surround_sound_rounded)])
               Padding(
                 padding:const EdgeInsets.only(right:6),
-                child:OkxChip(
-                  selected:_cosmeticFilter==entry.$1,
-                  onTap:()=>setState(()=>_cosmeticFilter=entry.$1),
-                  label:entry.$2,
-                ),
+                child:_categoryChip(entry.$1, entry.$2, entry.$3, entry.$1=='all'?allCosmetics.length:entry.$1=='characters'?allCosmetics.where((x)=>isLiveCharacter('${x['id']}')).length:allCosmetics.where((x)=>'${x['category']}'==entry.$1).length),
               ),
           ],
         ),
       ),
-      const SizedBox(height:7),
+      const SizedBox(height:8),
       if (cosmetics.isEmpty)
         _emptyState(Icons.check_circle_rounded, _cosmeticFilter=='all'?'Tüm mevcut kozmetikler envanterinde.':'Bu kategoride alınacak ürün kalmadı.', 'Yeni sezon kozmetikleri mağazaya geldiğinde burada görünecek.'),
-      if (cosmetics.isNotEmpty) Wrap(spacing: 8, runSpacing: 8, children: cosmetics.map(_cosmeticCard).toList()),
+      // Duyarlı ızgara: kartlar ekran genişliğine eşit bölünür, taşma/boşluk olmaz.
+      if (cosmetics.isNotEmpty)
+        LayoutBuilder(builder: (context, c) {
+          final target = widget.compact ? 188.0 : 214.0;
+          final cols = (c.maxWidth / target).floor().clamp(2, 8);
+          final w = ((c.maxWidth - (cols - 1) * 8) / cols).floorToDouble();
+          return Wrap(spacing: 8, runSpacing: 8, children: [for (final x in cosmetics) _cosmeticCard(x, width: w)]);
+        }),
     ]);
   }
 
@@ -405,9 +422,136 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
     );
   }
 
-  Widget _cosmeticCard(Map<String, dynamic> item) => CosmeticCard3D(
+  Widget _categoryChip(String id, String label, IconData icon, int count) {
+    final selected = _cosmeticFilter == id;
+    return GestureDetector(
+      onTap: () => setState(() => _cosmeticFilter = id),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(20),
+          gradient: selected ? const LinearGradient(colors: [Color(0xFFFFE08A), Color(0xFFE0A43A)]) : const LinearGradient(colors: [Color(0xFF2A1A55), Color(0xFF1A0F38)]),
+          border: Border.all(color: selected ? const Color(0xFFFFF1B8) : OkeyXColors.gold.withValues(alpha: .35)),
+          boxShadow: selected ? const [BoxShadow(color: Color(0x55FFC24A), blurRadius: 10)] : null,
+        ),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(icon, size: 15, color: selected ? const Color(0xFF2A1A05) : OkeyXColors.gold),
+          const SizedBox(width: 5),
+          Text(label, style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, letterSpacing: .4, color: selected ? const Color(0xFF2A1A05) : Colors.white)),
+          if (count > 0) ...[
+            const SizedBox(width: 5),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+              decoration: BoxDecoration(borderRadius: BorderRadius.circular(8), color: selected ? const Color(0x332A1A05) : const Color(0x33FFFFFF)),
+              child: Text('$count', style: TextStyle(fontSize: 9, fontWeight: FontWeight.w900, color: selected ? const Color(0xFF2A1A05) : Colors.white70)),
+            ),
+          ],
+        ]),
+      ),
+    );
+  }
+
+  /// Canlı karakter vitrini: solda sunucu karakter, sağda canlı (tepkilerini
+  /// sırayla oynayan) karakter kartları; satın al / kullan doğrudan buradan.
+  Widget _characterShowcase(List<Map<String, dynamic>> chars) {
+    return Container(
+      height: widget.compact ? 214 : 236,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(22),
+        gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF5A1638), Color(0xFF2A0F4A), Color(0xFF0E0726)]),
+        border: Border.all(color: OkeyXColors.gold.withValues(alpha: .7), width: 1.4),
+        boxShadow: const [BoxShadow(color: Color(0x66000000), blurRadius: 18, offset: Offset(0, 8)), BoxShadow(color: Color(0x33FFC24A), blurRadius: 18)],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(21),
+        child: Row(children: [
+          SizedBox(
+            width: widget.compact ? 150 : 180,
+            child: Stack(fit: StackFit.expand, children: [
+              Positioned(left: -10, right: -10, bottom: -40, top: 6, child: Image.asset('assets/store/lobby/hostess_present.webp', fit: BoxFit.contain, alignment: Alignment.bottomCenter, errorBuilder: (_, __, ___) => const SizedBox.shrink())),
+              Positioned(
+                left: 12,
+                top: 12,
+                right: 8,
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  ShaderMask(
+                    shaderCallback: (r) => const LinearGradient(colors: [Color(0xFFFFF1B8), Color(0xFFFFC94A)]).createShader(r),
+                    child: const Text('CANLI\nKARAKTERLER', style: TextStyle(fontFamily: OkeyXFonts.number, fontSize: 17, height: 1.05, color: Colors.white)),
+                  ),
+                  const SizedBox(height: 3),
+                  const Text('Masada güler, düşünür,\nhediyeye tepki verir', style: TextStyle(fontSize: 9.5, color: Colors.white70, fontWeight: FontWeight.w800)),
+                ]),
+              ),
+            ]),
+          ),
+          Expanded(
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.fromLTRB(4, 12, 12, 12),
+              itemCount: chars.length,
+              separatorBuilder: (_, __) => const SizedBox(width: 9),
+              itemBuilder: (_, i) => _characterCard(chars[i]),
+            ),
+          ),
+        ]),
+      ),
+    );
+  }
+
+  Widget _characterCard(Map<String, dynamic> item) {
+    final id = '${item['id']}';
+    final owned = item['owned'] == true;
+    final equipped = item['equipped'] == true;
+    final diamonds = item['currency'] == 'diamonds';
+    final price = _int(item['price']);
+    final rc = _rarityColor('${item['rarity'] ?? 'rare'}');
+    final name = '${item['name'] ?? ''}'.replaceFirst('Canlı Karakter • ', '');
+    return Container(
+      width: widget.compact ? 132 : 148,
+      padding: const EdgeInsets.fromLTRB(8, 8, 8, 8),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(18),
+        gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [rc.withValues(alpha: .22), const Color(0xEE140B30)]),
+        border: Border.all(color: equipped ? const Color(0xFF54E2BE) : rc.withValues(alpha: .6), width: equipped ? 2 : 1.2),
+      ),
+      child: Column(children: [
+        Expanded(
+          child: LayoutBuilder(builder: (context, c) {
+            final sz = (c.maxHeight < c.maxWidth ? c.maxHeight : c.maxWidth) - 4;
+            return Center(
+              child: Container(
+                decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: OkeyXColors.gold, width: 2), boxShadow: [BoxShadow(color: rc.withValues(alpha: .45), blurRadius: 14)]),
+                child: LiveCharacter(id: id, size: sz, showcase: true),
+              ),
+            );
+          }),
+        ),
+        const SizedBox(height: 5),
+        Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w900)),
+        const SizedBox(height: 5),
+        SizedBox(
+          width: double.infinity,
+          height: 30,
+          child: FilledButton(
+            style: FilledButton.styleFrom(padding: EdgeInsets.zero, backgroundColor: owned ? (equipped ? const Color(0xFF1F6B4F) : const Color(0xFF3A2A70)) : OkeyXColors.gold, foregroundColor: owned ? Colors.white : const Color(0xFF2A1A05)),
+            onPressed: _busy || equipped ? null : () => owned ? _equip(id) : _buyCosmetic(id),
+            child: FittedBox(
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                if (!owned) Icon(diamonds ? Icons.diamond_rounded : Icons.monetization_on_rounded, size: 14),
+                if (!owned) const SizedBox(width: 4),
+                Text(owned ? (equipped ? 'KULLANILIYOR' : 'KULLAN') : okxFormat(price), style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w900)),
+              ]),
+            ),
+          ),
+        ),
+      ]),
+    );
+  }
+
+  Widget _cosmeticCard(Map<String, dynamic> item, {double? width}) => CosmeticCard3D(
         item: item,
-        width: widget.compact ? 196 : 232,
+        width: width ?? (widget.compact ? 196 : 232),
         busy: _busy,
         onBuy: () => _buyCosmetic('${item['id']}'),
         onEquip: () => _equip('${item['id']}'),
