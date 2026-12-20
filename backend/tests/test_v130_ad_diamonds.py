@@ -1,5 +1,5 @@
-"""Madde 24F: reklam karşılığı elmas. Varsayılan kapalı (0); panelden miktar
-verilince yalnız Google SSV doğrulamasından sonra, bir kez verilir."""
+"""Madde 24F: reklam karşılığı elmas. Sahip onayıyla (20.12.2026) varsayılan 2 elmas,
+günde en çok 5; 0 verilince kapanır. Miktar yalnız Google SSV doğrulamasından sonra, bir kez verilir."""
 from app.services.account_store import AccountStore
 from app.services.phase4_service import Phase4Service
 
@@ -10,8 +10,16 @@ def _store(tmp_path):
     return s
 
 
-def test_diamond_ads_off_by_default(tmp_path):
+def test_diamond_ads_default_approved_values(tmp_path):
     svc = Phase4Service(_store(tmp_path))
+    assert svc.ad_state('a')['diamond_amount'] == 2
+    assert int(svc._global()['config'].get('rewarded_diamond_daily_limit')) == 5
+    assert svc.start_ad_session('a', 'diamonds').get('token')
+
+
+def test_diamond_ads_can_be_disabled(tmp_path):
+    svc = Phase4Service(_store(tmp_path))
+    svc._global()['config']['rewarded_diamond_amount'] = 0
     assert svc.start_ad_session('a', 'diamonds')['code'] == 'reward_kind_disabled'
     assert svc.ad_state('a')['diamond_amount'] == 0
 

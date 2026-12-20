@@ -10,6 +10,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../core/coin_amount.dart';
 import '../../core/buzz.dart';
 import '../../core/app_theme.dart';
 import '../../core/game_audio.dart';
@@ -4334,19 +4335,8 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
   String _tileSkinForSeat(int seat){for(final raw in _list(_state['players'])){final p=_map(raw);if(_integer(p['seat'])==seat){final v='${_map(p['loadout'])['tiles']??'tiles_ivory'}';return v.isEmpty?'tiles_ivory':v;}}return 'tiles_ivory';}
   String get _viewerTileSkin=>_tileSkinForSeat(_viewerSeat);
 
-  int _parseTableTransferAmount(String raw) {
-    var text=raw.trim().toLowerCase().replaceAll(' ', '');
-    if(text.isEmpty)return 0;
-    var multiplier=1;
-    final hasSuffix=text.endsWith('k')||text.endsWith('m')||text.endsWith('b');
-    if(text.endsWith('k')){multiplier=1000;text=text.substring(0,text.length-1);}
-    else if(text.endsWith('m')){multiplier=1000000;text=text.substring(0,text.length-1);}
-    else if(text.endsWith('b')){multiplier=1000000000;text=text.substring(0,text.length-1);}
-    if(!hasSuffix)text=text.replaceAll('.', '').replaceAll(',', '');
-    final value=double.tryParse(text.replaceAll(',', '.'));
-    if(value==null||value<=0)return 0;
-    return (value*multiplier).round();
-  }
+  int _parseTableTransferAmount(String raw) => parseCoinAmount(raw);
+
 
   Future<void> _sendCoinsAtTable(String targetId, String name) async {
     if (_busy || targetId.isEmpty || targetId == widget.profile.userId) return;
@@ -4372,11 +4362,14 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
                 TextField(
                   controller: controller,
                   autofocus: true,
-                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  // Sahip isteği: rakam klavyesi değil, harf klavyesi; "5m", "2,5m", "1mr" yazılabilsin.
+                  keyboardType: TextInputType.text,
+                  autocorrect: false,
+                  enableSuggestions: false,
                   onChanged: (_) => setLocal(() {}),
                   decoration: const InputDecoration(
                     labelText: 'Gönderilecek altın',
-                    hintText: 'Örn. 1250000 veya 1.25M',
+                    hintText: 'Örn. 500K • 2,5M • 1Mr',
                     prefixIcon: Icon(Icons.monetization_on_rounded),
                   ),
                 ),

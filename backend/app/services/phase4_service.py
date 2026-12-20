@@ -163,7 +163,7 @@ DEFAULT_PHASE4_CONFIG: dict[str, Any] = {
     "rewarded_ticket_amount": 1,
     # Reklam karşılığı elmas (madde 24F). Miktar sahip onayı ve ekonomi
     # analizinden sonra panelden açılır; 0 = kapalı (istemci seçeneği göstermez).
-    "rewarded_diamond_amount": 0,
+    "rewarded_diamond_amount": 2,  # sahip onayı 20.12.2026
     "rewarded_diamond_daily_limit": 5,
     "vip": {
         "max_level": 200,

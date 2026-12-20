@@ -705,7 +705,10 @@ class OkxAvatar extends StatelessWidget {
   final bool online;
   final bool highlight;
   final Widget? child;
-  const OkxAvatar({super.key, required this.name, this.imageUrl, this.size = 52, this.ring, this.online = false, this.highlight = false, this.child});
+  /// Takılı avatar kozmetiği (ör. Aralık paketi avatar_*): varsa fotoğrafın
+  /// yerine her yerde (lobi, profil, masa) aynı görsel gösterilir.
+  final String? avatarId;
+  const OkxAvatar({super.key, required this.name, this.imageUrl, this.size = 52, this.ring, this.online = false, this.highlight = false, this.child, this.avatarId});
 
   static const _palette = [
     [Color(0xFF7A5A3C), Color(0xFF203B2E)],
@@ -720,14 +723,16 @@ class OkxAvatar extends StatelessWidget {
     final seed = name.isEmpty ? 0 : name.codeUnits.fold<int>(0, (a, b) => a + b);
     final colors = _palette[seed % _palette.length];
     final letter = name.trim().isEmpty ? '?' : name.trim().substring(0, 1).toUpperCase();
-    final url = imageUrl;
+    final pack = (avatarId ?? '').startsWith('avatar_') ? storeArt(avatarId) : null;
+    final url = pack != null ? null : imageUrl;
+    final ImageProvider? img = pack != null ? AssetImage(pack) : (url != null && url.isNotEmpty ? NetworkImage(url) : null);
     final inner = Container(
       width: size,
       height: size,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         gradient: RadialGradient(center: const Alignment(-.3, -.4), colors: colors),
-        image: url != null && url.isNotEmpty ? DecorationImage(image: NetworkImage(url), fit: BoxFit.cover) : null,
+        image: img != null ? DecorationImage(image: img, fit: BoxFit.cover) : null,
         boxShadow: [
           const BoxShadow(color: Color(0x99000000), blurRadius: 14, spreadRadius: 4, offset: Offset(0, 6)),
           if (highlight) const BoxShadow(color: OkeyXColors.cyan, blurRadius: 16, spreadRadius: 4),
@@ -735,7 +740,7 @@ class OkxAvatar extends StatelessWidget {
       ),
       alignment: Alignment.center,
       child: child ??
-          (url != null && url.isNotEmpty
+          (img != null
               ? null
               : Text(letter, style: TextStyle(fontFamily: OkeyXFonts.serif, fontWeight: FontWeight.w700, fontSize: size * .42, color: OkeyXColors.cream))),
     );

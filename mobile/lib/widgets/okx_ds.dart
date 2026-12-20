@@ -1049,12 +1049,13 @@ class OkxFramedAvatar extends StatelessWidget {
   final String? frameId;
   final double size;
   final bool online;
-  const OkxFramedAvatar({super.key, required this.name, this.imageUrl, this.frameId, this.size = 52, this.online = false});
+  final String? avatarId;
+  const OkxFramedAvatar({super.key, required this.name, this.imageUrl, this.frameId, this.size = 52, this.online = false, this.avatarId});
 
   @override
   Widget build(BuildContext context) {
     final st = okxFrameStyle(frameId);
-    if (st == null) return OkxAvatar(name: name, imageUrl: imageUrl, size: size, online: online);
+    if (st == null) return OkxAvatar(name: name, imageUrl: imageUrl, size: size, online: online, avatarId: avatarId);
     // Çerçeve [size]'ın en fazla 1,6 katı yer kaplar; avatar, çerçevenin
     // ortasındaki boşluğa sığacak kadar küçülür (yüz kapanmaz, yan öğelere taşmaz).
     final footprint = size * 1.6;
@@ -1063,7 +1064,7 @@ class OkxFramedAvatar extends StatelessWidget {
       width: size,
       height: size,
       child: Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
-        OkxAvatar(name: name, imageUrl: imageUrl, size: inner, online: online),
+        OkxAvatar(name: name, imageUrl: imageUrl, size: inner, online: online, avatarId: avatarId),
         Positioned(
           left: -(footprint - size) / 2,
           top: -(footprint - size) / 2,
