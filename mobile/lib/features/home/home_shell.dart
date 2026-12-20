@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../core/coin_amount.dart';
 import '../../core/app_theme.dart';
 import '../../core/game_audio.dart';
 import '../../core/app_updater.dart';
@@ -1183,6 +1184,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       chatPreview: _freshChatLine() ?? (message.isEmpty ? 'Global sohbet' : message),
       dmUnread: _dmUnread,
       frameId: _equippedFrameId(),
+      avatarId: _equippedAvatarId(),
       wheelReady: _wheelReady(),
     );
   }
@@ -1201,6 +1203,12 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
 
   String? _equippedFrameId() {
     final f = _list(_phase4Hub['cosmetics']).map(_map).where((c) => '${c['category']}' == 'frame' && c['equipped'] == true).firstOrNull;
+    return f == null ? null : '${f['id'] ?? ''}';
+  }
+
+  /// Takılı avatar kozmetiği: masada görünen avatar lobide ve profilde de görünsün.
+  String? _equippedAvatarId() {
+    final f = _list(_phase4Hub['cosmetics']).map(_map).where((c) => '${c['category']}' == 'avatar' && c['equipped'] == true).firstOrNull;
     return f == null ? null : '${f['id'] ?? ''}';
   }
 
@@ -4150,7 +4158,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       glow: elite,
       padding: EdgeInsets.all(compact ? 12 : 16),
       child: Row(children: [
-        SizedBox(width: avatar + 14, height: avatar + 14, child: Center(child: OkxFramedAvatar(name: d.name, imageUrl: d.avatarUrl, frameId: d.frameId, size: avatar))),
+        SizedBox(width: avatar + 14, height: avatar + 14, child: Center(child: OkxFramedAvatar(name: d.name, imageUrl: d.avatarUrl, frameId: d.frameId, avatarId: d.avatarId, size: avatar))),
         const SizedBox(width: 12),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
@@ -4387,7 +4395,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                   height: 74,
                   child: Column(mainAxisSize: MainAxisSize.min, children: [
                     me
-                        ? SizedBox(width: 48, height: 48, child: Center(child: OkxFramedAvatar(name: _profile.displayName, imageUrl: _profile.avatarUrl, frameId: _equippedFrameId(), size: 42)))
+                        ? SizedBox(width: 48, height: 48, child: Center(child: OkxFramedAvatar(name: _profile.displayName, imageUrl: _profile.avatarUrl, frameId: _equippedFrameId(), avatarId: _equippedAvatarId(), size: 42)))
                         : Container(
                             width: 46,
                             height: 46,
@@ -5039,19 +5047,8 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     try { final rows = await _api.searchPlayers(query.trim()); if (mounted) setState(() => _searchResults = rows); } catch (e) { _flash(_friendly(e)); }
   }
 
-  int _parseCoinTransferAmount(String raw) {
-    var text=raw.trim().toLowerCase().replaceAll(RegExp(r'\s+'), '');
-    if(text.isEmpty)return 0;
-    var multiplier=1;
-    final hasSuffix=text.endsWith('k')||text.endsWith('m')||text.endsWith('b');
-    if(text.endsWith('k')){multiplier=1000;text=text.substring(0,text.length-1);}
-    else if(text.endsWith('m')){multiplier=1000000;text=text.substring(0,text.length-1);}
-    else if(text.endsWith('b')){multiplier=1000000000;text=text.substring(0,text.length-1);}
-    if(!hasSuffix)text=text.replaceAll('.', '').replaceAll(',', '');
-    final value=double.tryParse(text.replaceAll(',', '.'));
-    if(value==null||value<=0)return 0;
-    return (value*multiplier).round();
-  }
+  int _parseCoinTransferAmount(String raw) => parseCoinAmount(raw);
+
 
   Future<void> _showCoinTransfer(Map<String,dynamic> friend) async {
     if(_busy)return;
@@ -5071,7 +5068,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
           const SizedBox(height:10),
           Wrap(spacing:6,runSpacing:6,children:[for(final q in const [10000,100000,500000,1000000,5000000,10000000]) ChoiceChip(label:Text(_format(q)),selected:selected==q,onSelected:(_){selected=q;controller.text=q>=1000000?'${q~/1000000}M':'${q~/1000}K';setLocal((){});})]),
           const SizedBox(height:10),
-          TextField(controller:controller,keyboardType:const TextInputType.numberWithOptions(decimal:true),onChanged:(_)=>setLocal((){selected=0;}),decoration:const InputDecoration(labelText:'Miktar',hintText:'100K • 1M • 2000000',prefixIcon:Icon(Icons.monetization_on_rounded))),
+          TextField(controller:controller,keyboardType:TextInputType.text,autocorrect:false,enableSuggestions:false,onChanged:(_)=>setLocal((){selected=0;}),decoration:const InputDecoration(labelText:'Miktar',hintText:'500K • 2,5M • 1Mr • 2000000',prefixIcon:Icon(Icons.monetization_on_rounded))),
           const SizedBox(height:7),
           Text(parsed<1?'Miktarı yaz.':parsed>_chips?'Bakiyen yetersiz.':'Gönderilecek: ${_format(parsed)} altın',style:TextStyle(fontSize:11.5,fontWeight:FontWeight.w800,color:enough?OkeyXColors.mint:OkeyXColors.danger)),
         ])),

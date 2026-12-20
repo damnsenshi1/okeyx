@@ -163,7 +163,7 @@ DEFAULT_PHASE4_CONFIG: dict[str, Any] = {
     "rewarded_ticket_amount": 1,
     # Reklam karşılığı elmas (madde 24F). Miktar sahip onayı ve ekonomi
     # analizinden sonra panelden açılır; 0 = kapalı (istemci seçeneği göstermez).
-    "rewarded_diamond_amount": 0,
+    "rewarded_diamond_amount": 2,  # sahip onayı 20.12.2026
     "rewarded_diamond_daily_limit": 5,
     "vip": {
         "max_level": 200,
@@ -428,6 +428,19 @@ def _slim_old_rng(events:list)->None:
 
 DEFAULT_PHASE4_CONFIG.setdefault("cosmetics", []).extend(x for x in STORE_PACK_2026_12 if x["id"] not in {c["id"] for c in DEFAULT_PHASE4_CONFIG.get("cosmetics", [])})
 
+# Canlı karakterler (sahip isteği 20.12.2026: oyun içi hareket eden karakterler).
+# Uygulamada vektör olarak çizilir ve masada sıraya/galibiyete/yenilgiye tepki verir.
+LIVE_CHARACTERS_2026_12 = [
+    {"id": i, "category": "avatar", "name": n, "currency": c, "price": p, "rarity": r, "description": d} for i, n, c, p, r, d in (
+        ("avatar_canli_kahveci", "Canlı Karakter • Kahveci Rıza", "coins", 35000, "rare", "Fesli, bıyıklı kahvehane ustası. Sırası gelince düşünür, kazanınca kollarını kaldırır."),
+        ("avatar_canli_genc", "Canlı Karakter • Genç Usta Emre", "coins", 35000, "rare", "Genç ve iddialı. Göz kırpar, etrafa bakar, okeyde sevinir."),
+        ("avatar_canli_beyefendi", "Canlı Karakter • Beyefendi Nihat", "coins", 55000, "epic", "Gözlüklü, kravatlı beyefendi. Masada ağırbaşlı, kazanınca coşkulu."),
+        ("avatar_canli_zeyna", "Canlı Karakter • Zeyna", "diamonds", 50, "epic", "Altın küpeli Zeyna. Tepkileri canlı, galibiyette konfeti saçar."),
+        ("avatar_canli_dede", "Canlı Karakter • Bilge Dede", "diamonds", 60, "epic", "Kasketli, ak sakallı bilge dede. Düşünürken eli çenesinde."),
+    )
+]
+DEFAULT_PHASE4_CONFIG["cosmetics"].extend(x for x in LIVE_CHARACTERS_2026_12 if x["id"] not in {c["id"] for c in DEFAULT_PHASE4_CONFIG["cosmetics"]})
+
 class Phase4Service:
     def __init__(self, store: AccountStore):
         self.store = store
@@ -487,6 +500,12 @@ class Phase4Service:
             for item in STORE_PACK_2026_12:
                 if str(item.get("id")) not in existing:cfg.setdefault("cosmetics",[]).append(deepcopy(item))
             cfg["store_pack_2026_12"]=1
+            cfg["version"]=int(cfg.get("version",1))+1
+        if int(cfg.get("live_characters_2026_12", 0)) < 1:
+            existing={str(x.get("id")) for x in cfg.get("cosmetics",[]) if isinstance(x,dict)}
+            for item in LIVE_CHARACTERS_2026_12:
+                if str(item.get("id")) not in existing:cfg.setdefault("cosmetics",[]).append(deepcopy(item))
+            cfg["live_characters_2026_12"]=1
             cfg["version"]=int(cfg.get("version",1))+1
         if int(cfg.get("salon_games_version", 0)) < 1:
             for gid in ("scratch","guess"):

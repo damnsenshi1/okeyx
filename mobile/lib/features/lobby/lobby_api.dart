@@ -878,8 +878,10 @@ class LobbyApiClient {
   }
 
   Future<Map<String, dynamic>> claimSalonDaily() async {
-    await ensureBootstrap().timeout(const Duration(milliseconds: 900));
-    return _post('/api/phase4/salon/claim/${profile.userId}', <String, dynamic>{});
+    // Hesap anahtarı gönderilmediği için sunucu 401 dönüyordu ("Salon hakkı
+    // şu an alınamadı"); ayrıca 0,9 sn'lik açılış sınırı yavaş ağda düşüyordu.
+    await ensureBootstrap();
+    return _post('/api/phase4/salon/claim/${profile.userId}', <String, dynamic>{}, headers: _authHeaders);
   }
 
   // ───── Sosyal slot salonu ─────

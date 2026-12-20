@@ -1477,9 +1477,9 @@ class AccountStore:
         return cfg
 
     # Geri dönen oyuncu ödülü (madde 24C): miktarlar sahip onayıyla panelden
-    # verilir; 0 = kapalı. Aynı oyuncu en erken 'comeback_cooldown_days' sonra tekrar alır.
+    # sahip onayıyla (20.12.2026) açık: 10+ gün 100K+5 elmas, 15+ gün 250K+10 elmas; 0 = kapalı.
     _ECONOMY_DEFAULTS={'commission_percent':15,'canak_percent':10,'welcome_chips':1_000_000,
-                       'comeback_10_chips':0,'comeback_10_diamonds':0,'comeback_15_chips':0,'comeback_15_diamonds':0,'comeback_cooldown_days':30}
+                       'comeback_10_chips':100_000,'comeback_10_diamonds':5,'comeback_15_chips':250_000,'comeback_15_diamonds':10,'comeback_cooldown_days':30}
 
     def _maybe_comeback(self,player_id:str,a:dict)->dict|None:
         """Kilit içinde, last_seen güncellenmeden ÖNCE çağrılır. 10+ ve 15+ gün

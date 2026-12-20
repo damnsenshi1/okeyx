@@ -1,5 +1,5 @@
-"""Madde 24C: 10 ve 15 gün sonra dönen oyuncu ödülü. Varsayılan kapalı (0);
-panelden miktar verilince bir kez, bekleme süresi dolmadan tekrar verilmez."""
+"""Madde 24C: 10 ve 15 gün sonra dönen oyuncu ödülü. Sahip onayıyla (20.12.2026)
+varsayılan açık (10 gün 100K+5, 15 gün 250K+10); 0 verilince kapanır; bir kez, bekleme süresi dolmadan tekrar verilmez."""
 import time
 
 from app.services import account_store as A
@@ -17,8 +17,25 @@ def _away(s, days):
     s._data['accounts']['d']['last_seen'] = time.time() - days * 86400
 
 
-def test_off_by_default(tmp_path):
+def test_default_approved_values(tmp_path):
     s = _store(tmp_path)
+    _away(s, 20)
+    s.rotate_session('d')
+    a = s.get('d')
+    assert a['chips'] == 1000 + 250_000 and a['comeback']['tier'] == '15' and a['comeback']['diamonds'] == 10
+
+
+def test_default_tier_10(tmp_path):
+    s = _store(tmp_path)
+    _away(s, 11)
+    s.rotate_session('d')
+    a = s.get('d')
+    assert a['chips'] == 1000 + 100_000 and a['comeback']['diamonds'] == 5
+
+
+def test_can_be_disabled(tmp_path):
+    s = _store(tmp_path)
+    s.update_economy({'comeback_10_chips': 0, 'comeback_10_diamonds': 0, 'comeback_15_chips': 0, 'comeback_15_diamonds': 0})
     _away(s, 20)
     s.rotate_session('d')
     assert s.get('d')['chips'] == 1000 and not s.get('d').get('comeback')

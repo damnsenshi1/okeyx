@@ -1,4 +1,8 @@
-OKEYX 1.1.31 (build 385)
+OKEYX 1.1.32 (build 386)
 
-• Istaka yerleşimi düzeltildi: üst ve alt sıradaki taşlar artık alt alta tam hizalı duruyor.
-• Istakanın sağ ucu dahil görünen her yuvaya taş sürükleyip bırakabilirsin; ölü alan kalmadı.
+• Canlı karakterler geldi: Kahveci Rıza, Genç Usta Emre, Beyefendi Nihat, Zeyna ve Bilge Dede. Masada göz kırpar, nefes alır; sırası gelince düşünür, kazanınca kollarını kaldırıp kutlar, kaybedince üzülür. Mağazada, Avatar bölümünde.
+• Evcil dostlar canlandı: köyde ve masada 16 pozun hepsi görünüyor; dost kendi kendine poz değiştirir, sahibinin sırasında dikkat kesilir, galibiyette zıplar.
+• Şans Salonu "Günlük Hak" düzeltildi.
+• Seçtiğin avatar artık lobide ve profilinde de görünüyor.
+• Altın gönderirken harf klavyesi açılır: 500K, 2,5M, 1Mr gibi yazabilirsin.
+• 10 gün ve üzeri aradan sonra dönen oyunculara hoş geldin hediyesi (altın + elmas).

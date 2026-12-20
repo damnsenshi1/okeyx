@@ -31,6 +31,8 @@ class OkxLobbyData {
   final int dmUnread;
   /// Takılı avatar çerçevesi (kozmetik kimliği) ve günlük çark hazır mı.
   final String? frameId;
+  /// Takılı avatar kozmetiği (masadakiyle aynı görünsün).
+  final String? avatarId;
   final bool wheelReady;
   const OkxLobbyData({
     required this.name,
@@ -50,6 +52,7 @@ class OkxLobbyData {
     this.chatPreview,
     this.dmUnread = 0,
     this.frameId,
+    this.avatarId,
     this.wheelReady = false,
   });
 }
@@ -201,7 +204,7 @@ class _ProfileBlock extends StatelessWidget {
                 height: avatar + 6,
                 decoration: const BoxDecoration(shape: BoxShape.circle, gradient: okxGoldRim, boxShadow: OkxShadows.soft),
                 padding: const EdgeInsets.all(3),
-                child: ClipOval(child: OkxAvatar(name: data.name, imageUrl: data.avatarUrl, size: okxFrameStyle(data.frameId) == null ? avatar : math.min(avatar, (avatar + 6) * 1.6 / okxFrameStyle(data.frameId)!.scale - 6))),
+                child: ClipOval(child: OkxAvatar(name: data.name, imageUrl: data.avatarUrl, avatarId: data.avatarId, size: okxFrameStyle(data.frameId) == null ? avatar : math.min(avatar, (avatar + 6) * 1.6 / okxFrameStyle(data.frameId)!.scale - 6))),
               ),
               // Takılı kozmetik çerçeve (ortası şeffaf görsel)
               if (okxFrameStyle(data.frameId) != null)

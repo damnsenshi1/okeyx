@@ -72,10 +72,11 @@ class ChanceHall extends StatelessWidget {
                 onTap: () async {
                   try {
                     final r = await api.claimSalonDaily();
-                    onMessage(r['ok'] == true ? 'Günlük Salon hakkı: +${_compact(_int(r['granted']))} jeton' : 'Bugünkü Salon hakkını zaten aldın.');
+                    onMessage(r['ok'] == true ? 'Günlük Salon hakkı: +${_compact(_int(r['granted']))} jeton' : 'Bugünkü Salon hakkını zaten aldın. Yarın yine gel!');
                     await onRefresh();
-                  } catch (_) {
-                    onMessage('Salon hakkı şu an alınamadı.');
+                  } catch (error) {
+                    final code = '$error';
+                    onMessage(code.contains('already') ? 'Bugünkü Salon hakkını zaten aldın. Yarın yine gel!' : 'Salon hakkı şu an alınamadı, bağlantını kontrol edip tekrar dene.');
                   }
                 },
               ),

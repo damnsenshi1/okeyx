@@ -188,7 +188,7 @@ class _PlayerProfileSheetState extends State<_PlayerProfileSheet> {
                       height: 118,
                       decoration: BoxDecoration(shape: BoxShape.circle, gradient: RadialGradient(colors: [OkeyXColors.gold.withValues(alpha: .28), Colors.transparent])),
                     ),
-                    OkxFramedAvatar(name: name, imageUrl: p['avatar_url'] as String?, frameId: frame, size: 92, online: online),
+                    OkxFramedAvatar(name: name, imageUrl: p['avatar_url'] as String?, frameId: frame, avatarId: '${_m(p['loadout'])['avatar'] ?? ''}', size: 92, online: online),
                     Positioned(bottom: -4, right: 6, child: OkxRankBadge(tier: OkxRankBadge.tierForLevel(level), size: 38)),
                   ]),
                   const SizedBox(height: 10),
