@@ -153,32 +153,135 @@ class _CosmeticFxState extends State<CosmeticFx> with SingleTickerProviderStateM
     final art = storeArt(widget.id);
     if (art == null) return IgnorePointer(child: particles);
     final isSpawn = widget.kind == 'spawn';
+    // Sahip bildirimi: "resim dönüyor, animasyon yok". Artık üç evreli gerçek
+    // animasyon: GİRİŞ (efekte göre yukarıdan çarpma / dönerek büyüme /
+    // aşağıdan yükselme + ışık patlaması ve şok halkası), BEKLEME (süzülme,
+    // parlama, üstünden geçen ışık şeridi, arkada dönen ışık hüzmeleri),
+    // ÇIKIŞ (büyüyüp ışıltıyla dağılma).
+    final style = widget.id.hashCode.abs() % 3;
     return IgnorePointer(
       child: Stack(fit: StackFit.expand, children: [
         particles,
         AnimatedBuilder(
           animation: _c,
           builder: (context, child) {
-            final v = _c.value;
-            final inT = Curves.easeOutBack.transform((v / .28).clamp(0.0, 1.0));
-            final out = v < .72 ? 1.0 : (1 - (v - .72) / .28).clamp(0.0, 1.0);
-            final scale = (isSpawn ? .55 : .35) + inT * (isSpawn ? .5 : .7) + (widget.reduced ? 0 : math.sin(v * math.pi * 3) * .02);
-            return Opacity(
-              opacity: (inT.clamp(0.0, 1.0) * out).toDouble(),
-              child: Transform.rotate(angle: isSpawn && !widget.reduced ? v * .6 : 0, child: Transform.scale(scale: scale, child: child)),
-            );
+            final v = widget.reduced ? .5 : _c.value;
+            final enterT = (v / .26).clamp(0.0, 1.0);
+            final exitT = v < .76 ? 0.0 : ((v - .76) / .24).clamp(0.0, 1.0);
+            final holdT = ((v - .26) / .5).clamp(0.0, 1.0);
+            final eIn = Curves.elasticOut.transform(enterT);
+            final base = isSpawn ? 1.0 : .62;
+            var dx = 0.0, dy = 0.0, rot = 0.0, scale = 1.0;
+            switch (style) {
+              case 0: // yukarıdan çarpma
+                dy = (1 - Curves.bounceOut.transform(enterT)) * -260;
+                scale = .9 + .1 * eIn;
+              case 1: // dönerek büyüme
+                rot = (1 - Curves.easeOutCubic.transform(enterT)) * -math.pi * 1.5;
+                scale = .1 + .9 * eIn;
+              default: // aşağıdan yükselme
+                dy = (1 - Curves.easeOutBack.transform(enterT)) * 220;
+                scale = .7 + .3 * eIn;
+            }
+            // Bekleme: süzülme + nefes
+            dy += math.sin(holdT * math.pi * 3) * -6;
+            scale *= 1 + math.sin(holdT * math.pi * 4) * .025;
+            // Çıkış: büyüyüp sönme
+            scale *= 1 + exitT * .35;
+            final opacity = (enterT * 4).clamp(0.0, 1.0) * (1 - exitT);
+            return Stack(fit: StackFit.expand, children: [
+              CustomPaint(painter: _ArtFxBackdrop(enter: enterT, hold: holdT, exit: exitT, color: isSpawn ? const Color(0xFF7FE3FF) : const Color(0xFFFFD166))),
+              Opacity(
+                opacity: opacity,
+                child: Transform.translate(
+                  offset: Offset(dx, dy),
+                  child: Transform.rotate(
+                    angle: rot,
+                    child: Transform.scale(
+                      scale: scale,
+                      child: Center(
+                        child: FractionallySizedBox(
+                          widthFactor: base * .95,
+                          heightFactor: base * .95,
+                          child: ShaderMask(
+                            blendMode: BlendMode.srcATop,
+                            // Üstünden geçen ışık şeridi (bekleme evresinde iki kez).
+                            shaderCallback: (r) {
+                              final sweep = (holdT * 2) % 1.0;
+                              final x = -1.5 + sweep * 3;
+                              return LinearGradient(
+                                begin: Alignment(x - .35, -1),
+                                end: Alignment(x + .35, 1),
+                                colors: const [Color(0x00FFFFFF), Color(0x88FFFFFF), Color(0x00FFFFFF)],
+                                stops: const [.35, .5, .65],
+                              ).createShader(r);
+                            },
+                            child: child,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ]);
           },
-          child: Center(
-            child: FractionallySizedBox(
-              widthFactor: isSpawn ? .95 : .62,
-              heightFactor: isSpawn ? .95 : .62,
-              child: Image.asset(art, fit: BoxFit.contain, filterQuality: FilterQuality.medium, errorBuilder: (_, __, ___) => const SizedBox.shrink()),
-            ),
-          ),
+          child: Image.asset(art, fit: BoxFit.contain, filterQuality: FilterQuality.medium, errorBuilder: (_, __, ___) => const SizedBox.shrink()),
         ),
       ]),
     );
   }
+}
+
+/// Görselli efektin arka katmanı: giriş patlaması + şok halkası, bekleme
+/// sırasında dönen ışık hüzmeleri, çıkışta dışa saçılan ışıltılar.
+class _ArtFxBackdrop extends CustomPainter {
+  _ArtFxBackdrop({required this.enter, required this.hold, required this.exit, required this.color});
+  final double enter, hold, exit;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = size.center(Offset.zero);
+    final r = math.min(size.width, size.height) * .5;
+    // Giriş flaşı
+    if (enter < 1) {
+      canvas.drawCircle(c, r * (.2 + enter * .9), Paint()..color = Colors.white.withValues(alpha: (1 - enter) * .55));
+      canvas.drawCircle(c, r * (.3 + enter * 1.1), Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 6 * (1 - enter) + 1
+        ..color = color.withValues(alpha: (1 - enter) * .9));
+    }
+    // Dönen ışık hüzmeleri
+    final beamA = (enter.clamp(0.0, 1.0)) * (1 - exit) * .32;
+    if (beamA > .01) {
+      canvas.save();
+      canvas.translate(c.dx, c.dy);
+      canvas.rotate(hold * math.pi * .8);
+      for (var i = 0; i < 12; i++) {
+        final a = i * math.pi * 2 / 12;
+        final path = Path()
+          ..moveTo(0, 0)
+          ..lineTo(math.cos(a - .09) * r * 1.2, math.sin(a - .09) * r * 1.2)
+          ..lineTo(math.cos(a + .09) * r * 1.2, math.sin(a + .09) * r * 1.2)
+          ..close();
+        canvas.drawPath(path, Paint()
+          ..shader = RadialGradient(colors: [color.withValues(alpha: beamA), color.withValues(alpha: 0)]).createShader(Rect.fromCircle(center: Offset.zero, radius: r * 1.2)));
+      }
+      canvas.restore();
+    }
+    // Çıkış ışıltıları
+    if (exit > 0) {
+      for (var i = 0; i < 16; i++) {
+        final a = i * math.pi * 2 / 16 + i * .3;
+        final p = c + Offset(math.cos(a), math.sin(a)) * r * (.4 + exit * .9);
+        canvas.drawCircle(p, 3.2 * (1 - exit) + .5, Paint()..color = (i.isEven ? color : Colors.white).withValues(alpha: 1 - exit));
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _ArtFxBackdrop old) => old.enter != enter || old.hold != hold || old.exit != exit;
 }
 
 class _Particle {

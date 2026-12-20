@@ -31,7 +31,7 @@ void main() {
 
   testWidgets('canlı karakterler tüm tepkileri çizer', (tester) async {
     if (goldens) await _loadFonts();
-    tester.view.physicalSize = const Size(760, 560) * 2;
+    tester.view.physicalSize = const Size(860, 760) * 2;
     tester.view.devicePixelRatio = 2;
     addTearDown(tester.view.reset);
     const moods = CharMood.values;
@@ -43,11 +43,11 @@ void main() {
         body: Padding(
           padding: const EdgeInsets.all(10),
           child: Column(children: [
-            for (final id in kLiveCharacters.keys)
+            for (final id in [...kLiveCharacters.keys, ...kArtCharacters.keys])
               Padding(
                 padding: const EdgeInsets.only(bottom: 6),
                 child: Row(children: [
-                  SizedBox(width: 110, child: Text(kLiveCharacters[id]!.name, style: const TextStyle(fontSize: 11, color: Colors.white))),
+                  SizedBox(width: 110, child: Text(kLiveCharacters[id]?.name ?? id, style: const TextStyle(fontSize: 11, color: Colors.white))),
                   for (final m in moods)
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 4),
@@ -62,7 +62,12 @@ void main() {
         ),
       ),
     ));
+    await _precacheAll(tester, [for (final id in kArtCharacters.keys) for (final m in CharMood.values) artCharacterAsset(id, m)]);
     await tester.pump(const Duration(milliseconds: 900));
+    for (var i = 0; i < 3; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
+      await tester.pump(const Duration(milliseconds: 100));
+    }
     expect(tester.takeException(), isNull);
     if (goldens) await expectLater(find.byType(Scaffold), matchesGoldenFile('goldens/canli_karakterler.png'));
     await tester.pumpWidget(const SizedBox());
