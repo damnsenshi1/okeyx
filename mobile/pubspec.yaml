@@ -34,6 +34,7 @@ flutter:
     - assets/brand/
     - assets/lobby/
     - assets/fun/
+    - assets/fun/mascots/
     - assets/slot/
     - assets/textures/
     - assets/rack/
