@@ -5,7 +5,7 @@ OKEYX 1.1.32 (build 386)
 • Şans Salonu "Günlük Hak" düzeltildi.
 • Seçtiğin avatar artık lobide ve profilinde de görünüyor.
 • Altın gönderirken harf klavyesi açılır: 500K, 2,5M, 1Mr gibi yazabilirsin.
-• Reklam izleyerek elmas kazanma (günde 5 kez) ve uzun aradan sonra dönen oyunculara hoş geldin hediyesi açıldı.
+• 10 gün ve üzeri aradan sonra dönen oyunculara hoş geldin hediyesi (altın + elmas).
 
 OKEYX 1.1.31 (build 385)
 
