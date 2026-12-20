@@ -375,12 +375,14 @@ class _CharacterPainter extends CustomPainter {
     // uzun saç arkası
     if (spec.hairStyle == _Hair.long) {
       final back = Path()
-        ..moveTo(29, 40)
-        ..cubicTo(26, 58, 28, 74, 24, 84)
-        ..quadraticBezierTo(36, 88, 44, 78)
-        ..lineTo(56, 78)
-        ..quadraticBezierTo(64, 88, 76, 84)
-        ..cubicTo(72, 74, 74, 58, 71, 40)
+        ..moveTo(30, 40)
+        ..cubicTo(27, 56, 30, 70, 27, 80)
+        ..quadraticBezierTo(31, 85, 36, 81)
+        ..quadraticBezierTo(41, 84, 45, 76)
+        ..lineTo(55, 76)
+        ..quadraticBezierTo(59, 84, 64, 81)
+        ..quadraticBezierTo(69, 85, 73, 80)
+        ..cubicTo(70, 70, 73, 56, 70, 40)
         ..close();
       canvas.drawPath(back, Paint()..color = _shade(hair, -.1));
     }
@@ -762,11 +764,14 @@ class _CharacterPainter extends CustomPainter {
     } else if (mood == CharMood.celebrate) {
       final wave = still ? 0.0 : math.sin(since * math.pi * 2 * 1.6) * 3;
       for (final sx in const [-1.0, 1.0]) {
-        final shoulder = Offset(50 + sx * 26, 80);
-        final fist = Offset(50 + sx * (36 + (sx > 0 ? wave : -wave) * .4), lerp(96, 14 + wave, enter));
-        final elbow = Offset(50 + sx * 38, lerp(94, 52, enter));
-        canvas.drawPath(Path()..moveTo(shoulder.dx, shoulder.dy)..quadraticBezierTo(elbow.dx, elbow.dy, fist.dx, fist.dy + 4), sleeve);
-        canvas.drawCircle(fist, 4.6, hand);
+        // Kollar yanlara açılıp yumruklar başın iki yanında havaya kalkar
+        // (daire içinde kalır, kesilmez).
+        final shoulder = Offset(50 + sx * 24, 79);
+        final fist = Offset(50 + sx * (31 + wave * .5), lerp(96, 27 + wave * .6, enter));
+        final elbow = Offset(50 + sx * 39, lerp(94, 60, enter));
+        canvas.drawPath(Path()..moveTo(shoulder.dx, shoulder.dy)..quadraticBezierTo(elbow.dx, elbow.dy, fist.dx, fist.dy + 3.5), sleeve);
+        canvas.drawCircle(fist, 4.4, hand);
+        canvas.drawCircle(fist + Offset(sx * -1.6, -1.8), 1.2, Paint()..color = Colors.white.withValues(alpha: .25));
       }
     } else if (mood == CharMood.love) {
       // iki el göğüste

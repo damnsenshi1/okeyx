@@ -84,7 +84,14 @@ void main() {
     ));
     await _precacheAll(tester, [for (final k in const ['cat', 'dog']) for (final p in const ['happy', 'celebrate', 'sad', 'attention']) 'assets/fun/mascots/${k}_$p.webp']);
     await tester.pump(const Duration(milliseconds: 600));
+    // Yeniden boyutlanan webp'lerin çözülmesi gerçek zamanda biter.
+    for (var i = 0; i < 3; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 400)));
+      await tester.pump(const Duration(milliseconds: 300));
+    }
     await tester.pump(const Duration(seconds: 3));
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 400)));
+    await tester.pump(const Duration(milliseconds: 300));
     expect(tester.takeException(), isNull);
     if (goldens) await expectLater(find.byType(Scaffold), matchesGoldenFile('goldens/canli_dostlar.png'));
     // Zamanlayıcılar kapansın.
