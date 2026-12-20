@@ -65,6 +65,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 900));
     expect(tester.takeException(), isNull);
     if (goldens) await expectLater(find.byType(Scaffold), matchesGoldenFile('goldens/canli_karakterler.png'));
+    await tester.pumpWidget(const SizedBox());
   });
 
   testWidgets('canlı evcil dost olaylara göre poz değiştirir', (tester) async {

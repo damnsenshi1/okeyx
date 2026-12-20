@@ -8,6 +8,7 @@
 //   • kaybedince: üzülür, başı öne düşer
 //   • şaşırınca / sevinince / sevgi: ayrı mimikler
 // Hareketleri azalt açıkken yalnız sabit poz çizilir.
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -131,30 +132,69 @@ class LiveCharacter extends StatefulWidget {
 }
 
 class _LiveCharacterState extends State<LiveCharacter> with SingleTickerProviderStateMixin {
+  // Pil ve akıcılık için sürekli değil, aralıklı canlanır: tepki değişince
+  // ~4 sn, boştayken 7–11 sn'de bir ~2,5 sn (göz kırpma, bakınma, nefes).
+  // Aradaki sürede son kare sabit kalır; ekran "durgun" olabilir.
   late final Ticker _ticker;
   final ValueNotifier<double> _time = ValueNotifier<double>(0);
+  double _base = 0; // önceki pencerelerden biriken süre
   double _moodStart = 0;
   late final int _seed = widget.id.hashCode & 0xffff;
+  Timer? _sleep;
+  Timer? _next;
 
   @override
   void initState() {
     super.initState();
-    _ticker = createTicker((elapsed) => _time.value = elapsed.inMicroseconds / 1e6);
-    if (!widget.reduced) _ticker.start();
+    _ticker = createTicker((elapsed) => _time.value = _base + elapsed.inMicroseconds / 1e6);
+    if (!widget.reduced) _wake(widget.showcase ? 3600 : 2.6);
+  }
+
+  void _wake(double seconds) {
+    if (!mounted || widget.reduced) return;
+    _sleep?.cancel();
+    _next?.cancel();
+    if (!_ticker.isActive) _ticker.start();
+    _sleep = Timer(Duration(milliseconds: (seconds * 1000).round()), _rest);
+  }
+
+  void _rest() {
+    if (!mounted) return;
+    if (_ticker.isActive) {
+      _base = _time.value;
+      _ticker.stop();
+    }
+    // Tüm karakterler aynı 10 sn'lik saatte canlanır (pencere başı); aradaki
+    // ~7 sn'de masa tamamen durgun kalır.
+    final gap = 10000 - DateTime.now().millisecondsSinceEpoch % 10000;
+    _next = Timer(Duration(milliseconds: gap + 20), () => _wake(2.5));
   }
 
   @override
   void didUpdateWidget(covariant LiveCharacter old) {
     super.didUpdateWidget(old);
-    if (old.mood != widget.mood || old.moodKey != widget.moodKey) _moodStart = _time.value;
+    if (old.mood != widget.mood || old.moodKey != widget.moodKey) {
+      _moodStart = _time.value;
+      _wake(widget.mood == CharMood.idle ? 1.2 : 4.0);
+    }
     if (old.reduced != widget.reduced) {
-      if (widget.reduced && _ticker.isActive) _ticker.stop();
-      if (!widget.reduced && !_ticker.isActive) _ticker.start();
+      if (widget.reduced) {
+        _sleep?.cancel();
+        _next?.cancel();
+        if (_ticker.isActive) {
+          _base = _time.value;
+          _ticker.stop();
+        }
+      } else {
+        _wake(2.5);
+      }
     }
   }
 
   @override
   void dispose() {
+    _sleep?.cancel();
+    _next?.cancel();
     _ticker.dispose();
     _time.dispose();
     super.dispose();
