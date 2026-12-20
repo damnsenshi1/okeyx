@@ -1,5 +1,7 @@
-OKEYX 1.1.34 (build 388)
+OKEYX 1.1.35 (build 389)
 
-• SERİ DİZ / ÇİFT DİZ sonrası perler arasında yine boşluk var; elle dizerken de boş yuva bırakabilirsin.
-• Leyla ve Can karakterlerinin kenarlarındaki beyazlıklar temizlendi.
-• Lobi girişindeki vapur kaldırıldı; giriş daha sade ve akıcı.
+• Yeni canlı karakterler Leyla ve Can; karakterler hediyelere tepki veriyor.
+• Animasyonlu çıkartmalar ve yenilenen premium mağaza.
+• Yeni taş kaplamaları, avatarlar, örtüler ve sohbet efektleri.
+• SERİ DİZ / ÇİFT DİZ sonrası perler arasında boşluk.
+• Bakiye, sonuç ekranı ve Hızlı Oyun ekranı düzeltmeleri.
