@@ -71,12 +71,13 @@ def test_level_aware_matching_and_relaxation():
     rid = out['room_id']
     low, tok_low = _acct('lvl-low')
     G.STORE._data['accounts'][low]['xp'] = 0; G.STORE._normalize(G.STORE._data['accounts'][low])
-    # Yeni oda: seviye farkı büyük -> aynı odaya girmez
-    other = _quick(low, tok_low)
-    assert other['room_id'] != rid
     hl = G.STORE.get(hi)['level']; ll = G.STORE.get(low)['level']
     assert hl - ll > G.LEVEL_BAND
     assert G._level_compatible(rid, ll) is False and G._level_compatible(rid, hl) is True
+    # Seviye farkı büyük ama bekleyen başka uygun oda yok: yine de aynı odaya
+    # girer (sahip bildirimi 21.12.2026: iki arkadaş eşleşemeyip botlarla oynadı).
+    other = _quick(low, tok_low)
+    assert other['room_id'] == rid
     # Oda eskiyince sınır gevşer
     G.ROOM_META[rid]['created_at'] -= G.LEVEL_BAND_RELAX_SECONDS + 1
     assert G._level_compatible(rid, ll) is True
