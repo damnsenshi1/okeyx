@@ -542,6 +542,9 @@ def _state(room_id:str,viewer:int)->dict:
     # altın yoksa (ör. yerine bot oynarken) 0 sayılmaz; bilinmiyor (None) döner.
     if viewer_account:
         state['viewer_chips']=spendable_chips(viewer_account)
+    elif viewer_player.get('bot'):
+        # Bot koltuğunun gösterim altını (85 bin vb.) asla oyuncunun bakiyesi sayılmaz.
+        state['viewer_chips']=None
     elif viewer_player.get('chips') is not None:
         state['viewer_chips']=int(viewer_player.get('chips') or 0)
     else:
@@ -712,6 +715,12 @@ async def refresh_player_rooms(player_ids)->None:
             _touch(rid)
             try:await _broadcast(rid)
             except Exception:pass
+
+def _ws_seat(room_id:str,ws,default:int)->int:
+    """Bağlantının şu anki koltuğu (bekleme odasında koltuk değişebilir)."""
+    for s,lst in (SOCKETS.get(room_id) or {}).items():
+        if ws in lst:return int(s)
+    return default
 
 async def _broadcast(room_id:str,skip_seat:int|None=None):
     """Fan state out concurrently so one slow phone cannot stall every seat."""
@@ -1660,12 +1669,17 @@ async def quick_room(body:JoinRoomIn):
     _preflight_balance(account,requested_fee,requested_turbo)
 
     my_level=int(account.get('level',1) or 1)
-    for rid,r in list(ROOMS.items()):
+    # Önce seviyesi yakın odalar, yoksa ayarları aynı herhangi bir bekleyen oda
+    # (sahip bildirimi 21.12.2026: iki arkadaş aynı anda hızlı eşleşmeye bastı,
+    # seviye farkı yüzünden ayrı odalara düşüp botlarla oynadılar). Bekleyen
+    # bir insanla oynamak her zaman botla oynamaktan iyidir.
+    candidates=[(rid,r) for rid,r in list(ROOMS.items()) if r.state.phase=='waiting']
+    candidates=[x for x in candidates if _level_compatible(x[0],my_level)]+[x for x in candidates if not _level_compatible(x[0],my_level)]
+    for rid,r in candidates:
         if r.state.phase!='waiting':continue
         m=_ensure_meta(rid)
         if not m.get('quick_match'):continue
         if m.get('password_hash'):continue
-        if not _level_compatible(rid,my_level):continue
         if _kicked_recently(m,body.player_id) or _blocked_with_room(m,body.player_id) or _same_device_at_table(m,body.player_id):continue
         if body.turbo is not None and r.state.turbo!=body.turbo:continue
         if body.variant and r.state.variant!=body.variant:continue
@@ -2212,6 +2226,12 @@ async def change_seat(room_id:str,body:SitIn):
     m['player_ids'].pop(src,None)
     m['seat_tokens'][dst]=token;m['player_ids'][dst]=pid
     m['connected'][dst]=m['connected'].pop(src,False);m['disconnect_at'].pop(src,None)
+    # Açık bağlantı da yeni koltuğa taşınır (sahip bildirimi 21.12.2026: koltuk
+    # değiştirince telefon eski koltuğun -bot- görünümünü alıyor, bakiye 85 bin
+    # görünüp "altının yok" deniyordu).
+    socks=SOCKETS.setdefault(room_id,{})
+    moved=socks.pop(src,[])
+    if moved:socks.setdefault(dst,[]).extend(w for w in moved if w not in socks.get(dst,[]))
     m['afk_strikes'][dst]=0;m['afk_strikes'][src]=0
     r.set_player_identity(dst,pid,name,bot=False)
     r.set_player_identity(src,f'bot-seat-{src}','Boş Koltuk',bot=True)
@@ -2502,6 +2522,8 @@ async def game_ws(ws:WebSocket,room_id:str,seat:int=0,reconnect_token:str|None=N
     try:
         while True:
             msg=await ws.receive_text()
+            # Koltuk değişmişse bu bağlantı artık yeni koltuğa aittir.
+            seat=_ws_seat(room_id,ws,seat)
             if _socket_message_too_large(msg):
                 await ws.close(code=1009)
                 return
@@ -2550,6 +2572,7 @@ async def game_ws(ws:WebSocket,room_id:str,seat:int=0,reconnect_token:str|None=N
     except WebSocketDisconnect:
         pass
     finally:
+        seat=_ws_seat(room_id,ws,seat)
         lst=SOCKETS.get(room_id,{}).get(seat,[])
         if ws in lst:lst.remove(ws)
         if not lst:

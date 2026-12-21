@@ -4749,19 +4749,10 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
 
           _rackTileW = tileWidth;
           _rackTileH = tileHeight.clamp(1.0, constraints.maxHeight).toDouble();
-          // Sahip geri bildirimi (20.12.2026, 2. tur): perler arasındaki boş yuva
-          // bir taş genişliğinde olunca boşluk "devasa" görünüyordu. İki dolu yuva
-          // arasındaki tek boş yuva (grup ayracı) dar çizilir; taş boyu değişmez.
-          // Bırakma hedefleri gerçek yuva kutularından ölçüldüğü için sürükleme
-          // doğru yuvayı bulmaya devam eder.
-          bool filled(int col) => col >= 0 && col < _rackCols && _rackSlots[rowStart + col] != null;
-          final widths = List<double>.generate(_rackCols, (col) => !filled(col) && filled(col - 1) && filled(col + 1) ? slotStep * .38 : slotStep);
-          final lefts = <double>[];
-          var x = startX;
-          for (var col = 0; col < _rackCols; col++) {
-            lefts.add(x);
-            x += widths[col];
-          }
+          // Sabit ızgara: her yuva aynı genişlikte. Değişken genişlik denendi
+          // (21.12.2026) ama her hamlede sıra kayıp taş istenen yere konamıyordu.
+          final widths = List<double>.filled(_rackCols, slotStep);
+          final lefts = List<double>.generate(_rackCols, (col) => startX + col * slotStep);
 
           return SizedBox(
             width: constraints.maxWidth,
