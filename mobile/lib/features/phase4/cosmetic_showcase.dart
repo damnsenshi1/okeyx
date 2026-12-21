@@ -65,13 +65,16 @@ class Tilt3D extends StatefulWidget {
 class _Tilt3DState extends State<Tilt3D> with TickerProviderStateMixin {
   double _rx = 0, _ry = 0;
   late final AnimationController _spring = AnimationController(vsync: this, duration: const Duration(milliseconds: 520));
-  late final AnimationController _sway = AnimationController(vsync: this, duration: const Duration(seconds: 6))..repeat();
+  // Mağaza ızgarasında onlarca kart aynı anda sallanınca mağaza kasıyordu
+  // (sahip bildirimi 21.12.2026); salınım yalnız idleSway açıkken döner.
+  late final AnimationController _sway = AnimationController(vsync: this, duration: const Duration(seconds: 6));
   double _fromX = 0, _fromY = 0;
   bool _dragging = false;
 
   @override
   void initState() {
     super.initState();
+    if (widget.idleSway) _sway.repeat();
     _spring.addListener(() {
       final t = Curves.elasticOut.transform(_spring.value);
       setState(() {
@@ -150,17 +153,25 @@ class _Tilt3DState extends State<Tilt3D> with TickerProviderStateMixin {
 
 /// Nadir ürünlerin arkasındaki nefes alan ışık halkası.
 class RarityHalo extends StatefulWidget {
-  const RarityHalo({super.key, required this.color, required this.child, this.strong = false});
+  const RarityHalo({super.key, required this.color, required this.child, this.strong = false, this.animate = true});
   final Color color;
   final Widget child;
   final bool strong;
+  /// false: sabit ışık (ızgaradaki kartlar için; her kart ayrı animasyon çalıştırmaz).
+  final bool animate;
 
   @override
   State<RarityHalo> createState() => _RarityHaloState();
 }
 
 class _RarityHaloState extends State<RarityHalo> with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 2200))..repeat(reverse: true);
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 2200), value: .5);
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.animate) _c.repeat(reverse: true);
+  }
 
   @override
   void dispose() {
@@ -208,7 +219,7 @@ class CosmeticPreview extends StatelessWidget {
       );
     }
     final art = storeArt(id);
-    Widget artImg(double h) => Image.asset(art!, height: h, fit: BoxFit.contain, filterQuality: FilterQuality.medium, errorBuilder: (_, __, ___) => Icon(_iconFor(category, id), size: 46, color: accent));
+    Widget artImg(double h) => Image.asset(art!, height: h, cacheHeight: (h * 3).round(), fit: BoxFit.contain, filterQuality: FilterQuality.medium, errorBuilder: (_, __, ___) => Icon(_iconFor(category, id), size: 46, color: accent));
     Widget content;
     switch (category) {
       case 'rack': {
@@ -593,7 +604,7 @@ class CosmeticCard3D extends StatelessWidget {
       ]),
     );
     final glowing = rarity == 'legendary' || rarity == 'epic' || equipped;
-    return Tilt3D(child: glowing ? RarityHalo(color: equipped ? const Color(0xFF54E2BE) : rc, strong: rarity == 'legendary', child: card) : card);
+    return RepaintBoundary(child: Tilt3D(idleSway: false, child: glowing ? RarityHalo(color: equipped ? const Color(0xFF54E2BE) : rc, strong: rarity == 'legendary', animate: false, child: card) : card));
   }
 
   static Widget _chip(String text, Color c, {bool dark = false}) => Container(
