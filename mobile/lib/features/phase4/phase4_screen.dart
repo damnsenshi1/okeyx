@@ -48,6 +48,7 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
   int _tab = 0;
   String _status = '';
   String _cosmeticFilter = 'all';
+  int _cosmeticShown = 16;
 
   @override
   bool get wantKeepAlive => true;
@@ -398,7 +399,21 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
           final target = widget.compact ? 188.0 : 214.0;
           final cols = (c.maxWidth / target).floor().clamp(2, 8);
           final w = ((c.maxWidth - (cols - 1) * 8) / cols).floorToDouble();
-          return Wrap(spacing: 8, runSpacing: 8, children: [for (final x in cosmetics) _cosmeticCard(x, width: w)]);
+          // Hepsi birden kurulunca mağaza kasıyordu: önce bir parti, gerisi istenince.
+          final shown = cosmetics.take(_cosmeticShown).toList();
+          return Column(children: [
+            Wrap(spacing: 8, runSpacing: 8, children: [for (final x in shown) _cosmeticCard(x, width: w)]),
+            if (cosmetics.length > shown.length)
+              Padding(
+                padding: const EdgeInsets.only(top: 10),
+                child: OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(foregroundColor: const Color(0xFFFFE08A), side: const BorderSide(color: Color(0x88FFE08A)), shape: const StadiumBorder()),
+                  onPressed: () => setState(() => _cosmeticShown += cols * 4),
+                  icon: const Icon(Icons.expand_more_rounded),
+                  label: Text('DAHA FAZLA GÖSTER (${cosmetics.length - shown.length})', style: const TextStyle(fontWeight: FontWeight.w900)),
+                ),
+              ),
+          ]);
         }),
     ]);
   }
@@ -425,7 +440,10 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
   Widget _categoryChip(String id, String label, IconData icon, int count) {
     final selected = _cosmeticFilter == id;
     return GestureDetector(
-      onTap: () => setState(() => _cosmeticFilter = id),
+      onTap: () => setState(() {
+        _cosmeticFilter = id;
+        _cosmeticShown = 16;
+      }),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 180),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
@@ -1310,7 +1328,8 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
                 'ad_not_completed' => 'Reklam sonuna kadar izlenmedi; ödül verilmedi.',
                 'ad_rate_limited' => 'Bugünlük reklam ödülü hakkın doldu.',
                 'reward_kind_disabled' => 'Bu reklam ödülü şu an kapalı.',
-                'ad_load_failed' || 'ad_show_failed' || 'ad_timeout' => 'Şu an reklam yüklenemedi. Biraz sonra tekrar dene.',
+                'ad_load_failed' => adLoadFailedMessage('${out['detail'] ?? ''}'),
+                'ad_show_failed' || 'ad_timeout' => 'Şu an reklam yüklenemedi. Biraz sonra tekrar dene.',
                 _ => code.isEmpty ? 'Reklam hazır değil.' : 'Reklam ödülü alınamadı (kod: $code).',
               });
         if (out['ok'] == true) { unawaited(GameAudio.sfx('coin_count', enabled: widget.soundEnabled, volume: .86)); Future<void>.delayed(const Duration(milliseconds: 120), () => unawaited(GameAudio.sfx('reward', enabled: widget.soundEnabled, volume: .80))); }
@@ -1378,4 +1397,15 @@ class _Badge extends StatelessWidget {
   const _Badge(this.text);
   @override
   Widget build(BuildContext context) => Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3), decoration: BoxDecoration(gradient: purpleGradient, borderRadius: BorderRadius.circular(99), border: Border.all(color: const Color(0xFFFFD86B), width: 1.2)), child: Text(text, style: const TextStyle(fontSize: 10, color: Colors.white, fontWeight: FontWeight.w900)));
+}
+
+/// AdMob yükleme hatasını oyuncuya anlaşılır söyler; destek için kodu da yazar.
+String adLoadFailedMessage(String detail) {
+  final code = int.tryParse(RegExp(r'code: ?(-?\d+)').firstMatch(detail)?.group(1) ?? '');
+  return switch (code) {
+    3 => 'Google şu an gösterilecek reklam göndermedi (kod 3). Biraz sonra tekrar dene.',
+    2 => 'Reklam için internet bağlantısı kurulamadı (kod 2).',
+    null => 'Şu an reklam yüklenemedi. Biraz sonra tekrar dene.',
+    _ => 'Şu an reklam yüklenemedi (kod $code). Biraz sonra tekrar dene.',
+  };
 }

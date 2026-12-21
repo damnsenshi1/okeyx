@@ -170,7 +170,7 @@ class _LiveCharacterState extends State<LiveCharacter> with SingleTickerProvider
   void initState() {
     super.initState();
     _ticker = createTicker((elapsed) => _time.value = _base + elapsed.inMicroseconds / 1e6);
-    if (!widget.reduced) _wake(widget.showcase ? 3600 : 2.6);
+    if (!widget.reduced) _wake(widget.showcase ? 4.8 : 2.6);
   }
 
   void _wake(double seconds) {
@@ -190,7 +190,7 @@ class _LiveCharacterState extends State<LiveCharacter> with SingleTickerProvider
     // Tüm karakterler aynı 10 sn'lik saatte canlanır (pencere başı); aradaki
     // ~7 sn'de masa tamamen durgun kalır.
     final gap = 10000 - DateTime.now().millisecondsSinceEpoch % 10000;
-    _next = Timer(Duration(milliseconds: gap + 20), () => _wake(2.5));
+    _next = Timer(Duration(milliseconds: gap + 20), () => _wake(widget.showcase ? 4.8 : 2.5));
   }
 
   @override
