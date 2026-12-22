@@ -1,7 +1,7 @@
-OKEYX 1.1.38 (build 392)
+OKEYX 1.1.39 (build 393)
 
-• Koltuk değiştirince bakiyenin yanlış (85 bin) görünmesi düzeltildi.
-• Istaka eski akıcılığına döndü; taş ve perler istediğin yere konuyor.
+• Perler arasındaki boşluk yarıya indi; taşlar kayarak yerine geçiyor.
+• Oyun daha akıcı: taş atma, hediye ve karakter animasyonları masayı yormuyor.
+• Emoji seçici daha hafif.
+• Koltuk değiştirince bakiyenin yanlış görünmesi düzeltildi.
 • Hızlı eşleşmede bekleyen gerçek oyuncular önce eşleşiyor.
-• Mağaza daha akıcı; Leyla ve Can'ın arka planları saydam.
-• Maç sonunda MENÜ doğrudan lobiye götürüyor; karakterler hediyeye göre tepki veriyor.

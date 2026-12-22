@@ -1615,6 +1615,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
             builder: (context, v, child) => giftReactionTransform(hitKind, v, size, child!),
             child: core,
           );
+    // Sarsılma yalnız kendi katmanını (RepaintBoundary) yeniden çizer, masanın tamamını değil.
     final timerLayer = !active
         ? null
         : Positioned(
@@ -1663,9 +1664,9 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
             right: -size * .55,
             top: -size * .7,
             bottom: -size * .35,
-            child: CosmeticFx(key: ValueKey('spawn-$seat-$_lastIntroUntilMs'), kind: 'spawn', id: '${_map(player['loadout'])['spawn_fx']}', duration: const Duration(milliseconds: 2000)),
+            child: RepaintBoundary(child: CosmeticFx(key: ValueKey('spawn-$seat-$_lastIntroUntilMs'), kind: 'spawn', id: '${_map(player['loadout'])['spawn_fx']}', duration: const Duration(milliseconds: 2000))),
           ),
-       shaken,
+       RepaintBoundary(child: shaken),
         // Profil çerçevesi (mağaza): lobideki ve profildeki görselin aynısı,
         // avatarın ÜSTÜNE (ortası şeffaf) çizilir; eskiden arkada kalıp görünmüyordu.
         if (okxFrameStyle(_frameOf(player)) != null)
@@ -1930,7 +1931,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     // Çıkartma: balon yerine büyük, canlı görsel (girişte zıplar, sallanır, yıldız saçar).
     final sticker = okxSticker(text);
     if (sticker != null) {
-      return IgnorePointer(child: AnimatedSticker(key: ValueKey('seat-st-$text-${_chatBubbleIds.values.join()}'), asset: sticker, size: 76, liveFor: const Duration(seconds: 4), reduced: _reducedFx));
+      return IgnorePointer(child: RepaintBoundary(child: AnimatedSticker(key: ValueKey('seat-st-$text-${_chatBubbleIds.values.join()}'), asset: sticker, size: 76, liveFor: const Duration(seconds: 4), reduced: _reducedFx)));
     }
     const bg = Color(0xFFF3E8C8);
     const edge = Color(0xFFE2B64F);
@@ -4301,7 +4302,8 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
                     child: IgnorePointer(child: Center(child: _eventBanner())),
                   ),
                 // Taş uçuşları (atma, çekme, açma/işleme, rakip atışı).
-                Positioned.fill(child: _flightLayer()),
+                // Uçan taşlar ayrı katmanda: atış kareleri masanın geri kalanını yeniden çizdirmez.
+                Positioned.fill(child: RepaintBoundary(child: _flightLayer())),
                 if (_openingSplashKey != null)
                   Positioned.fill(child: _openingSplash()),
                 if (_drawRevealTile != null)
@@ -4345,10 +4347,10 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
                   Positioned.fill(child: _afkOverlay()),
                 if (_giftKind.isNotEmpty)
                   Positioned.fill(
-                    child: IgnorePointer(child: _giftOverlay()),
+                    child: IgnorePointer(child: RepaintBoundary(child: _giftOverlay())),
                   ),
                 if (_bigGift != null)
-                  Positioned.fill(child: _bigGiftOverlay()),
+                  Positioned.fill(child: RepaintBoundary(child: _bigGiftOverlay())),
                 if (_canakBreak != null)
                   Positioned.fill(child: IgnorePointer(child: _canakBreakOverlay())),
                 if (_roundBurst != null)
@@ -4749,10 +4751,18 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
 
           _rackTileW = tileWidth;
           _rackTileH = tileHeight.clamp(1.0, constraints.maxHeight).toDouble();
-          // Sabit ızgara: her yuva aynı genişlikte. Değişken genişlik denendi
-          // (21.12.2026) ama her hamlede sıra kayıp taş istenen yere konamıyordu.
-          final widths = List<double>.filled(_rackCols, slotStep);
-          final lefts = List<double>.generate(_rackCols, (col) => startX + col * slotStep);
+          // Perler arası tek boş yuva (iki dolu yuvanın arası) dar çizilir
+          // (sahip: "boşluklar büyük ve saçma"). Mantıksal yuvalar aynı kalır;
+          // genişlik yalnız bırakınca değişir ve sütunlar kayarak yerine geçer,
+          // sürükleme sırasında hiçbir şey zıplamaz.
+          bool filled(int col) => col >= 0 && col < _rackCols && _rackSlots[rowStart + col] != null;
+          final widths = List<double>.generate(_rackCols, (col) => !filled(col) && filled(col - 1) && filled(col + 1) ? slotStep * .45 : slotStep);
+          final lefts = <double>[];
+          var cursorX = startX;
+          for (var col = 0; col < _rackCols; col++) {
+            lefts.add(cursorX);
+            cursorX += widths[col];
+          }
 
           return SizedBox(
             width: constraints.maxWidth,
@@ -4761,7 +4771,10 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
               clipBehavior: Clip.none,
               children: [
                 for (var col = 0; col < _rackCols; col++)
-                  Positioned(
+                  AnimatedPositioned(
+                    key: ValueKey('rack-col-${rowStart + col}'),
+                    duration: _reducedFx ? Duration.zero : const Duration(milliseconds: 170),
+                    curve: Curves.easeOutCubic,
                     left: lefts[col],
                     top: 0,
                     width: widths[col],
@@ -4855,8 +4868,9 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
           final rects = _rackDragRects;
           final to = id == null ? null : preview.slots[id];
           if (to != null && to != slot && rects != null && to < rects.length && id != _draggingRackId) {
+            // Merkezden merkeze: dar ayraç yuvasına kayan taş da tam ortalanır.
             final box = _rackSlotKeys[slot].currentContext?.findRenderObject();
-            if (box is RenderBox && box.attached) delta = box.globalToLocal(rects[to].topLeft);
+            if (box is RenderBox && box.attached) delta = box.globalToLocal(rects[to].center) - box.size.center(Offset.zero);
           }
           return Stack(clipBehavior: Clip.none, fit: StackFit.expand, children: [
             if (_rackLiveShift && preview.target == slot) Center(child: _rackGhost(tileWidth, h)),
@@ -6689,7 +6703,8 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
                                   decoration: BoxDecoration(color: Colors.white.withValues(alpha: .06), borderRadius: BorderRadius.circular(12), border: okxSticker(emoji) != null ? Border.all(color: OkeyXColors.gold.withValues(alpha: .45)) : null),
                                   // Çıkartma kodları (":okx_…:") görsel olarak ve canlı çizilir.
                                   child: okxSticker(emoji) != null
-                                      ? LayoutBuilder(builder: (context, c) => AnimatedSticker(asset: okxSticker(emoji)!, size: math.min(c.maxWidth, c.maxHeight), liveFor: null, sparkles: false, reduced: _reducedFx))
+                                      // Seçicide çıkartmalar durağan (onlarca animasyon aynı anda masayı yavaşlatıyordu).
+                                      ? Image.asset(okxSticker(emoji)!, fit: BoxFit.contain, cacheWidth: 160, filterQuality: FilterQuality.medium)
                                       : Text(emoji, style: const TextStyle(fontSize: 22)),
                                 ),
                               ),

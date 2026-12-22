@@ -126,7 +126,8 @@ class _LivingPetState extends State<LivingPet> with TickerProviderStateMixin {
       errorBuilder: (_, __, ___) => Image.asset(mascotPoseFallback(widget.kind), height: h),
     );
     if (widget.reduced) return SizedBox(height: h, child: image);
-    return AnimatedBuilder(
+    // Kendi katmanında: nefes/zıplama karesi masanın tamamını yeniden çizdirmez.
+    return RepaintBoundary(child: AnimatedBuilder(
       animation: Listenable.merge([_breath, _hop]),
       builder: (context, child) {
         final b = Curves.easeInOut.transform(_breath.value);
@@ -151,6 +152,6 @@ class _LivingPetState extends State<LivingPet> with TickerProviderStateMixin {
           child: image,
         ),
       ),
-    );
+    ));
   }
 }
