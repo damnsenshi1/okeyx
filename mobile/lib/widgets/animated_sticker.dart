@@ -58,7 +58,8 @@ class _AnimatedStickerState extends State<AnimatedSticker> with TickerProviderSt
     final s = widget.size;
     final img = Image.asset(widget.asset, width: s, height: s, fit: BoxFit.contain, filterQuality: FilterQuality.medium, cacheWidth: (s * 3).round(), errorBuilder: (_, __, ___) => SizedBox(width: s, height: s));
     if (widget.reduced) return img;
-    return SizedBox(
+    // Kendi katmanında: çıkartma kareleri sohbet/masayı yeniden çizdirmez.
+    return RepaintBoundary(child: SizedBox(
       width: s,
       height: s,
       child: AnimatedBuilder(
@@ -89,7 +90,7 @@ class _AnimatedStickerState extends State<AnimatedSticker> with TickerProviderSt
         },
         child: img,
       ),
-    );
+    ));
   }
 }
 
