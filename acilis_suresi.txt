@@ -1,0 +1,7 @@
+Starting: Intent { cmp=com.senshilabs.okeyx_mobile/.MainActivity (has extras) }
+Status: ok
+LaunchState: COLD
+Activity: com.senshilabs.okeyx_mobile/.MainActivity
+TotalTime: 5498
+WaitTime: 5504
+Complete

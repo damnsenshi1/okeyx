@@ -1,0 +1,400 @@
+12-22 05:18:40.075 E/RoleControllerManager(  480): java.util.concurrent.TimeoutException
+12-22 05:18:40.280 E/SystemServiceRegistry(  926): android.os.ServiceManager$ServiceNotFoundException: No service published for: ethernet
+12-22 05:18:41.097 W/AiAiAutofill( 1571): java.lang.SecurityException: caller is not user's Augmented Autofill Service
+12-22 05:18:41.115 E/RoleControllerManager(  480): java.util.concurrent.TimeoutException
+12-22 05:18:41.501 E/cr_CronetUrlRequestContext( 1723): Exception in upload method
+12-22 05:18:42.776 W/ModernMediaScanner( 1576): Failed to visit /data/data/com.android.providers.downloads/cache/08202014-metadata.txt: java.nio.file.NoSuchFileException: /data/data/com.android.providers.downloads/cache/08202014-metadata.txt
+12-22 05:18:42.877 W/ModernMediaScanner( 1576): Failed to visit /data/data/com.android.providers.downloads/cache/08202014-pins.txt: java.nio.file.NoSuchFileException: /data/data/com.android.providers.downloads/cache/08202014-pins.txt
+12-22 05:18:43.264 W/ModernMediaScanner( 1576): Failed to visit /data/data/com.android.providers.downloads/cache/11042026-sms-denylist-metadata.txt: java.nio.file.NoSuchFileException: /data/data/com.android.providers.downloads/cache/11042026-sms-denylist-metadata.txt
+12-22 05:18:43.435 W/ModernMediaScanner( 1576): Failed to visit /data/data/com.android.providers.downloads/cache/11042026-sms-denylist.txt: java.nio.file.NoSuchFileException: /data/data/com.android.providers.downloads/cache/11042026-sms-denylist.txt
+12-22 05:18:46.245 W/AsyncOperation( 1049): OperationException[Status{statusCode=unknown status code: 29503, resolution=null}]
+12-22 05:18:48.675 W/AsyncOperation( 1049): OperationException[Status{statusCode=unknown status code: 29503, resolution=null}]
+12-22 05:18:48.676 W/AsyncOperation( 1049): OperationException[Status{statusCode=unknown status code: 29503, resolution=null}]
+12-22 05:18:49.631 E/bwel    ( 1049): java.util.concurrent.TimeoutException: Timed out waiting for Task
+12-22 05:18:50.577 W/cr_AWNetworkFetcherTask( 5704): IOException during downloadToFile.
+12-22 05:18:50.577 W/cr_AWNetworkFetcherTask( 5704): java.io.IOException: Cleartext HTTP traffic to edgedl.me.gvt1.com not permitted
+12-22 05:18:50.766 W/cr_AWNetworkFetcherTask( 5704): IOException during downloadToFile.
+12-22 05:18:50.766 W/cr_AWNetworkFetcherTask( 5704): java.io.IOException: Cleartext HTTP traffic to edgedl.me.gvt1.com not permitted
+12-22 05:18:50.767 W/cr_AWNetworkFetcherTask( 5704): IOException during downloadToFile.
+12-22 05:18:50.767 W/cr_AWNetworkFetcherTask( 5704): java.io.IOException: Cleartext HTTP traffic to redirector.gvt1.com not permitted
+12-22 05:18:50.853 W/cr_AWNetworkFetcherTask( 5704): IOException during downloadToFile.
+12-22 05:18:50.853 W/cr_AWNetworkFetcherTask( 5704): java.io.IOException: Cleartext HTTP traffic to edgedl.me.gvt1.com not permitted
+12-22 05:18:51.085 W/AsyncOperation( 1049): OperationException[Status{statusCode=unknown status code: 29503, resolution=null}]
+12-22 05:18:51.778 W/CorpusConfigHelper( 1723): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+12-22 05:18:52.329 E/VS.BluetoothShim( 1650): java.lang.NoSuchMethodException: android.bluetooth.BluetoothHeadset.startScoUsingVirtualVoiceCall [class android.bluetooth.BluetoothDevice]
+12-22 05:18:52.388 E/AppWidgetServiceImpl(  480): android.os.DeadObjectException
+12-22 05:18:52.760 W/AsyncOperation( 1049): OperationException[Status{statusCode=unknown status code: 29503, resolution=null}]
+12-22 05:18:52.928 W/RingtonePlayer(  752): java.io.IOException: setDataSource failed.: status=0x80000000
+12-22 05:18:52.937 W/AsyncOperation( 1049): OperationException[Status{statusCode=unknown status code: 29503, resolution=null}]
+12-22 05:18:52.945 W/AsyncOperation( 1049): OperationException[Status{statusCode=unknown status code: 29503, resolution=null}]
+12-22 05:18:53.720 W/ModernMediaScanner( 1576): android.database.sqlite.SQLiteConstraintException: UNIQUE constraint failed: files._data (code 2067 SQLITE_CONSTRAINT_UNIQUE)
+12-22 05:18:54.885 W/MediaProvider( 1576): java.io.IOException: Failed to update quota type for /storage/emulated/0/Android
+12-22 05:18:54.889 W/MediaProvider( 1576): java.io.IOException: Failed to update quota type for /storage/emulated/0/Android/media
+12-22 05:18:55.062 W/GLSUser ( 1049): [AppCertManager] Exception while requesting key: 
+12-22 05:18:55.062 W/GLSUser ( 1049): java.io.IOException: Invalid device key response.
+12-22 05:18:57.881 W/AsyncOperation( 1049): OperationException[Status{statusCode=unknown status code: 29503, resolution=null}]
+12-22 05:18:58.146 W/AsyncOperation( 1049): OperationException[Status{statusCode=Stale snapshot for com.google.android.googlequicksearchbox(change count changed - expected 2  but was 1), resolution=null}]
+12-22 05:18:59.599 E/StatsCompanionService(  480): android.content.pm.PackageManager$NameNotFoundException: com.google.android.trichromelibrary
+12-22 05:19:00.144 W/CorpusConfigHelper( 1723): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+12-22 05:19:00.737 W/CorpusConfigHelper( 1723): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+12-22 05:19:01.184 W/AsyncOperation( 1049): OperationException[Status{statusCode=Stale snapshot for com.google.android.googlequicksearchbox(change count changed - expected 3  but was 2), resolution=null}]
+12-22 05:19:01.305 W/CorpusConfigHelper( 1723): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+12-22 05:19:02.862 W/GmsPipelineLogger( 1245): java.lang.NullPointerException
+12-22 05:19:04.317 W/AsyncOperation( 1049): OperationException[Status{statusCode=Stale snapshot for com.google.android.gms.clearcut_client#com.google.android.ims(change count changed - expected 2  but was 1), resolution=null}]
+12-22 05:19:09.708 W/WifiService(  480): Permission violation - getConfiguredNetworks not allowed for uid=10107, packageName=com.google.android.settings.intelligence, reason=java.lang.SecurityException: UID 10107 has no location permission
+12-22 05:19:12.521 W/GmsPipelineLogger( 6633): java.lang.NullPointerException
+12-22 05:19:13.226 W/ConfigFileUtils( 6722): Failed to read asset ChimeraModuleSetList.pb: java.io.FileNotFoundException: ChimeraModuleSetList.pb
+12-22 05:19:13.715 W/GLSUser ( 6633): [AppCertManager] Exception while requesting key: 
+12-22 05:19:13.715 W/GLSUser ( 6633): java.util.concurrent.ExecutionException: avvw: Parse Proto Exception.
+12-22 05:19:13.715 W/GLSUser ( 6633): Caused by: avvw: Parse Proto Exception.
+12-22 05:19:13.771 W/Conscrypt( 6633): Could not set socket write timeout: java.net.SocketException: Socket closed
+12-22 05:19:14.190 W/Conscrypt( 6633): Could not set socket write timeout: java.net.SocketException: Socket closed
+12-22 05:19:15.577 W/PhenotypeFlagCommitter( 6722): java.util.concurrent.TimeoutException: Timed out waiting for Task
+12-22 05:19:17.603 E/PhenotypeFlagCommitter( 6722): java.util.concurrent.TimeoutException: Timed out waiting for Task
+12-22 05:19:25.997 E/PermissionControllerManager(  480): java.util.concurrent.TimeoutException
+12-22 05:19:34.560 E/d       ( 1723): RuntimeException while executing runnable cb{com.google.apps.tiktok.tracing.ej@a14758c} with executor MoreExecutors.directExecutor()
+12-22 05:19:34.560 E/d       ( 1723): java.lang.NullPointerException: Attempt to read from field 'java.lang.String com.google.android.libraries.mdi.download.ae.b' on a null object reference in method 'void com.google.android.libraries.mdi.download.h.bq.gH(java.lang.Object)'
+12-22 05:19:34.571 E/d       ( 1723): RuntimeException while executing runnable cb{com.google.apps.tiktok.tracing.ej@1595e78} with executor MoreExecutors.directExecutor()
+12-22 05:19:34.571 E/d       ( 1723): java.lang.NullPointerException: Attempt to read from field 'java.lang.String com.google.android.libraries.mdi.download.ae.b' on a null object reference in method 'void com.google.android.libraries.mdi.download.h.bq.gH(java.lang.Object)'
+12-22 05:19:34.797 E/d       ( 1723): RuntimeException while executing runnable cb{com.google.apps.tiktok.tracing.ej@24e4338} with executor MoreExecutors.directExecutor()
+12-22 05:19:34.797 E/d       ( 1723): java.lang.NullPointerException: Attempt to read from field 'java.lang.String com.google.android.libraries.mdi.download.ae.b' on a null object reference in method 'void com.google.android.libraries.mdi.download.h.bq.gH(java.lang.Object)'
+12-22 05:19:45.096 E/bwel    ( 6633): java.util.concurrent.TimeoutException: Timed out waiting for Task
+12-22 05:19:48.750 W/CorpusConfigHelper( 1723): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+12-22 05:19:53.511 W/CorpusConfigHelper( 1723): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+12-22 05:19:54.972 W/CorpusConfigHelper( 1723): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+12-22 05:19:55.981 W/CorpusConfigHelper( 1723): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+12-22 05:19:57.366 W/CorpusConfigHelper( 1723): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+12-22 05:19:58.975 W/GLSUser ( 6633): [AppCertManager] Exception while requesting key: 
+12-22 05:19:58.975 W/GLSUser ( 6633): java.util.concurrent.ExecutionException: avvw: Parse Proto Exception.
+12-22 05:19:58.975 W/GLSUser ( 6633): Caused by: avvw: Parse Proto Exception.
+12-22 05:19:59.306 W/CorpusConfigHelper( 1723): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+12-22 05:19:59.994 W/AsyncOperation( 6633): OperationException[Status{statusCode=Stale snapshot for com.google.android.gms.clearcut.public(change count changed - expected 3  but was 2), resolution=null}]
+12-22 05:20:00.000 W/PhenotypeFlagCommitter( 6633): java.util.concurrent.ExecutionException: aard: 29501: Stale snapshot for com.google.android.gms.clearcut.public(change count changed - expected 3  but was 2)
+12-22 05:20:00.006 W/PhenotypeCommitHelper( 6633): java.util.concurrent.ExecutionException: aard: 29501: Stale snapshot for com.google.android.gms.clearcut.public(change count changed - expected 3  but was 2)
+12-22 05:20:01.880 W/CorpusConfigHelper( 1723): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+12-22 05:20:03.347 W/CorpusConfigHelper( 1723): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+12-22 05:20:05.131 W/CorpusConfigHelper( 1723): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+12-22 05:20:06.282 W/CorpusConfigHelper( 1723): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+12-22 05:20:08.111 W/CorpusConfigHelper( 1723): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+12-22 05:20:09.401 W/CorpusConfigHelper( 1723): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+12-22 05:20:10.889 W/CorpusConfigHelper( 1723): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+12-22 05:20:11.906 W/CorpusConfigHelper( 1723): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+12-22 05:20:13.090 W/CorpusConfigHelper( 1723): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+12-22 05:20:13.841 W/CorpusConfigHelper( 1723): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+12-22 05:20:16.041 W/CorpusConfigHelper( 1723): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+12-22 05:20:16.642 E/d       ( 1723): RuntimeException while executing runnable cb{com.google.apps.tiktok.tracing.ej@40be04c} with executor MoreExecutors.directExecutor()
+12-22 05:20:16.642 E/d       ( 1723): java.lang.NullPointerException: Attempt to read from field 'java.lang.String com.google.android.libraries.mdi.download.ae.b' on a null object reference in method 'void com.google.android.libraries.mdi.download.h.bq.gH(java.lang.Object)'
+12-22 05:20:17.613 W/CorpusConfigHelper( 1723): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+12-22 05:20:19.523 E/d       ( 1723): RuntimeException while executing runnable cb{com.google.apps.tiktok.tracing.ej@5032c15} with executor MoreExecutors.directExecutor()
+12-22 05:20:19.523 E/d       ( 1723): java.lang.NullPointerException: Attempt to read from field 'java.lang.String com.google.android.libraries.mdi.download.ae.b' on a null object reference in method 'void com.google.android.libraries.mdi.download.h.bq.gH(java.lang.Object)'
+12-22 05:20:20.267 W/CorpusConfigHelper( 1723): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+12-22 05:20:20.835 W/CorpusConfigHelper( 1723): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+12-22 05:20:25.412 W/PeoplePU( 6722): java.lang.IllegalArgumentException: Unknown component: ComponentInfo{com.google.android.syncadapters.contacts/com.google.android.syncadapters.contacts.ContactsSyncAdapterService}
+12-22 05:20:25.412 W/PeoplePU( 6722): 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3015)
+12-22 05:20:25.412 W/PeoplePU( 6722): 	at android.os.Parcel.createException(Parcel.java:2995)
+12-22 05:20:25.412 W/PeoplePU( 6722): 	at android.os.Parcel.readException(Parcel.java:2978)
+12-22 05:20:25.412 W/PeoplePU( 6722): 	at android.os.Parcel.readException(Parcel.java:2920)
+12-22 05:20:25.412 W/PeoplePU( 6722): Caused by: android.os.RemoteException: Remote stack trace:
+12-22 05:20:25.432 W/PeoplePU( 6722): java.lang.IllegalArgumentException: Unknown component: ComponentInfo{com.google.android.syncadapters.contacts/com.google.android.syncadapters.contacts.ContactsSyncAdapterService}
+12-22 05:20:25.432 W/PeoplePU( 6722): 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3015)
+12-22 05:20:25.432 W/PeoplePU( 6722): 	at android.os.Parcel.createException(Parcel.java:2995)
+12-22 05:20:25.432 W/PeoplePU( 6722): 	at android.os.Parcel.readException(Parcel.java:2978)
+12-22 05:20:25.432 W/PeoplePU( 6722): 	at android.os.Parcel.readException(Parcel.java:2920)
+12-22 05:20:26.083 W/PeoplePU( 6722): java.lang.IllegalArgumentException: Unknown component: ComponentInfo{com.google.android.syncadapters.contacts/com.google.android.syncadapters.contacts.ProxyGalProvider}
+12-22 05:20:26.083 W/PeoplePU( 6722): 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3015)
+12-22 05:20:26.083 W/PeoplePU( 6722): 	at android.os.Parcel.createException(Parcel.java:2995)
+12-22 05:20:26.083 W/PeoplePU( 6722): 	at android.os.Parcel.readException(Parcel.java:2978)
+12-22 05:20:26.083 W/PeoplePU( 6722): 	at android.os.Parcel.readException(Parcel.java:2920)
+12-22 05:20:26.237 E/dlpn    ( 6633): RuntimeException while executing runnable dlqc{qze@2ab3aba} with executor MoreExecutors.directExecutor()
+12-22 05:20:26.237 E/dlpn    ( 6633): java.lang.NullPointerException: Attempt to get length of null array
+12-22 05:20:31.238 W/BroadcastQueue(  480): android.os.DeadObjectException
+12-22 05:20:32.141 W/NetworkScheduler( 6633): java.lang.IllegalArgumentException: Only the following extra parameter types are supported: Integer, Long, Double, String, Boolean, and nested Bundles with the same restrictions.
+12-22 05:20:34.296 E/A       ( 1723): java.util.concurrent.CancellationException: Task was cancelled.
+12-22 05:20:34.524 E/BgTaskExecutorImpl( 1723): java.util.concurrent.CancellationException: Task was cancelled.
+12-22 05:20:34.841 E/A       ( 1723): java.util.concurrent.CancellationException: Task was cancelled.
+12-22 05:20:35.017 E/BgTaskExecutorImpl( 1723): java.util.concurrent.CancellationException: Task was cancelled.
+12-22 05:20:36.608 W/NetworkScheduler( 6633): java.lang.IllegalArgumentException: Only the following extra parameter types are supported: Integer, Long, Double, String, Boolean, and nested Bundles with the same restrictions.
+12-22 05:20:48.128 W/TapAndPay( 6633): java.lang.NullPointerException: NfcAdapter is null
+12-22 05:20:59.758 W/PeoplePU( 6722): java.lang.IllegalArgumentException: Unknown component: ComponentInfo{com.google.android.syncadapters.contacts/com.google.android.syncadapters.contacts.ContactsSyncAdapterService}
+12-22 05:20:59.758 W/PeoplePU( 6722): 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3015)
+12-22 05:20:59.758 W/PeoplePU( 6722): 	at android.os.Parcel.createException(Parcel.java:2995)
+12-22 05:20:59.758 W/PeoplePU( 6722): 	at android.os.Parcel.readException(Parcel.java:2978)
+12-22 05:20:59.758 W/PeoplePU( 6722): 	at android.os.Parcel.readException(Parcel.java:2920)
+12-22 05:20:59.758 W/PeoplePU( 6722): Caused by: android.os.RemoteException: Remote stack trace:
+12-22 05:20:59.760 W/PeoplePU( 6722): java.lang.IllegalArgumentException: Unknown component: ComponentInfo{com.google.android.syncadapters.contacts/com.google.android.syncadapters.contacts.ContactsSyncAdapterService}
+12-22 05:20:59.760 W/PeoplePU( 6722): 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3015)
+12-22 05:20:59.760 W/PeoplePU( 6722): 	at android.os.Parcel.createException(Parcel.java:2995)
+12-22 05:20:59.760 W/PeoplePU( 6722): 	at android.os.Parcel.readException(Parcel.java:2978)
+12-22 05:20:59.760 W/PeoplePU( 6722): 	at android.os.Parcel.readException(Parcel.java:2920)
+12-22 05:20:59.760 W/PeoplePU( 6722): java.lang.IllegalArgumentException: Unknown component: ComponentInfo{com.google.android.syncadapters.contacts/com.google.android.syncadapters.contacts.ProxyGalProvider}
+12-22 05:20:59.760 W/PeoplePU( 6722): 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3015)
+12-22 05:20:59.760 W/PeoplePU( 6722): 	at android.os.Parcel.createException(Parcel.java:2995)
+12-22 05:20:59.760 W/PeoplePU( 6722): 	at android.os.Parcel.readException(Parcel.java:2978)
+12-22 05:20:59.760 W/PeoplePU( 6722): 	at android.os.Parcel.readException(Parcel.java:2920)
+12-22 05:21:16.462 W/CorpusConfigHelper( 1723): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+12-22 05:21:17.458 W/CorpusConfigHelper( 1723): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+12-22 05:21:17.972 W/CorpusConfigHelper( 1723): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+12-22 05:21:19.069 W/TapAndPay( 6633): java.lang.NullPointerException: NfcAdapter is null
+12-22 05:21:19.382 W/PeoplePU( 6722): java.lang.IllegalArgumentException: Unknown component: ComponentInfo{com.google.android.syncadapters.contacts/com.google.android.syncadapters.contacts.ContactsSyncAdapterService}
+12-22 05:21:19.382 W/PeoplePU( 6722): 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3015)
+12-22 05:21:19.382 W/PeoplePU( 6722): 	at android.os.Parcel.createException(Parcel.java:2995)
+12-22 05:21:19.382 W/PeoplePU( 6722): 	at android.os.Parcel.readException(Parcel.java:2978)
+12-22 05:21:19.382 W/PeoplePU( 6722): 	at android.os.Parcel.readException(Parcel.java:2920)
+12-22 05:21:19.382 W/PeoplePU( 6722): Caused by: android.os.RemoteException: Remote stack trace:
+12-22 05:21:19.394 W/PeoplePU( 6722): java.lang.IllegalArgumentException: Unknown component: ComponentInfo{com.google.android.syncadapters.contacts/com.google.android.syncadapters.contacts.ContactsSyncAdapterService}
+12-22 05:21:19.394 W/PeoplePU( 6722): 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3015)
+12-22 05:21:19.394 W/PeoplePU( 6722): 	at android.os.Parcel.createException(Parcel.java:2995)
+12-22 05:21:19.394 W/PeoplePU( 6722): 	at android.os.Parcel.readException(Parcel.java:2978)
+12-22 05:21:19.394 W/PeoplePU( 6722): 	at android.os.Parcel.readException(Parcel.java:2920)
+12-22 05:21:19.407 W/PeoplePU( 6722): java.lang.IllegalArgumentException: Unknown component: ComponentInfo{com.google.android.syncadapters.contacts/com.google.android.syncadapters.contacts.ProxyGalProvider}
+12-22 05:21:19.407 W/PeoplePU( 6722): 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3015)
+12-22 05:21:19.407 W/PeoplePU( 6722): 	at android.os.Parcel.createException(Parcel.java:2995)
+12-22 05:21:19.407 W/PeoplePU( 6722): 	at android.os.Parcel.readException(Parcel.java:2978)
+12-22 05:21:19.407 W/PeoplePU( 6722): 	at android.os.Parcel.readException(Parcel.java:2920)
+12-22 05:21:20.117 W/ModernMediaScanner( 1576): Failed to visit /data/data/com.android.providers.downloads/cache/model.smfb.metadata: java.nio.file.NoSuchFileException: /data/data/com.android.providers.downloads/cache/model.smfb.metadata
+12-22 05:21:20.823 W/ModernMediaScanner( 1576): Failed to visit /data/data/com.android.providers.downloads/cache/model.smfb: java.nio.file.NoSuchFileException: /data/data/com.android.providers.downloads/cache/model.smfb
+12-22 05:21:21.844 W/ModernMediaScanner( 1576): Failed to visit /data/data/com.android.providers.downloads/cache/en.fb.metadata: java.nio.file.NoSuchFileException: /data/data/com.android.providers.downloads/cache/en.fb.metadata
+12-22 05:21:21.876 W/ModernMediaScanner( 1576): Failed to visit /data/data/com.android.providers.downloads/cache/en.fb: java.nio.file.NoSuchFileException: /data/data/com.android.providers.downloads/cache/en.fb
+12-22 05:21:22.174 W/ModernMediaScanner( 1576): Failed to visit /data/data/com.android.providers.downloads/cache/en.model.metadata: java.nio.file.NoSuchFileException: /data/data/com.android.providers.downloads/cache/en.model.metadata
+12-22 05:21:22.448 W/ModernMediaScanner( 1576): Failed to visit /data/data/com.android.providers.downloads/cache/en.model: java.nio.file.NoSuchFileException: /data/data/com.android.providers.downloads/cache/en.model
+12-22 05:21:22.586 W/NetworkScheduler( 6633): java.lang.IllegalArgumentException: Only the following extra parameter types are supported: Integer, Long, Double, String, Boolean, and nested Bundles with the same restrictions.
+12-22 05:21:33.924 E/AssistantConnector( 8765): java.lang.IllegalStateException: Failed to query AGSA value. This is most likely caused by a Google signature check failure. Please make sure both of the AGSA app and the client app are either release or dev builds.
+12-22 05:21:35.044 W/CorpusConfigHelper( 1723): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+12-22 05:21:37.147 W/GLSUser ( 6633): [AppCertManager] Exception while requesting key: 
+12-22 05:21:37.147 W/GLSUser ( 6633): java.util.concurrent.ExecutionException: avvw: Parse Proto Exception.
+12-22 05:21:37.147 W/GLSUser ( 6633): Caused by: avvw: Parse Proto Exception.
+12-22 05:22:20.429 W/TapAndPay( 6633): java.lang.NullPointerException: NfcAdapter is null
+12-22 05:22:20.449 E/cr_CronetUrlRequestContext( 1723): Exception in upload method
+12-22 05:22:22.131 E/StatsCompanionService(  480): android.content.pm.PackageManager$NameNotFoundException: com.google.android.trichromelibrary
+12-22 05:23:39.025 W/GLSUser ( 6633): [AppCertManager] Exception while requesting key: 
+12-22 05:23:39.025 W/GLSUser ( 6633): java.util.concurrent.ExecutionException: avvw: Parse Proto Exception.
+12-22 05:23:39.025 W/GLSUser ( 6633): Caused by: avvw: Parse Proto Exception.
+12-22 05:23:49.126 W/CorpusConfigHelper( 1723): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+12-22 05:23:51.795 E/SystemServiceRegistry(  926): android.os.ServiceManager$ServiceNotFoundException: No service published for: ethernet
+12-22 05:23:51.920 E/SystemServiceRegistry(  926): android.os.ServiceManager$ServiceNotFoundException: No service published for: ethernet
+12-22 05:23:52.616 E/SystemServiceRegistry(  926): android.os.ServiceManager$ServiceNotFoundException: No service published for: ethernet
+12-22 05:23:52.719 E/SystemServiceRegistry(  926): android.os.ServiceManager$ServiceNotFoundException: No service published for: ethernet
+12-22 05:23:53.300 E/SystemServiceRegistry(  926): android.os.ServiceManager$ServiceNotFoundException: No service published for: ethernet
+12-22 05:24:03.223 E/SystemServiceRegistry(  926): android.os.ServiceManager$ServiceNotFoundException: No service published for: ethernet
+12-22 05:24:03.252 E/SystemServiceRegistry(  926): android.os.ServiceManager$ServiceNotFoundException: No service published for: ethernet
+12-22 05:24:03.477 E/SystemServiceRegistry(  926): android.os.ServiceManager$ServiceNotFoundException: No service published for: ethernet
+12-22 05:24:04.019 E/SystemServiceRegistry(  926): android.os.ServiceManager$ServiceNotFoundException: No service published for: ethernet
+12-22 05:24:04.507 E/SystemServiceRegistry(  926): android.os.ServiceManager$ServiceNotFoundException: No service published for: ethernet
+12-22 05:24:04.537 E/SystemServiceRegistry(  926): android.os.ServiceManager$ServiceNotFoundException: No service published for: ethernet
+12-22 05:24:04.690 E/SystemServiceRegistry(  926): android.os.ServiceManager$ServiceNotFoundException: No service published for: ethernet
+12-22 05:24:10.986 W/CorpusConfigHelper( 1723): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+12-22 05:24:22.566 W/TapAndPay( 6633): java.lang.NullPointerException: NfcAdapter is null
+12-22 05:24:28.160 E/SystemServiceRegistry(  926): android.os.ServiceManager$ServiceNotFoundException: No service published for: ethernet
+12-22 05:24:28.254 E/SystemServiceRegistry(  926): android.os.ServiceManager$ServiceNotFoundException: No service published for: ethernet
+12-22 05:24:28.589 E/SystemServiceRegistry(  926): android.os.ServiceManager$ServiceNotFoundException: No service published for: ethernet
+12-22 05:24:29.330 E/SystemServiceRegistry(  926): android.os.ServiceManager$ServiceNotFoundException: No service published for: ethernet
+12-22 05:24:36.863 W/CorpusConfigHelper( 1723): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+12-22 05:24:56.385 E/SystemServiceRegistry(  926): android.os.ServiceManager$ServiceNotFoundException: No service published for: ethernet
+12-22 05:24:56.458 E/SystemServiceRegistry(  926): android.os.ServiceManager$ServiceNotFoundException: No service published for: ethernet
+12-22 05:24:56.716 E/SystemServiceRegistry(  926): android.os.ServiceManager$ServiceNotFoundException: No service published for: ethernet
+12-22 05:24:56.951 E/SystemServiceRegistry(  926): android.os.ServiceManager$ServiceNotFoundException: No service published for: ethernet
+12-22 05:24:57.095 E/SystemServiceRegistry(  926): android.os.ServiceManager$ServiceNotFoundException: No service published for: ethernet
+12-22 05:24:59.128 E/SystemServiceRegistry(  926): android.os.ServiceManager$ServiceNotFoundException: No service published for: ethernet
+12-22 05:24:59.553 E/SystemServiceRegistry(  926): android.os.ServiceManager$ServiceNotFoundException: No service published for: ethernet
+12-22 05:24:59.661 E/SystemServiceRegistry(  926): android.os.ServiceManager$ServiceNotFoundException: No service published for: ethernet
+12-22 05:25:12.580 E/ApplicationPropertiesBu( 1723): java.lang.NumberFormatException: For input string: "messages"
+12-22 05:25:12.598 W/A       ( 1723): Exception while fetching versionCode for package[com.google.android.apps.tv.dreamx].
+12-22 05:25:12.598 W/A       ( 1723): android.content.pm.PackageManager$NameNotFoundException: com.google.android.apps.tv.dreamx
+12-22 05:25:12.598 W/A       ( 1723): Exception while fetching versionCode for package[com.google.android.apps.tv.launcherx].
+12-22 05:25:12.598 W/A       ( 1723): android.content.pm.PackageManager$NameNotFoundException: com.google.android.apps.tv.launcherx
+12-22 05:25:15.345 W/CorpusConfigHelper( 1723): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+12-22 05:25:15.346 W/CorpusConfigHelper( 1723): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+12-22 05:25:15.346 W/CorpusConfigHelper( 1723): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+12-22 05:25:15.346 W/CorpusConfigHelper( 1723): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+12-22 05:25:15.464 W/CorpusConfigHelper( 1723): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+12-22 05:25:16.524 W/CorpusConfigHelper( 1723): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+12-22 05:25:16.524 W/CorpusConfigHelper( 1723): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+12-22 05:25:16.524 W/CorpusConfigHelper( 1723): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+12-22 05:25:16.524 W/CorpusConfigHelper( 1723): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+12-22 05:25:16.524 W/CorpusConfigHelper( 1723): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+12-22 05:25:16.632 W/CorpusConfigHelper( 1723): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+12-22 05:25:16.632 W/CorpusConfigHelper( 1723): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+12-22 05:25:16.632 W/CorpusConfigHelper( 1723): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+12-22 05:25:16.632 W/CorpusConfigHelper( 1723): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+12-22 05:25:16.632 W/CorpusConfigHelper( 1723): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+12-22 05:25:16.771 W/CorpusConfigHelper( 1723): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+12-22 05:25:16.771 W/CorpusConfigHelper( 1723): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+12-22 05:25:16.771 W/CorpusConfigHelper( 1723): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+12-22 05:25:16.771 W/CorpusConfigHelper( 1723): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+12-22 05:25:16.771 W/CorpusConfigHelper( 1723): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+12-22 05:25:17.004 W/PeoplePU( 6722): java.lang.IllegalArgumentException: Unknown component: ComponentInfo{com.google.android.syncadapters.contacts/com.google.android.syncadapters.contacts.ContactsSyncAdapterService}
+12-22 05:25:17.004 W/PeoplePU( 6722): 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3015)
+12-22 05:25:17.004 W/PeoplePU( 6722): 	at android.os.Parcel.createException(Parcel.java:2995)
+12-22 05:25:17.004 W/PeoplePU( 6722): 	at android.os.Parcel.readException(Parcel.java:2978)
+12-22 05:25:17.004 W/PeoplePU( 6722): 	at android.os.Parcel.readException(Parcel.java:2920)
+12-22 05:25:17.004 W/PeoplePU( 6722): Caused by: android.os.RemoteException: Remote stack trace:
+12-22 05:25:17.010 W/PeoplePU( 6722): java.lang.IllegalArgumentException: Unknown component: ComponentInfo{com.google.android.syncadapters.contacts/com.google.android.syncadapters.contacts.ContactsSyncAdapterService}
+12-22 05:25:17.010 W/PeoplePU( 6722): 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3015)
+12-22 05:25:17.010 W/PeoplePU( 6722): 	at android.os.Parcel.createException(Parcel.java:2995)
+12-22 05:25:17.010 W/PeoplePU( 6722): 	at android.os.Parcel.readException(Parcel.java:2978)
+12-22 05:25:17.010 W/PeoplePU( 6722): 	at android.os.Parcel.readException(Parcel.java:2920)
+12-22 05:25:17.014 W/PeoplePU( 6722): java.lang.IllegalArgumentException: Unknown component: ComponentInfo{com.google.android.syncadapters.contacts/com.google.android.syncadapters.contacts.ProxyGalProvider}
+12-22 05:25:17.014 W/PeoplePU( 6722): 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3015)
+12-22 05:25:17.014 W/PeoplePU( 6722): 	at android.os.Parcel.createException(Parcel.java:2995)
+12-22 05:25:17.014 W/PeoplePU( 6722): 	at android.os.Parcel.readException(Parcel.java:2978)
+12-22 05:25:17.014 W/PeoplePU( 6722): 	at android.os.Parcel.readException(Parcel.java:2920)
+12-22 05:25:17.178 W/NetworkScheduler( 6633): java.lang.IllegalArgumentException: Only the following extra parameter types are supported: Integer, Long, Double, String, Boolean, and nested Bundles with the same restrictions.
+12-22 05:26:36.892 W/CorpusConfigHelper( 1723): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+12-22 05:27:52.847 W/ActivityManager(  480): Exception when unbinding service com.android.chrome/org.chromium.chrome.browser.customtabs.CustomTabsConnectionService
+12-22 05:27:52.847 W/ActivityManager(  480): android.os.DeadObjectException
+12-22 05:19:11.071 I/AndroidRuntime( 6583): VM exiting with result code 0, cleanup skipped.
+12-22 05:19:11.263 I/AndroidRuntime( 6601): VM exiting with result code 0, cleanup skipped.
+12-22 05:19:12.425 D/AndroidRuntime( 6735): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-22 05:19:12.431 I/AndroidRuntime( 6735): Using default boot image
+12-22 05:19:12.431 I/AndroidRuntime( 6735): Leaving lock profiling enabled
+12-22 05:19:12.521 W/GmsPipelineLogger( 6633): java.lang.NullPointerException
+12-22 05:19:12.616 D/AndroidRuntime( 6735): Calling main entry com.android.commands.uiautomator.Launcher
+12-22 05:19:13.226 W/ConfigFileUtils( 6722): Failed to read asset ChimeraModuleSetList.pb: java.io.FileNotFoundException: ChimeraModuleSetList.pb
+12-22 05:19:13.715 W/GLSUser ( 6633): [AppCertManager] Exception while requesting key: 
+12-22 05:19:13.715 W/GLSUser ( 6633): java.util.concurrent.ExecutionException: avvw: Parse Proto Exception.
+12-22 05:19:13.715 W/GLSUser ( 6633): Caused by: avvw: Parse Proto Exception.
+12-22 05:19:13.771 W/Conscrypt( 6633): Could not set socket write timeout: java.net.SocketException: Socket closed
+12-22 05:19:13.859 D/AndroidRuntime( 6735): Shutting down VM
+12-22 05:19:14.190 W/Conscrypt( 6633): Could not set socket write timeout: java.net.SocketException: Socket closed
+12-22 05:19:14.820 D/AndroidRuntime( 6907): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-22 05:19:14.823 I/AndroidRuntime( 6907): Using default boot image
+12-22 05:19:14.823 I/AndroidRuntime( 6907): Leaving lock profiling enabled
+12-22 05:19:14.910 D/AndroidRuntime( 6907): Calling main entry com.android.commands.uiautomator.Launcher
+12-22 05:19:15.577 W/PhenotypeFlagCommitter( 6722): java.util.concurrent.TimeoutException: Timed out waiting for Task
+12-22 05:19:16.000 D/AndroidRuntime( 6907): Shutting down VM
+12-22 05:19:17.603 E/PhenotypeFlagCommitter( 6722): java.util.concurrent.TimeoutException: Timed out waiting for Task
+12-22 05:19:25.997 E/PermissionControllerManager(  480): java.util.concurrent.TimeoutException
+12-22 05:19:34.560 E/d       ( 1723): RuntimeException while executing runnable cb{com.google.apps.tiktok.tracing.ej@a14758c} with executor MoreExecutors.directExecutor()
+12-22 05:19:34.560 E/d       ( 1723): java.lang.NullPointerException: Attempt to read from field 'java.lang.String com.google.android.libraries.mdi.download.ae.b' on a null object reference in method 'void com.google.android.libraries.mdi.download.h.bq.gH(java.lang.Object)'
+12-22 05:19:34.571 E/d       ( 1723): RuntimeException while executing runnable cb{com.google.apps.tiktok.tracing.ej@1595e78} with executor MoreExecutors.directExecutor()
+12-22 05:19:34.571 E/d       ( 1723): java.lang.NullPointerException: Attempt to read from field 'java.lang.String com.google.android.libraries.mdi.download.ae.b' on a null object reference in method 'void com.google.android.libraries.mdi.download.h.bq.gH(java.lang.Object)'
+12-22 05:19:34.797 E/d       ( 1723): RuntimeException while executing runnable cb{com.google.apps.tiktok.tracing.ej@24e4338} with executor MoreExecutors.directExecutor()
+12-22 05:19:34.797 E/d       ( 1723): java.lang.NullPointerException: Attempt to read from field 'java.lang.String com.google.android.libraries.mdi.download.ae.b' on a null object reference in method 'void com.google.android.libraries.mdi.download.h.bq.gH(java.lang.Object)'
+12-22 05:19:43.020 D/AndroidRuntime( 7409): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-22 05:19:43.026 I/AndroidRuntime( 7409): Using default boot image
+12-22 05:19:43.026 I/AndroidRuntime( 7409): Leaving lock profiling enabled
+12-22 05:19:43.813 D/AndroidRuntime( 7409): Calling main entry com.android.commands.uiautomator.Launcher
+12-22 05:19:45.096 E/bwel    ( 6633): java.util.concurrent.TimeoutException: Timed out waiting for Task
+12-22 05:19:45.491 D/AndroidRuntime( 7409): Shutting down VM
+12-22 05:19:48.750 W/CorpusConfigHelper( 1723): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+12-22 05:19:49.529 D/AndroidRuntime( 7513): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-22 05:19:49.545 I/AndroidRuntime( 7513): Using default boot image
+12-22 05:19:49.545 I/AndroidRuntime( 7513): Leaving lock profiling enabled
+12-22 05:19:49.757 D/AndroidRuntime( 7513): Calling main entry com.android.commands.uiautomator.Launcher
+12-22 05:19:51.082 D/AndroidRuntime( 7513): Shutting down VM
+12-22 05:19:53.511 W/CorpusConfigHelper( 1723): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+12-22 05:19:54.681 D/AndroidRuntime( 7574): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-22 05:19:54.698 I/AndroidRuntime( 7574): Using default boot image
+12-22 05:19:54.698 I/AndroidRuntime( 7574): Leaving lock profiling enabled
+12-22 05:19:54.972 W/CorpusConfigHelper( 1723): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+12-22 05:19:55.081 D/AndroidRuntime( 7574): Calling main entry com.android.commands.uiautomator.Launcher
+12-22 05:19:55.981 W/CorpusConfigHelper( 1723): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+12-22 05:19:56.646 D/AndroidRuntime( 7574): Shutting down VM
+12-22 05:19:57.366 W/CorpusConfigHelper( 1723): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+12-22 05:19:58.975 W/GLSUser ( 6633): [AppCertManager] Exception while requesting key: 
+12-22 05:19:58.975 W/GLSUser ( 6633): java.util.concurrent.ExecutionException: avvw: Parse Proto Exception.
+12-22 05:19:58.975 W/GLSUser ( 6633): Caused by: avvw: Parse Proto Exception.
+12-22 05:19:59.306 W/CorpusConfigHelper( 1723): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+12-22 05:19:59.994 W/AsyncOperation( 6633): OperationException[Status{statusCode=Stale snapshot for com.google.android.gms.clearcut.public(change count changed - expected 3  but was 2), resolution=null}]
+12-22 05:20:00.000 W/PhenotypeFlagCommitter( 6633): java.util.concurrent.ExecutionException: aard: 29501: Stale snapshot for com.google.android.gms.clearcut.public(change count changed - expected 3  but was 2)
+12-22 05:20:00.006 W/PhenotypeCommitHelper( 6633): java.util.concurrent.ExecutionException: aard: 29501: Stale snapshot for com.google.android.gms.clearcut.public(change count changed - expected 3  but was 2)
+12-22 05:20:00.585 D/AndroidRuntime( 7629): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-22 05:20:00.596 I/AndroidRuntime( 7629): Using default boot image
+12-22 05:20:00.596 I/AndroidRuntime( 7629): Leaving lock profiling enabled
+12-22 05:20:00.787 D/AndroidRuntime( 7629): Calling main entry com.android.commands.uiautomator.Launcher
+12-22 05:20:01.880 W/CorpusConfigHelper( 1723): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+12-22 05:20:02.062 D/AndroidRuntime( 7629): Shutting down VM
+12-22 05:20:03.347 W/CorpusConfigHelper( 1723): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+12-22 05:20:05.131 W/CorpusConfigHelper( 1723): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+12-22 05:20:06.282 W/CorpusConfigHelper( 1723): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+12-22 05:20:06.708 D/AndroidRuntime( 7682): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-22 05:20:06.716 I/AndroidRuntime( 7682): Using default boot image
+12-22 05:20:06.716 I/AndroidRuntime( 7682): Leaving lock profiling enabled
+12-22 05:20:07.134 D/AndroidRuntime( 7682): Calling main entry com.android.commands.uiautomator.Launcher
+12-22 05:20:08.111 W/CorpusConfigHelper( 1723): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+12-22 05:20:08.568 D/AndroidRuntime( 7682): Shutting down VM
+12-22 05:20:09.401 W/CorpusConfigHelper( 1723): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+12-22 05:20:10.889 W/CorpusConfigHelper( 1723): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+12-22 05:20:11.906 W/CorpusConfigHelper( 1723): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+12-22 05:20:13.090 W/CorpusConfigHelper( 1723): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+12-22 05:20:13.841 W/CorpusConfigHelper( 1723): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+12-22 05:20:16.041 W/CorpusConfigHelper( 1723): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+12-22 05:20:16.642 E/d       ( 1723): RuntimeException while executing runnable cb{com.google.apps.tiktok.tracing.ej@40be04c} with executor MoreExecutors.directExecutor()
+12-22 05:20:16.642 E/d       ( 1723): java.lang.NullPointerException: Attempt to read from field 'java.lang.String com.google.android.libraries.mdi.download.ae.b' on a null object reference in method 'void com.google.android.libraries.mdi.download.h.bq.gH(java.lang.Object)'
+12-22 05:20:17.613 W/CorpusConfigHelper( 1723): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+12-22 05:20:19.145 D/AndroidRuntime( 7822): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-22 05:20:19.225 I/AndroidRuntime( 7822): Using default boot image
+12-22 05:20:19.225 I/AndroidRuntime( 7822): Leaving lock profiling enabled
+12-22 05:20:19.523 E/d       ( 1723): RuntimeException while executing runnable cb{com.google.apps.tiktok.tracing.ej@5032c15} with executor MoreExecutors.directExecutor()
+12-22 05:20:19.523 E/d       ( 1723): java.lang.NullPointerException: Attempt to read from field 'java.lang.String com.google.android.libraries.mdi.download.ae.b' on a null object reference in method 'void com.google.android.libraries.mdi.download.h.bq.gH(java.lang.Object)'
+12-22 05:20:20.056 D/AndroidRuntime( 7822): Calling main entry com.android.commands.uiautomator.Launcher
+12-22 05:20:20.267 W/CorpusConfigHelper( 1723): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+12-22 05:20:20.835 W/CorpusConfigHelper( 1723): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+12-22 05:20:21.392 D/AndroidRuntime( 7822): Shutting down VM
+12-22 05:20:25.412 W/PeoplePU( 6722): java.lang.IllegalArgumentException: Unknown component: ComponentInfo{com.google.android.syncadapters.contacts/com.google.android.syncadapters.contacts.ContactsSyncAdapterService}
+12-22 05:20:25.412 W/PeoplePU( 6722): 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3015)
+12-22 05:20:25.412 W/PeoplePU( 6722): 	at android.os.Parcel.createException(Parcel.java:2995)
+12-22 05:20:25.412 W/PeoplePU( 6722): 	at android.os.Parcel.readException(Parcel.java:2978)
+12-22 05:20:25.412 W/PeoplePU( 6722): 	at android.os.Parcel.readException(Parcel.java:2920)
+12-22 05:20:25.412 W/PeoplePU( 6722): Caused by: android.os.RemoteException: Remote stack trace:
+12-22 05:20:25.432 W/PeoplePU( 6722): java.lang.IllegalArgumentException: Unknown component: ComponentInfo{com.google.android.syncadapters.contacts/com.google.android.syncadapters.contacts.ContactsSyncAdapterService}
+12-22 05:20:25.432 W/PeoplePU( 6722): 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3015)
+12-22 05:20:25.432 W/PeoplePU( 6722): 	at android.os.Parcel.createException(Parcel.java:2995)
+12-22 05:20:25.432 W/PeoplePU( 6722): 	at android.os.Parcel.readException(Parcel.java:2978)
+12-22 05:20:25.432 W/PeoplePU( 6722): 	at android.os.Parcel.readException(Parcel.java:2920)
+12-22 05:20:25.910 D/AndroidRuntime( 7916): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-22 05:20:25.915 I/AndroidRuntime( 7916): Using default boot image
+12-22 05:20:25.915 I/AndroidRuntime( 7916): Leaving lock profiling enabled
+12-22 05:20:26.083 W/PeoplePU( 6722): java.lang.IllegalArgumentException: Unknown component: ComponentInfo{com.google.android.syncadapters.contacts/com.google.android.syncadapters.contacts.ProxyGalProvider}
+12-22 05:20:26.083 W/PeoplePU( 6722): 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3015)
+12-22 05:20:26.083 W/PeoplePU( 6722): 	at android.os.Parcel.createException(Parcel.java:2995)
+12-22 05:20:26.083 W/PeoplePU( 6722): 	at android.os.Parcel.readException(Parcel.java:2978)
+12-22 05:20:26.083 W/PeoplePU( 6722): 	at android.os.Parcel.readException(Parcel.java:2920)
+12-22 05:20:26.173 D/AndroidRuntime( 7916): Calling main entry com.android.commands.uiautomator.Launcher
+12-22 05:20:26.237 E/dlpn    ( 6633): RuntimeException while executing runnable dlqc{qze@2ab3aba} with executor MoreExecutors.directExecutor()
+12-22 05:20:26.237 E/dlpn    ( 6633): java.lang.NullPointerException: Attempt to get length of null array
+12-22 05:20:28.436 D/AndroidRuntime( 7916): Shutting down VM
+12-22 05:20:31.238 W/BroadcastQueue(  480): android.os.DeadObjectException
+12-22 05:20:32.141 W/NetworkScheduler( 6633): java.lang.IllegalArgumentException: Only the following extra parameter types are supported: Integer, Long, Double, String, Boolean, and nested Bundles with the same restrictions.
+12-22 05:20:33.171 D/AndroidRuntime( 8029): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-22 05:20:33.185 I/AndroidRuntime( 8029): Using default boot image
+12-22 05:20:33.186 I/AndroidRuntime( 8029): Leaving lock profiling enabled
+12-22 05:20:34.180 D/AndroidRuntime( 8029): Calling main entry com.android.commands.uiautomator.Launcher
+12-22 05:20:34.192 I/AndroidRuntime( 8032): VM exiting with result code 0, cleanup skipped.
+12-22 05:20:34.296 E/A       ( 1723): java.util.concurrent.CancellationException: Task was cancelled.
+12-22 05:20:34.524 E/BgTaskExecutorImpl( 1723): java.util.concurrent.CancellationException: Task was cancelled.
+12-22 05:20:34.841 E/A       ( 1723): java.util.concurrent.CancellationException: Task was cancelled.
+12-22 05:20:35.017 E/BgTaskExecutorImpl( 1723): java.util.concurrent.CancellationException: Task was cancelled.
+12-22 05:20:35.726 I/AndroidRuntime( 8067): VM exiting with result code 0, cleanup skipped.
+12-22 05:20:35.773 I/SemanticLocation( 6633): java.io.FileNotFoundException: /data/user/0/com.google.android.gms/files/model_bundle_metadata.pb: open failed: ENOENT (No such file or directory)
+12-22 05:20:35.773 I/SemanticLocation( 6633): Caused by: android.system.ErrnoException: open failed: ENOENT (No such file or directory)
+12-22 05:20:35.859 D/AndroidRuntime( 8029): Shutting down VM
+12-22 05:20:36.456 I/AndroidRuntime( 8116): VM exiting with result code 0, cleanup skipped.
+12-22 05:20:36.608 W/NetworkScheduler( 6633): java.lang.IllegalArgumentException: Only the following extra parameter types are supported: Integer, Long, Double, String, Boolean, and nested Bundles with the same restrictions.
+12-22 05:20:38.235 D/AndroidRuntime( 8173): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-22 05:20:38.241 I/AndroidRuntime( 8173): Using default boot image
+12-22 05:20:38.241 I/AndroidRuntime( 8173): Leaving lock profiling enabled
+12-22 05:20:38.530 D/AndroidRuntime( 8173): Calling main entry com.android.commands.uiautomator.Launcher
+12-22 05:20:39.810 I/SemanticLocation( 6633): java.io.FileNotFoundException: /data/user/0/com.google.android.gms/files/model_bundle_metadata.pb: open failed: ENOENT (No such file or directory)
+12-22 05:20:39.810 I/SemanticLocation( 6633): Caused by: android.system.ErrnoException: open failed: ENOENT (No such file or directory)
+12-22 05:20:40.031 D/AndroidRuntime( 8173): Shutting down VM
+12-22 05:20:42.752 D/AndroidRuntime( 8235): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-22 05:20:42.793 I/AndroidRuntime( 8235): Using default boot image
+12-22 05:20:42.793 I/AndroidRuntime( 8235): Leaving lock profiling enabled
+12-22 05:20:43.474 D/AndroidRuntime( 8235): Calling main entry com.android.commands.uiautomator.Launcher
+12-22 05:20:45.158 D/AndroidRuntime( 8235): Shutting down VM
+12-22 05:20:48.128 W/TapAndPay( 6633): java.lang.NullPointerException: NfcAdapter is null
+12-22 05:20:49.861 D/AndroidRuntime( 8294): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-22 05:20:49.871 I/AndroidRuntime( 8294): Using default boot image
+12-22 05:20:49.872 I/AndroidRuntime( 8294): Leaving lock profiling enabled
+12-22 05:20:50.201 D/AndroidRuntime( 8294): Calling main entry com.android.commands.uiautomator.Launcher
+12-22 05:20:51.368 D/AndroidRuntime( 8294): Shutting down VM
+12-22 05:20:55.581 I/flutter ( 5441): OKEYX_TURN: room=61847021 seat=1 phase=waiting deadline=0
+12-22 05:20:59.758 W/PeoplePU( 6722): java.lang.IllegalArgumentException: Unknown component: ComponentInfo{com.google.android.syncadapters.contacts/com.google.android.syncadapters.contacts.ContactsSyncAdapterService}
+12-22 05:20:59.758 W/PeoplePU( 6722): 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3015)
+12-22 05:20:59.758 W/PeoplePU( 6722): 	at android.os.Parcel.createException(Parcel.java:2995)
+12-22 05:20:59.758 W/PeoplePU( 6722): 	at android.os.Parcel.readException(Parcel.java:2978)
+12-22 05:20:59.758 W/PeoplePU( 6722): 	at android.os.Parcel.readException(Parcel.java:2920)
+12-22 05:20:59.758 W/PeoplePU( 6722): Caused by: android.os.RemoteException: Remote stack trace:
+12-22 05:20:59.760 W/PeoplePU( 6722): java.lang.IllegalArgumentException: Unknown component: ComponentInfo{com.google.android.syncadapters.contacts/com.google.android.syncadapters.contacts.ContactsSyncAdapterService}
+12-22 05:20:59.760 W/PeoplePU( 6722): 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3015)

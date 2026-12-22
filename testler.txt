@@ -1,0 +1,289 @@
+00:00 +0: loading /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart
+00:00 +0: /home/runner/work/okeyx/okeyx/mobile/test/network_poll_policy_test.dart: live WebSocket makes notification polling a low-frequency fallback
+00:00 +1: /home/runner/work/okeyx/okeyx/mobile/test/network_poll_policy_test.dart: disconnected live channel retains a twelve-second alert fallback
+00:00 +2: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: izleme ekranı 2400x1080 taşmadan çizilir
+00:00 +3: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: izleme ekranı 2400x1080 taşmadan çizilir
+00:01 +4: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: izleme ekranı 2400x1080 taşmadan çizilir
+00:01 +5: /home/runner/work/okeyx/okeyx/mobile/test/reward_fx_test.dart: daily wheel fits phone and landscape layouts
+00:01 +6: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: izleme ekranı kucuk_16x9 taşmadan çizilir
+00:02 +7: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: izleme ekranı kucuk_16x9 taşmadan çizilir
+00:02 +8: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: izleme ekranı kucuk_16x9 taşmadan çizilir
+00:02 +9: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: izleme ekranı kucuk_16x9 taşmadan çizilir
+00:02 +10: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: izleme ekranı genis_915 taşmadan çizilir
+00:03 +11: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: izleme ekranı genis_915 taşmadan çizilir
+00:03 +12: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: izleme ekranı genis_915 taşmadan çizilir
+00:03 +13: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: izleme ekranı genis_915 taşmadan çizilir
+00:03 +14: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: izleme ekranı genis_915 taşmadan çizilir
+00:03 +15: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: izleme ekranı genis_915 taşmadan çizilir
+00:03 +16: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: izleme ekranı genis_915 taşmadan çizilir
+00:03 +17: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: izleme ekranı genis_915 taşmadan çizilir
+00:03 +18: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: izleme ekranı genis_915 taşmadan çizilir
+00:03 +19: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: izleme ekranı genis_915 taşmadan çizilir
+00:03 +20: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: izleme ekranı genis_915 taşmadan çizilir
+00:03 +21: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: izleme ekranı genis_915 taşmadan çizilir
+00:03 +22: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: izleme ekranı dar_732 taşmadan çizilir
+00:03 +23: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: izleme ekranı dar_732 taşmadan çizilir
+00:03 +24: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: izleme ekranı dar_732 taşmadan çizilir
+00:03 +25: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: izleme ekranı dar_732 taşmadan çizilir
+00:04 +26: /home/runner/work/okeyx/okeyx/mobile/test/premium_radio_panel_test.dart: radio panel fits portrait and short landscape layouts
+00:05 +27: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +28: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +29: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +30: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +31: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +32: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +33: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +34: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +35: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +36: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +37: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +38: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +39: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +40: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +41: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +42: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +43: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +44: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +45: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +46: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +47: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +48: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +49: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +50: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +51: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +52: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +53: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +54: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +55: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +56: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +57: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +58: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +59: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +60: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +61: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +62: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +63: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +64: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +65: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +66: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +67: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +68: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +69: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +70: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +71: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +72: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +73: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +74: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +75: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +76: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +77: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +78: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +79: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +80: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +81: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +82: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +83: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +84: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +85: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +86: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +87: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +88: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +89: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +90: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +91: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +92: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +93: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +94: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +95: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +96: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +97: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +98: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +99: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +100: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +101: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +102: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +103: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +104: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +105: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +106: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +107: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +108: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +109: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +110: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +111: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +112: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +113: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +114: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +115: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +116: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +117: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +118: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +119: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +120: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +121: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +122: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +123: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +124: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +125: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +126: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +127: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +128: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +129: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +130: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +131: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +132: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +133: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +134: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +135: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +136: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +137: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +138: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +139: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +140: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +141: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +142: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +143: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +144: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +145: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +146: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +147: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +148: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +149: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +150: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +151: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +152: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +153: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +154: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +155: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +156: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +157: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +158: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +159: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +160: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +161: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +162: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +163: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +164: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +165: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +166: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +167: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +168: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +169: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +170: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +171: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +172: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +173: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +174: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +175: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:05 +176: /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+00:06 +177: /home/runner/work/okeyx/okeyx/mobile/test/live_characters_golden_test.dart: canlı karakterler tüm tepkileri çizer
+00:07 +178: /home/runner/work/okeyx/okeyx/mobile/test/live_characters_golden_test.dart: canlı karakterler tüm tepkileri çizer
+00:07 +179: /home/runner/work/okeyx/okeyx/mobile/test/live_characters_golden_test.dart: canlı evcil dost olaylara göre poz değiştirir
+00:08 +180: /home/runner/work/okeyx/okeyx/mobile/test/live_characters_golden_test.dart: canlı evcil dost olaylara göre poz değiştirir
+00:09 +181: /home/runner/work/okeyx/okeyx/mobile/test/live_characters_golden_test.dart: canlı evcil dost olaylara göre poz değiştirir
+00:09 +182: /home/runner/work/okeyx/okeyx/mobile/test/live_characters_golden_test.dart: canlı evcil dost olaylara göre poz değiştirir
+00:09 +183: /home/runner/work/okeyx/okeyx/mobile/test/live_characters_golden_test.dart: canlı evcil dost olaylara göre poz değiştirir
+00:09 +184: /home/runner/work/okeyx/okeyx/mobile/test/guided_tutorial_test.dart: 101 tarafında açılış için 101 sınırı: 88 iken SERİ AÇ çalışmaz
+00:09 +185: /home/runner/work/okeyx/okeyx/mobile/test/live_characters_golden_test.dart: Aralık mağaza paketinin tüm görselleri yüklenir
+00:09 +186: /home/runner/work/okeyx/okeyx/mobile/test/round_end_burst_test.dart: winner banner names the winner, including the viewer
+00:09 +187: /home/runner/work/okeyx/okeyx/mobile/test/round_end_burst_test.dart: winner burst fits on a narrow phone and shows the winner first
+00:10 +188: /home/runner/work/okeyx/okeyx/mobile/test/round_end_burst_test.dart: winner burst fits on a narrow phone and shows the winner first
+00:10 +189: /home/runner/work/okeyx/okeyx/mobile/test/royal_night_test.dart: panel, kurdele ve düğmeler 915x412 taşmaz
+00:10 +190: /home/runner/work/okeyx/okeyx/mobile/test/royal_night_test.dart: panel, kurdele ve düğmeler 1180x820 taşmaz
+00:10 +191: /home/runner/work/okeyx/okeyx/mobile/test/final_golden_test.dart: obsidyen set görsel
+00:10 +192: /home/runner/work/okeyx/okeyx/mobile/test/royal_night_test.dart: OkxAlert ve okxConfirm: onay true, vazgeç false döner
+00:10 +193: /home/runner/work/okeyx/okeyx/mobile/test/royal_night_test.dart: OkxAlert ve okxConfirm: onay true, vazgeç false döner
+00:11 +194: /home/runner/work/okeyx/okeyx/mobile/test/royal_night_test.dart: OkxAlert ve okxConfirm: onay true, vazgeç false döner
+00:11 +195: /home/runner/work/okeyx/okeyx/mobile/test/royal_night_test.dart: OkxAlert ve okxConfirm: onay true, vazgeç false döner
+00:11 +196: /home/runner/work/okeyx/okeyx/mobile/test/final_golden_test.dart: hediye çizimleri görsel
+00:11 +197: /home/runner/work/okeyx/okeyx/mobile/test/royal_night_test.dart: sistem ekranı: maintenance telefonda taşmaz
+00:11 +198: /home/runner/work/okeyx/okeyx/mobile/test/royal_night_test.dart: sistem ekranı: update telefonda taşmaz
+00:11 +199: /home/runner/work/okeyx/okeyx/mobile/test/royal_night_test.dart: sistem ekranı: offline telefonda taşmaz
+00:11 +200: /home/runner/work/okeyx/okeyx/mobile/test/royal_night_test.dart: sistem ekranı: sessionExpired telefonda taşmaz
+00:11 +201: /home/runner/work/okeyx/okeyx/mobile/test/royal_night_test.dart: sistem ekranı: reconnecting telefonda taşmaz
+00:11 +202: /home/runner/work/okeyx/okeyx/mobile/test/out_of_coins_test.dart: bekleme odasında altın yetmiyorsa çıkarılır
+00:11 +203: /home/runner/work/okeyx/okeyx/mobile/test/out_of_coins_test.dart: maç bitince altın yetmiyorsa çıkarılır, maç sürerken dokunulmaz
+00:11 +204: /home/runner/work/okeyx/okeyx/mobile/test/out_of_coins_test.dart: alıştırma, ücretsiz masa ve bilinmeyen bakiye çıkarmaz
+00:11 +205: /home/runner/work/okeyx/okeyx/mobile/test/out_of_coins_test.dart: maç sonu MENÜ altın kontrolü yapmaz, yalnız TEKRAR OYNA yapar
+00:11 +206: /home/runner/work/okeyx/okeyx/mobile/test/login_screen_fit_test.dart: giriş ve kayıt 2400x1080 taşmadan sığar
+00:12 +207: /home/runner/work/okeyx/okeyx/mobile/test/login_screen_fit_test.dart: giriş ve kayıt 2400x1080 taşmadan sığar
+00:12 +208: /home/runner/work/okeyx/okeyx/mobile/test/login_screen_fit_test.dart: giriş ve kayıt 2400x1080 taşmadan sığar
+00:12 +209: /home/runner/work/okeyx/okeyx/mobile/test/login_screen_fit_test.dart: giriş ve kayıt 2400x1080 taşmadan sığar
+00:12 +210: /home/runner/work/okeyx/okeyx/mobile/test/login_screen_fit_test.dart: giriş ve kayıt 2400x1080 taşmadan sığar
+00:12 +211: /home/runner/work/okeyx/okeyx/mobile/test/lobby_home_test.dart: her düğme kendi eylemine bağlı
+00:13 +212: /home/runner/work/okeyx/okeyx/mobile/test/login_screen_fit_test.dart: giriş ve kayıt dar_640 taşmadan sığar
+00:13 +213: /home/runner/work/okeyx/okeyx/mobile/test/login_screen_fit_test.dart: giriş ve kayıt dar_640 taşmadan sığar
+00:13 +214: /home/runner/work/okeyx/okeyx/mobile/test/voice_signal_batch_test.dart: a 429 batch waits for Retry-After and retries once
+00:14 +215: /home/runner/work/okeyx/okeyx/mobile/test/voice_signal_batch_test.dart: a 429 batch waits for Retry-After and retries once
+00:14 +216: /home/runner/work/okeyx/okeyx/mobile/test/voice_signal_batch_test.dart: a 429 batch waits for Retry-After and retries once
+00:14 +217: /home/runner/work/okeyx/okeyx/mobile/test/voice_signal_batch_test.dart: a 429 batch waits for Retry-After and retries once
+00:14 +218: /home/runner/work/okeyx/okeyx/mobile/test/voice_signal_batch_test.dart: a 429 batch waits for Retry-After and retries once
+00:14 +219: /home/runner/work/okeyx/okeyx/mobile/test/voice_signal_batch_test.dart: a 429 batch waits for Retry-After and retries once
+00:14 +220: /home/runner/work/okeyx/okeyx/mobile/test/voice_signal_batch_test.dart: an old backend 404 falls back and is not retried
+00:15 +221: /home/runner/work/okeyx/okeyx/mobile/test/quick_match_waiting_test.dart: hızlı oyun bekleme ekranı 2400x1080 taşmadan çizilir
+00:15 +222: /home/runner/work/okeyx/okeyx/mobile/test/quick_match_waiting_test.dart: hızlı oyun bekleme ekranı 2400x1080 taşmadan çizilir
+00:15 +223: /home/runner/work/okeyx/okeyx/mobile/test/quick_match_waiting_test.dart: hızlı oyun bekleme ekranı 2400x1080 taşmadan çizilir
+00:15 +224: /home/runner/work/okeyx/okeyx/mobile/test/quick_match_waiting_test.dart: hızlı oyun bekleme ekranı 2400x1080 taşmadan çizilir
+00:15 +225: /home/runner/work/okeyx/okeyx/mobile/test/quick_match_waiting_test.dart: hızlı oyun bekleme ekranı kucuk_16x9 taşmadan çizilir
+00:16 +226: /home/runner/work/okeyx/okeyx/mobile/test/quick_match_waiting_test.dart: hızlı oyun bekleme ekranı kucuk_16x9 taşmadan çizilir
+00:16 +227: /home/runner/work/okeyx/okeyx/mobile/test/quick_match_waiting_test.dart: hızlı oyun bekleme ekranı kucuk_16x9 taşmadan çizilir
+00:16 +228: /home/runner/work/okeyx/okeyx/mobile/test/quick_match_waiting_test.dart: hızlı oyun bekleme ekranı kucuk_16x9 taşmadan çizilir
+00:16 +229: /home/runner/work/okeyx/okeyx/mobile/test/quick_match_waiting_test.dart: hızlı oyun bekleme ekranı kucuk_16x9 taşmadan çizilir
+00:16 +230: /home/runner/work/okeyx/okeyx/mobile/test/quick_match_waiting_test.dart: hızlı oyun bekleme ekranı kucuk_16x9 taşmadan çizilir
+00:16 +231: /home/runner/work/okeyx/okeyx/mobile/test/real_rack_test.dart: ıstaka iki sırayı katmanlar arasında çizer, taşma yok
+00:16 +232: /home/runner/work/okeyx/okeyx/mobile/test/quick_match_waiting_test.dart: hızlı oyun bekleme ekranı dar_732 taşmadan çizilir
+00:16 +233: /home/runner/work/okeyx/okeyx/mobile/test/quick_match_waiting_test.dart: hızlı oyun bekleme ekranı dar_732 taşmadan çizilir
+00:16 +234: /home/runner/work/okeyx/okeyx/mobile/test/quick_match_waiting_test.dart: hızlı oyun bekleme ekranı dar_732 taşmadan çizilir
+00:16 +235: /home/runner/work/okeyx/okeyx/mobile/test/quick_match_waiting_test.dart: hızlı oyun bekleme ekranı dar_732 taşmadan çizilir
+00:16 +236: /home/runner/work/okeyx/okeyx/mobile/test/quick_match_waiting_test.dart: hızlı oyun bekleme ekranı dar_732 taşmadan çizilir
+00:16 +237: /home/runner/work/okeyx/okeyx/mobile/test/quick_match_waiting_test.dart: hızlı oyun bekleme ekranı dar_732 taşmadan çizilir
+00:16 +238: /home/runner/work/okeyx/okeyx/mobile/test/quick_match_waiting_test.dart: hızlı oyun bekleme ekranı dar_732 taşmadan çizilir
+00:16 +239: /home/runner/work/okeyx/okeyx/mobile/test/quick_match_waiting_test.dart: hızlı oyun bekleme ekranı dar_732 taşmadan çizilir
+00:16 +240: /home/runner/work/okeyx/okeyx/mobile/test/tutorial_screen_test.dart: öğretici adımlar ilerler ve soru cevaplanmadan geçilmez
+00:18 +241: /home/runner/work/okeyx/okeyx/mobile/test/per_board_preview_test.dart: per panosu önizleme dort_kisi_acmis
+00:18 +242: /home/runner/work/okeyx/okeyx/mobile/test/per_board_preview_test.dart: per panosu önizleme dort_kisi_acmis
+00:18 +243: /home/runner/work/okeyx/okeyx/mobile/test/design_system_test.dart: bileşenler tablet ekranında taşmadan çizilir (görsel yok → yer tutucu)
+00:18 +244: /home/runner/work/okeyx/okeyx/mobile/test/per_board_preview_test.dart: per panosu önizleme az_per
+00:18 +245: /home/runner/work/okeyx/okeyx/mobile/test/per_board_preview_test.dart: per panosu önizleme az_per
+00:19 +246: /home/runner/work/okeyx/okeyx/mobile/test/per_board_preview_test.dart: per panosu önizleme az_per
+00:19 +247: /home/runner/work/okeyx/okeyx/mobile/test/per_board_preview_test.dart: per panosu önizleme az_per
+00:19 +248: /home/runner/work/okeyx/okeyx/mobile/test/per_board_preview_test.dart: per panosu önizleme az_per
+00:19 +249: /home/runner/work/okeyx/okeyx/mobile/test/gift_fx_test.dart: every table gift art and animation paints without errors
+00:19 +250: /home/runner/work/okeyx/okeyx/mobile/test/per_board_preview_test.dart: per panosu önizleme ekran_goruntusu_12seri_9cift
+00:19 +251: /home/runner/work/okeyx/okeyx/mobile/test/per_board_preview_test.dart: per panosu önizleme ekran_goruntusu_12seri_9cift
+00:21 +252: /home/runner/work/okeyx/okeyx/mobile/test/per_board_preview_test.dart: per panosu önizleme ekran_goruntusu_12seri_9cift
+00:21 +253: /home/runner/work/okeyx/okeyx/mobile/test/fun_village_layout_test.dart: Eğlence Köyü dost ve çiftlik sekmeleri 640×360 ölçüsünde taşmaz
+00:21 +254: /home/runner/work/okeyx/okeyx/mobile/test/per_board_preview_test.dart: per panosu önizleme cok_cift_6seri_28cift
+00:21 +255: /home/runner/work/okeyx/okeyx/mobile/test/per_board_preview_test.dart: per panosu önizleme cok_cift_6seri_28cift
+00:21 +256: /home/runner/work/okeyx/okeyx/mobile/test/per_board_preview_test.dart: per panosu önizleme cok_cift_6seri_28cift
+00:21 +257: /home/runner/work/okeyx/okeyx/mobile/test/per_board_preview_test.dart: per panosu önizleme cok_cift_6seri_28cift
+00:21 +258: /home/runner/work/okeyx/okeyx/mobile/test/per_board_preview_test.dart: per panosu önizleme cok_cift_6seri_28cift
+00:22 +259: /home/runner/work/okeyx/okeyx/mobile/test/per_board_preview_test.dart: per panosu önizleme cok_seri_20seri_10cift
+00:23 +260: /home/runner/work/okeyx/okeyx/mobile/test/per_board_preview_test.dart: per panosu önizleme cok_seri_20seri_10cift
+00:23 +261: /home/runner/work/okeyx/okeyx/mobile/test/per_board_preview_test.dart: per panosu önizleme cok_seri_20seri_10cift
+00:23 +262: /home/runner/work/okeyx/okeyx/mobile/test/game_mode_picker_layout_test.dart: Oyun türü ve masa kuralı seçimleri 640×360 ölçüsünde taşmaz ve seçimleri iletir
+00:24 +263: /home/runner/work/okeyx/okeyx/mobile/test/fee_picker_test.dart: five-million turbo fee stays readable in a narrow room column
+00:24 +264: /home/runner/work/okeyx/okeyx/mobile/test/fee_picker_test.dart: five-million turbo fee stays readable in a narrow room column
+00:24 +265: /home/runner/work/okeyx/okeyx/mobile/test/chance_hall_layout_test.dart: Şans Salonu kartları ve oyun geçişleri 640×360 ölçüsünde çalışır
+00:25 +266: /home/runner/work/okeyx/okeyx/mobile/test/chance_hall_layout_test.dart: Şans Salonu kartları ve oyun geçişleri 1280×800 ölçüsünde çalışır
+00:25 +267: All tests passed!
+✅ /home/runner/work/okeyx/okeyx/mobile/test/final_golden_test.dart: obsidyen set görsel
+✅ /home/runner/work/okeyx/okeyx/mobile/test/final_golden_test.dart: bildirim paneli görsel
+✅ /home/runner/work/okeyx/okeyx/mobile/test/rack_golden_test.dart: ıstaka kaplamaları görsel
+✅ /home/runner/work/okeyx/okeyx/mobile/test/final_golden_test.dart: el sonu ekranı kazanan
+✅ /home/runner/work/okeyx/okeyx/mobile/test/final_golden_test.dart: el sonu ekranı kaybeden
+✅ /home/runner/work/okeyx/okeyx/mobile/test/final_golden_test.dart: hediye çizimleri görsel
+✅ /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: izleme ekranı 2400x1080 taşmadan çizilir
+✅ /home/runner/work/okeyx/okeyx/mobile/test/per_board_preview_test.dart: per panosu önizleme dort_kisi_acmis
+✅ /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: izleme ekranı kucuk_16x9 taşmadan çizilir
+✅ /home/runner/work/okeyx/okeyx/mobile/test/per_board_preview_test.dart: per panosu önizleme az_per
+✅ /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: izleme ekranı genis_915 taşmadan çizilir
+✅ /home/runner/work/okeyx/okeyx/mobile/test/per_board_preview_test.dart: per panosu önizleme ekran_goruntusu_12seri_9cift
+✅ /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: izleme ekranı dar_732 taşmadan çizilir
+✅ /home/runner/work/okeyx/okeyx/mobile/test/per_board_preview_test.dart: per panosu önizleme cok_cift_6seri_28cift
+✅ /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: tahmin ve totem paneli açılır, arkadaşlar sekmesinde İzle var
+✅ /home/runner/work/okeyx/okeyx/mobile/test/per_board_preview_test.dart: per panosu önizleme cok_seri_20seri_10cift
+✅ /home/runner/work/okeyx/okeyx/mobile/test/spectator_screen_test.dart: kalabalık masa (12 seri + 9 çift) taşmadan sığar
+::endgroup::
+
+🎉 17 tests passed.
