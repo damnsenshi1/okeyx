@@ -1,7 +1,6 @@
-OKEYX 1.1.39 (build 393)
+OKEYX 1.1.40 (build 394)
 
-• Perler arasındaki boşluk yarıya indi; taşlar kayarak yerine geçiyor.
-• Oyun daha akıcı: taş atma, hediye ve karakter animasyonları masayı yormuyor.
-• Emoji seçici daha hafif.
-• Koltuk değiştirince bakiyenin yanlış görünmesi düzeltildi.
-• Hızlı eşleşmede bekleyen gerçek oyuncular önce eşleşiyor.
+• Soldan aldığın taşla aynı turda açtıysan taş geri bırakılmaz, işlenir.
+• Süre dolunca soldan alınan taş artık işleniyor; geri bırakılıp desteden çektirilmiyor.
+• Taşlar her kaplamada kendi renginde: siyah, mavi, sarı, kırmızı.
+• Koyu kaplamalarda rakamlar açık bir yüzeyde, daha okunaklı.
