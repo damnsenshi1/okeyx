@@ -58,6 +58,8 @@ class PlayerState:
     # 101: soldan alınan fiziksel taş bu tur mutlaka açılışta/işlemede kullanılmalı.
     pending_left_tile_id: str | None=None
     pending_left_from_seat: int | None=None
+    # Soldan taşı alırken henüz açmamış mıydı? (aynı turda açınca taş kilitlenir)
+    pending_left_taken_closed: bool=False
     # Son işlenen taş yalnızca aynı tur içinde geri alınabilir.
     last_layoff: tuple[str,str] | None=None  # (tile_id, meld_id)
     # Son işlenen taş soldan alınan zorunlu taşsa (tile_id, from_seat): geri

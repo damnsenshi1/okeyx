@@ -58,7 +58,7 @@ class TileWidget extends StatelessWidget {
 
   /// Blender ile işlenmiş gerçek taş gövdeleri (assets/tiles). Rakam, nokta,
   /// okey taşı ve sahte okey bu gövdenin ön yüzüne oyma gibi çizilir.
-  /// Koyu gövdeli setlerde rakamlar parlak renklerle (siyah → beyaz) çizilir.
+  /// Koyu gövdeli setlerde rakam açık kakma yüzeyde, gerçek renginde çizilir.
   static bool darkSkin(String skinId) => const {'tiles_neon', 'tiles_midnight', 'tiles_ember', 'tiles_carbon', 'tiles_obsidian', 'tiles_ceviz', 'tiles_yesil_neon', 'tiles_obsidyen_altin', 'tiles_zumrut_mermer'}.contains(skinId);
   static const List<Color> darkNumberColors = [Color(0xFFFF5D6C), Color(0xFF5CC2FF), Color(0xFFF4F1EA), Color(0xFFFFD23F)];
 
@@ -79,13 +79,16 @@ class TileWidget extends StatelessWidget {
       builder: (context, constraints) {
         final h = constraints.maxHeight.isFinite ? constraints.maxHeight : 62.0;
         final w = constraints.maxWidth.isFinite ? constraints.maxWidth : h * .68;
-        final dark = darkSkin(skinId);
+        // Sahip kuralı 23.12.2026: taş rengi hiçbir kaplamada bozulmaz (siyah,
+        // mavi, sarı, kırmızı). Koyu gövdeli kaplamada rakam açık bir kakma
+        // yüzeyin üstüne çizilir; siyah artık beyaza çevrilmez.
+        final darkBody = darkSkin(skinId);
         // Küçük taş (per panosu kalabalıkken): rakam taşın daha büyük kısmını
         // kaplar, sarı koyulaşır, nokta küçülür, okey yıldızı köşeye çekilir.
         // Sahip isteği 14.12: "rakam belli olsun, küçülünce görünmüyor".
         final compact = w < 22;
-        final baseColor = (dark ? darkNumberColors : numberColors)[tile.colorIndex.clamp(0, numberColors.length - 1).toInt()];
-        final color = compact && !dark && tile.colorIndex == 3 ? const Color(0xFFC86A00) : baseColor;
+        final baseColor = numberColors[tile.colorIndex.clamp(0, numberColors.length - 1).toInt()];
+        final color = compact && tile.colorIndex == 3 ? const Color(0xFFC86A00) : baseColor;
         final fl = w * _faceLeft, fr = w * (1 - _faceRight), ft = h * _faceTop, fb = h * (1 - _faceBottom);
         final faceW = w - fl - fr, faceH = h - ft - fb;
         final body = Image.asset(
@@ -125,6 +128,25 @@ class TileWidget extends StatelessWidget {
                         child: const CustomPaint(painter: _CloverPainter()),
                       )
                     : Stack(clipBehavior: Clip.none, alignment: Alignment.topCenter, children: [
+                        if (darkBody)
+                          Positioned(
+                            left: faceW * .07,
+                            right: faceW * .07,
+                            top: faceH * .04,
+                            bottom: faceH * .05,
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(faceW * .16),
+                                gradient: const LinearGradient(
+                                  begin: Alignment.topCenter,
+                                  end: Alignment.bottomCenter,
+                                  colors: [Color(0xFFFFFCF2), Color(0xFFF1E9D6)],
+                                ),
+                                border: Border.all(color: const Color(0x33000000), width: .6),
+                                boxShadow: const [BoxShadow(color: Color(0x66000000), blurRadius: 1.2, offset: Offset(0, .6))],
+                              ),
+                            ),
+                          ),
                         Positioned(
                           top: faceH * (compact ? .03 : bigNumber ? .07 : .10),
                           left: 0,
@@ -145,9 +167,7 @@ class TileWidget extends StatelessWidget {
                                 // Oyma: üst kenarda gölge, alt kenarda ışık.
                                 shadows: compact
                                     // Küçükken oyma gölgesi rakamı bulandırır: yalnız ince bir ışık kenarı.
-                                    ? (dark ? const [Shadow(color: Color(0xAA000000), offset: Offset(0, .6))] : const [Shadow(color: Color(0x99FFFFFF), offset: Offset(0, .5))])
-                                    : dark
-                                    ? [Shadow(color: color.withValues(alpha: .55), blurRadius: 3), const Shadow(color: Color(0xAA000000), offset: Offset(0, 1))]
+                                    ? const [Shadow(color: Color(0x99FFFFFF), offset: Offset(0, .5))]
                                     : const [
                                         Shadow(color: Color(0xCCFFFFFF), offset: Offset(0, 1.0)),
                                         Shadow(color: Color(0x59000000), offset: Offset(0, -.8), blurRadius: .6),
