@@ -9504,6 +9504,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       'left_tile_already_used': 'Soldan aldığın taş zaten kullanıldı.',
       'left_tile_missing_from_hand': 'Soldan aldığın taş elinde görünmüyor; masa yenilendi.',
       'left_tile_must_be_used': 'Soldan aldığın taşı kullanmalısın.',
+      'left_tile_must_be_used_after_open': 'Açtıktan sonra soldan aldığın taş geri bırakılamaz; bir pere ya da çifte işle.',
       'no_left_discard': 'Soldan alınacak taş yok.',
       'no_101_opening_with_left': 'Soldan aldığın taşla 101 açılış çıkmıyor.',
       'no_pair_opening_with_left': 'Soldan aldığın taşla çift açılış çıkmıyor.',

@@ -312,15 +312,17 @@ class Room:
             # a legal open/layoff; repair stale metadata instead of freezing.
             if not any(t.id==pending for t in p.hand):
                 p.pending_left_tile_id=None;p.pending_left_from_seat=None
-            elif p.opened and p.opening_mode=='series':
+            elif p.opened:
                 # Açtı ama soldan aldığı taşı henüz kullanmadı: süre bitince taş
                 # kendiliğinden çifte/pere işlenir (kural gereği kullanılmalı).
+                # Eskiden çiftle açan oyuncuda hiç denenmeden geri bırakılıp
+                # desteden çektiriliyordu (sahip bildirimi 23.12.2026).
                 for attempt in (lambda:self.service.layoff_pair(seat,pending),lambda:self.auto_add_pairs(seat),lambda:self.service.auto_layoff(seat)):
                     try:attempt()
                     except Exception:pass
                     if not any(t.id==pending for t in p.hand):break
                 if any(t.id==pending for t in p.hand):
-                    rr=self.return_left(seat)
+                    rr=self.return_left(seat,force=True)
                     if not rr.ok:return ActionResult(False,f'afk_return_left:{rr.code}')
             else:
                 rr=self.return_left(seat)
@@ -651,7 +653,7 @@ class Room:
             # Soldaki açık taş her zaman alınabilir. Oyuncu kullanır ya da geri bırakır.
             tile=self.state.discard_piles[left].pop()
             if self.state.variant=='duz':p.pending_left_tile_id=None;p.pending_left_from_seat=None
-            else:p.pending_left_tile_id=tile.id;p.pending_left_from_seat=left
+            else:p.pending_left_tile_id=tile.id;p.pending_left_from_seat=left;p.pending_left_taken_closed=not p.opened
             nt=self.service.rules._norm(tile)
             self.opponent_interest[(nt.color.value if nt.color else 'x',int(nt.number or 0))]=self.opponent_interest.get((nt.color.value if nt.color else 'x',int(nt.number or 0)),0)+1
             self.state.log.append(f'{p.name}, soldaki taşı aldı; bu tur kullanmak zorunda.')
@@ -663,7 +665,19 @@ class Room:
             self._emit_table_event('draw_stock',seat,f'{p.name} taş çekti')
         p.hand.append(tile);self.state.phase='discard';return ActionResult(True,payload={'tile':tile.id,'must_use':source=='left'})
 
-    def return_left(self,seat:int,penalize:bool=False)->ActionResult:
+    def left_tile_locked_after_open(self,seat:int)->bool:
+        """Soldan taşı kapalıyken alıp AYNI TURDA açan oyuncu taşı geri
+        bırakamaz; işlemesi gerekir (açılışa bu yüzden izin verildi). Sahip
+        bildirimi 23.12.2026: "aldığım taşı geri bırakıp yerden taş aldırdı,
+        zaten açmışken nasıl bırakabilirim". Daha önceki turlarda açmış oyuncu
+        için 14.12 kuralı aynen geçerli: ya işler ya geri bırakıp desteden çeker."""
+        p=self.state.player(seat)
+        if not p.opened or not p.pending_left_tile_id:return False
+        if not getattr(p,'pending_left_taken_closed',False):return False
+        try:return bool(self.service.left_tile_usable_after(p,set(),[]))
+        except Exception:return False
+
+    def return_left(self,seat:int,penalize:bool=False,force:bool=False)->ActionResult:
         """GERİ BIRAK: soldan alınan taş kullanılmadan önce eski ıskartaya döner.
         101 kuralı: yandan alıp kullanamayan oyuncuya 101 ceza yazılır."""
         if seat!=self.state.current_seat:return ActionResult(False,'not_your_turn')
@@ -672,6 +686,7 @@ class Room:
         if not tile_id or from_seat is None:return ActionResult(False,'no_pending_left_tile')
         tile=next((t for t in p.hand if t.id==tile_id),None)
         if tile is None:return ActionResult(False,'left_tile_already_used')
+        if not force and self.left_tile_locked_after_open(seat):return ActionResult(False,'left_tile_must_be_used_after_open')
         p.hand.remove(tile);self.state.discard_piles[from_seat].append(tile)
         p.pending_left_tile_id=None;p.pending_left_from_seat=None
         self.state.phase='draw';self.state.log.append(f'{p.name}, soldan aldığı taşı geri bıraktı.')
@@ -1246,7 +1261,7 @@ class Room:
                 while self._bot_try_reclaim_okey(seat) and guard<4:guard+=1
                 self.service.auto_layoff(seat,max_moves={'easy':1,'medium':1,'hard':2}.get(p.bot_level,1))
             if p.pending_left_tile_id:
-                self.return_left(seat)
+                self.return_left(seat,force=True)
                 self._bot_table_done.discard(seat)
                 # Aynı taşı tekrar soldan alma; sonraki vuruş desteden çeksin.
                 self._bot_skip_left=True
@@ -1531,7 +1546,7 @@ class Room:
                 result['add_pairs']=bool(len(p.hand)>2 and pair_plan_including(self.service.rules,p.hand,1,required))
             # Yardımsız masada işleme elle yapılır: otomatik İŞLE yok.
             result['auto_layoff']=bool(s.assisted) and self.service.can_auto_layoff(viewer)
-        result['return_left']=bool(required and any(t.id==required for t in p.hand))
+        result['return_left']=bool(required and any(t.id==required for t in p.hand) and not self.left_tile_locked_after_open(viewer))
         result['undo_opening']=p.turn_table_snapshot is not None or p.last_open_batch is not None
         result['undo_layoff']=p.last_layoff is not None
         return result
