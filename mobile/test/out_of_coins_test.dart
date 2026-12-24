@@ -38,4 +38,14 @@ void main() {
     expect(matchEndNeedsCoins('rematch', rich, 29400000000), isFalse);
     expect(matchEndNeedsCoins('rematch', rich, 10), isTrue);
   });
+
+  // Sahip bildirimi 24.12.2026: ilk "lobiye dön" başarılıydı, sonraki basışlar
+  // 401 alıp "gönderilemedi" diyordu; oyuncu masada kalıyordu.
+  test('zaten çıkılmış masa hatası lobiye geçirir, bağlantı hatası geçirmez', () {
+    expect(leaveErrorMeansAlreadyLeft('invalid_reconnect_token'), isTrue);
+    expect(leaveErrorMeansAlreadyLeft('GameApiException: room_not_found'), isTrue);
+    expect(leaveErrorMeansAlreadyLeft('http_401'), isTrue);
+    expect(leaveErrorMeansAlreadyLeft('SocketException: Failed host lookup'), isFalse);
+    expect(leaveErrorMeansAlreadyLeft('TimeoutException'), isFalse);
+  });
 }

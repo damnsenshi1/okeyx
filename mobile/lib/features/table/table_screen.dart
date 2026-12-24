@@ -9356,7 +9356,10 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     } catch (error) {
       // Ayrılma isteği sunucuya ulaşmadıysa oyuncu masada kalır; aksi halde
       // koltuk sahipsiz kalıp bota geçer ve oyuncu "atıldım" sanır.
-      if (active && !'$error'.contains('room_not_found')) {
+      // Sunucu "zaten çıktın" diyorsa (koltuk anahtarı geçersiz / oda yok)
+      // doğrudan lobiye geçilir (sahip bildirimi 24.12.2026: lobiye dön
+      // diyince hata verip masada kalıyordu, oyuncular uygulamayı kapattı).
+      if (active && !leaveErrorMeansAlreadyLeft('$error')) {
         _tableNotice('Ayrılma isteği gönderilemedi. Bağlantıyı kontrol edip tekrar dene.');
         return;
       }
@@ -9384,9 +9387,21 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     await _closeTable('lobby');
   }
 
+  bool _closingTable = false;
+
   Future<void> _closeTable([String? result]) async {
-    await widget.onClose?.call();
-    if (mounted) Navigator.of(context).pop(result);
+    if (_closingTable) return;
+    _closingTable = true;
+    try {
+      await widget.onClose?.call();
+    } catch (_) {}
+    if (!mounted) return;
+    // Üstte açık pencere (el sonu, menü, uyarı) varsa önce onlar kapanır;
+    // eskiden pop yalnız pencereyi kapatıyor, oyuncu masada kalıyordu.
+    final route = ModalRoute.of(context);
+    final nav = Navigator.of(context);
+    if (route != null && !route.isCurrent) nav.popUntil((r) => r == route);
+    if (mounted) nav.pop(result);
   }
 
   GameTile _tile(Map<String, dynamic> json) {
@@ -12197,6 +12212,13 @@ class _FlashCountState extends State<_FlashCount> with SingleTickerProviderState
           );
         },
       );
+}
+
+/// Ayrılma hatası aslında "zaten masadan çıktın" mı demek? (Koltuk anahtarı
+/// geçersiz, oda yok, koltuk boş.) Öyleyse oyuncu lobiye geçirilir.
+bool leaveErrorMeansAlreadyLeft(String error) {
+  const codes = ['room_not_found', 'invalid_reconnect_token', 'seat_not_found', 'not_seated', 'http_401', 'http_404'];
+  return codes.any(error.contains);
 }
 
 /// Maç sonu seçiminden sonra "altın yetmiyor" ekranı gerekir mi? MENÜ her
