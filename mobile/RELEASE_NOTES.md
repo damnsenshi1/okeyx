@@ -1,6 +1,5 @@
-OKEYX 1.1.40 (build 394)
+OKEYX 1.1.41 (build 395)
 
+• "Lobiye dön" artık her durumda masadan çıkarıyor; hata verip masada bırakmıyor.
+• Taş kaplamaları kendi görüntüsünde; sayılar gerçek renginde (siyah, kırmızı, mavi, sarı).
 • Soldan aldığın taşla aynı turda açtıysan taş geri bırakılmaz, işlenir.
-• Süre dolunca soldan alınan taş artık işleniyor; geri bırakılıp desteden çektirilmiyor.
-• Taşlar her kaplamada kendi renginde: siyah, mavi, sarı, kırmızı.
-• Koyu kaplamalarda rakamlar açık bir yüzeyde, daha okunaklı.
