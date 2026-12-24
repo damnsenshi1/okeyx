@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:okeyx_mobile/features/notifications/notifications_panel.dart';
 import 'package:okeyx_mobile/features/table/table_screen.dart';
 import 'package:okeyx_mobile/widgets/gift_art.dart';
+import 'package:okeyx_mobile/widgets/okx_kit.dart';
 import 'package:okeyx_mobile/widgets/real_rack.dart';
 import 'package:okeyx_mobile/widgets/tile_widget.dart';
 
@@ -69,13 +70,31 @@ void main() {
                   ),
               ]),
             ),
+            // Mücevherli kaplamalar, gerçek örtünün üstünde (sahip bildirimi 24.12.2026).
+            const SizedBox(height: 8),
+            Expanded(
+              child: OkxFelt(
+                theme: 'cloth_yildizli_gece',
+                photo: true,
+                child: Center(
+                  child: SizedBox(
+                    height: 100,
+                    child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                      for (final skin in const ['tiles_obsidyen_altin', 'tiles_zumrut_mermer', 'tiles_yesil_neon', 'tiles_ceviz', 'tiles_sedef'])
+                        for (final t in const [(8, 2), (12, 0), (5, 1)])
+                          Padding(padding: const EdgeInsets.only(right: 1), child: AspectRatio(aspectRatio: .68, child: TileWidget(tile: GameTile(id: '$skin${t.$1}', number: t.$1, colorIndex: skin == 'tiles_ceviz' && t.$1 == 5 ? 3 : t.$2), skinId: skin))),
+                    ]),
+                  ),
+                ),
+              ),
+            ),
           ]),
         ),
       ),
     ));
     await tester.runAsync(() async {
       final ctx = tester.element(find.byType(Scaffold));
-      for (final a in const ['assets/textures/walnut.jpg', 'assets/tiles/blank_obsidian.webp', 'assets/tiles/blank_royal.webp', 'assets/tiles/blank_ivory.webp']) {
+      for (final a in const ['assets/textures/walnut.jpg', 'assets/tiles/blank_obsidian.webp', 'assets/tiles/blank_royal.webp', 'assets/tiles/blank_ivory.webp', 'assets/store/cloth/cloth_yildizli_gece.webp', 'assets/tiles/blank_obsidyen_altin.webp', 'assets/tiles/blank_zumrut_mermer.webp', 'assets/tiles/blank_yesil_neon.webp', 'assets/tiles/blank_ceviz.webp', 'assets/tiles/blank_sedef.webp']) {
         await precacheImage(AssetImage(a), ctx);
       }
     });

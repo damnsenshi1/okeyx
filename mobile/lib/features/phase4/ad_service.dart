@@ -21,7 +21,8 @@ class AdService {
     if (token.isEmpty) return {'ok': false, 'code': 'ad_session_missing'};
 
     final completer = Completer<Map<String, dynamic>>();
-    RewardedAd.load(
+    var attempt = 0;
+    void load() => RewardedAd.load(
       adUnitId: rewardKind == 'diamonds' ? AppConfig.admobRewardedDiamondId : AppConfig.admobRewardedId,
       request: const AdRequest(),
       rewardedAdLoadCallback: RewardedAdLoadCallback(
@@ -58,10 +59,17 @@ class AdService {
           });
         },
         onAdFailedToLoad: (error) {
+          // Kod 3 (reklam yok) çoğu zaman anlıktır: iki kez daha denenir.
+          if (error.code == 3 && attempt < 2 && !completer.isCompleted) {
+            attempt++;
+            Future<void>.delayed(Duration(seconds: 2 * attempt), load);
+            return;
+          }
           if (!completer.isCompleted) completer.complete({'ok': false, 'code': 'ad_load_failed', 'detail': '$error'});
         },
       ),
     );
+    load();
     return completer.future.timeout(
       const Duration(seconds: 90),
       onTimeout: () => {'ok': false, 'code': 'ad_timeout'},
