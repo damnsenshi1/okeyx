@@ -41,9 +41,12 @@ class _LobbyIntroGateState extends State<LobbyIntroGate> with SingleTickerProvid
     if (_active) {
       if (widget.reduced) _c.value = 3.2 / _total;
       if (widget.sound) GameAudio.sfx('lobby_whoosh', volume: .5);
-      _c.forward().whenComplete(() {
-        if (mounted) setState(() => _active = false);
+      // Bitiş durum dinleyiciyle yakalanır: dokununca animasyon yeniden
+      // başlatılır, ilk forward() çağrısı hiç "tamamlandı" demez.
+      _c.addStatusListener((status) {
+        if (status == AnimationStatus.completed && mounted) setState(() => _active = false);
       });
+      _c.forward();
     }
   }
 
@@ -54,7 +57,9 @@ class _LobbyIntroGateState extends State<LobbyIntroGate> with SingleTickerProvid
   }
 
   void _skip() {
-    if (_c.value < 2.8 / _total) _c.value = 2.8 / _total;
+    // value atamak animasyonu DURDURUR; eskiden dokununca açılış manzarası
+    // lobinin üstünde donup kalıyordu (sahip bildirimi 24.12.2026).
+    if (_c.value < 2.8 / _total) _c.forward(from: 2.8 / _total);
   }
 
   @override

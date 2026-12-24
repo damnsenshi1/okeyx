@@ -1,5 +1,7 @@
-OKEYX 1.1.41 (build 395)
+OKEYX 1.1.42 (build 396)
 
-• "Lobiye dön" artık her durumda masadan çıkarıyor; hata verip masada bırakmıyor.
-• Taş kaplamaları kendi görüntüsünde; sayılar gerçek renginde (siyah, kırmızı, mavi, sarı).
-• Soldan aldığın taşla aynı turda açtıysan taş geri bırakılmaz, işlenir.
+• Mücevherli taşlar yenilendi: altın kenarlı parlak rakamlar, siyahlar artık net.
+• Masa örtüleri yüksek çözünürlükte ve masaya tam oturuyor.
+• Açılışta ekrana dokununca oyunun donması düzeltildi.
+• Klasik Okey kartının kesik kenarı düzeltildi.
+• Reklam bulunamazsa otomatik yeniden deneniyor.

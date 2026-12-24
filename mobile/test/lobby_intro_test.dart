@@ -48,6 +48,25 @@ void main() {
     expect(find.text('LOBİ'), findsOneWidget);
   });
 
+  // Sahip bildirimi 24.12.2026: açılışta ekrana dokununca oyun donuyordu.
+  testWidgets('dokununca donmaz: manzara açılır, giriş biter, lobi dokunulur', (tester) async {
+    LobbyIntroGate.shownThisLaunch = false;
+    var taps = 0;
+    await tester.pumpWidget(MaterialApp(
+      home: LobbyIntroGate(name: 'Furkan', sound: false, child: Center(child: ElevatedButton(onPressed: () => taps++, child: const Text('LOBİ')))),
+    ));
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.tapAt(const Offset(60, 60));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.tap(find.text('LOBİ'));
+    expect(taps, 1);
+    await tester.pump(const Duration(seconds: 4));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.textContaining('Hoş geldin'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('aynı açılışta ikinci kez oynamaz', (tester) async {
     LobbyIntroGate.shownThisLaunch = true;
     await tester.pumpWidget(const MaterialApp(home: LobbyIntroGate(name: 'X', sound: false, child: Text('LOBİ'))));

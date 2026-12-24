@@ -478,7 +478,7 @@ class _OkxLobbyHomeState extends State<OkxLobbyHome> with TickerProviderStateMix
                   Row(children: [
                     SizedBox(width: cardW, child: _ModeCard(art: OkxAssets.card101, title: '101 Okey', tone: OkxCardTone.ruby, tiles: const [(1, 0), (0, 2), (1, 0)], onTap: a.onPlay101, rooms: widget.openRooms)),
                     const SizedBox(width: 14),
-                    SizedBox(width: cardW, child: _ModeCard(art: OkxAssets.cardKlasik, title: 'Klasik Okey', tone: OkxCardTone.emerald, tiles: const [(7, 3), (11, 0), (12, 3)], onTap: a.onPlayKlasik, button: (.075, .76, .877, .92))),
+                    SizedBox(width: cardW, child: _ModeCard(art: OkxAssets.cardKlasik, title: 'Klasik Okey', tone: OkxCardTone.emerald, tiles: const [(7, 3), (11, 0), (12, 3)], onTap: a.onPlayKlasik, button: (.152, .769, .830, .933))),
                   ]),
                   .2,
                   offset: const Offset(0, .25),

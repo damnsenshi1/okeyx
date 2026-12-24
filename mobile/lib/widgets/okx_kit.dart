@@ -157,8 +157,13 @@ class OkxFelt extends StatelessWidget {
     final packCloth = theme.startsWith('cloth_') ? storeArt(theme) : null;
     if (packCloth != null) {
       base = Stack(fit: StackFit.expand, children: [
-        Image.asset(packCloth, fit: BoxFit.cover, filterQuality: FilterQuality.medium, gaplessPlayback: true, errorBuilder: (_, __, ___) => const ColoredBox(color: OkeyXColors.felt)),
-        const DecoratedBox(decoration: BoxDecoration(gradient: RadialGradient(radius: 1.1, colors: [Color(0x14000000), Color(0x66000000)]))),
+        // Örtüler masa oranında (20:9) çizildi: masada kenar süsleri kesilmeden
+        // tam oturur, küçük/kare önizlemede ortadan kırpılır.
+        LayoutBuilder(builder: (context, c) {
+          final ratio = c.maxHeight > 0 ? c.maxWidth / c.maxHeight : 1.0;
+          return Image.asset(packCloth, fit: ratio > 1.6 && ratio < 2.7 ? BoxFit.fill : BoxFit.cover, filterQuality: FilterQuality.medium, gaplessPlayback: true, errorBuilder: (_, __, ___) => const ColoredBox(color: OkeyXColors.felt));
+        }),
+        const DecoratedBox(decoration: BoxDecoration(gradient: RadialGradient(radius: 1.1, colors: [Color(0x0D000000), Color(0x47000000)]))),
       ]);
     }
     final filter = packCloth != null ? null : (tint != null ? ColorFilter.mode(tint!, BlendMode.hue) : okxFeltFilter(theme));
@@ -171,7 +176,7 @@ class OkxFelt extends StatelessWidget {
         fit: StackFit.passthrough,
         children: [
           Positioned.fill(child: base),
-          if (!photo) const Positioned.fill(
+          if (!photo && packCloth == null) const Positioned.fill(
             child: IgnorePointer(
               child: DecoratedBox(
                 decoration: BoxDecoration(
@@ -184,7 +189,7 @@ class OkxFelt extends StatelessWidget {
               ),
             ),
           ),
-          if (!photo) const Positioned.fill(
+          if (!photo && packCloth == null) const Positioned.fill(
             child: IgnorePointer(
               child: DecoratedBox(
                 decoration: BoxDecoration(

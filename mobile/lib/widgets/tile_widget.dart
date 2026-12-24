@@ -62,6 +62,18 @@ class TileWidget extends StatelessWidget {
   static bool darkSkin(String skinId) => const {'tiles_neon', 'tiles_midnight', 'tiles_ember', 'tiles_carbon', 'tiles_obsidian', 'tiles_ceviz', 'tiles_yesil_neon', 'tiles_obsidyen_altin', 'tiles_zumrut_mermer'}.contains(skinId);
   static const List<Color> darkNumberColors = [Color(0xFFFF5D6C), Color(0xFF5CC2FF), Color(0xFFF4F1EA), Color(0xFFFFD23F)];
 
+  /// Sahibin gönderdiği görsellerden çıkan mücevherli setler: altın çerçeve ve
+  /// süsler gövdede, rakam çerçevenin içine altın kenarlı oturur.
+  static bool artSkin(String skinId) => const {'tiles_ceviz', 'tiles_sedef', 'tiles_yesil_neon', 'tiles_obsidyen_altin', 'tiles_zumrut_mermer'}.contains(skinId);
+
+  /// Mücevher rakam dolgusu (üst, alt) ve kenar rengi: kırmızı, mavi, siyah, sarı.
+  static const List<(Color, Color, Color)> gemNumberColors = [
+    (Color(0xFFFF4A4A), Color(0xFFC00D1A), Color(0xFFFFD873)),
+    (Color(0xFF4C9DFF), Color(0xFF0B3FD6), Color(0xFFFFD873)),
+    (Color(0xFF26262B), Color(0xFF000000), Color(0xFFFFD873)),
+    (Color(0xFFFFE869), Color(0xFFFFB300), Color(0xFF6B3E00)),
+  ];
+
   static String bodyAsset(String skinId) {
     final key = skinId.startsWith('tiles_') ? skinId.substring(6) : skinId;
     // Aralık 2026 paketi (sahibin gönderdiği görsellerden, rakamı temizlenmiş gövdeler):
@@ -79,11 +91,11 @@ class TileWidget extends StatelessWidget {
       builder: (context, constraints) {
         final h = constraints.maxHeight.isFinite ? constraints.maxHeight : 62.0;
         final w = constraints.maxWidth.isFinite ? constraints.maxWidth : h * .68;
-        // Sahip kuralı 23-24.12.2026: kaplamanın görüntüsü olduğu gibi kalır,
-        // yalnız sayılar gerçek renginde çizilir (siyah, kırmızı, mavi, sarı);
-        // siyah beyaza çevrilmez, araya beyaz yüzey konmaz. Koyu gövdede
-        // okunurluk için rakamın kendisi değil, yalnız ince bir ışık kenarı eklenir.
-        final darkBody = darkSkin(skinId);
+        // Sahip isteği 24.12.2026: koyu ve mücevherli kaplamada rakam, görsellerdeki
+        // gibi altın kenarlı ve parlak dolgulu; siyah siyah kalır ama kenarıyla
+        // net seçilir. Sarının kenarı bronzdur (sarı üstünde altın seçilmez).
+        final art = artSkin(skinId);
+        final gem = art || darkSkin(skinId) ? gemNumberColors[tile.colorIndex.clamp(0, 3).toInt()] : null;
         // Küçük taş (per panosu kalabalıkken): rakam taşın daha büyük kısmını
         // kaplar, sarı koyulaşır, nokta küçülür, okey yıldızı köşeye çekilir.
         // Sahip isteği 14.12: "rakam belli olsun, küçülünce görünmüyor".
@@ -130,19 +142,20 @@ class TileWidget extends StatelessWidget {
                       )
                     : Stack(clipBehavior: Clip.none, alignment: Alignment.topCenter, children: [
                         Positioned(
-                          top: faceH * (compact ? .03 : bigNumber ? .07 : .10),
+                          top: faceH * (compact ? .03 : art ? .115 : bigNumber ? .07 : .10),
                           left: 0,
                           right: 0,
                           child: Center(
                             child: _UniformNumber(
                               text: '${tile.number}',
-                              maxWidth: faceW * (compact ? .99 : .92),
+                              maxWidth: faceW * (compact ? .96 : art ? .76 : .90),
+                              gem: gem,
                               style: TextStyle(
                                 fontFamily: OkeyXFonts.number,
                                 // Tek ve çift haneli sayılar AYNI yükseklikte:
                                 // 10-13 küçültülmez, gerekirse yalnız yatayda daraltılır.
                                 // Okunurluk (13.12): normal rakam .48 → .53; büyük rakam ayarı aynı kalır.
-                                fontSize: compact ? math.min(faceH * .68, faceW * 1.05) : math.min(faceH * (bigNumber ? .56 : .53), faceW * (bigNumber ? .92 : .86)),
+                                fontSize: compact ? math.min(faceH * .68, faceW * 1.05) : art ? faceH * (bigNumber ? .49 : .46) : math.min(faceH * (bigNumber ? .56 : .53), faceW * (bigNumber ? .92 : .86)),
                                 height: 1,
                                 letterSpacing: compact ? (tile.number >= 10 ? -.9 : -.4) : (tile.number >= 10 ? -1.4 : -.8),
                                 color: color,
@@ -150,11 +163,6 @@ class TileWidget extends StatelessWidget {
                                 shadows: compact
                                     // Küçükken oyma gölgesi rakamı bulandırır: yalnız ince bir ışık kenarı.
                                     ? const [Shadow(color: Color(0x99FFFFFF), offset: Offset(0, .5))]
-                                    : darkBody
-                                    ? const [
-                                        Shadow(color: Color(0x73FFF3D6), blurRadius: 2.2),
-                                        Shadow(color: Color(0x59FFF3D6), offset: Offset(0, .8)),
-                                      ]
                                     : const [
                                         Shadow(color: Color(0xCCFFFFFF), offset: Offset(0, 1.0)),
                                         Shadow(color: Color(0x59000000), offset: Offset(0, -.8), blurRadius: .6),
@@ -164,8 +172,8 @@ class TileWidget extends StatelessWidget {
                           ),
                         ),
                         Positioned(
-                          top: faceH * (compact ? .80 : bigNumber ? .70 : .66),
-                          child: _EngravedDot(size: compact ? (faceW * .17).clamp(2.2, 4.0).toDouble() : (faceW * (tile.useful ? .26 : .20)).clamp(3.5, 13.0).toDouble(), color: tile.useful ? const Color(0xFFFF2436) : color, glow: tile.useful),
+                          top: faceH * (compact ? .80 : art ? .615 : bigNumber ? .70 : .66),
+                          child: _EngravedDot(gem: gem, size: compact ? (faceW * .17).clamp(2.2, 4.0).toDouble() : (faceW * (tile.useful ? .26 : .20)).clamp(3.5, 13.0).toDouble(), color: tile.useful ? const Color(0xFFFF2436) : color, glow: tile.useful),
                         ),
                       ]),
               ),
@@ -251,7 +259,8 @@ class _EngravedDot extends StatelessWidget {
   final Color color;
   /// İşlenebilir taş: oyuk parlak kırmızı yanar (yanıp sönmez).
   final bool glow;
-  const _EngravedDot({required this.size, required this.color, this.glow = false});
+  final (Color, Color, Color)? gem;
+  const _EngravedDot({required this.size, required this.color, this.glow = false, this.gem});
 
   @override
   Widget build(BuildContext context) => Container(
@@ -261,10 +270,11 @@ class _EngravedDot extends StatelessWidget {
           shape: BoxShape.circle,
           gradient: RadialGradient(
             center: const Alignment(0, .35),
-            colors: [color, Color.lerp(color, Colors.black, .45) ?? color],
+            colors: [gem != null && !glow ? gem!.$1 : color, gem != null && !glow ? gem!.$2 : Color.lerp(color, Colors.black, .45) ?? color],
           ),
+          border: gem == null ? null : Border.all(color: gem!.$3, width: (size * .16).clamp(.6, 1.8).toDouble()),
           boxShadow: [
-            const BoxShadow(color: Color(0xE6FFFFFF), offset: Offset(0, .9)),
+            BoxShadow(color: gem == null ? const Color(0xE6FFFFFF) : const Color(0x99000000), offset: const Offset(0, .9)),
             if (glow) const BoxShadow(color: Color(0xCCFF2436), blurRadius: 6, spreadRadius: .5),
           ],
         ),
@@ -385,7 +395,9 @@ class _UniformNumber extends StatelessWidget {
   final String text;
   final TextStyle style;
   final double maxWidth;
-  const _UniformNumber({required this.text, required this.style, required this.maxWidth});
+  /// Dolgu (üst, alt) ve kenar rengi; null ise düz oyma rakam.
+  final (Color, Color, Color)? gem;
+  const _UniformNumber({required this.text, required this.style, required this.maxWidth, this.gem});
 
   @override
   Widget build(BuildContext context) {
@@ -404,9 +416,25 @@ class _UniformNumber extends StatelessWidget {
         child: Transform(
           alignment: Alignment.center,
           transform: Matrix4.diagonal3Values(sx, 1, 1),
-          child: Text(text, maxLines: 1, softWrap: false, textAlign: TextAlign.center, style: style),
+          child: gem == null ? Text(text, maxLines: 1, softWrap: false, textAlign: TextAlign.center, style: style) : _gemText(gem!, h),
         ),
       ),
     );
+  }
+
+  Widget _gemText((Color, Color, Color) g, double h) {
+    final size = style.fontSize ?? 20;
+    // copyWith renk ve boyayı birlikte tutamaz; stil baştan kurulur.
+    TextStyle paint(Paint p, [List<Shadow>? shadows]) => TextStyle(fontFamily: style.fontFamily, fontWeight: style.fontWeight, fontSize: size, height: style.height, letterSpacing: style.letterSpacing, foreground: p, shadows: shadows);
+    final edge = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = (size * .13).clamp(1.2, 6.0).toDouble()
+      ..strokeJoin = StrokeJoin.round
+      ..color = g.$3;
+    final fill = Paint()..shader = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [g.$1, g.$2]).createShader(Rect.fromLTWH(0, h * .12, size * 2, h * .76));
+    return Stack(children: [
+      ExcludeSemantics(child: Text(text, maxLines: 1, softWrap: false, style: paint(edge, const [Shadow(color: Color(0xB3000000), offset: Offset(0, 1.2), blurRadius: 1.5)]))),
+      Text(text, maxLines: 1, softWrap: false, style: paint(fill)),
+    ]);
   }
 }
