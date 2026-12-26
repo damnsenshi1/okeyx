@@ -241,7 +241,7 @@ class NightRow extends StatelessWidget {
 
 /// Genişse iki sütun, darsa tek sütun.
 class NightColumns extends StatelessWidget {
-  const NightColumns({super.key, required this.children, this.minWidth = 250, this.gap = 26});
+  const NightColumns({super.key, required this.children, this.minWidth = 226, this.gap = 24});
   final List<Widget> children;
   final double minWidth;
   final double gap;

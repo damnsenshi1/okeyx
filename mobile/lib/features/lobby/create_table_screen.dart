@@ -355,7 +355,7 @@ class _CreateTableScreenState extends State<CreateTableScreen> {
               ),
               if (_locked) _passwordField(),
               NightColumns(minWidth: 180, gap: 18, children: [
-                NightRow(title: 'Botla doldur', detail: 'Boş koltuklara bot oturur', line: false, minHeight: 48, onTap: () => setState(() => _botFill = !_botFill), trailing: NightSwitch(value: _botFill, onChanged: (v) => setState(() => _botFill = v))),
+                NightRow(title: 'Botla doldur', detail: 'Boş koltuklara', line: false, minHeight: 48, onTap: () => setState(() => _botFill = !_botFill), trailing: NightSwitch(value: _botFill, onChanged: (v) => setState(() => _botFill = v))),
                 NightRow(title: 'Otomatik başlat', detail: 'Herkes hazır olunca', line: false, minHeight: 48, onTap: () => setState(() => _autoStart = !_autoStart), trailing: NightSwitch(value: _autoStart, onChanged: (v) => setState(() => _autoStart = v))),
               ]),
             ]),

@@ -601,7 +601,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
               Positioned.fill(child: TableWoodEdge(thickness: f.s(6.5), radius: f.s(22))),
               // Üst çubuk
               // Üst bilgi şeridi karşıdaki oyuncunun avatarına binmesin: genişlik sınırlı, gerekirse küçülür.
-              Positioned(left: f.x(24), top: f.y(15), child: ConstrainedBox(constraints: BoxConstraints(maxWidth: f.x(322)), child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: _stakeHud(f)))),
+              Positioned(left: f.x(24), top: f.y(15), child: ConstrainedBox(constraints: BoxConstraints(maxWidth: f.x(f.w < 700 ? 292 : 322)), child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: _stakeHud(f)))),
               // Turbo: masaya yeni işlenen her yıldızlı taş için bir yıldız,
               // seri alanından çarpana uçar ve ×N rozeti büyüyerek güncellenir.
               if (_turboFxSeq > 0)
@@ -1392,7 +1392,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       // Sol ve sağ oyuncu kartı aynı boyda: yazılar aynı büyüklükte görünür.
       constraints: side == 0
           ? BoxConstraints(maxWidth: f.s(250).clamp(180.0, 300.0).toDouble(), minWidth: f.s(84).clamp(70.0, 110.0).toDouble())
-          : BoxConstraints.tightFor(width: f.s(100).clamp(86.0, 118.0).toDouble()),
+          : BoxConstraints.tightFor(width: f.s(100).clamp(f.w < 700 ? 64.0 : 86.0, 118.0).toDouble()),
       child: TablePlate(
         radius: 12,
         padding: side == 0 ? const EdgeInsets.fromLTRB(10, 5, 10, 6) : const EdgeInsets.fromLTRB(8, 5, 8, 6),

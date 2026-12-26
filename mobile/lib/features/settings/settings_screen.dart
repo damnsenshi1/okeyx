@@ -388,10 +388,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
         );
     Widget stat(String value, String label) => Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          child: Padding(padding: const EdgeInsets.only(right: 9), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             FittedBox(fit: BoxFit.scaleDown, child: Text(value, style: const TextStyle(fontFamily: OkeyXFonts.classicSerif, fontWeight: FontWeight.w700, fontSize: 20, height: 1.2, color: Night.goldText))),
             FittedBox(fit: BoxFit.scaleDown, child: Text(label, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Night.muted))),
-          ]),
+          ])),
         );
     final right = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       const SizedBox(height: 4),
