@@ -249,6 +249,10 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   void _onLiveEvent(Map<String, dynamic> ev) {
     if (!mounted) return;
     final type = '${ev['type'] ?? ''}';
+    if (type == 'session_replaced') {
+      LobbyApiClient.onSessionReplaced?.call();
+      return;
+    }
     if (type == 'live_connected') {
       _lastAlertsPoll = DateTime.now();
       unawaited(_pollAlerts());

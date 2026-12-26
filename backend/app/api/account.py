@@ -288,7 +288,7 @@ def _with_restriction(player_id:str,account:dict)->dict:
         # gelir ya da yalnız sunucuda gerekir. Eskiden tek hesap yanıtı ~130 KB'tı
         # (Render'daki giden trafiğin büyük kısmı lobi yenilemelerinden geliyordu).
         account=dict(account)
-        for heavy in ('ledger','notifications','gift_requests','match_history','purchase_history','coin_transfers','notif_meta'):
+        for heavy in ('ledger','notifications','gift_requests','match_history','purchase_history','coin_transfers','notif_meta','login_id','retired_logins'):
             account.pop(heavy,None)
         if isinstance(account.get('gifts_received'),list):account['gifts_received']=account['gifts_received'][:12]
     if san.get('banned') or san.get('muted') or san.get('table_banned') or san.get('chat_locked'):
@@ -315,11 +315,24 @@ def bootstrap(body:BootstrapIn):
     if not a:raise HTTPException(401,'invalid_account_token')
     return _with_restriction(body.player_id,a)
 
+def _claim_login(user:dict)->None:
+    """Hesap yeni bir cihazda açıldıysa eski cihazı düşürür; eski cihazın
+    kendi kendine geri girip yenisini atmasına izin vermez."""
+    pid=user['id']
+    state=STORE.claim_login(pid,(user.get('claims') or {}).get('session_id'))
+    if state=='retired':raise HTTPException(401,'account_session_replaced')
+    if state!='new':return
+    from app.services import live_hub
+    live_hub.publish(pid,{'type':'session_replaced'})
+    from app.api.game import revoke_seat_tokens
+    revoke_seat_tokens(pid)
+
 @router.post('/account/bootstrap-google')
 async def bootstrap_google(body:GoogleBootstrapIn,user=Depends(_google_user)):
     if not STORE.ready:raise HTTPException(503,'storage_unavailable')
     # Supabase JWT is the identity authority; game/account session token remains our app session secret.
     account=STORE.ensure(user['id'],body.name,user.get('email'),body.avatar_url,is_guest=False)
+    _claim_login(user)
     if body.device_id:
         STORE.track_device(user['id'],body.device_id)
         account=STORE.apply_welcome_policy(user['id'],body.device_id) or account
@@ -351,6 +364,7 @@ async def bootstrap_supabase(body:GoogleBootstrapIn,authorization:str|None=Heade
     if not STORE.ready:raise HTTPException(503,'storage_unavailable')
     """Bootstrap both anonymous and permanent Supabase-authenticated players."""
     account=STORE.ensure(user['id'],body.name,user.get('email'),body.avatar_url,is_guest=body.is_guest)
+    _claim_login(user)
     if body.emulator:STORE.mark_emulator(user['id'])
     if body.device_id:
         STORE.track_device(user['id'],body.device_id)
@@ -360,6 +374,7 @@ async def bootstrap_supabase(body:GoogleBootstrapIn,authorization:str|None=Heade
     account=STORE.rotate_session(user['id']) or account
     asyncio.create_task(_sync_staff_role(user['id'],authorization))
     asyncio.create_task(_sync_public_id(user['id'],account.get('public_id'),authorization))
+    account=dict(account);account.pop('login_id',None);account.pop('retired_logins',None)
     return account
 
 def _viewer_relationship(viewer_id:str|None, target_id:str)->str:

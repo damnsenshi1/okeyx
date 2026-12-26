@@ -399,6 +399,22 @@ def _auth(room_id:str,seat:int,token:str|None)->dict:
         raise HTTPException(401,'invalid_reconnect_token')
     return m
 
+def revoke_seat_tokens(player_id:str)->int:
+    """Hesap başka cihaza geçince eski cihazın masa anahtarı ve soketi düşer.
+    Koltuk oyuncuda kalır; yeni cihaz /game/reconnect ile yeni anahtarı alır."""
+    n=0
+    for rid in list(ROOMS):
+        m=ROOM_META.get(rid) or {}
+        for seat,pid in list((m.get('player_ids') or {}).items()):
+            if pid!=player_id or not (m.get('seat_tokens') or {}).get(seat):continue
+            m['seat_tokens'][seat]=_token();n+=1
+            socks=list((SOCKETS.get(rid) or {}).pop(seat,[]) or [])
+            for ws in socks:
+                try:asyncio.get_running_loop().create_task(ws.close(code=4401))
+                except RuntimeError:pass
+            _touch(rid)
+    return n
+
 def _rate_limit(m:dict,token:str|None):
     if not token:return
     now=_now();arr=m['action_times'].setdefault(token,[])

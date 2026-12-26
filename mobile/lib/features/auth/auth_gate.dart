@@ -10,6 +10,7 @@ import '../../core/remote_config.dart';
 import '../../core/telemetry.dart';
 import '../../design/okx_system_screen.dart';
 import '../home/home_shell.dart';
+import '../lobby/lobby_api.dart';
 import '../splash/splash_screen.dart';
 import '../../design/okx_assets.dart';
 import '../../widgets/okx_ds.dart';
@@ -18,7 +19,7 @@ import 'auth_service.dart';
 import 'login_screen.dart';
 import 'profile_repository.dart';
 
-enum _RootStage { loading, login, home, maintenance, update, recovery, error, sessionExpired }
+enum _RootStage { loading, login, home, maintenance, update, recovery, error, sessionExpired, sessionReplaced }
 
 class AuthGate extends StatefulWidget {
   const AuthGate({super.key});
@@ -57,11 +58,25 @@ class _AuthGateState extends State<AuthGate> {
       _repository = ProfileRepository(Supabase.instance.client);
       _authSubscription = Supabase.instance.client.auth.onAuthStateChange.listen(_onAuthChanged);
     }
+    LobbyApiClient.onSessionReplaced = _onSessionReplaced;
     unawaited(_bootstrap());
+  }
+
+  /// Hesap başka telefonda açıldı: açık ekranlar kapanır, neden gösterilir.
+  void _onSessionReplaced() {
+    if (!mounted || _stage == _RootStage.sessionReplaced) return;
+    Navigator.of(context, rootNavigator: true).popUntil((route) => route.isFirst);
+    setState(() {
+      _booting = false;
+      _bundle = null;
+      _stage = _RootStage.sessionReplaced;
+    });
+    unawaited(_auth.dropLocalSession());
   }
 
   @override
   void dispose() {
+    LobbyApiClient.onSessionReplaced = null;
     _authSubscription?.cancel();
     super.dispose();
   }
@@ -136,6 +151,7 @@ class _AuthGateState extends State<AuthGate> {
       return;
     }
     if (event.session?.user == null) {
+      if (_stage == _RootStage.sessionReplaced) return;
       // Oyuncu kendisi çıkış yapmadıysa (token süresi doldu / başka cihaz)
       // "oturum süresi doldu" ekranı gösterilir.
       final expired = _stage == _RootStage.home && !AuthService.userSignedOut;
@@ -146,6 +162,7 @@ class _AuthGateState extends State<AuthGate> {
       });
       return;
     }
+    if (event.event == AuthChangeEvent.signedIn) unawaited(_auth.signOutOtherDevices());
     await _loadPlayer();
   }
 
@@ -240,6 +257,14 @@ class _AuthGateState extends State<AuthGate> {
         );
       case _RootStage.error:
         return _problemScreen(_error);
+      case _RootStage.sessionReplaced:
+        return OkxSystemScreen(
+          kind: OkxSystemKind.sessionExpired,
+          title: 'Hesabın başka bir cihazda açıldı',
+          detail: 'Güvenliğin için hesabın aynı anda yalnız bir telefonda açık kalır. Bu giriş sana ait değilse tekrar giriş yap ve parolanı değiştir.',
+          actionLabel: 'BU CİHAZDA GİRİŞ YAP',
+          onAction: () => setState(() => _stage = _RootStage.login),
+        );
       case _RootStage.sessionExpired:
         return OkxSystemScreen(
           kind: OkxSystemKind.sessionExpired,
