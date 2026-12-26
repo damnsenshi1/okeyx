@@ -124,15 +124,15 @@ seen "GÜVENLİ BAĞLANTI" "başlatılıyor" "eşitleniyor" && { shot acilis_spl
 alive && log "uygulama çalışıyor" || log "UYARI: uygulama süreci yok"
 sleep 10
 # 2) Giriş ekranı (temiz kurulumda gelir) — pencere kapatmadan önce
-if seen "MİSAFİR OYNA" "Hoş Geldin" "Yerini seç"; then shot giris; mark giris; fi
+if seen "Misafir olarak oyna" "Masan hazır"; then shot giris; mark giris; fi
 
 # Oturum açıksa lobi doğrudan gelir; yedek koordinata dokunmak lobideki bir karta basardı.
 if seen "Ana Sayfa" "Oda Bul"; then log "oturum açık: lobi görünüyor, misafir girişi atlandı"
-elif ! tap "MİSAFİR OYNA" "MISAFIR" "Misafir"; then
+elif ! tap "Misafir olarak oyna" "MİSAFİR OYNA" "Misafir"; then
   if seen "Ana Sayfa" "Oda Bul"; then
     log "lobi açıldı, misafir girişi gerekmedi"
   else
-    log "dokun (yer): MİSAFİR OYNA → 1830 605"; a 10 shell input tap 1830 605
+    log "dokun (yer): Misafir olarak oyna → 1870 760"; a 10 shell input tap 1870 760
   fi
 fi
 sleep 25
