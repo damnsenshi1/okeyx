@@ -48,7 +48,7 @@ void main() {
   ]) {
     testWidgets('$name taşmadan çizilir ve taşlar simetrik dizilir', (tester) async {
       SharedPreferences.setMockInitialValues({});
-      if (goldens) await _fonts();
+      await _fonts();
       tester.view.physicalSize = size * dpr;
       tester.view.devicePixelRatio = dpr;
       addTearDown(tester.view.reset);
@@ -61,8 +61,8 @@ void main() {
         await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 60)));
         await tester.pump(const Duration(milliseconds: 500));
       }
-      expect(tester.takeException(), isNull);
       if (goldens) await expectLater(find.byType(TableScreen), matchesGoldenFile('goldens/$name.png'));
+      expect(tester.takeException(), isNull);
 
       final rack = find.byType(RealRack);
       final rects = [

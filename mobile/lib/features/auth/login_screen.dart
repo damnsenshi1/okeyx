@@ -7,7 +7,7 @@ import '../../core/config.dart';
 import '../../core/remote_config.dart';
 import '../../widgets/okx_kit.dart';
 import 'auth_service.dart';
-import '../../widgets/okx_ds.dart';
+import '../../widgets/night_ui.dart';
 
 // Giriş ekranı (sahibin onayladığı tasarım, 26.12.2026): solda Boğaz manzarası
 // ve okey masası, sağda logo ve giriş düğmeleri.
@@ -210,7 +210,7 @@ class _LoginScreenState extends State<LoginScreen> {
           if (widget.remoteConfig.googleEnabled) ...[
             _entryButton(
               label: 'Google ile devam et',
-              leading: const _GoogleMark(size: 25),
+              leading: const GoogleMark(size: 25),
               background: Colors.white,
               foreground: const Color(0xFF15171C),
               onTap: () => _run(() => widget.auth.signInWithGoogle(), working: 'Google giriş ekranı açılıyor…'),
@@ -504,42 +504,4 @@ class _LoginScene extends StatelessWidget {
           ),
         ]),
       );
-}
-
-/// Google'ın dört renkli "G" işareti.
-class _GoogleMark extends StatelessWidget {
-  const _GoogleMark({required this.size});
-  final double size;
-
-  @override
-  Widget build(BuildContext context) => CustomPaint(size: Size.square(size), painter: const _GoogleMarkPainter());
-}
-
-class _GoogleMarkPainter extends CustomPainter {
-  const _GoogleMarkPainter();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final stroke = size.width * .205;
-    final rect = (Offset.zero & size).deflate(stroke / 2);
-    double rad(double d) => d * math.pi / 180;
-    void arc(double from, double sweep, Color color) => canvas.drawArc(
-          rect,
-          rad(from),
-          rad(sweep),
-          false,
-          Paint()
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = stroke
-            ..color = color,
-        );
-    arc(-153, 109, const Color(0xFFEA4335));
-    arc(153, 55, const Color(0xFFFBBC05));
-    arc(46, 108, const Color(0xFF34A853));
-    arc(-1, 48, const Color(0xFF4285F4));
-    canvas.drawRect(Rect.fromLTRB(size.width * .5, size.height * .5 - stroke / 2, size.width * .985, size.height * .5 + stroke / 2), Paint()..color = const Color(0xFF4285F4));
-  }
-
-  @override
-  bool shouldRepaint(covariant _GoogleMarkPainter oldDelegate) => false;
 }
