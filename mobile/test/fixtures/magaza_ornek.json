@@ -429,7 +429,7 @@
 "duration_seconds": 259200,
 "normal_price_hint": "₺29,99",
 "enabled": true,
-"ends_at": 1798566568
+"ends_at": 1798566865
 },
 {
 "id": "daily_mini",
@@ -2794,6 +2794,20 @@
 "equipped": false
 },
 {
+"id": "avatar_canli_kahveci",
+"category": "avatar",
+"name": "Canlı Karakter • Kahveci Rıza",
+"currency": "coins",
+"price": 35000,
+"rarity": "rare",
+"description": "Fesli, bıyıklı kahvehane ustası. Sırası gelince düşünür, kazanınca kollarını kaldırır.",
+"store_hidden": true,
+"original_price": 35000,
+"discount_percent": 0,
+"owned": true,
+"equipped": false
+},
+{
 "id": "tiles_ceviz",
 "category": "tiles",
 "name": "Oymalı Ceviz Taşlar",
@@ -2899,6 +2913,34 @@
 "original_price": 35000,
 "discount_percent": 0,
 "owned": false,
+"equipped": false
+},
+{
+"id": "avatar_canli_leyla",
+"category": "avatar",
+"name": "Canlı Karakter • Leyla",
+"currency": "diamonds",
+"price": 75,
+"rarity": "legendary",
+"description": "8 ifadeli Leyla: masada güler, düşünür, şaşırır; yumruk yiyince sinirlenir, kazanınca coşar.",
+"store_hidden": true,
+"original_price": 75,
+"discount_percent": 0,
+"owned": true,
+"equipped": false
+},
+{
+"id": "avatar_canli_can",
+"category": "avatar",
+"name": "Canlı Karakter • Can",
+"currency": "diamonds",
+"price": 75,
+"rarity": "legendary",
+"description": "8 ifadeli Can: göz kırpar, kahkaha atar, kaybedince başını tutar.",
+"store_hidden": true,
+"original_price": 75,
+"discount_percent": 0,
+"owned": true,
 "equipped": false
 },
 {

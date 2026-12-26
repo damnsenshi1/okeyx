@@ -451,13 +451,10 @@ class _PlayerProfileSheetState extends State<_PlayerProfileSheet> {
     }
     final okey = _m(byMode['okey101']), duz = _m(byMode['duz']);
     return ListView(padding: EdgeInsets.zero, children: [
-      GridView.count(
-        crossAxisCount: 3,
+      GridView(
+        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 3, mainAxisExtent: 58, mainAxisSpacing: 7, crossAxisSpacing: 7),
         shrinkWrap: true,
         physics: const NeverScrollableScrollPhysics(),
-        mainAxisSpacing: 7,
-        crossAxisSpacing: 7,
-        childAspectRatio: 2.3,
         children: [
           _statCard(Icons.sports_esports_rounded, const Color(0xFF6FC3FF), okxFormat(games), 'Maç'),
           _statCard(Icons.emoji_events_rounded, OkeyXColors.gold, okxFormat(wins), 'Galibiyet'),

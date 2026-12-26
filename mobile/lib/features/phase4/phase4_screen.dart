@@ -244,7 +244,8 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
           height: 38,
           child: ListView(scrollDirection: Axis.horizontal, children: [
             for (final s in _shelves)
-              _shelfChip(s.$2, _shelf == s.$1, () => setState(() {
+              if (s.$1 != 'character' || _liveCharacters.isNotEmpty)
+                _shelfChip(s.$2, _shelf == s.$1, () => setState(() {
                     _shelf = s.$1;
                     _cosmeticShown = 16;
                   })),
@@ -360,8 +361,9 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
           FittedBox(fit: BoxFit.scaleDown, child: Text(amount, maxLines: 1, style: const TextStyle(fontFamily: OkeyXFonts.classicSerif, fontWeight: FontWeight.w700, fontSize: 21, height: 1.2, color: Night.text))),
           Text(unit ?? '', style: const TextStyle(fontSize: 12.5, height: 1.2, fontWeight: FontWeight.w600, color: Night.muted)),
         ] else ...[
-          Text('${product['title'] ?? ''}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, height: 1.2, fontWeight: FontWeight.w800, color: Night.text)),
-          Text(note == null ? _grantText(product) : '${_grantText(product)}\n$note', maxLines: 2, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: const TextStyle(fontSize: 11, height: 1.25, fontWeight: FontWeight.w600, color: Night.muted)),
+          FittedBox(fit: BoxFit.scaleDown, child: Text('${product['title'] ?? ''}', maxLines: 1, style: const TextStyle(fontSize: 13, height: 1.2, fontWeight: FontWeight.w800, color: Night.text))),
+          for (final line in [_grantText(product), if (note != null) note])
+            FittedBox(fit: BoxFit.scaleDown, child: Text(line, maxLines: 1, style: const TextStyle(fontSize: 11.5, height: 1.25, fontWeight: FontWeight.w600, color: Night.muted))),
         ],
         const SizedBox(height: 7),
         // Google Play ürünü gelmediyse (ödeme henüz bağlı değil) satın alma kapalı.
@@ -458,12 +460,12 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
             final w = ((c.maxWidth - (cols - 1) * 9) / cols).floorToDouble();
             // Hepsi birden kurulunca mağaza kasıyordu: önce bir parti, gerisi istenince.
             final shown = items.take(_cosmeticShown).toList();
-            return Column(children: [
+            return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Wrap(spacing: 9, runSpacing: 9, children: [for (final x in shown) _cosmeticCard(x, width: w)]),
               if (items.length > shown.length)
                 Padding(
                   padding: const EdgeInsets.only(top: 10),
-                  child: NightButton(label: 'Daha fazla göster (${items.length - shown.length})', height: 40, onTap: () => setState(() => _cosmeticShown += cols * 4)),
+                  child: Center(child: NightButton(label: 'Daha fazla göster (${items.length - shown.length})', height: 40, onTap: () => setState(() => _cosmeticShown += cols * 4))),
                 ),
             ]);
           }),
@@ -472,9 +474,10 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
   }
 
   /// Canlı karakterler: tepkilerini sırayla oynayan kartlar.
+  List<Map<String, dynamic>> get _liveCharacters => _list(_hub['cosmetics']).map(_map).where((x) => isLiveCharacter('${x['id']}')).toList();
+
   Widget _characters() {
-    final chars = _list(_hub['cosmetics']).map(_map).where((x) => isLiveCharacter('${x['id']}')).toList();
-    if (chars.isEmpty) return _emptyState(Icons.face_rounded, 'Şu an karakter yok.', 'Yeni karakterler geldiğinde burada görünür.');
+    final chars = _liveCharacters;
     return LayoutBuilder(
       builder: (context, c) => Align(
         alignment: Alignment.topLeft,
@@ -840,7 +843,7 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
             const Icon(Icons.workspace_premium_rounded,color:OkeyXColors.gold,size:34),const SizedBox(width:10),
             const Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('OKEY PASS PREMIUM',style:TextStyle(fontSize:12,fontWeight:FontWeight.w900)),SizedBox(height:3),Text('Premium ödül yolunu aç • kazandığın seviyelerde iki ödülü birden topla.',maxLines:2,style:TextStyle(fontSize:10.0,color:Colors.white70))])),
             const SizedBox(width:8),
-            FilledButton(onPressed:_busy?null:()=>_purchase('okeyx.pass.s1',false),child:Text("PASS'I AÇ\n${_commerce.product('okeyx.pass.s1')?.price ?? '₺149,90'}",textAlign:TextAlign.center,style:const TextStyle(fontSize:10.0,fontWeight:FontWeight.w900))),
+            FilledButton(style:FilledButton.styleFrom(backgroundColor:Night.gold,foregroundColor:Night.ink),onPressed:_busy?null:()=>_purchase('okeyx.pass.s1',false),child:Text("PASS'I AÇ\n${_commerce.product('okeyx.pass.s1')?.price ?? '₺149,90'}",textAlign:TextAlign.center,style:const TextStyle(fontSize:10.0,fontWeight:FontWeight.w900))),
           ]),
         ),
         const SizedBox(height:8),
@@ -1274,7 +1277,9 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
     final vouchers = _map(p['slot_vouchers']);
     final voucherCount = vouchers.values.fold<int>(0, (sum, value) => sum + _int(value));
     if (voucherCount > 0) bits.add('$voucherCount Oyun Bileti');
-    if (p['premium_pass'] == true) bits.add('Premium Pass');
+    if (p['premium_pass'] == true) bits.add('Premium ödül yolu');
+    if (_int(p['elite_days']) > 0) bits.add('${_int(p['elite_days'])} gün üyelik');
+    if (_list(p['inventory']).isNotEmpty) bits.add('${_list(p['inventory']).length} eşya');
     return bits.isEmpty ? 'Özel paket' : bits.join(' • ');
   }
 
