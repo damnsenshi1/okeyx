@@ -1250,7 +1250,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
         ),
       ),
       const SizedBox(height: 6),
-      StockCounter(count: stock, size: tw * 1.05, reduced: _reducedFx),
+      FittedBox(fit: BoxFit.scaleDown, child: StockCounter(count: stock, size: tw * 1.05, reduced: _reducedFx)),
       SizedBox(height: f.s(10)),
       if (indicator.isNotEmpty) SizedBox(width: tw, height: th, child: TileWidget(tile: _tile(indicator), bigNumber: _bigNumbers)),
       label('GÖSTERGE'),
