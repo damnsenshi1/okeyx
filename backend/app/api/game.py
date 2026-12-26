@@ -1679,6 +1679,10 @@ async def quick_room(body:JoinRoomIn):
         if r.state.phase!='waiting':continue
         m=_ensure_meta(rid)
         if not m.get('quick_match'):continue
+        # Herkesin çıktığı eski oda yeniden kullanılmaz (sahip bildirimi
+        # 25.12.2026): 15 sn'lik sayacı çoktan dolduğu için ikinci girişte oyun
+        # o an botlarla başlıyor, aynı anda basan arkadaş ayrı odaya düşüyordu.
+        if _human_count(rid)<1:continue
         if m.get('password_hash'):continue
         if _kicked_recently(m,body.player_id) or _blocked_with_room(m,body.player_id) or _same_device_at_table(m,body.player_id):continue
         if body.turbo is not None and r.state.turbo!=body.turbo:continue
@@ -1776,6 +1780,10 @@ async def join_room(room_id:str,body:JoinRoomIn):
     if password_hash and not invited:
         given=hashlib.sha256((body.password or '').encode('utf-8')).hexdigest()
         if not secrets.compare_digest(password_hash,given):raise HTTPException(401,'room_password_required')
+    if m.get('quick_match') and _human_count(room_id)<1:
+        # Boşalmış hızlı odaya listeden giren ilk oyuncu tam 15 sn beklesin.
+        m['bot_seats']=set();m['quick_fill_at']=_now()+QUICK_BOT_FILL_SECONDS
+        m.pop('quick_fill_error',None);m.pop('quick_fill_retry_count',None)
     seat=body.seat if body.seat is not None and _seat_is_open(room_id,body.seat) else _free_human_seat(room_id)
     if seat is None:raise HTTPException(409,'room_full')
     token=_bind_human(room_id,seat,body.player_id,account['name'])
