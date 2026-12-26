@@ -143,8 +143,8 @@ class OkxFelt extends StatelessWidget {
     // temalar ve mağaza örtüleri kendi görünümünü korur.
     Widget base = photo && theme == 'green' && tint == null
         ? const DecoratedBox(
-            decoration: BoxDecoration(gradient: RadialGradient(center: Alignment(0, -.15), radius: 1.15, colors: [Color(0xFF094C3D), Color(0xFF043B31), Color(0xFF022720)], stops: [0, .55, 1])),
-            child: DecoratedBox(decoration: BoxDecoration(image: DecorationImage(image: _felt, repeat: ImageRepeat.repeat, scale: 1.4, opacity: .20, colorFilter: ColorFilter.mode(Color(0xFF808080), BlendMode.overlay)))),
+            decoration: BoxDecoration(color: Color(0xFF06392E), image: DecorationImage(image: _felt, repeat: ImageRepeat.repeat, scale: 1.4, colorFilter: ColorFilter.mode(Color(0xFF82D0EC), BlendMode.modulate))),
+            child: DecoratedBox(decoration: BoxDecoration(gradient: RadialGradient(center: Alignment(0, -.15), radius: 1.1, colors: [Color(0x14000000), Color(0x40000000), Color(0x94000000)], stops: [0, .55, 1]))),
           )
         : photo
         ? Stack(fit: StackFit.expand, children: [

@@ -194,7 +194,7 @@ class _LoginScreenState extends State<LoginScreen> {
         children: [
           Center(
             child: DecoratedBox(
-              decoration: const BoxDecoration(boxShadow: [BoxShadow(color: Color(0x4DE6B450), blurRadius: 34)]),
+              decoration: BoxDecoration(borderRadius: BorderRadius.circular(30), boxShadow: const [BoxShadow(color: Color(0x40E6B450), blurRadius: 34, spreadRadius: -8)]),
               child: Hero(tag: 'okeyx-brand', child: Image.asset('assets/brand/okeyx_logo.webp', height: 98, fit: BoxFit.contain, filterQuality: FilterQuality.medium)),
             ),
           ),

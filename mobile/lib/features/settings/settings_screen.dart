@@ -307,6 +307,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           button: true,
           selected: selected,
           label: label,
+          excludeSemantics: true,
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: () {

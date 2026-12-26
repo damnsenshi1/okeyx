@@ -672,11 +672,12 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
               // Turn guidance is conveyed by the active stock/discard hit target;
               // avoid floating text pills that cover tiles or player controls.
               ..._opponents(f),
-              // Atılan taşlar: her oyuncunun kendi sağında
-              _positionedDiscard(_relativeSeat(2), f, cx: 127, cy: 104),
-              _positionedDiscard(_relativeSeat(1), f, cx: 923, cy: 104),
-              _positionedDiscard(_relativeSeat(3), f, cx: 188, cy: 270, canTake: canTakeLeft),
-              _positionedDiscard(_viewerSeat, f, cx: 815, cy: 262),
+              // Atılan taşlar: her oyuncunun kendi sağında; dört köşe masanın
+              // ortasına göre simetrik (138 ↔ 862).
+              _positionedDiscard(_relativeSeat(2), f, cx: 138, cy: 107),
+              _positionedDiscard(_relativeSeat(1), f, cx: 862, cy: 107),
+              _positionedDiscard(_relativeSeat(3), f, cx: 138, cy: 262, canTake: canTakeLeft),
+              _positionedDiscard(_viewerSeat, f, cx: 862, cy: 262),
               // Açılış çubuğu / soldan alma ipucu
               if (started)
                 Positioned(
@@ -2864,9 +2865,9 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
   Offset _fxPileAnchor(int seat) {
     final relative = (seat - _viewerSeat + 4) % 4;
     return switch (relative) {
-      // Kendi yığınımız _positionedDiscard(cx: 815, cy: 262) ile aynı yerde
+      // Kendi yığınımız _positionedDiscard(cx: 862, cy: 262) ile aynı yerde
       // (eskiden .866/.644 kalmıştı: uçuş yığının sağına inip iz bırakıyordu).
-      0 => const Offset(.815, 262 / 450),
+      0 => const Offset(.862, 262 / 450),
       1 => const Offset(.923, .231),
       2 => const Offset(.127, .231),
       _ => const Offset(.188, .60),
