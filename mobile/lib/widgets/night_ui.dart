@@ -78,8 +78,8 @@ class NightHeader extends StatelessWidget {
             child: InkWell(onTap: onBack, child: const SizedBox(width: 44, height: 44, child: Icon(Icons.chevron_left_rounded, size: 28, color: Night.goldText))),
           ),
         ),
-        const SizedBox(width: 12),
-        Expanded(
+        if (title.isNotEmpty) const SizedBox(width: 12),
+        if (title.isNotEmpty) Expanded(
           child: FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,

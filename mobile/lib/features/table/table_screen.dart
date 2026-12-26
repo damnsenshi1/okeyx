@@ -730,10 +730,15 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
                 right: f.x(13),
                 top: f.y(290),
                 width: f.x(86),
-                child: Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
-                  _voiceButton(f),
-                  _roundIcon(Icons.emoji_emotions_rounded, _state['chat_enabled'] == false ? null : () => unawaited(_showChatPanel()), f),
-                ]),
+                // Dar telefonda iki düğme sütundan taşmasın: gerekirse birlikte küçülür.
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    _voiceButton(f),
+                    SizedBox(width: f.s(5)),
+                    _roundIcon(Icons.emoji_emotions_rounded, _state['chat_enabled'] == false ? null : () => unawaited(_showChatPanel()), f),
+                  ]),
+                ),
               ),
               if (_assisted)
               Positioned(
@@ -2245,6 +2250,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     final accent = ready || reached ? emerald : value >= t * .8 ? const Color(0xFFFFC24A) : const Color(0xFFFFE3A0);
     return LayoutBuilder(builder: (context, c) {
       final tight = c.maxWidth < 190;
+      Widget shrink(Widget w) => tight ? Flexible(flex: 3, child: w) : w;
       return AnimatedContainer(
         duration: const Duration(milliseconds: 220),
         padding: const EdgeInsets.fromLTRB(9, 2, 9, 3),
@@ -2258,7 +2264,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
           ],
         ),
         child: Row(children: [
-          FittedBox(
+          shrink(FittedBox(
             fit: BoxFit.scaleDown,
             child: Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
               _FlashCount(
@@ -2268,11 +2274,11 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
               ),
               Text(' / $t', style: const TextStyle(fontFamily: OkeyXFonts.number, fontSize: 12, height: 1, color: Color(0xB3FFE9B0))),
             ]),
-          ),
+          )),
           // Çift sayısı da hep görünür: seri puanının yanında ÇİFT x/5.
           if (pairs >= 0) ...[
             const SizedBox(width: 7),
-            Container(
+            shrink(Container(
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(8),
@@ -2285,7 +2291,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
                   Text('ÇİFT $pairs/$pairTarget', style: TextStyle(fontFamily: OkeyXFonts.number, fontSize: 14, height: 1, letterSpacing: .4, color: pairReady || pairs >= pairTarget ? emerald : const Color(0xFF6CE5FF))),
                 ]),
               ),
-            ),
+            )),
           ],
           const SizedBox(width: 8),
           Expanded(
