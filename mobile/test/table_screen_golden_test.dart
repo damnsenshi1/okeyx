@@ -89,4 +89,69 @@ void main() {
       await tester.pump(const Duration(seconds: 20));
     });
   }
+
+  // Sahip bildirimi 26.12.2026: atılan taşın "izi" eski yerde çiziliyordu.
+  // Her karede taşın yalnız bir kopyası olur ve gerçek yığına iner.
+  for (final (seat, name) in const [(1, 'sağ'), (2, 'karşı'), (3, 'sol')]) {
+    testWidgets('$name oyuncunun attığı taş tek uçuşla kendi yığınına iner', (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      tester.view.physicalSize = const Size(2400, 1080);
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+      Widget app(Map<String, dynamic> state) => MaterialApp(
+            theme: ThemeData(brightness: Brightness.dark),
+            home: TableScreen(profile: _profile, preferences: const UserPreferences(), debugState: state),
+          );
+      Map<String, dynamic> event(int seq, String type) => {'seq': seq, 'type': type, 'seat': seat, 'message': '', 'data': <String, dynamic>{}};
+      Finder tile(String id) => find.byWidgetPredicate((w) => w is TileWidget && w.tile.id == id);
+      Finder back() => find.byWidgetPredicate((w) => w is TileWidget && const {'fx-back', 'fly-back'}.contains(w.tile.id));
+
+      final first = _state()..['last_event'] = event(1, 'x');
+      await tester.pumpWidget(app(first));
+      for (var i = 0; i < 12; i++) {
+        await tester.pump(const Duration(milliseconds: 500));
+      }
+      final old = '${((first['discards'] as Map)['$seat'] as Map)['id']}';
+      expect(tile(old), findsOneWidget);
+      final pile = tester.getCenter(tile(old));
+
+      // Desteden çeker: en çok bir kapalı taş uçar.
+      final draw = _state()
+        ..['state_version'] = 4
+        ..['last_event'] = event(2, 'draw_stock');
+      await tester.pumpWidget(app(draw));
+      var flew = 0;
+      for (var i = 0; i < 30; i++) {
+        await tester.pump(const Duration(milliseconds: 25));
+        final n = back().evaluate().length;
+        expect(n, lessThanOrEqualTo(1));
+        flew += n;
+      }
+      expect(flew, greaterThan(0));
+      expect(back(), findsNothing);
+
+      // Atar: taşın iki kopyası hiçbir karede birlikte görünmez.
+      final next = _state();
+      final thrown = {'id': 'black-9-test', 'n': 9, 'c': 'black', 'joker': false, 'fake': false, 'star': false};
+      next['state_version'] = 5;
+      next['last_event'] = event(3, 'discard');
+      next['discards'] = {...Map<String, dynamic>.from(next['discards'] as Map), '$seat': thrown};
+      final trails = Map<String, dynamic>.from(next['discard_trails'] as Map);
+      trails['$seat'] = [...trails['$seat'] as List, thrown];
+      next['discard_trails'] = trails;
+      await tester.pumpWidget(app(next));
+      var seen = 0;
+      for (var i = 0; i < 60; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+        final n = tile('black-9-test').evaluate().length;
+        expect(n, lessThanOrEqualTo(1), reason: 'kare $i');
+        seen += n;
+      }
+      expect(seen, greaterThan(0));
+      expect((tester.getCenter(tile('black-9-test')) - pile).distance, lessThan(12));
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 20));
+    });
+  }
 }
