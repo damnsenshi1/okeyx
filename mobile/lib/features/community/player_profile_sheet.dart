@@ -7,6 +7,7 @@ import '../../core/app_theme.dart';
 import '../../design/okx_assets.dart';
 import '../../widgets/chat_feed.dart';
 import '../../widgets/gift_art.dart';
+import '../../widgets/night_ui.dart';
 import '../../widgets/okx_ds.dart';
 import '../../widgets/okx_kit.dart';
 import '../lobby/lobby_api.dart';
@@ -174,9 +175,14 @@ class _PlayerProfileSheetState extends State<_PlayerProfileSheet> {
         child: SizedBox(
           width: w,
           height: h,
-          child: OkxPanel(
-            glow: true,
+          child: Container(
             padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(22),
+              gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFA0E2347), Color(0xFA06142B)]),
+              border: Border.all(color: const Color(0x80E7BE70), width: 1.4),
+              boxShadow: const [BoxShadow(color: Color(0x99000000), blurRadius: 30, offset: Offset(0, 12))],
+            ),
             child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               // Sol: kimlik
               SizedBox(
@@ -395,8 +401,8 @@ class _PlayerProfileSheetState extends State<_PlayerProfileSheet> {
             duration: const Duration(milliseconds: 160),
             height: 30,
             alignment: Alignment.center,
-            decoration: BoxDecoration(borderRadius: BorderRadius.circular(99), gradient: _tab == i ? const LinearGradient(colors: [Color(0xFF8B5CF6), Color(0xFF5B2BC0)]) : null),
-            child: Text(label, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w900, color: _tab == i ? Colors.white : Colors.white60)),
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(99), gradient: _tab == i ? const LinearGradient(colors: [Color(0xFFFBE2A6), Color(0xFFDBA751)]) : null),
+            child: Text(label, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w900, color: _tab == i ? Night.ink : const Color(0xFFC3CFE2))),
           ),
         ),
       );
@@ -404,17 +410,17 @@ class _PlayerProfileSheetState extends State<_PlayerProfileSheet> {
   Widget _statCard(IconData icon, Color color, String value, String label) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
         decoration: BoxDecoration(
-          gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [color.withValues(alpha: .20), Colors.black.withValues(alpha: .25)]),
+          gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Night.card, Night.field]),
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: color.withValues(alpha: .35)),
+          border: Border.all(color: const Color(0x1FE7BE70)),
         ),
         child: Row(children: [
           Container(width: 30, height: 30, decoration: BoxDecoration(shape: BoxShape.circle, color: color.withValues(alpha: .22)), child: Icon(icon, size: 17, color: color)),
           const SizedBox(width: 8),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
-              FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(value, style: const TextStyle(fontFamily: OkeyXFonts.number, fontSize: 17, color: Colors.white))),
-              Text(label, maxLines: 1, style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800, letterSpacing: .4, color: Colors.white54)),
+              FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(value, style: const TextStyle(fontFamily: OkeyXFonts.classicSerif, fontWeight: FontWeight.w700, fontSize: 18, height: 1.2, color: Night.goldText))),
+              Text(label, maxLines: 1, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Night.muted)),
             ]),
           ),
         ]),
@@ -453,12 +459,12 @@ class _PlayerProfileSheetState extends State<_PlayerProfileSheet> {
         crossAxisSpacing: 7,
         childAspectRatio: 2.3,
         children: [
-          _statCard(Icons.sports_esports_rounded, const Color(0xFF6FC3FF), okxFormat(games), 'OYUN'),
-          _statCard(Icons.emoji_events_rounded, OkeyXColors.gold, okxFormat(wins), 'GALİBİYET'),
-          _statCard(Icons.insights_rounded, OkeyXColors.neon, '%$rate', 'KAZANMA'),
-          _statCard(Icons.trending_down_rounded, const Color(0xFFFF7A8A), okxFormat(losses), 'MAĞLUBİYET'),
-          _statCard(Icons.local_fire_department_rounded, const Color(0xFFFF9A2E), okxFormat(best), 'EN İYİ SERİ'),
-          _statCard(Icons.workspace_premium_rounded, const Color(0xFFB48CFF), tier.toUpperCase(), 'LİG'),
+          _statCard(Icons.sports_esports_rounded, const Color(0xFF6FC3FF), okxFormat(games), 'Maç'),
+          _statCard(Icons.emoji_events_rounded, OkeyXColors.gold, okxFormat(wins), 'Galibiyet'),
+          _statCard(Icons.insights_rounded, OkeyXColors.neon, '%$rate', 'Kazanma'),
+          _statCard(Icons.trending_down_rounded, const Color(0xFFFF7A8A), okxFormat(losses), 'Mağlubiyet'),
+          _statCard(Icons.local_fire_department_rounded, const Color(0xFFFF9A2E), okxFormat(best), 'En uzun seri'),
+          _statCard(Icons.workspace_premium_rounded, const Color(0xFFB48CFF), tier, 'Lig'),
         ],
       ),
       if (okey.isNotEmpty || duz.isNotEmpty) ...[

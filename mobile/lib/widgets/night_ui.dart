@@ -323,6 +323,27 @@ class NightChoice extends StatelessWidget {
       );
 }
 
+/// Altın ve elmas bakiyesi.
+class NightBalance extends StatelessWidget {
+  const NightBalance({super.key, required this.coins, required this.diamonds});
+  final String coins;
+  final String diamonds;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget one(String art, String value) => Row(mainAxisSize: MainAxisSize.min, children: [
+          Image.asset(art, height: 26, cacheHeight: 96, errorBuilder: (_, __, ___) => const SizedBox(width: 4)),
+          const SizedBox(width: 6),
+          Text(value, maxLines: 1, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: Night.text)),
+        ]);
+    return Row(mainAxisSize: MainAxisSize.min, children: [
+      one('assets/okx/ui/coins_pile.webp', coins),
+      const SizedBox(width: 14),
+      one('assets/okx/ui/gems_pile.webp', diamonds),
+    ]);
+  }
+}
+
 /// Google'ın dört renkli "G" işareti.
 class GoogleMark extends StatelessWidget {
   const GoogleMark({super.key, required this.size});

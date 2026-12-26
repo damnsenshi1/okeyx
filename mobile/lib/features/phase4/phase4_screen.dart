@@ -7,6 +7,7 @@ import '../../core/config.dart';
 import '../../widgets/okx_kit.dart';
 import '../../design/okx_assets.dart';
 
+import '../../widgets/night_ui.dart';
 import '../../widgets/okx_ds.dart';
 import '../../core/app_theme.dart';
 import '../../core/game_audio.dart';
@@ -24,6 +25,10 @@ class Phase4Screen extends StatefulWidget {
   final bool soundEnabled;
   /// Açılışta seçili sekme: 0 mağaza, 1 envanter, 2 VIP/Elite, 3 Okey Pass.
   final int initialTab;
+  /// Tam ekran gösterimde geri düğmesi.
+  final VoidCallback? onBack;
+  /// Yalnız test: sahte Google Play servisi.
+  final CommerceService? commerce;
 
   const Phase4Screen({
     super.key,
@@ -32,6 +37,8 @@ class Phase4Screen extends StatefulWidget {
     this.onWalletChanged,
     this.soundEnabled = true,
     this.initialTab = 0,
+    this.onBack,
+    this.commerce,
   });
 
   @override
@@ -39,15 +46,15 @@ class Phase4Screen extends StatefulWidget {
 }
 
 class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClientMixin {
-  final CommerceService _commerce = CommerceService();
+  late final CommerceService _commerce = widget.commerce ?? CommerceService();
   final AdService _ads = AdService();
-  final ScrollController _scrollController = ScrollController();
   Map<String, dynamic> _hub = const {};
   bool _loading = true;
   bool _busy = false;
   int _tab = 0;
   String _status = '';
-  String _cosmeticFilter = 'all';
+  String _shelf = 'gold';
+  String _otherCategory = '';
   int _cosmeticShown = 16;
 
   @override
@@ -82,7 +89,6 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
   @override
   void dispose() {
     unawaited(_commerce.dispose());
-    _scrollController.dispose();
     super.dispose();
   }
 
@@ -114,7 +120,7 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
       if (!mounted) return;
       setState(() {
         _loading = false;
-        _status = 'Faz 4 servisi: $error';
+        _status = 'Mağaza yüklenemedi: $error';
       });
     }
   }
@@ -123,398 +129,376 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
   Widget build(BuildContext context) {
     super.build(context);
     final wallet = _map(_hub['wallet']);
-    final vip = _map(_hub['vip']);
-    final pass = _map(_hub['pass']);
-    return Stack(
-      children: [
-        RefreshIndicator(
-          onRefresh: _load,
-          child: ListView(
-            controller: _scrollController,
-            padding: EdgeInsets.all(widget.compact ? 8 : 13),
-            children: [
-              _hero(wallet, vip, pass),
-              const SizedBox(height: 8),
-              _tabs(),
-              const SizedBox(height: 9),
-              AnimatedSwitcher(
-                duration: const Duration(milliseconds: 160),
-                child: KeyedSubtree(
-                  key: ValueKey(_tab),
-                  child: switch (_tab) {
-                    0 => _store(),
-                    1 => _inventory(),
-                    2 => _vip(),
-                    _ => _pass(),
-                  },
-                ),
+    final edge = widget.compact ? 12.0 : 20.0;
+    return Stack(children: [
+      Padding(
+        padding: EdgeInsets.fromLTRB(edge, 10, edge, 0),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          _header(wallet),
+          const SizedBox(height: 8),
+          Expanded(
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 160),
+              child: KeyedSubtree(
+                key: ValueKey(_tab),
+                child: _hub.isEmpty && !_loading
+                    ? _loadFailed()
+                    : switch (_tab) {
+                        0 => _store(),
+                        1 => _page(_inventory()),
+                        2 => _page(_vip()),
+                        _ => _page(_pass()),
+                      },
               ),
-              if (_status.isNotEmpty) ...[
-                const SizedBox(height: 8),
-                Text(_status, style: const TextStyle(fontSize: 10.5, color: Colors.white54)),
-              ],
-            ],
+            ),
+          ),
+        ]),
+      ),
+      if (_loading || _busy)
+        Positioned.fill(
+          child: IgnorePointer(
+            child: ColoredBox(
+              color: const Color(0x66020C1D),
+              child: Center(child: CircularProgressIndicator(color: _loading ? Night.gold : OkeyXColors.mint)),
+            ),
           ),
         ),
-        if (_loading || _busy)
-          Positioned.fill(
-            child: IgnorePointer(
-              child: ColoredBox(
-                color: const Color(0x660E091B),
-                child: Center(child: CircularProgressIndicator(color: _loading ? OkeyXColors.gold : OkeyXColors.mint)),
-              ),
-            ),
-          ),
-      ],
-    );
+    ]);
   }
 
-  Widget _hero(Map<String, dynamic> wallet, Map<String, dynamic> vip, Map<String, dynamic> pass) {
-    final level = _int(vip['level']);
-    final progress = (vip['progress'] as num?)?.toDouble() ?? 0;
-    final elite = _map(_hub['elite_member'])['active'] == true;
-    // Royal Night: VIP/Elite mor-altın kart, kanatlı rozet ve seviye çubuğu.
-    return OkxGameCard(
-      tone: OkxCardTone.violet,
-      radius: 20,
-      rim: 2.6,
-      glow: elite,
-      padding: EdgeInsets.all(widget.compact ? 10 : 14),
-      child: Row(
-        children: [
-          SizedBox(
-            width: widget.compact ? 60 : 74,
-            height: widget.compact ? 52 : 64,
-            child: Stack(alignment: Alignment.center, children: [
-              const Positioned.fill(child: OkxArt(OkxAssets.vipBadge, placeholder: Icon(Icons.workspace_premium_rounded, color: OkeyXColors.gold, size: 34))),
-              if (level > 0) Positioned(bottom: 0, child: Text('$level', style: const TextStyle(fontFamily: OkeyXFonts.number, fontSize: 18, color: Colors.white, shadows: [Shadow(color: Colors.black, blurRadius: 4)]))),
-            ]),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Row(children: [
-                if (elite) ...[
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                    decoration: BoxDecoration(borderRadius: BorderRadius.circular(99), gradient: okxGoldRim),
-                    child: const Text('ELITE', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, color: Color(0xFF3A1E02))),
-                  ),
-                  const SizedBox(width: 6),
-                ],
-                Flexible(child: Text('VIP $level • OKEY PASS ${_int(pass['level'])}/${_int(pass['max_level'])}', maxLines: 1, overflow: TextOverflow.ellipsis, style: OkxText.display.copyWith(fontSize: 18))),
-              ]),
-              const SizedBox(height: 6),
-              OkxXpBar(value: progress.clamp(0.0, 1.0).toDouble(), height: 10),
-              const SizedBox(height: 5),
-              Text(vip['system'] == 'elite'
-                  ? (_int(vip['level']) == 0 ? 'OKEYX ELITE • ilk alışverişinle ELITE VIP 1 açılır' : _int(vip['level']) >= _int(vip['max_level']) && _int(vip['max_level']) > 0 ? 'OKEYX ELITE • en üst seviye' : 'OKEYX ELITE • sonraki seviyeye ${_compact(_int(vip['points_to_next']))} puan')
-                  : 'Sonraki VIP: ${_moneyMinor(_int(vip['next_threshold_minor']))}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: Color(0xDDFFFFFF), fontWeight: FontWeight.w700)),
-            ]),
-          ),
-          const SizedBox(width: 10),
-          OkxBalance(icon: OkxIcon.coin, value: _compact(_int(wallet['coins']))),
-          const SizedBox(width: 6),
-          OkxBalance(icon: OkxIcon.gem, value: _compact(_int(wallet['diamonds']))),
-        ],
-      ),
-    );
-  }
+  /// Aşağı kaydırılan sayfalar (envanter, VIP, pass).
+  Widget _page(Widget child) => RefreshIndicator(
+        onRefresh: _load,
+        child: ListView(padding: const EdgeInsets.only(bottom: 14), children: [child]),
+      );
 
-  Widget _tabs() {
-    const labels = [
-      (Icons.storefront_rounded, 'MAĞAZA'),
-      (Icons.inventory_2_rounded, 'ENVANTER'),
-      (Icons.workspace_premium_rounded, 'VIP • ELITE'),
-      (Icons.auto_awesome_rounded, 'OKEY PASS'),
-    ];
-    return SizedBox(
-      height: 42,
-      child: Row(children: [
-        for (var i = 0; i < labels.length; i++)
-          Expanded(
-            child: Padding(
-              padding: EdgeInsets.only(right: i == labels.length - 1 ? 0 : 6),
-              child: GestureDetector(
-                onTap: () => _switchTab(i),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 160),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(OkxRadius.md),
-                    gradient: _tab == i ? okxGoldRim : const LinearGradient(colors: [Color(0xE62C136F), Color(0xE6150739)]),
-                    border: _tab == i ? null : Border.all(color: const Color(0x80C99A3E)),
-                    boxShadow: OkxShadows.soft,
-                  ),
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                  child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                    Icon(labels[i].$1, size: 17, color: _tab == i ? const Color(0xFF3A1E02) : const Color(0xFFFFD45A)),
-                    const SizedBox(width: 6),
-                    Flexible(
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(labels[i].$2, maxLines: 1, style: TextStyle(fontSize: 12.5, color: _tab == i ? const Color(0xFF3A1E02) : OkeyXColors.cream, fontWeight: FontWeight.w900, letterSpacing: .4)),
-                      ),
-                    ),
-                  ]),
-                ),
-              ),
-            ),
+  Widget _loadFailed() => Center(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Text(_status, textAlign: TextAlign.center, maxLines: 3, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, color: Night.muted, fontWeight: FontWeight.w600)),
+          const SizedBox(height: 12),
+          NightButton(
+            label: 'Tekrar dene',
+            style: NightButtonStyle.gold,
+            onTap: () {
+              setState(() => _loading = true);
+              unawaited(_load());
+            },
           ),
-      ]),
-    );
-  }
+        ]),
+      );
+
+  Widget _header(Map<String, dynamic> wallet) => Row(children: [
+        Expanded(
+          flex: 5,
+          child: NightHeader(
+            title: const ['Mağaza', 'Envanter', 'VIP ve Elite', 'Okey Pass'][_tab],
+            onBack: widget.onBack ?? () => unawaited(Navigator.of(context).maybePop()),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          flex: 7,
+          child: NightSegment<int>(
+            options: const [(0, 'Mağaza'), (1, 'Envanter'), (2, 'VIP'), (3, 'Okey Pass')],
+            selected: _tab,
+            onChanged: _switchTab,
+            height: 38,
+          ),
+        ),
+        const SizedBox(width: 12),
+        NightBalance(coins: _compact(_int(wallet['coins'])), diamonds: _compact(_int(wallet['diamonds']))),
+      ]);
 
   void _switchTab(int value) {
     if (_tab == value) return;
     setState(() => _tab = value);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (_scrollController.hasClients) _scrollController.jumpTo(0);
-    });
   }
 
-  Widget _store() {
-    final products = _list(_hub['billing_products']).map(_map).toList();
-    final standardProducts = products.where((p) => p['daily_offer'] != true && p['first_purchase'] != true).toList();
-    final offers = _list(_hub['offers']).map(_map).toList();
-    // Mağaza: alınmamışlar önde, sahip olunanlar (KULLAN / TAKILI) arkada.
-    final allCosmetics = _list(_hub['cosmetics']).map(_map).where((x) => x['default'] != true).toList()
-      ..sort((a, b) => (a['owned'] == true ? 1 : 0).compareTo(b['owned'] == true ? 1 : 0));
-    final cosmetics = _cosmeticFilter == 'all'
-        ? allCosmetics
-        : _cosmeticFilter == 'characters'
-            ? allCosmetics.where((x) => isLiveCharacter('${x['id']}')).toList()
-            : allCosmetics.where((x) => '${x['category']}' == _cosmeticFilter).toList();
-    final characters = _list(_hub['cosmetics']).map(_map).where((x) => isLiveCharacter('${x['id']}')).toList();
-    final bySku = {for (final p in products) '${p['sku'] ?? ''}': p};
-    final ads = _map(_hub['ads']);
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      // Gerçek AdMob birimi tanımlanana kadar (test kimliğinde Google doğrulaması
-      // gelmez, ödül verilemez) şerit gizli kalır.
-      if (ads['enabled'] == true && !AppConfig.admobRewardedId.contains('3940256099942544')) _rewardedAdStrip(ads),
-      if (offers.isNotEmpty) ...[
-        Row(children:[_title('GÜNLÜK FIRSATLAR'), const Spacer(), const _Badge('HER GÜN YENİLENİR')]),
+  static const _shelves = [
+    ('gold', 'Altın'),
+    ('diamond', 'Elmas'),
+    ('offers', 'Fırsatlar'),
+    ('rack_tiles', 'Istaka ve taş'),
+    ('cloth', 'Örtü'),
+    ('frame', 'Çerçeve'),
+    ('character', 'Karakter'),
+    ('other', 'Diğer'),
+  ];
+
+  /// Kendi rafı olmayan kozmetikler "Diğer" rafında, alt başlıklarıyla.
+  static const _otherCategories = [
+    ('emoji_pack', 'Çıkartma'),
+    ('avatar', 'Avatar'),
+    ('badge', 'Rozet'),
+    ('title', 'Unvan'),
+    ('name_color', 'İsim rengi'),
+    ('victory_fx', 'Bitiş animasyonu'),
+    ('spawn_fx', 'Giriş animasyonu'),
+    ('chat_fx', 'Sohbet efekti'),
+    ('music_kit', 'Müzik kiti'),
+    ('sound_pack', 'Ses'),
+  ];
+
+  Widget _store() => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         SizedBox(
-          height: 142,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            itemCount: offers.length,
-            separatorBuilder: (_, __) => const SizedBox(width: 7),
-            itemBuilder: (_, i) {
-              final offer = offers[i];
-              final sku = '${offer['sku'] ?? ''}';
-              final product = bySku[sku] ?? const <String, dynamic>{};
-              final play = _commerce.product(sku);
-              final price = play?.price ?? 'Google Play fiyatı';
-              final isWelcome = '${offer['id']}' == 'welcome_72h';
-              final consumable = product['kind'] == 'consumable';
-              return Container(
-                width: widget.compact ? 286 : 328,
-                padding: const EdgeInsets.all(11),
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: isWelcome ? const [Color(0xFF37246C), Color(0xFF281A50), Color(0xFF120C24)] : const [Color(0xFF251849), Color(0xFF20153E), Color(0xFF120C24)]),
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: (isWelcome ? OkeyXColors.gold : OkeyXColors.cyan).withValues(alpha: .45)),
-                  boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 12, offset: Offset(0, 5))],
-                ),
-                child: Row(children: [
-                  Container(
-                    width: 46,
-                    height: 46,
-                    decoration: BoxDecoration(shape: BoxShape.circle, color: const Color(0x22FFA34B), border: Border.all(color: const Color(0x55FFA34B))),
-                    child: Icon(isWelcome ? Icons.workspace_premium_rounded : Icons.local_fire_department_rounded, color: isWelcome ? OkeyXColors.gold : OkeyXColors.cyan, size: 28),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
-                      Row(children: [
-                        Expanded(child: Text('${offer['title']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 10.5))),
-                        _Badge('${offer['badge'] ?? 'FIRSAT'}'),
-                      ]),
-                      const SizedBox(height: 3),
-                      Text(product.isEmpty ? 'Süreli mağaza fırsatı' : _grantText(product), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 9.5, color: Colors.white70)),
-                      const SizedBox(height: 3),
-                      Row(children:[
-                        Text(price, style: const TextStyle(fontSize:10.5,color:OkeyXColors.gold,fontWeight:FontWeight.w900)),
-                        const Spacer(),
-                        Text('⏱ ${_offerRemaining(_int(offer['ends_at']))}', style: const TextStyle(fontSize: 10.5, color: Colors.white60)),
-                      ]),
-                      const SizedBox(height: 6),
-                      SizedBox(
-                        height: 29,
-                        child: FilledButton(
-                          // Google Play ürünü gelmediyse (ödeme henüz bağlı değil) satın alma kapalı.
-                          onPressed: _busy || sku.isEmpty || play == null ? null : () => _purchase(sku, consumable),
-                          child: Text(play == null ? 'YAKINDA' : (isWelcome ? "VIP 1'İ AÇ • $price" : 'FIRSATI AL • $price'), style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w900)),
-                        ),
-                      ),
-                    ]),
-                  ),
-                ]),
-              );
-            },
+          height: 38,
+          child: ListView(scrollDirection: Axis.horizontal, children: [
+            for (final s in _shelves)
+              _shelfChip(s.$2, _shelf == s.$1, () => setState(() {
+                    _shelf = s.$1;
+                    _cosmeticShown = 16;
+                  })),
+          ]),
+        ),
+        const SizedBox(height: 10),
+        Expanded(
+          child: switch (_shelf) {
+            'gold' || 'diamond' || 'offers' => _packs(),
+            'character' => _characters(),
+            _ => _cosmetics(),
+          },
+        ),
+      ]);
+
+  Widget _shelfChip(String label, bool selected, VoidCallback onTap) => Padding(
+        padding: const EdgeInsets.only(right: 7),
+        child: Semantics(
+          button: true,
+          selected: selected,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: onTap,
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 140),
+              alignment: Alignment.center,
+              constraints: const BoxConstraints(minWidth: 74),
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(12),
+                gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: selected ? const [Color(0xFFFBE2A6), Color(0xFFDBA751)] : const [Color(0xCC14284A), Color(0xCC14284A)]),
+              ),
+              child: Text(label, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: selected ? Night.ink : const Color(0xFFC3CFE2))),
+            ),
           ),
         ),
-        const SizedBox(height: 9),
+      );
+
+  /// Altın, elmas ve fırsat paketleri: yan yana, ekrana sığan kartlar.
+  Widget _packs() {
+    final products = _list(_hub['billing_products']).map(_map).toList();
+    final bySku = {for (final p in products) '${p['sku'] ?? ''}': p};
+    final standard = products.where((p) => p['daily_offer'] != true && p['first_purchase'] != true).toList();
+    bool isGold(Map<String, dynamic> p) => p['kind'] == 'consumable' && _int(p['coins']) > 0 && _int(p['diamonds']) == 0;
+    bool isGem(Map<String, dynamic> p) => p['kind'] == 'consumable' && _int(p['coins']) == 0 && _int(p['diamonds']) > 0;
+    final cards = <Widget>[
+      if (_shelf == 'gold')
+        for (final (i, p) in standard.where(isGold).indexed) _pack(p, art: i < 2 ? OkxAssets.coinsPile : i == 2 ? OkxAssets.chest : OkxAssets.chestOpen, amount: _amount(_int(p['coins'])), unit: 'altın'),
+      if (_shelf == 'diamond')
+        for (final p in standard.where(isGem)) _pack(p, art: OkxAssets.gemsPile, amount: _amount(_int(p['diamonds'])), unit: 'elmas'),
+      if (_shelf == 'offers') ...[
+        for (final o in _list(_hub['offers']).map(_map))
+          _pack(
+            bySku['${o['sku'] ?? ''}'] ?? {'sku': o['sku'], 'title': o['title']},
+            art: '${o['id']}' == 'welcome_72h' ? OkxAssets.vipBadge : OkxAssets.giftArt,
+            badge: '${o['badge'] ?? 'Fırsat'}',
+            note: 'Kalan ${_offerRemaining(_int(o['ends_at']))}',
+            highlight: '${o['id']}' == 'welcome_72h',
+          ),
+        for (final p in standard.where((p) => !isGold(p) && !isGem(p))) _pack(p, art: p['elite_days'] != null ? OkxAssets.vipBadge : p['premium_pass'] == true ? OkxAssets.trophyArt : OkxAssets.chest),
       ],
-      _title('GOOGLE PLAY PAKETLERİ'),
-      Wrap(spacing: 8, runSpacing: 8, children: standardProducts.map(_billingCard).toList()),
-      Align(
-        alignment: Alignment.centerRight,
-        child: TextButton.icon(
-          onPressed: _busy ? null : _restorePurchases,
-          icon: const Icon(Icons.restore_rounded, size: 16),
-          label: const Text('ÖNCEKİ SATIN ALMALARI GERİ YÜKLE'),
-        ),
+    ];
+    final ads = _map(_hub['ads']);
+    // Gerçek AdMob birimi tanımlanana kadar (test kimliğinde Google doğrulaması
+    // gelmez, ödül verilemez) şerit gizli kalır.
+    final showAds = ads['enabled'] == true && !AppConfig.admobRewardedId.contains('3940256099942544');
+    return Column(children: [
+      Expanded(
+        child: cards.isEmpty
+            ? const Center(child: Text('Şu an burada paket yok.', style: TextStyle(fontSize: 14, color: Night.muted, fontWeight: FontWeight.w700)))
+            : LayoutBuilder(builder: (context, c) {
+                const gap = 10.0;
+                final fit = (c.maxWidth - gap * (cards.length - 1)) / cards.length;
+                final h = c.maxHeight.clamp(0.0, 300.0).toDouble();
+                final w = fit.clamp(124.0, 230.0).toDouble();
+                return Align(
+                  alignment: Alignment.topLeft,
+                  child: SizedBox(
+                    height: h,
+                    child: ListView.separated(
+                      scrollDirection: Axis.horizontal,
+                      itemCount: cards.length,
+                      separatorBuilder: (_, __) => const SizedBox(width: gap),
+                      itemBuilder: (_, i) => SizedBox(width: w, child: cards[i]),
+                    ),
+                  ),
+                );
+              }),
       ),
-      const SizedBox(height: 12),
-      // Canlı karakterler için özel vitrin (sahip isteği: "karakterleri özel kataloğa koy").
-      if (characters.isNotEmpty) _characterShowcase(characters),
-      const SizedBox(height: 10),
-      Row(children:[_titleWidget('KOZMETİK MAĞAZASI'),const Spacer(),_Badge('${allCosmetics.length} ÜRÜN')]),
-      const SizedBox(height:6),
-      SizedBox(
-        height:42,
-        child:ListView(
-          scrollDirection:Axis.horizontal,
-          children:[
-            for(final entry in const <(String,String,IconData)>[
-              ('all','TÜMÜ',Icons.apps_rounded),('characters','KARAKTERLER',Icons.theater_comedy_rounded),('avatar','AVATAR',Icons.face_rounded),
-              ('tiles','TAŞ',Icons.grid_view_rounded),('rack','ISTAKA',Icons.horizontal_rule_rounded),('cloth','MASA TEMASI',Icons.texture_rounded),
-              ('frame','ÇERÇEVE',Icons.crop_square_rounded),('emoji_pack','ÇIKARTMA',Icons.emoji_emotions_rounded),('chat_fx','SOHBET EFEKTİ',Icons.chat_bubble_rounded),
-              ('badge','ROZET',Icons.military_tech_rounded),('title','UNVAN',Icons.workspace_premium_rounded),('name_color','İSİM RENGİ',Icons.format_color_text_rounded),
-              ('victory_fx','BİTİŞ ANİMASYONU',Icons.celebration_rounded),('spawn_fx','GİRİŞ ANİMASYONU',Icons.login_rounded),('music_kit','MÜZİK KİTİ',Icons.library_music_rounded),('sound_pack','SES',Icons.surround_sound_rounded)])
-              Padding(
-                padding:const EdgeInsets.only(right:6),
-                child:_categoryChip(entry.$1, entry.$2, entry.$3, entry.$1=='all'?allCosmetics.length:entry.$1=='characters'?allCosmetics.where((x)=>isLiveCharacter('${x['id']}')).length:allCosmetics.where((x)=>'${x['category']}'==entry.$1).length),
-              ),
-          ],
-        ),
-      ),
-      const SizedBox(height:8),
-      if (cosmetics.isEmpty)
-        _emptyState(Icons.check_circle_rounded, _cosmeticFilter=='all'?'Tüm mevcut kozmetikler envanterinde.':'Bu kategoride alınacak ürün kalmadı.', 'Yeni sezon kozmetikleri mağazaya geldiğinde burada görünecek.'),
-      // Duyarlı ızgara: kartlar ekran genişliğine eşit bölünür, taşma/boşluk olmaz.
-      if (cosmetics.isNotEmpty)
-        LayoutBuilder(builder: (context, c) {
-          final target = widget.compact ? 188.0 : 214.0;
-          final cols = (c.maxWidth / target).floor().clamp(2, 8);
-          final w = ((c.maxWidth - (cols - 1) * 8) / cols).floorToDouble();
-          // Hepsi birden kurulunca mağaza kasıyordu: önce bir parti, gerisi istenince.
-          final shown = cosmetics.take(_cosmeticShown).toList();
-          return Column(children: [
-            Wrap(spacing: 8, runSpacing: 8, children: [for (final x in shown) _cosmeticCard(x, width: w)]),
-            if (cosmetics.length > shown.length)
-              Padding(
-                padding: const EdgeInsets.only(top: 10),
-                child: OutlinedButton.icon(
-                  style: OutlinedButton.styleFrom(foregroundColor: const Color(0xFFFFE08A), side: const BorderSide(color: Color(0x88FFE08A)), shape: const StadiumBorder()),
-                  onPressed: () => setState(() => _cosmeticShown += cols * 4),
-                  icon: const Icon(Icons.expand_more_rounded),
-                  label: Text('DAHA FAZLA GÖSTER (${cosmetics.length - shown.length})', style: const TextStyle(fontWeight: FontWeight.w900)),
-                ),
-              ),
-          ]);
-        }),
+      const SizedBox(height: 8),
+      _packsFooter(showAds ? ads : null),
+      const SizedBox(height: 8),
     ]);
   }
 
-  Widget _billingCard(Map<String, dynamic> product) {
+  Widget _pack(Map<String, dynamic> product, {required String art, String? amount, String? unit, String? badge, String? note, bool highlight = false}) {
     final sku = '${product['sku'] ?? ''}';
     final play = _commerce.product(sku);
-    final price = play?.price ?? 'Google Play fiyatı';
-    final consumable = product['kind'] == 'consumable';
-    return _card(
-      width: widget.compact ? 180 : 220,
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [Icon(product['premium_pass'] == true ? Icons.auto_awesome_rounded : product['diamonds'] != null && _int(product['diamonds']) > 0 ? Icons.diamond_rounded : Icons.monetization_on_rounded, color: OkeyXColors.gold, size: 22), const Spacer(), if (product['first_purchase'] == true) const _Badge('İLK ALIM')]),
-        const SizedBox(height: 8),
-        Text('${product['title']}', maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 10)),
-        const SizedBox(height: 4),
-        Text(_grantText(product), style: const TextStyle(fontSize: 10.0, color: Colors.white54)),
-        const SizedBox(height: 9),
-        SizedBox(width: double.infinity, child: FilledButton(onPressed: _busy || play == null ? null : () => _purchase(sku, consumable), child: Text(play == null ? 'YAKINDA' : price, style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900)))),
+    final label = badge ?? '${product['value_label'] ?? ''}';
+    final gold = highlight || (badge == null && label == 'AVANTAJLI');
+    final badgeText = label.contains('VIP') || label.contains('ELITE') ? label : _sentence(label);
+    return Container(
+      padding: const EdgeInsets.fromLTRB(9, 8, 9, 9),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(18),
+        gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: gold ? const [Color(0xFF6F5117), Color(0xFF2C1C05)] : const [Color(0xFF203E6E), Color(0xFF0C2146)]),
+        border: Border.all(color: gold ? const Color(0xFFF1CD84) : const Color(0x24E7BE70), width: gold ? 2 : 1),
+      ),
+      child: Column(children: [
+        SizedBox(height: 17, child: FittedBox(fit: BoxFit.scaleDown, child: Text(badgeText, maxLines: 1, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: Night.goldText)))),
+        Expanded(child: Padding(padding: const EdgeInsets.symmetric(vertical: 2), child: Image.asset(art, fit: BoxFit.contain, cacheHeight: 320, errorBuilder: (_, __, ___) => const Icon(Icons.redeem_rounded, color: Night.gold, size: 34)))),
+        if (amount != null) ...[
+          FittedBox(fit: BoxFit.scaleDown, child: Text(amount, maxLines: 1, style: const TextStyle(fontFamily: OkeyXFonts.classicSerif, fontWeight: FontWeight.w700, fontSize: 21, height: 1.2, color: Night.text))),
+          Text(unit ?? '', style: const TextStyle(fontSize: 12.5, height: 1.2, fontWeight: FontWeight.w600, color: Night.muted)),
+        ] else ...[
+          Text('${product['title'] ?? ''}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, height: 1.2, fontWeight: FontWeight.w800, color: Night.text)),
+          Text(note == null ? _grantText(product) : '${_grantText(product)}\n$note', maxLines: 2, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: const TextStyle(fontSize: 11, height: 1.25, fontWeight: FontWeight.w600, color: Night.muted)),
+        ],
+        const SizedBox(height: 7),
+        // Google Play ürünü gelmediyse (ödeme henüz bağlı değil) satın alma kapalı.
+        SizedBox(
+          width: double.infinity,
+          child: NightButton(label: play?.price ?? 'Yakında', height: 38, style: NightButtonStyle.gold, onTap: _busy || play == null ? null : () => unawaited(_purchase(sku, product['kind'] == 'consumable'))),
+        ),
       ]),
     );
   }
 
-  Widget _categoryChip(String id, String label, IconData icon, int count) {
-    final selected = _cosmeticFilter == id;
-    return GestureDetector(
-      onTap: () => setState(() {
-        _cosmeticFilter = id;
-        _cosmeticShown = 16;
-      }),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(20),
-          gradient: selected ? const LinearGradient(colors: [Color(0xFFFFE08A), Color(0xFFE0A43A)]) : const LinearGradient(colors: [Color(0xFF2A1A55), Color(0xFF1A0F38)]),
-          border: Border.all(color: selected ? const Color(0xFFFFF1B8) : OkeyXColors.gold.withValues(alpha: .35)),
-          boxShadow: selected ? const [BoxShadow(color: Color(0x55FFC24A), blurRadius: 10)] : null,
+  /// Alt şerit: ödüllü reklam (açıksa) ve satın almaları geri yükleme.
+  Widget _packsFooter(Map<String, dynamic>? ads) {
+    final restore = _link('Satın almaları geri yükle', _busy ? null : () => unawaited(_restorePurchases()));
+    if (ads == null) return Align(alignment: Alignment.centerRight, child: restore);
+    final left = (_int(ads['rewarded_daily_limit']) - _int(ads['rewarded_claims'])).clamp(0, 999);
+    final can = ads['can_rewarded'] == true;
+    final diamonds = _int(ads['diamond_amount']);
+    return Container(
+      height: 42,
+      padding: const EdgeInsets.symmetric(horizontal: 14),
+      decoration: BoxDecoration(color: const Color(0xCC081832), borderRadius: BorderRadius.circular(14)),
+      child: Row(children: [
+        const Icon(Icons.ondemand_video_rounded, color: Night.gold, size: 21),
+        const SizedBox(width: 9),
+        Expanded(
+          child: Text(
+            can ? 'Reklam izle, ${okxFormat(_int(ads['coin_amount']))} altın kazan (bugün $left hak)' : (left == 0 ? 'Bugünkü reklam hakların bitti, yarın yenilenir' : 'Sonraki reklam için biraz bekle'),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Night.text),
+          ),
         ),
-        child: Row(mainAxisSize: MainAxisSize.min, children: [
-          Icon(icon, size: 15, color: selected ? const Color(0xFF2A1A05) : OkeyXColors.gold),
-          const SizedBox(width: 5),
-          Text(label, style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, letterSpacing: .4, color: selected ? const Color(0xFF2A1A05) : Colors.white)),
-          if (count > 0) ...[
-            const SizedBox(width: 5),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-              decoration: BoxDecoration(borderRadius: BorderRadius.circular(8), color: selected ? const Color(0x332A1A05) : const Color(0x33FFFFFF)),
-              child: Text('$count', style: TextStyle(fontSize: 9, fontWeight: FontWeight.w900, color: selected ? const Color(0xFF2A1A05) : Colors.white70)),
+        _link('İzle', can && !_busy ? () => unawaited(_rewardAd('coins')) : null),
+        if (diamonds > 0) _link('$diamonds elmas için izle', can && !_busy ? () => unawaited(_rewardAd('diamonds')) : null),
+        const SizedBox(width: 8),
+        restore,
+      ]),
+    );
+  }
+
+  Widget _link(String label, VoidCallback? onTap) => Semantics(
+        button: true,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+            child: Text(label, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: onTap == null ? Night.off : Night.goldText, decoration: TextDecoration.underline, decorationColor: onTap == null ? Night.off : Night.goldText)),
+          ),
+        ),
+      );
+
+  /// Alınmamışlar önde, sahip olunanlar (Kullan / Takılı) arkada.
+  List<Map<String, dynamic>> _shelfItems(bool Function(Map<String, dynamic>) test) => _list(_hub['cosmetics']).map(_map).where((x) => x['default'] != true && test(x)).toList()
+    ..sort((a, b) => (a['owned'] == true ? 1 : 0).compareTo(b['owned'] == true ? 1 : 0));
+
+  Widget _cosmetics() {
+    final known = {'rack', 'tiles', 'cloth', 'frame'};
+    final others = _shelfItems((x) => !known.contains('${x['category']}') && !isLiveCharacter('${x['id']}'));
+    final cats = [
+      for (final c in _otherCategories) if (others.any((x) => '${x['category']}' == c.$1)) c,
+      for (final c in {for (final x in others) '${x['category']}'}) if (!_otherCategories.any((o) => o.$1 == c)) (c, _categoryName(c)),
+    ];
+    final cat = cats.any((c) => c.$1 == _otherCategory) ? _otherCategory : (cats.isEmpty ? '' : cats.first.$1);
+    final items = switch (_shelf) {
+      'rack_tiles' => _shelfItems((x) => x['category'] == 'rack' || x['category'] == 'tiles'),
+      'cloth' || 'frame' => _shelfItems((x) => '${x['category']}' == _shelf),
+      _ => others.where((x) => '${x['category']}' == cat).toList(),
+    };
+    return ListView(
+      key: ValueKey('$_shelf-$cat'),
+      padding: const EdgeInsets.only(bottom: 14),
+      children: [
+        if (_shelf == 'other' && cats.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: SizedBox(
+              height: 34,
+              child: ListView(scrollDirection: Axis.horizontal, children: [
+                for (final c in cats)
+                  _shelfChip(c.$2, c.$1 == cat, () => setState(() {
+                        _otherCategory = c.$1;
+                        _cosmeticShown = 16;
+                      })),
+              ]),
             ),
-          ],
-        ]),
+          ),
+        if (items.isEmpty) _emptyState(Icons.check_circle_rounded, 'Bu rafta ürün yok.', 'Yeni ürünler geldiğinde burada görünür.'),
+        // Duyarlı ızgara: kartlar ekran genişliğine eşit bölünür, taşma/boşluk olmaz.
+        if (items.isNotEmpty)
+          LayoutBuilder(builder: (context, c) {
+            final target = widget.compact ? 176.0 : 210.0;
+            final cols = (c.maxWidth / target).floor().clamp(2, 8);
+            final w = ((c.maxWidth - (cols - 1) * 9) / cols).floorToDouble();
+            // Hepsi birden kurulunca mağaza kasıyordu: önce bir parti, gerisi istenince.
+            final shown = items.take(_cosmeticShown).toList();
+            return Column(children: [
+              Wrap(spacing: 9, runSpacing: 9, children: [for (final x in shown) _cosmeticCard(x, width: w)]),
+              if (items.length > shown.length)
+                Padding(
+                  padding: const EdgeInsets.only(top: 10),
+                  child: NightButton(label: 'Daha fazla göster (${items.length - shown.length})', height: 40, onTap: () => setState(() => _cosmeticShown += cols * 4)),
+                ),
+            ]);
+          }),
+      ],
+    );
+  }
+
+  /// Canlı karakterler: tepkilerini sırayla oynayan kartlar.
+  Widget _characters() {
+    final chars = _list(_hub['cosmetics']).map(_map).where((x) => isLiveCharacter('${x['id']}')).toList();
+    if (chars.isEmpty) return _emptyState(Icons.face_rounded, 'Şu an karakter yok.', 'Yeni karakterler geldiğinde burada görünür.');
+    return LayoutBuilder(
+      builder: (context, c) => Align(
+        alignment: Alignment.topLeft,
+        child: SizedBox(
+          height: (c.maxHeight - 10).clamp(0.0, 270.0).toDouble(),
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: chars.length,
+            separatorBuilder: (_, __) => const SizedBox(width: 10),
+            itemBuilder: (_, i) => _characterCard(chars[i]),
+          ),
+        ),
       ),
     );
   }
 
-  /// Canlı karakter vitrini: solda sunucu karakter, sağda canlı (tepkilerini
-  /// sırayla oynayan) karakter kartları; satın al / kullan doğrudan buradan.
-  Widget _characterShowcase(List<Map<String, dynamic>> chars) {
-    return Container(
-      height: widget.compact ? 214 : 236,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(22),
-        gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF5A1638), Color(0xFF2A0F4A), Color(0xFF0E0726)]),
-        border: Border.all(color: OkeyXColors.gold.withValues(alpha: .7), width: 1.4),
-        boxShadow: const [BoxShadow(color: Color(0x66000000), blurRadius: 18, offset: Offset(0, 8)), BoxShadow(color: Color(0x33FFC24A), blurRadius: 18)],
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(21),
-        child: Row(children: [
-          SizedBox(
-            width: widget.compact ? 150 : 180,
-            child: Stack(fit: StackFit.expand, children: [
-              Positioned(left: -10, right: -10, bottom: -40, top: 6, child: Image.asset('assets/store/lobby/hostess_present.webp', fit: BoxFit.contain, alignment: Alignment.bottomCenter, errorBuilder: (_, __, ___) => const SizedBox.shrink())),
-              Positioned(
-                left: 12,
-                top: 12,
-                right: 8,
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  ShaderMask(
-                    shaderCallback: (r) => const LinearGradient(colors: [Color(0xFFFFF1B8), Color(0xFFFFC94A)]).createShader(r),
-                    child: const Text('CANLI\nKARAKTERLER', style: TextStyle(fontFamily: OkeyXFonts.number, fontSize: 17, height: 1.05, color: Colors.white)),
-                  ),
-                  const SizedBox(height: 3),
-                  const Text('Masada güler, düşünür,\nhediyeye tepki verir', style: TextStyle(fontSize: 9.5, color: Colors.white70, fontWeight: FontWeight.w800)),
-                ]),
-              ),
-            ]),
-          ),
-          Expanded(
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.fromLTRB(4, 12, 12, 12),
-              itemCount: chars.length,
-              separatorBuilder: (_, __) => const SizedBox(width: 9),
-              itemBuilder: (_, i) => _characterCard(chars[i]),
-            ),
-          ),
-        ]),
-      ),
-    );
+  static String _amount(int v) => v >= 1000000 && v % 1000000 == 0 ? '${v ~/ 1000000} milyon' : okxFormat(v);
+
+  /// "EN İYİ DEĞER" → "En iyi değer" (Türkçe harflerle).
+  static String _sentence(String text) {
+    if (text.isEmpty) return text;
+    final low = text.replaceAll('I', 'ı').replaceAll('İ', 'i').toLowerCase();
+    final first = low[0] == 'i' ? 'İ' : low[0].toUpperCase();
+    return '$first${low.substring(1)}';
   }
 
   Widget _characterCard(Map<String, dynamic> item) {
@@ -526,11 +510,11 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
     final rc = _rarityColor('${item['rarity'] ?? 'rare'}');
     final name = '${item['name'] ?? ''}'.replaceFirst('Canlı Karakter • ', '');
     return Container(
-      width: widget.compact ? 132 : 148,
+      width: widget.compact ? 146 : 176,
       padding: const EdgeInsets.fromLTRB(8, 8, 8, 8),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(18),
-        gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [rc.withValues(alpha: .22), const Color(0xEE140B30)]),
+        gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [rc.withValues(alpha: .22), Night.card]),
         border: Border.all(color: equipped ? const Color(0xFF54E2BE) : rc.withValues(alpha: .6), width: equipped ? 2 : 1.2),
       ),
       child: Column(children: [
@@ -552,13 +536,13 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
           width: double.infinity,
           height: 30,
           child: FilledButton(
-            style: FilledButton.styleFrom(padding: EdgeInsets.zero, backgroundColor: owned ? (equipped ? const Color(0xFF1F6B4F) : const Color(0xFF3A2A70)) : OkeyXColors.gold, foregroundColor: owned ? Colors.white : const Color(0xFF2A1A05)),
+            style: FilledButton.styleFrom(padding: EdgeInsets.zero, backgroundColor: owned ? (equipped ? const Color(0xFF1F6B4F) : const Color(0xFF274270)) : Night.gold, foregroundColor: owned ? Colors.white : const Color(0xFF2A1A05)),
             onPressed: _busy || equipped ? null : () => owned ? _equip(id) : _buyCosmetic(id),
             child: FittedBox(
               child: Row(mainAxisSize: MainAxisSize.min, children: [
                 if (!owned) Icon(diamonds ? Icons.diamond_rounded : Icons.monetization_on_rounded, size: 14),
                 if (!owned) const SizedBox(width: 4),
-                Text(owned ? (equipped ? 'KULLANILIYOR' : 'KULLAN') : okxFormat(price), style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w900)),
+                Text(owned ? (equipped ? 'Kullanılıyor' : 'Kullan') : okxFormat(price), style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w900)),
               ]),
             ),
           ),
@@ -591,48 +575,6 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
     'legendary'=>const Color(0xFFFFC75A),'epic'=>const Color(0xFFACD9BE),'rare'=>const Color(0xFF68CBFF),_=>OkeyXColors.mint
   };
 
-  Widget _cosmeticPreview(Map<String,dynamic> item){
-    final id='${item['id']}';final category='${item['category']}';final accent=_cosmeticAccentForId(id);
-    Widget content;
-    if(category=='rack'){
-      content=Align(alignment:Alignment.center,child:Container(height:25,margin:const EdgeInsets.symmetric(horizontal:12),decoration:BoxDecoration(gradient:LinearGradient(colors:[accent.withValues(alpha:.95),accent.withValues(alpha:.42),const Color(0xFF120C22)]),borderRadius:BorderRadius.circular(8),border:Border.all(color:accent.withValues(alpha:.6))),child:Align(alignment:const Alignment(0,.48),child:Container(height:3,margin:const EdgeInsets.symmetric(horizontal:8),decoration:BoxDecoration(color:Colors.black54,borderRadius:BorderRadius.circular(9))))));
-    }else if(category=='tiles'){
-      content=Row(mainAxisAlignment:MainAxisAlignment.center,children:[for(final n in const [1,0,1]) Container(width:28,height:38,margin:const EdgeInsets.symmetric(horizontal:2),alignment:Alignment.center,decoration:BoxDecoration(gradient:LinearGradient(colors:[Colors.white,accent.withValues(alpha:.22)]),borderRadius:BorderRadius.circular(6),border:Border.all(color:accent.withValues(alpha:.62))),child:Text('$n',style:TextStyle(color:n==0?Colors.black:const Color(0xFFD32929),fontSize:14,fontWeight:FontWeight.w900)))]);
-    }else if(category=='cloth'){
-      content=Container(margin:const EdgeInsets.symmetric(horizontal:18,vertical:5),decoration:BoxDecoration(color:accent.withValues(alpha:.24),borderRadius:BorderRadius.circular(40),border:Border.all(color:accent,width:2),boxShadow:[BoxShadow(color:accent.withValues(alpha:.18),blurRadius:15)]),child:Center(child:Icon(Icons.table_restaurant_rounded,color:accent,size:22)));
-    }else if(category=='frame'){
-      content=Center(child:Container(width:52,height:52,decoration:BoxDecoration(shape:BoxShape.circle,border:Border.all(color:accent,width:id.contains('dragon')||id.contains('founder')?4:3),boxShadow:[BoxShadow(color:accent.withValues(alpha:.42),blurRadius:12)]),child:const Icon(Icons.person_rounded,color:Colors.white70,size:28)));
-    }else if(category=='avatar'){
-      final icon=id.contains('fox')||id.contains('cat')?Icons.pets_rounded:id.contains('phoenix')?Icons.local_fire_department_rounded:Icons.shield_rounded;
-      content=Center(child:CircleAvatar(radius:27,backgroundColor:accent.withValues(alpha:.22),child:Icon(icon,color:accent,size:30)));
-    }else if(category=='emoji_pack'){
-      final set=id.contains('party')?'🥳 🎉 🔥':id.contains('cafe')?'☕ 🧿 🍀':id.contains('troll')?'😈 🤡 🩴':'💜 ⚡ ✨';
-      content=Center(child:Text(set,style:const TextStyle(fontSize:21)));
-    }else if(category=='sound_pack'){
-      content=Center(child:Row(mainAxisSize:MainAxisSize.min,children:[for(final h in const [10.0,24.0,16.0,32.0,20.0,12.0]) Container(width:4,height:h,margin:const EdgeInsets.symmetric(horizontal:2),decoration:BoxDecoration(color:accent,borderRadius:BorderRadius.circular(5)))]));
-    }else if(category=='music_kit'){
-      content=Center(child:Stack(alignment:Alignment.center,children:[Icon(Icons.album_rounded,color:accent.withValues(alpha:.55),size:58),const Icon(Icons.music_note_rounded,color:Colors.white,size:25)]));
-    }else if(category=='victory_fx'){
-      content=Center(child:Text(id.contains('rose')?'🌹 ✨ 🌹':id.contains('ice')?'❄ ✦ ❄':id.contains('ember')?'🔥 ✦ 🔥':id.contains('crown')?'♛ ✨ ♛':'✦ ✨ ✦',style:TextStyle(fontSize:22,color:accent)));
-    }else if(category=='spawn_fx'){
-      content=Center(child:Icon(id.contains('fire')?Icons.local_fire_department_rounded:id.contains('lightning')?Icons.bolt_rounded:Icons.login_rounded,size:52,color:accent));
-    }else if(category=='title'){
-      content=Center(child:Container(padding:const EdgeInsets.symmetric(horizontal:12,vertical:7),decoration:BoxDecoration(color:accent.withValues(alpha:.12),borderRadius:BorderRadius.circular(10),border:Border.all(color:accent.withValues(alpha:.42))),child:Row(mainAxisSize:MainAxisSize.min,children:[Icon(Icons.workspace_premium_rounded,color:accent,size:15),const SizedBox(width:5),Text('${item['name']}'.toUpperCase(),style:TextStyle(fontSize:9.5,color:accent,fontWeight:FontWeight.w900))])));
-    }else{content=Center(child:_cosmeticIcon(category));}
-    return Container(height:68,width:double.infinity,decoration:BoxDecoration(color:Colors.black.withValues(alpha:.16),borderRadius:BorderRadius.circular(13),border:Border.all(color:Colors.white10)),child:content);
-  }
-
-  Color _cosmeticAccentForId(String id){
-    if(id.contains('gold')||id.contains('royal')||id.contains('crown'))return OkeyXColors.gold;
-    if(id.contains('sakura')||id.contains('rose'))return const Color(0xFFFF9AB8);
-    if(id.contains('ice'))return const Color(0xFF9DEBFF);
-    if(id.contains('ember')||id.contains('phoenix'))return const Color(0xFFFF8D58);
-    if(id.contains('neon')||id.contains('bosphorus'))return OkeyXColors.cyan;
-    if(id.contains('obsidian')||id.contains('carbon'))return const Color(0xFF9DA8B4);
-    if(id.contains('midnight')||id.contains('tokyo'))return const Color(0xFFAFDBC1);
-    return OkeyXColors.mint;
-  }
-
   String _invCat = '';
 
   /// ENVANTER: kategori sekmeleri + her eşya kendi gerçek önizlemesiyle
@@ -652,7 +594,7 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
     final cardW = widget.compact ? 150.0 : 176.0;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Row(children: [
-        _titleWidget('ENVANTER'),
+        _titleWidget('Eşyaların'),
         const SizedBox(width: 8),
         Text('${all.length} eşya', style: const TextStyle(fontSize: 11, color: Colors.white54, fontWeight: FontWeight.w800)),
         const Spacer(),
@@ -703,7 +645,7 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(16),
-                  gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF2A1A5C), Color(0xFF160D33)]),
+                  gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF1A3560), Color(0xFF0B1D3D)]),
                   border: Border.all(color: item['equipped'] == true ? OkeyXColors.mint : rarityColor('${item['rarity'] ?? 'common'}').withValues(alpha: .55), width: item['equipped'] == true ? 2 : 1.2),
                   boxShadow: [if (item['equipped'] == true) BoxShadow(color: OkeyXColors.mint.withValues(alpha: .35), blurRadius: 14)],
                 ),
@@ -795,7 +737,7 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
             ),
     );
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      _title('AYRICALIKLAR'),
+      _title('Ayrıcalıklar'),
       LayoutBuilder(builder: (context, c) => c.maxWidth > 640
           ? Row(crossAxisAlignment: CrossAxisAlignment.start, children: [Expanded(child: vipCard), const SizedBox(width: 10), Expanded(child: eliteCard)])
           : Column(children: [vipCard, const SizedBox(height: 10), eliteCard])),
@@ -808,7 +750,7 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(20),
-          gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [accent.withValues(alpha: .22), const Color(0xFF150D2A), const Color(0xFF0F0A1E)]),
+          gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color.alphaBlend(accent.withValues(alpha: .20), Night.card), const Color(0xFF0A1A38), const Color(0xFF071429)]),
           border: Border.all(color: accent.withValues(alpha: .55), width: 1.4),
           boxShadow: [BoxShadow(color: accent.withValues(alpha: .18), blurRadius: 22)],
         ),
@@ -893,12 +835,12 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
         Container(
           width:double.infinity,
           padding:const EdgeInsets.all(12),
-          decoration:BoxDecoration(gradient:const LinearGradient(colors:[Color(0xFF332165),Color(0xFF8A5B1D),Color(0xFF1C1236)]),borderRadius:BorderRadius.circular(16),border:Border.all(color:OkeyXColors.gold.withValues(alpha:.72))),
+          decoration:BoxDecoration(gradient:const LinearGradient(colors:[Color(0xFF16305C),Color(0xFF7A561B),Color(0xFF0C1E3E)]),borderRadius:BorderRadius.circular(16),border:Border.all(color:OkeyXColors.gold.withValues(alpha:.72))),
           child:Row(children:[
             const Icon(Icons.workspace_premium_rounded,color:OkeyXColors.gold,size:34),const SizedBox(width:10),
             const Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('OKEY PASS PREMIUM',style:TextStyle(fontSize:12,fontWeight:FontWeight.w900)),SizedBox(height:3),Text('Premium ödül yolunu aç • kazandığın seviyelerde iki ödülü birden topla.',maxLines:2,style:TextStyle(fontSize:10.0,color:Colors.white70))])),
             const SizedBox(width:8),
-            FilledButton(onPressed:_busy?null:()=>_purchase('okeyx.pass.s1',false),child:const Text("PASS'I AÇ\n₺149,90",textAlign:TextAlign.center,style:TextStyle(fontSize:10.0,fontWeight:FontWeight.w900))),
+            FilledButton(onPressed:_busy?null:()=>_purchase('okeyx.pass.s1',false),child:Text("PASS'I AÇ\n${_commerce.product('okeyx.pass.s1')?.price ?? '₺149,90'}",textAlign:TextAlign.center,style:const TextStyle(fontSize:10.0,fontWeight:FontWeight.w900))),
           ]),
         ),
         const SizedBox(height:8),
@@ -924,7 +866,7 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
         ),
       ])),
       const SizedBox(height: 9),
-      _title('PASS GÖREVLERİ'),
+      _title('Pass görevleri'),
       ...tasks.map((task) => Container(
         margin: const EdgeInsets.only(bottom: 6),
         child: _card(
@@ -945,7 +887,7 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
       )),
       const SizedBox(height: 6),
       Row(children: [
-        _titleWidget('SEZON ÖDÜLLERİ'),
+        _titleWidget('Sezon ödülleri'),
         const Spacer(),
         const Text('Ücretsiz + Premium ödül yolu', style: TextStyle(fontSize: 9.5, color: Colors.white54)),
       ]),
@@ -965,7 +907,7 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
               width: 152,
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
-                color: unlocked ? const Color(0xCC251849) : const Color(0xAA130D26),
+                color: unlocked ? const Color(0xE0143058) : const Color(0xB3091934),
                 borderRadius: BorderRadius.circular(14),
                 border: Border.all(color: unlocked ? OkeyXColors.gold.withValues(alpha: .42) : Colors.white10),
               ),
@@ -1070,7 +1012,7 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
   Widget _emptyState(IconData icon, String title, String subtitle) => Container(
         width: double.infinity,
         padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(color: const Color(0x881D1339), borderRadius: BorderRadius.circular(16), border: Border.all(color: Colors.white10)),
+        decoration: BoxDecoration(color: Night.panel, borderRadius: BorderRadius.circular(16), border: Border.all(color: Colors.white10)),
         child: Row(children: [
           Icon(icon, color: OkeyXColors.mint, size: 25),
           const SizedBox(width: 10),
@@ -1278,46 +1220,7 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
     if (choice != null) await _playGame(game, choice: choice);
   }
 
-  /// Ödüllü reklam şeridi (madde 24F): altın her zaman, elmas yalnız panelden
-  /// miktar verildiyse görünür. Ödül sunucuda Google doğrulamasından sonra verilir.
-  Widget _rewardedAdStrip(Map<String, dynamic> ads) {
-    final used = _int(ads['rewarded_claims']);
-    final limit = _int(ads['rewarded_daily_limit']);
-    final can = ads['can_rewarded'] == true;
-    final diamonds = _int(ads['diamond_amount']);
-    final left = (limit - used).clamp(0, 999);
-    Widget btn(String label, IconData icon, Color color, String kind) => Expanded(
-          child: FilledButton.icon(
-            style: FilledButton.styleFrom(backgroundColor: color.withValues(alpha: .18), foregroundColor: Colors.white, side: BorderSide(color: color.withValues(alpha: .6)), padding: const EdgeInsets.symmetric(vertical: 10)),
-            onPressed: can && !_busy ? () => unawaited(_rewardAd(kind)) : null,
-            icon: Icon(icon, color: color, size: 18),
-            label: Text(label, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 12)),
-          ),
-        );
-    return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(11),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(16),
-        gradient: const LinearGradient(colors: [Color(0xFF123126), Color(0xFF0D2219)]),
-        border: Border.all(color: OkeyXColors.gold.withValues(alpha: .35)),
-      ),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          const Icon(Icons.ondemand_video_rounded, color: OkeyXColors.gold, size: 20),
-          const SizedBox(width: 7),
-          const Expanded(child: Text('REKLAM İZLE, ÖDÜL KAZAN', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13))),
-          Text(can ? 'Bugün $left hak' : (left == 0 ? 'Yarın yenilenir' : 'Biraz bekle'), style: const TextStyle(color: Colors.white60, fontSize: 11, fontWeight: FontWeight.w800)),
-        ]),
-        const SizedBox(height: 8),
-        Row(children: [
-          btn('+${_compact(_int(ads['coin_amount']))} ALTIN', Icons.monetization_on_rounded, OkeyXColors.gold, 'coins'),
-          if (diamonds > 0) ...[const SizedBox(width: 8), btn('+$diamonds ELMAS', Icons.diamond_rounded, OkeyXColors.cyan, 'diamonds')],
-        ]),
-      ]),
-    );
-  }
-
+  /// Ödül sunucuda Google doğrulamasından sonra verilir.
   Future<void> _rewardAd(String kind) => _run(() async {
         final out = await _ads.showRewarded(widget.api, rewardKind: kind);
         final code = '${out['code'] ?? ''}';
@@ -1354,12 +1257,12 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text), duration: const Duration(seconds: 2)));
   }
 
-  Widget _card({required double width, required Widget child}) => SizedBox(width: width, child: OkxPanel(radius: 16, padding: const EdgeInsets.all(11), child: child));
+  Widget _card({required double width, required Widget child}) => SizedBox(width: width, child: DecoratedBox(decoration: BoxDecoration(color: Night.panel, borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0x24E7BE70))), child: Padding(padding: const EdgeInsets.all(11), child: child)));
   Widget _title(String text) => Padding(padding: const EdgeInsets.only(bottom: 6), child: _titleWidget(text));
   Widget _titleWidget(String text) => Row(mainAxisSize: MainAxisSize.min, children: [
         Container(width: 4, height: 16, decoration: BoxDecoration(borderRadius: BorderRadius.circular(2), gradient: okxGoldRim)),
         const SizedBox(width: 7),
-        Text(text, style: const TextStyle(fontSize: 12.5, color: Color(0xFFFFE08A), fontWeight: FontWeight.w900, letterSpacing: 1.2)),
+        Text(text, style: const TextStyle(fontSize: 13.5, color: Night.goldText, fontWeight: FontWeight.w800)),
       ]);
   Widget _cosmeticIcon(String category) => Container(width: 36, height: 36, decoration: BoxDecoration(color: OkeyXColors.mint.withValues(alpha: .09), borderRadius: BorderRadius.circular(11)), child: Icon(switch (category) { 'rack' => Icons.horizontal_rule_rounded, 'tiles' => Icons.grid_view_rounded, 'cloth' => Icons.texture_rounded, 'frame' => Icons.crop_square_rounded, 'avatar' => Icons.face_rounded, 'emoji_pack' => Icons.emoji_emotions_rounded, 'sound_pack' => Icons.surround_sound_rounded, 'music_kit' => Icons.library_music_rounded, 'victory_fx' => Icons.celebration_rounded, 'spawn_fx' => Icons.login_rounded, 'title' => Icons.workspace_premium_rounded, _ => Icons.auto_awesome_rounded }, color: OkeyXColors.mint, size: 20));
 
@@ -1386,7 +1289,6 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
   String _categoryName(String category) => switch (category) { 'rack' => 'Istaka', 'tiles' => 'Taş tasarımı', 'cloth' => 'Masa örtüsü', 'frame' => 'Profil çerçevesi', 'avatar' => 'Avatar', 'emoji_pack' => 'Emoji paketi', 'sound_pack' => 'Ses paketi', 'music_kit' => 'Müzik kiti', 'victory_fx' => 'Bitiş efekti', 'spawn_fx' => 'Masa giriş efekti', 'title' => 'Unvan', 'name_color' => 'İsim rengi', 'badge' => 'Rozet', 'chat_fx' => 'Sohbet efekti', _ => category };
   String _compact(int value) => okxShort(value);
 
-  String _moneyMinor(int v) => v <= 0 ? '—' : '₺${(v / 100).toStringAsFixed(2).replaceAll('.', ',')}';
   static int _int(dynamic v) => v is num ? v.toInt() : int.tryParse('$v') ?? 0;
   static Map<String, dynamic> _map(dynamic v) => v is Map ? Map<String, dynamic>.from(v) : <String, dynamic>{};
   static List<dynamic> _list(dynamic v) => v is List ? v : const [];
@@ -1396,7 +1298,7 @@ class _Badge extends StatelessWidget {
   final String text;
   const _Badge(this.text);
   @override
-  Widget build(BuildContext context) => Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3), decoration: BoxDecoration(gradient: purpleGradient, borderRadius: BorderRadius.circular(99), border: Border.all(color: const Color(0xFFFFD86B), width: 1.2)), child: Text(text, style: const TextStyle(fontSize: 10, color: Colors.white, fontWeight: FontWeight.w900)));
+  Widget build(BuildContext context) => Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3), decoration: BoxDecoration(color: const Color(0xFF14284A), borderRadius: BorderRadius.circular(99), border: Border.all(color: Night.gold, width: 1.2)), child: Text(text, style: const TextStyle(fontSize: 10, color: Colors.white, fontWeight: FontWeight.w900)));
 }
 
 /// AdMob yükleme hatasını oyuncuya anlaşılır söyler; destek için kodu da yazar.
