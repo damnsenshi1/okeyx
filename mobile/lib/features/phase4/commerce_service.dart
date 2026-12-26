@@ -13,7 +13,7 @@ class CommerceResult {
 }
 
 class CommerceService {
-  final InAppPurchase _iap = InAppPurchase.instance;
+  late final InAppPurchase _iap = InAppPurchase.instance;
   StreamSubscription<List<PurchaseDetails>>? _subscription;
   final Map<String, ProductDetails> _products = {};
   final Set<String> _consumableProductIds = {};

@@ -10,7 +10,7 @@ import 'package:okeyx_mobile/features/auth/auth_service.dart';
 import 'package:okeyx_mobile/features/auth/login_screen.dart';
 
 Future<void> _loadFonts() async {
-  for (final f in const [('NunitoBlack', 'assets/fonts/NunitoBlack.ttf'), ('Nunito', 'assets/fonts/Nunito-900.ttf')]) {
+  for (final f in const [('NunitoBlack', 'assets/fonts/NunitoBlack.ttf'), ('Nunito', 'assets/fonts/Nunito-800.ttf'), ('Fraunces', 'assets/fonts/Fraunces-700.ttf')]) {
     final loader = FontLoader(f.$1)..addFont(rootBundle.load(f.$2));
     await loader.load();
   }
@@ -24,7 +24,7 @@ Future<void> _loadFonts() async {
 
 void main() {
   final goldens = Platform.environment.containsKey('OKEYX_GOLDENS');
-  for (final (name, size, dpr) in const [('2400x1080', Size(800, 360), 3.0), ('dar_640', Size(640, 300), 2.0)]) {
+  for (final (name, size, dpr) in const [('2400x1080', Size(800, 360), 3.0), ('dar_640', Size(640, 300), 2.0), ('tablet', Size(1024, 768), 1.5)]) {
     testWidgets('giriş ve kayıt $name taşmadan sığar', (tester) async {
       if (goldens) await _loadFonts();
       tester.view.physicalSize = size * dpr;
@@ -38,8 +38,13 @@ void main() {
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
       await tester.pump(const Duration(seconds: 2));
       expect(tester.takeException(), isNull);
+      // Üç giriş yolu da ekranda ve kaydırmadan görünür.
+      for (final label in ['Google ile devam et', 'Misafir olarak oyna', 'E-posta ile giriş']) {
+        final r = tester.getRect(find.text(label));
+        expect(r.top >= 0 && r.bottom <= size.height && r.right <= size.width, isTrue, reason: label);
+      }
       if (goldens) await expectLater(find.byType(LoginScreen), matchesGoldenFile('goldens/giris_ekrani_$name.png'));
-      await tester.tap(find.text('E-POSTA İLE GİR / KAYIT OL'));
+      await tester.tap(find.text('E-posta ile giriş'));
       await tester.pump(const Duration(seconds: 1));
       expect(tester.takeException(), isNull);
       expect(find.text('GİRİŞ YAP'), findsOneWidget);

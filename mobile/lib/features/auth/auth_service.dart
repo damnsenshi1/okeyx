@@ -147,6 +147,23 @@ class AuthService {
     if (AppConfig.hasSupabase) await _client.auth.signOut();
   }
 
+  /// Yeni girişten sonra hesabın diğer cihazlardaki oturumlarını kapatır.
+  Future<void> signOutOtherDevices() async {
+    if (!AppConfig.hasSupabase || _client.auth.currentSession == null) return;
+    try {
+      await _client.auth.signOut(scope: SignOutScope.others);
+    } catch (error) {
+      // Asıl engel oyun sunucusundadır; bu yalnız ek kattır.
+      debugPrint('OKEYX_SIGNOUT_OTHERS_FAIL: $error');
+    }
+  }
+
+  /// Bu cihazın oturumu başka cihaz yüzünden düştü: yalnız burada kapat.
+  Future<void> dropLocalSession() async {
+    LobbyApiClient.clearSessions();
+    if (AppConfig.hasSupabase) await _client.auth.signOut(scope: SignOutScope.local);
+  }
+
   Future<void> deleteAccount() async {
     _requireSupabase();
     final response = await _client.functions.invoke('delete-account');

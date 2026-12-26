@@ -2,6 +2,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../features/table/table_skin.dart';
+
 /// Blender ile işlenmiş iki katlı gerçek ıstaka. Üç katman halinde çizilir:
 /// arka pano → üst sıra taşları → orta dudak → alt sıra taşları → ön dudak.
 /// Böylece taşların alt kenarı ahşap dudakların arkasında kalır ve taşlar
@@ -13,10 +15,14 @@ class RealRackGeometry {
   // kadar, altında ince bir raf çıtası. Taş rafı neredeyse tam doldurur, alt
   // kenarı çıtanın arkasında kalır (rafa oturmuş görünür). Bütün kaplamalarda
   // aynı ölçü; kaplamaların rengi/dokusu değişmez.
-  static const double row0Top = .035, row0Bottom = .488;
-  static const double row1Top = .522, row1Bottom = .972;
+  //
+  // Simetrik sıra (sahibin tasarımı 26.12): taşın üstünde ve altında eşit pay
+  // var, taş çıtanın arkasına girmez, altındaki nokta tam görünür.
+  static const double row0Top = .05, row0Bottom = .455;
+  static const double row1Top = .54, row1Bottom = .945;
+  static const double ledge0 = .488, ledge1 = .972;
   static const double left = .018, right = .982;
-  static const double aspect = 6.4;
+  static const double aspect = 6.05;
   static const double ledgeH = .052;
 }
 
@@ -263,9 +269,11 @@ class RealRack extends StatelessWidget {
           // Pano
           Positioned.fill(child: IgnorePointer(child: _Board(skin: skin))),
           Positioned.fromRect(rect: r0, child: row0),
-          ledge(RealRackGeometry.row0Bottom),
+          ledge(RealRackGeometry.ledge0),
           Positioned.fromRect(rect: r1, child: row1),
-          ledge(RealRackGeometry.row1Bottom),
+          ledge(RealRackGeometry.ledge1),
+          // Altın çerçeve kaplamanın dışında durur; oyuncunun ıstakası değişmez.
+          const Positioned(left: -2.5, top: -2.5, right: -2.5, bottom: -2.5, child: GoldOutline(radius: 14, width: 2)),
         ]);
       });
 }

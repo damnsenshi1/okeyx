@@ -139,7 +139,14 @@ class OkxFelt extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Widget base = photo
+    // Varsayılan masa: koyu zümrüt çuha (sahibin tasarımı 26.12). Diğer
+    // temalar ve mağaza örtüleri kendi görünümünü korur.
+    Widget base = photo && theme == 'green' && tint == null
+        ? const DecoratedBox(
+            decoration: BoxDecoration(color: Color(0xFF06392E), image: DecorationImage(image: _felt, repeat: ImageRepeat.repeat, scale: 1.4, colorFilter: ColorFilter.mode(Color(0xFF82D0EC), BlendMode.modulate))),
+            child: DecoratedBox(decoration: BoxDecoration(gradient: RadialGradient(center: Alignment(0, -.15), radius: 1.1, colors: [Color(0x14000000), Color(0x40000000), Color(0x94000000)], stops: [0, .55, 1]))),
+          )
+        : photo
         ? Stack(fit: StackFit.expand, children: [
             Image.asset('assets/table/felt.webp', fit: BoxFit.cover, filterQuality: FilterQuality.medium, gaplessPlayback: true,
                 errorBuilder: (_, __, ___) => const ColoredBox(color: OkeyXColors.felt)),

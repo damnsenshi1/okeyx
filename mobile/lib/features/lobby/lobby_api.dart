@@ -63,6 +63,10 @@ class LobbyApiClient {
 
   static Future<Map<String, dynamic>>? _bootstrapping;
 
+  /// Hesap başka bir telefonda açıldı: sunucu bu cihazın girişini kalıcı olarak
+  /// geçersiz saydı. AuthGate dinler, oturumu kapatır ve nedenini gösterir.
+  static void Function()? onSessionReplaced;
+
   /// Çıkışta paylaşılan oturumları unut (aynı hesaba tekrar girişte eski jeton kullanılmasın).
   static void clearSessions() => _sharedTokens.clear();
 
@@ -104,11 +108,16 @@ class LobbyApiClient {
     } else {
       final session = Supabase.instance.client.auth.currentSession;
       if (session == null) throw const LobbyApiException('supabase_session_missing');
-      out = await _post(
-        '/api/account/bootstrap-supabase',
-        {'name': profile.displayName, 'avatar_url': profile.avatarUrl, 'device_id': deviceId, 'is_guest': profile.isGuest, 'emulator': await DeviceIdentity.isEmulator()},
-        headers: {'Authorization': 'Bearer ${session.accessToken}'},
-      );
+      try {
+        out = await _post(
+          '/api/account/bootstrap-supabase',
+          {'name': profile.displayName, 'avatar_url': profile.avatarUrl, 'device_id': deviceId, 'is_guest': profile.isGuest, 'emulator': await DeviceIdentity.isEmulator()},
+          headers: {'Authorization': 'Bearer ${session.accessToken}'},
+        );
+      } on LobbyApiException catch (error) {
+        if (error.code.contains('account_session_replaced')) onSessionReplaced?.call();
+        rethrow;
+      }
     }
     final token = '${out['session_token'] ?? ''}';
     if (token.isEmpty) throw const LobbyApiException('account_session_missing');
@@ -168,11 +177,12 @@ class LobbyApiClient {
       // restart even though the Supabase login is still valid. Re-bootstrap
       // transparently instead of breaking Store/Friends/Pass with generic
       // service or FormatException-style errors.
-      // An invalid token means another device has taken over this account.
-      // Do not silently bootstrap again here, otherwise two devices would
-      // repeatedly invalidate each other's sessions.
+      // Anahtar tutmuyorsa karar sunucunundur: hesap başka cihazda açıldıysa
+      // yeniden bağlanma `account_session_replaced` ile reddedilir (iki cihaz
+      // birbirini atamaz); sunucu yalnız yenilendiyse oyuncu kesintisiz sürer.
       if (error.code.contains('invalid_account_token')) {
-        throw const LobbyApiException('account_session_replaced');
+        accountToken = null;
+        return ensureBootstrap();
       }
       if (error.code.contains('account_not_found') || error.code == 'account_session_missing') {
         accountToken = null;

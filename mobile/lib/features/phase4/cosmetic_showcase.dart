@@ -494,7 +494,7 @@ class CosmeticCard3D extends StatelessWidget {
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [rc.withValues(alpha: .26), const Color(0xF0160E3D), const Color(0xF70D0524)],
+          colors: [Color.alphaBlend(rc.withValues(alpha: .20), const Color(0xFF14305A)), const Color(0xF00D2145), const Color(0xF7071630)],
         ),
         border: Border.all(color: rc.withValues(alpha: equipped ? .95 : .5), width: equipped ? 2 : 1.2),
       ),
@@ -581,11 +581,11 @@ class CosmeticCard3D extends StatelessWidget {
                       onPressed: equipped || busy ? null : onEquip,
                       style: FilledButton.styleFrom(backgroundColor: const Color(0xFF1F9E7C), padding: const EdgeInsets.symmetric(horizontal: 6)),
                       icon: Icon(equipped ? Icons.check_circle_rounded : Icons.checkroom_rounded, size: 15),
-                      label: FittedBox(child: Text(equipped ? 'TAKILI' : 'KULLAN', style: const TextStyle(fontWeight: FontWeight.w900))),
+                      label: FittedBox(child: Text(equipped ? 'Takılı' : 'Kullan', style: const TextStyle(fontWeight: FontWeight.w900))),
                     )
                   : FilledButton(
                       onPressed: busy ? null : onBuy,
-                      style: FilledButton.styleFrom(backgroundColor: rc.withValues(alpha: .9), foregroundColor: const Color(0xFF1A0B42), padding: const EdgeInsets.symmetric(horizontal: 6)),
+                      style: FilledButton.styleFrom(backgroundColor: const Color(0xFFE7BE70), foregroundColor: const Color(0xFF231602), padding: const EdgeInsets.symmetric(horizontal: 6)),
                       child: FittedBox(
                         child: Row(mainAxisSize: MainAxisSize.min, children: [
                           Icon(diamonds ? Icons.diamond_rounded : Icons.monetization_on_rounded, size: 14),

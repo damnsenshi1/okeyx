@@ -5,14 +5,13 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../core/app_theme.dart';
 import '../../core/config.dart';
 import '../../core/remote_config.dart';
-import '../../design/okx_assets.dart';
 import '../../widgets/okx_kit.dart';
-import '../../widgets/tile_widget.dart';
 import 'auth_service.dart';
-import '../../widgets/okx_ds.dart';
+import '../../widgets/night_ui.dart';
 
-// Giriş ekranı tasarım dili (madde 22): koyu yeşil + altın OkeyX.
-const _emerald = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF1F8A5B), Color(0xFF0F5E3D)]);
+// Giriş ekranı (sahibin onayladığı tasarım, 26.12.2026): solda Boğaz manzarası
+// ve okey masası, sağda logo ve giriş düğmeleri.
+const _night = Color(0xFF020C1D);
 const _gold = Color(0xFFE6B450);
 const _goldHi = Color(0xFFFFE08A);
 
@@ -100,7 +99,7 @@ class _LoginScreenState extends State<LoginScreen> {
     final controller = TextEditingController(text: _email.text);
     final email = await showDialog<String>(
       context: context,
-      barrierColor: const Color(0xC0000805),
+      barrierColor: const Color(0xC0010714),
       builder: (context) => Dialog(
         backgroundColor: Colors.transparent,
         child: ConstrainedBox(
@@ -109,7 +108,7 @@ class _LoginScreenState extends State<LoginScreen> {
             padding: const EdgeInsets.fromLTRB(18, 16, 18, 14),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(22),
-              gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF103326), Color(0xFF081A13)]),
+              gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF12264A), Color(0xFF07142B)]),
               border: Border.all(color: _gold.withValues(alpha: .7), width: 1.3),
             ),
             child: SingleChildScrollView(
@@ -120,7 +119,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   Text('Parolanı yenile', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: _goldHi)),
                 ]),
                 const SizedBox(height: 6),
-                const Text('Hesabına bağlı e-postayı yaz; yeni parola belirlemen için bağlantı gönderelim.', style: TextStyle(fontSize: 12.5, color: Color(0xFFB9D8C8), fontWeight: FontWeight.w700)),
+                const Text('Hesabına bağlı e-postayı yaz; yeni parola belirlemen için bağlantı gönderelim.', style: TextStyle(fontSize: 12.5, color: Color(0xFFB4C3DA), fontWeight: FontWeight.w700)),
                 const SizedBox(height: 12),
                 TextField(controller: controller, keyboardType: TextInputType.emailAddress, autocorrect: false, autofocus: true, decoration: _dec(Icons.mail_rounded, 'E-posta')),
                 const SizedBox(height: 14),
@@ -146,166 +145,132 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        backgroundColor: OkeyXColors.ink,
-        body: OkxRoom(
-          background: OkxAssetIndex.firstAvailable(const [OkxAssets.authBackground, OkxAssets.lobbyBackground]),
-          dim: .22,
-          child: Stack(children: [
-            const Positioned.fill(child: IgnorePointer(child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.centerLeft, end: Alignment.centerRight, colors: [Color(0x00041A10), Color(0x99041A10), Color(0xE6041A10)], stops: [.25, .55, 1]))))),
-            const Positioned.fill(child: IgnorePointer(child: _FloatingTiles())),
-            // Royal Night: solda lobideki karakter (geniş ekranlarda)
-            Positioned.fill(child: LayoutBuilder(builder: (context, c) {
-              if (!_showCharacter(c)) return const SizedBox.shrink();
-              final h = c.maxHeight * .97;
-              return Stack(children: [Positioned(
-                left: 0,
-                bottom: 0,
-                height: h,
-                width: h * .58,
-                child: IgnorePointer(
-                  child: TweenAnimationBuilder<double>(
-                    tween: Tween(begin: 0, end: 1),
-                    duration: const Duration(milliseconds: 700),
-                    curve: Curves.easeOutCubic,
-                    builder: (context, v, child) => Opacity(opacity: v, child: Transform.translate(offset: Offset(-40 * (1 - v), 0), child: child)),
-                    child: OkxArt(OkxAssets.lobbyCharacter, fit: BoxFit.contain, alignment: Alignment.bottomLeft, placeholder: const SizedBox.shrink()),
+        backgroundColor: _night,
+        body: LayoutBuilder(builder: (context, screen) {
+          final w = screen.maxWidth, h = screen.maxHeight;
+          final wide = w > h * 1.15;
+          // Manzara solda; sağ taraf düğmelere ayrılır. Dar/dik ekranda
+          // manzara üstte kalır, sütun altta durur.
+          final sceneW = wide ? math.max(h * 1.02, w * .54).clamp(0.0, w * .6).toDouble() : w;
+          return Stack(children: [
+            Positioned(left: 0, top: 0, bottom: wide ? 0 : null, width: sceneW, height: wide ? null : h * .52, child: _LoginScene(wide: wide)),
+            // Sütunun arkasında çok hafif sıcak ışık: sağ taraf düz siyah kalmaz.
+            Positioned.fill(
+              child: IgnorePointer(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: RadialGradient(center: Alignment(wide ? .56 : 0, wide ? -.62 : .05), radius: .62, colors: const [Color(0x38D9A04A), Color(0x12D9A04A), Color(0x00000000)], stops: const [0, .5, 1]),
                   ),
                 ),
-              )]);
-            })),
+              ),
+            ),
+            if (_showEmail) const Positioned.fill(child: IgnorePointer(child: ColoredBox(color: Color(0x8C020A18)))),
             SafeArea(
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                final compact = constraints.maxHeight < 460;
-                final wide = constraints.maxWidth >= 640;
-                final withCharacter = _showCharacter(constraints);
-                // E-posta formu kısa (yatay telefon) ekranda: logo küçülür, alanlar iki
-                // sütun olur; böylece klavye kapalıyken kaydırma gerekmez.
-                final twoCol = _showEmail && compact;
-                final hero = twoCol ? const SizedBox.shrink() : _hero(compact || !wide, logoH: withCharacter ? (constraints.maxHeight * .19).clamp(64.0, 130.0) : null);
-                final panel = TweenAnimationBuilder<double>(
-                  tween: Tween(begin: 0, end: 1),
-                  duration: const Duration(milliseconds: 600),
-                  curve: Curves.easeOutCubic,
-                  builder: (context, v, child) => Opacity(opacity: v, child: Transform.translate(offset: Offset(0, 18 * (1 - v)), child: child)),
-                  child: OkxPanel(
-                    radius: 24,
-                    glow: true,
-                    colors: const [Color(0xF2123A2A), Color(0xF2071A12)],
-                    padding: EdgeInsets.fromLTRB(compact ? 16 : 22, compact ? 10 : 16, compact ? 16 : 22, compact ? 12 : 18),
-                    child: AnimatedSwitcher(duration: const Duration(milliseconds: 220), child: _showEmail ? _emailPanel(compact, twoCol: twoCol) : _quickPanel(compact)),
-                  ),
-                );
-                // E-posta formunda klavye açılır: kaydırılabilir. Hızlı girişte içerik her
-                // ekrana sığar (gerekirse orantılı küçülür, hiçbir şey kesilmez).
-                // E-posta formu hep kaydırılabilir kapta (klavye açılınca alan
-                // kaybolmasın); kısa ekranda iki sütun sayesinde klavye kapalıyken sığar.
-                Widget frame(Widget child) => _showEmail
-                    ? SingleChildScrollView(
-                        padding: EdgeInsets.symmetric(horizontal: compact ? 14 : 22, vertical: compact ? 8 : 18),
-                        child: ConstrainedBox(constraints: BoxConstraints(minHeight: constraints.maxHeight - (compact ? 16 : 36)), child: Center(child: child)),
-                      )
-                    : Padding(
-                        padding: EdgeInsets.symmetric(horizontal: compact ? 14 : 22, vertical: compact ? 6 : 14),
-                        child: Center(child: FittedBox(fit: BoxFit.scaleDown, child: SizedBox(width: constraints.maxWidth - (compact ? 28 : 44), child: child))),
-                      );
-                return frame(
-                      ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 1120),
-                        child: twoCol
-                            ? Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 680), child: panel))
-                            : withCharacter
-                            ? Row(children: [
-                                SizedBox(width: constraints.maxHeight * .97 * .5),
-                                Expanded(
-                                  child: Center(
-                                    child: ConstrainedBox(
-                                      constraints: const BoxConstraints(maxWidth: 500),
-                                      child: Column(mainAxisSize: MainAxisSize.min, children: [hero, SizedBox(height: compact ? 4 : 10), panel]),
-                                    ),
-                                  ),
-                                ),
-                              ])
-                            : wide
-                            ? Row(crossAxisAlignment: CrossAxisAlignment.center, children: [Expanded(flex: 50, child: hero), const SizedBox(width: 28), Expanded(flex: 50, child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 500), child: panel))])
-                            : Column(mainAxisAlignment: MainAxisAlignment.center, mainAxisSize: MainAxisSize.min, children: [ConstrainedBox(constraints: const BoxConstraints(maxWidth: 560), child: hero), SizedBox(height: compact ? 10 : 18), ConstrainedBox(constraints: const BoxConstraints(maxWidth: 520), child: panel)]),
-                      ),
-                );
-              },
+              left: false,
+              child: _showEmail ? _emailLayout() : _welcomeLayout(wide: wide, sceneW: sceneW),
+            ),
+          ]);
+        }),
+      );
+
+  Widget _welcomeLayout({required bool wide, required double sceneW}) => Padding(
+        padding: EdgeInsets.only(left: wide ? sceneW : 0),
+        child: Align(
+          alignment: wide ? Alignment.center : const Alignment(0, .8),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
+            // Her ekrana sığar: gerekirse sütunun tamamı orantılı küçülür.
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: SizedBox(width: 310, child: _welcomeColumn()),
             ),
           ),
-          ]),
         ),
       );
 
-  bool _showCharacter(BoxConstraints c) => c.maxWidth >= 640 && c.maxWidth / math.max(1.0, c.maxHeight) > 1.45 && OkxAssetIndex.has(OkxAssets.lobbyCharacter);
-
-  Widget _hero(bool compact, {double? logoH}) {
-    final small = logoH != null;
-    logoH ??= compact ? 170.0 : 250.0;
-    return TweenAnimationBuilder<double>(
-      tween: Tween(begin: 0, end: 1),
-      duration: const Duration(milliseconds: 1100),
-      curve: Curves.elasticOut,
-      builder: (context, v, child) => Opacity(opacity: v.clamp(0, 1), child: Transform.translate(offset: Offset(0, -60 * (1 - v)), child: Transform.scale(scale: .8 + .2 * v, child: child))),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          // Logonun arkasında nefes alan renkli hale.
-          _PulseHalo(
-            size: logoH * 1.15,
-            child: Hero(
-              tag: 'okeyx-brand',
-              child: Image.asset('assets/brand/okeyx_logo.webp', height: logoH, fit: BoxFit.contain, filterQuality: FilterQuality.medium),
-            ),
-          ),
-          if (!small) ...[
-          SizedBox(height: compact ? 6 : 10),
-          ShaderMask(
-            shaderCallback: (r) => const LinearGradient(colors: [Color(0xFFFFE36B), Color(0xFFFF8A3D), Color(0xFFFF4D8D)]).createShader(r),
-            child: Text('Arkadaşlarınla okey keyfi', textAlign: TextAlign.center, style: TextStyle(fontFamily: OkeyXFonts.number, fontSize: compact ? 20 : 27, color: Colors.white, letterSpacing: .3)),
-          ),
-          const SizedBox(height: 6),
-          Text('101 Okey • Klasik Okey • canlı rakipler • sohbet ve hediyeler', textAlign: TextAlign.center, style: TextStyle(color: OkeyXColors.muted, fontSize: compact ? 11 : 12.5, fontWeight: FontWeight.w700)),
-          ],
-          if (!compact && !small) ...[
-            const SizedBox(height: 14),
-            const Wrap(alignment: WrapAlignment.center, spacing: 8, runSpacing: 8, children: [
-              _GlowChip(label: 'SUNUCU DOĞRULAMALI', icon: Icons.verified_rounded, color: Color(0xFF3DF2D0)),
-              _GlowChip(label: '4 KİŞİLİK CANLI MASA', icon: Icons.groups_rounded, color: Color(0xFFFF7AC6)),
-              _GlowChip(label: 'SESLİ SOHBET', icon: Icons.graphic_eq_rounded, color: Color(0xFFFFCB45)),
-            ]),
-          ],
-        ],
-      ),
-    );
-  }
-
-  Widget _quickPanel(bool compact) => Column(
-        key: const ValueKey('quick'),
+  Widget _welcomeColumn() => Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Center(child: OkxRibbon('Hoş Geldin', height: compact ? 36 : 42)),
-          SizedBox(height: compact ? 2 : 6),
-          Row(children: [
-            const Expanded(child: Text('Yerini seç, masaya otur.', style: TextStyle(color: OkeyXColors.muted, fontSize: 12.5, fontWeight: FontWeight.w700))),
-            Text('v${AppConfig.versionName}', style: const TextStyle(color: OkeyXColors.dim, fontSize: 10.5, fontWeight: FontWeight.w700)),
-          ]),
-          if (_busy) ...[
-            const SizedBox(height: 10),
-            Row(children: [const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: OkeyXColors.gold)), const SizedBox(width: 9), Expanded(child: Text(_busyLabel, style: const TextStyle(fontSize: 11.5, color: OkeyXColors.gold, fontWeight: FontWeight.w700)))]),
+          Center(
+            child: DecoratedBox(
+              decoration: BoxDecoration(borderRadius: BorderRadius.circular(30), boxShadow: const [BoxShadow(color: Color(0x40E6B450), blurRadius: 34, spreadRadius: -8)]),
+              child: Hero(tag: 'okeyx-brand', child: Image.asset('assets/brand/okeyx_logo.webp', height: 98, fit: BoxFit.contain, filterQuality: FilterQuality.medium)),
+            ),
+          ),
+          const SizedBox(height: 10),
+          ShaderMask(
+            blendMode: BlendMode.srcIn,
+            shaderCallback: (r) => const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFFF3D2), Color(0xFFE9BE74)]).createShader(r),
+            child: const Text('Masan hazır.', textAlign: TextAlign.center, style: TextStyle(fontFamily: OkeyXFonts.classicSerif, fontWeight: FontWeight.w700, fontSize: 40, height: 1.1, color: Colors.white)),
+          ),
+          const SizedBox(height: 3),
+          const Text('Çayını al, yerine otur.', textAlign: TextAlign.center, style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600, color: Color(0xFFD3D2CC))),
+          const SizedBox(height: 18),
+          if (widget.remoteConfig.googleEnabled) ...[
+            _entryButton(
+              label: 'Google ile devam et',
+              leading: const GoogleMark(size: 25),
+              background: Colors.white,
+              foreground: const Color(0xFF15171C),
+              onTap: () => _run(() => widget.auth.signInWithGoogle(), working: 'Google giriş ekranı açılıyor…'),
+            ),
+            const SizedBox(height: 12),
           ],
-          SizedBox(height: compact ? 10 : 18),
-          if (widget.remoteConfig.googleEnabled)
-            _entryButton(order: 0, compact: compact, textIcon: 'G', label: 'GOOGLE İLE GİR', subtitle: 'Tek dokunuş • ilerlemen hesabında güvende', style: OkxButtonStyle.green, onTap: _busy ? null : () => _run(() => widget.auth.signInWithGoogle(), working: 'Google giriş ekranı açılıyor…')),
-          if (widget.remoteConfig.googleEnabled) SizedBox(height: compact ? 8 : 10),
-          _entryButton(order: 1, compact: compact, icon: Icons.person_rounded, label: 'MİSAFİR OYNA', subtitle: 'Hemen başla, sonra hesabını bağla', style: OkxButtonStyle.brass, onTap: _busy ? null : () => _run(widget.auth.signInAnonymously, working: 'Misafir oturumun hazırlanıyor…')),
+          _entryButton(
+            label: 'Misafir olarak oyna',
+            leading: const Icon(Icons.person_outline_rounded, size: 28, color: Color(0xFFF6D997)),
+            background: const Color(0xB3071328),
+            foreground: const Color(0xFFF9E2AE),
+            border: const Color(0xFFDDB464),
+            onTap: () => _run(widget.auth.signInAnonymously, working: 'Misafir oturumun hazırlanıyor…'),
+          ),
+          if (_busy) ...[
+            const SizedBox(height: 12),
+            Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: _gold)),
+              const SizedBox(width: 9),
+              Flexible(child: Text(_busyLabel, style: const TextStyle(fontSize: 13, color: _goldHi, fontWeight: FontWeight.w700))),
+            ]),
+          ],
           if (_message.isNotEmpty) ...[const SizedBox(height: 10), _messageView()],
-          SizedBox(height: compact ? 8 : 10),
-          _entryButton(order: 2, compact: compact, icon: Icons.mail_rounded, label: 'E-POSTA İLE GİR / KAYIT OL', subtitle: 'Hesabın varsa giriş yap, yoksa yeni hesap aç', style: OkxButtonStyle.purple, onTap: _busy ? null : () => setState(() { _showEmail = true; _message = ''; })),
+          const SizedBox(height: 2),
+          Center(
+            child: TextButton(
+              onPressed: _busy ? null : () => setState(() { _showEmail = true; _message = ''; }),
+              child: const Text('E-posta ile giriş', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: Color(0xFFEFE8D6), decoration: TextDecoration.underline, decorationColor: Color(0xFFBDB6A4))),
+            ),
+          ),
         ],
       );
+
+  /// E-posta formu: klavye açılınca kaydırılır; kısa ekranda iki sütun olur ve
+  /// klavye kapalıyken kaydırmadan sığar.
+  Widget _emailLayout() => LayoutBuilder(builder: (context, c) {
+        final compact = c.maxHeight < 460;
+        final pad = compact ? 8.0 : 18.0;
+        return SingleChildScrollView(
+          padding: EdgeInsets.symmetric(horizontal: compact ? 14 : 22, vertical: pad),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: math.max(0, c.maxHeight - pad * 2)),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: compact ? 680 : 500),
+                child: Container(
+                  padding: EdgeInsets.fromLTRB(compact ? 16 : 22, compact ? 10 : 16, compact ? 16 : 22, compact ? 12 : 18),
+                  decoration: BoxDecoration(
+                    color: const Color(0xF2091934),
+                    borderRadius: BorderRadius.circular(22),
+                    border: Border.all(color: const Color(0x66E7BE70)),
+                    boxShadow: const [BoxShadow(color: Color(0x99000000), blurRadius: 28, offset: Offset(0, 12))],
+                  ),
+                  child: _emailPanel(compact, twoCol: compact),
+                ),
+              ),
+            ),
+          ),
+        );
+      });
 
   Widget _emailPanel(bool compact, {bool twoCol = false}) => Form(
         key: _formKey,
@@ -376,7 +341,7 @@ class _LoginScreenState extends State<LoginScreen> {
         isDense: true,
         filled: true,
         fillColor: const Color(0x33000000),
-        labelStyle: const TextStyle(color: Color(0xFFB9D8C8), fontWeight: FontWeight.w700),
+        labelStyle: const TextStyle(color: Color(0xFFB4C3DA), fontWeight: FontWeight.w700),
         enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: _gold.withValues(alpha: .35))),
         focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: _goldHi, width: 1.6)),
         errorBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: OkeyXColors.danger)),
@@ -425,80 +390,36 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Widget _entryButton({
-    int order = 0,
-    bool compact = false,
-    IconData? icon,
-    String? textIcon,
     required String label,
-    required String subtitle,
-    required OkxButtonStyle style,
-    required VoidCallback? onTap,
-  }) {
-    final dark = style == OkxButtonStyle.brass;
-    final google = style == OkxButtonStyle.green;
-    final fg = google ? const Color(0xFF0B2A1C) : (dark ? okxTextDark : Colors.white);
-    // Royal Night: altın metal çerçeveli, parlak dolgulu giriş düğmeleri.
-    final fill = google
-        ? const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFFFFFF), Color(0xFFEDE7F6)])
-        : dark
-            ? brassGradient
-            : _emerald;
-    // Düğmeler sırayla sağdan kayarak gelir.
-    return TweenAnimationBuilder<double>(
-      tween: Tween(begin: 0, end: 1),
-      duration: Duration(milliseconds: 520 + order * 140),
-      curve: Interval((order * 140) / (520 + order * 140), 1, curve: Curves.easeOutBack),
-      builder: (context, v, child) => Opacity(opacity: v.clamp(0.0, 1.0), child: Transform.translate(offset: Offset(60 * (1 - v), 0), child: child)),
-      child: Opacity(
-      opacity: onTap == null ? .55 : 1,
-      child: GestureDetector(
-        onTap: onTap,
-        child: Container(
-          height: compact ? 50 : 58,
-          padding: const EdgeInsets.all(2),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(18),
-            gradient: okxGoldRim,
-            boxShadow: [
-              BoxShadow(color: dark ? const Color(0xFF7A5414) : google ? const Color(0xFF6A5A90) : const Color(0xFF063A25), offset: const Offset(0, 3)),
-              const BoxShadow(color: Color(0x80000000), blurRadius: 14, offset: Offset(0, 7)),
-            ],
-          ),
-          child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14),
-          decoration: BoxDecoration(borderRadius: BorderRadius.circular(16), gradient: fill),
-          child: Row(
-            children: [
-              SizedBox(
-                width: 30,
-                child: textIcon != null
-                    ? ShaderMask(
-                        shaderCallback: (r) => const SweepGradient(colors: [Color(0xFF4285F4), Color(0xFF34A853), Color(0xFFFBBC05), Color(0xFFEA4335), Color(0xFF4285F4)]).createShader(r),
-                        child: Text(textIcon, textAlign: TextAlign.center, style: const TextStyle(fontFamily: OkeyXFonts.number, fontSize: 22, color: Colors.white)),
-                      )
-                    : Icon(icon, color: fg, size: 23),
+    required Widget leading,
+    required Color background,
+    required Color foreground,
+    required VoidCallback onTap,
+    Color? border,
+  }) =>
+      Semantics(
+        button: true,
+        child: AnimatedOpacity(
+          duration: const Duration(milliseconds: 150),
+          opacity: _busy ? .55 : 1,
+          child: Material(
+            color: background,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: border == null ? BorderSide.none : BorderSide(color: border, width: 1.6)),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: _busy ? null : onTap,
+              child: SizedBox(
+                height: 54,
+                child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                  SizedBox(width: 30, child: Center(child: leading)),
+                  const SizedBox(width: 14),
+                  Flexible(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: foreground))),
+                ]),
               ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: fg, fontSize: 13.5, fontWeight: FontWeight.w900, letterSpacing: .4, shadows: google || dark ? null : const [Shadow(color: Color(0x99000000), blurRadius: 2, offset: Offset(0, 1))])),
-                    const SizedBox(height: 2),
-                    Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: fg.withValues(alpha: .78), fontSize: 10.5, fontWeight: FontWeight.w700)),
-                  ],
-                ),
-              ),
-              Icon(Icons.arrow_forward_rounded, size: 18, color: fg.withValues(alpha: .8)),
-            ],
-          ),
+            ),
           ),
         ),
-      ),
-      ),
-    );
-  }
+      );
 
   Widget _link(String label, String page) => GestureDetector(
         onTap: () => launchUrl(Uri.parse('${AppConfig.legalBaseUrl}$page'), mode: LaunchMode.externalApplication),
@@ -538,7 +459,7 @@ class _LoginScreenState extends State<LoginScreen> {
           child: Text(
             label,
             textAlign: TextAlign.center,
-            style: TextStyle(color: selected ? const Color(0xFF2A1A05) : const Color(0xFFB9D8C8), fontWeight: FontWeight.w900, fontSize: 13, letterSpacing: .6),
+            style: TextStyle(color: selected ? const Color(0xFF2A1A05) : const Color(0xFFB4C3DA), fontWeight: FontWeight.w900, fontSize: 13, letterSpacing: .6),
           ),
         ),
       );
@@ -562,138 +483,25 @@ class _LoginScreenState extends State<LoginScreen> {
 }
 
 
-class _GlowChip extends StatelessWidget {
-  const _GlowChip({required this.label, required this.icon, required this.color});
-  final String label;
-  final IconData icon;
-  final Color color;
-  @override
-  Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(999),
-          color: color.withValues(alpha: .12),
-          border: Border.all(color: color.withValues(alpha: .55)),
-          boxShadow: [BoxShadow(color: color.withValues(alpha: .25), blurRadius: 12)],
-        ),
-        child: Row(mainAxisSize: MainAxisSize.min, children: [
-          Icon(icon, size: 14, color: color),
-          const SizedBox(width: 6),
-          Text(label, style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, letterSpacing: .8, color: color)),
-        ]),
-      );
-}
-
-/// Logonun arkasında yavaşça büyüyüp küçülen renkli ışık halesi.
-class _PulseHalo extends StatefulWidget {
-  const _PulseHalo({required this.child, required this.size});
-  final Widget child;
-  final double size;
-  @override
-  State<_PulseHalo> createState() => _PulseHaloState();
-}
-
-class _PulseHaloState extends State<_PulseHalo> with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 2600))..repeat(reverse: true);
-  @override
-  void dispose() {
-    _c.dispose();
-    super.dispose();
-  }
+/// Giriş manzarası: sağ kenarı gece rengine yumuşakça erir.
+class _LoginScene extends StatelessWidget {
+  const _LoginScene({required this.wide});
+  final bool wide;
 
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    // Telefonda "animasyonları kaldır" açıksa süs animasyonlarını durdur.
-    if (MediaQuery.of(context).disableAnimations) {
-      _c.stop();
-    } else if (!_c.isAnimating) {
-      _c.repeat(reverse: _c.duration!.inMilliseconds == 2600);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) => RepaintBoundary(child: _paintIsolated(context));
-
-  // Sürekli oynayan animasyon kendi katmanında çizilir: her karede
-  // bütün ekran değil yalnız bu parça boyanır (kasma/geç dokunma).
-  Widget _paintIsolated(BuildContext context) => AnimatedBuilder(
-        animation: _c,
-        child: widget.child,
-        builder: (context, child) {
-          final t = Curves.easeInOut.transform(_c.value);
-          return Stack(alignment: Alignment.center, children: [
-            Container(
-              width: widget.size * (.78 + .12 * t),
-              height: widget.size * (.78 + .12 * t),
-              decoration: BoxDecoration(shape: BoxShape.circle, gradient: RadialGradient(colors: [const Color(0xFFFF4D8D).withValues(alpha: .38 + .12 * t), const Color(0xFF6ABC95).withValues(alpha: .18), const Color(0x00000000)], stops: const [0, .55, 1])),
+  Widget build(BuildContext context) => RepaintBoundary(
+        child: Stack(fit: StackFit.expand, children: [
+          Image.asset('assets/okx/backgrounds/login_scene.webp', fit: BoxFit.cover, alignment: wide ? const Alignment(-1, .45) : Alignment.center, filterQuality: FilterQuality.medium, errorBuilder: (_, __, ___) => const SizedBox.shrink()),
+          DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: wide ? Alignment.centerLeft : Alignment.topCenter,
+                end: wide ? Alignment.centerRight : Alignment.bottomCenter,
+                colors: const [Color(0x00020C1D), _night],
+                stops: const [.8, 1],
+              ),
             ),
-            Transform.translate(offset: Offset(0, -4 * t), child: child),
-          ]);
-        },
-      );
-}
-
-/// Arka planda yavaşça süzülen okey taşları.
-class _FloatingTiles extends StatefulWidget {
-  const _FloatingTiles();
-  @override
-  State<_FloatingTiles> createState() => _FloatingTilesState();
-}
-
-class _FloatingTilesState extends State<_FloatingTiles> with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(seconds: 14))..repeat();
-  static const _tiles = [
-    (0.06, 0.18, 7, 0, -.3, 44.0),
-    (0.90, 0.12, 13, 1, .25, 38.0),
-    (0.14, 0.80, 1, 2, .35, 36.0),
-    (0.84, 0.78, 9, 3, -.2, 46.0),
-    (0.48, 0.06, 4, 1, .12, 30.0),
-    (0.56, 0.92, 11, 0, -.15, 32.0),
-  ];
-  @override
-  void dispose() {
-    _c.dispose();
-    super.dispose();
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    // Telefonda "animasyonları kaldır" açıksa süs animasyonlarını durdur.
-    if (MediaQuery.of(context).disableAnimations) {
-      _c.stop();
-    } else if (!_c.isAnimating) {
-      _c.repeat(reverse: _c.duration!.inMilliseconds == 2600);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) => RepaintBoundary(child: _paintIsolated(context));
-
-  // Sürekli oynayan animasyon kendi katmanında çizilir: her karede
-  // bütün ekran değil yalnız bu parça boyanır (kasma/geç dokunma).
-  Widget _paintIsolated(BuildContext context) => LayoutBuilder(
-        builder: (context, box) => AnimatedBuilder(
-          animation: _c,
-          builder: (context, _) => Stack(children: [
-            for (var i = 0; i < _tiles.length; i++)
-              Builder(builder: (context) {
-                final t = _tiles[i];
-                final phase = _c.value * 2 * math.pi + i;
-                return Positioned(
-                  left: t.$1 * box.maxWidth - t.$6 / 2,
-                  top: t.$2 * box.maxHeight + math.sin(phase) * 12,
-                  child: Opacity(
-                    opacity: .55,
-                    child: Transform.rotate(
-                      angle: t.$5 + math.sin(phase * .7) * .12,
-                      child: SizedBox(width: t.$6, height: t.$6 * 1.42, child: TileWidget(tile: GameTile(id: 'f$i', number: t.$3, colorIndex: t.$4))),
-                    ),
-                  ),
-                );
-              }),
-          ]),
-        ),
+          ),
+        ]),
       );
 }

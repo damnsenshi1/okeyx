@@ -557,6 +557,29 @@ class AccountStore:
             tmp.write_text(json.dumps(self._data,ensure_ascii=False,separators=(',',':')),encoding='utf-8')
             tmp.replace(self.path)
 
+    RETIRED_LOGINS_KEEP=20
+
+    def claim_login(self,player_id:str,login_id:str|None)->str:
+        """Tek cihaz kuralı (sahip isteği 26.12.2026): hesaba en son hangi
+        cihazdan GİRİŞ yapıldıysa yalnız o açık kalır. login_id, Supabase'in her
+        girişte ürettiği oturum kimliğidir (uygulama kapanıp açılınca değişmez).
+        Dönen: 'same' | 'new' (eski cihaz düştü) | 'retired' (bu cihaz eskisi)."""
+        login_id=str(login_id or '')
+        if not login_id:return 'same'
+        with self._lock:
+            a=self._data.get('accounts',{}).get(player_id)
+            if not a:return 'same'
+            retired=a.setdefault('retired_logins',[])
+            if login_id in retired:return 'retired'
+            current=str(a.get('login_id') or '')
+            if current==login_id:return 'same'
+            a['login_id']=login_id
+            if not current:
+                self._save();return 'same'
+            retired.append(current);del retired[:-self.RETIRED_LOGINS_KEEP]
+            self._save()
+            return 'new'
+
     def rotate_session(self,player_id:str)->dict|None:
         """Invalidate every older app session and issue one fresh account token."""
         with self._lock:

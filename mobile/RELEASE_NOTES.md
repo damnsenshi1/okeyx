@@ -1,7 +1,7 @@
-OKEYX 1.1.42 (build 396)
+OKEYX 1.1.43 (build 397)
 
-• Mücevherli taşlar yenilendi: altın kenarlı parlak rakamlar, siyahlar artık net.
-• Masa örtüleri yüksek çözünürlükte ve masaya tam oturuyor.
-• Açılışta ekrana dokununca oyunun donması düzeltildi.
-• Klasik Okey kartının kesik kenarı düzeltildi.
-• Reklam bulunamazsa otomatik yeniden deneniyor.
+• Giriş, masa, mağaza, profil, ayarlar ve masa kurma ekranları yenilendi.
+• Arkadaşınla aynı anda hızlı eşleşmeye basınca ayrı masalara düşme düzeltildi.
+• Hesabın aynı anda tek telefonda açık: yeni telefonda girince eskisi çıkış yapar.
+• Masada taşlar ve atılan taşlar simetrik diziliyor.
+• Şifreli masa artık şifre yazılmadan kurulmuyor.
