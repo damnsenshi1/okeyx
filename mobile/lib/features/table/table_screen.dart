@@ -284,6 +284,16 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
   }
 
   @override
+  void didUpdateWidget(covariant TableScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Yalnız görsel testler: yeni örnek durum, sunucudan gelmiş gibi işlenir.
+    final debugState = widget.debugState;
+    if (debugState != null && !identical(debugState, oldWidget.debugState)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _receiveState(debugState));
+    }
+  }
+
+  @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
@@ -2862,17 +2872,6 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     };
   }
 
-  Offset _fxPileAnchor(int seat) {
-    final relative = (seat - _viewerSeat + 4) % 4;
-    return switch (relative) {
-      // Kendi yığınımız _positionedDiscard(cx: 862, cy: 262) ile aynı yerde
-      // (eskiden .866/.644 kalmıştı: uçuş yığının sağına inip iz bırakıyordu).
-      0 => const Offset(.862, 262 / 450),
-      1 => const Offset(.923, .231),
-      2 => const Offset(.127, .231),
-      _ => const Offset(.188, .60),
-    };
-  }
   Future<void> _initTableAudio() async {
     // Lobby music never leaks into the table. Table ambience and radio are
     // explicit, independently controllable table audio sources.
@@ -3102,51 +3101,29 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     return round * 4 * _dealStepMs + _dealFlightMs;
   }
 
-  void _fxOnTableEvent(String type, int seat, Map<String, dynamic> next) {
-    if (_reducedMotion || widget.preferences.dataSaverEnabled) return;
-    if (_state['started'] != true || _viewerSeat < 0) return;
-    const stock = Offset(.815, .22);
-    switch (type) {
-      case 'draw_stock':
-        _fx.flyTileFrac(
-          tile: const GameTile(id: 'fx-back', number: 1, colorIndex: 2, faceDown: true),
-          from: stock,
-          to: _fxSeatAnchor(seat),
-          puffOnLand: false,
-          duration: const Duration(milliseconds: 420),
-        );
-        break;
-      case 'take_left':
-        final leftSeat = (seat + 3) % 4;
-        final taken = _map(_map(_state['discards'])['$leftSeat']);
-        if (taken.isEmpty) return;
-        _fx.flyTileFrac(
-          tile: _tile(taken),
-          skinId: _tileSkinForSeat(leftSeat),
-          from: _fxPileAnchor(leftSeat),
-          to: _fxSeatAnchor(seat),
-          puffOnLand: false,
-          duration: const Duration(milliseconds: 420),
-        );
-        break;
-      case 'discard':
-      case 'useful_discard':
-      case 'okey_discard':
-      case 'duz_okey':
-        final latest = _map(_map(next['discards'])['$seat']);
-        if (latest.isEmpty) return;
-        // Kendi atışımız: taş zaten _discardTile içinde ıstakadan gerçek
-        // yığına uçuyor. İkinci bir uçuş (yanlış yere inip "iz" bırakan) yok.
-        if (seat == _viewerSeat) return;
-        _fx.flyTileFrac(
-          tile: _tile({...latest, 'face_down': false}),
-          skinId: _tileSkinForSeat(seat),
-          from: _fxSeatAnchor(seat),
-          to: _fxPileAnchor(seat),
-          puffOnLand: true,
-        );
-        break;
+  /// Rakip taş çekince / soldan alınca taş o oyuncuya süzülür. Yerler ekrandaki
+  /// gerçek öğelerden ölçülür: sabit oran yazılınca düzen değiştiğinde taş eski
+  /// yere inip "iz" bırakıyordu (sahip bildirimi 26.12.2026).
+  /// Atılan taşın uçuşu yalnız _queueStateFlights'ta, bizim hamlelerimizinki
+  /// kendi işlevlerinde; ikinci bir uçuş başlatılmaz.
+  void _fxOnTableEvent(String type, int seat) {
+    if (_reducedFx || _state['started'] != true || _viewerSeat < 0 || seat == _viewerSeat) return;
+    if (const {'discard', 'useful_discard', 'okey_discard', 'duz_okey'}.contains(type)) {
+      if (_vibrationEnabled) unawaited(HapticFeedback.selectionClick());
+      return;
     }
+    if (type != 'draw_stock' && type != 'take_left') return;
+    final leftSeat = (seat + 3) % 4;
+    final left = type == 'take_left';
+    final taken = left ? _map(_map(_state['discards'])['$leftSeat']) : const <String, dynamic>{};
+    if (left && taken.isEmpty) return;
+    final deck = _fxRect(_deckKey);
+    final from = left ? _discardTileRect(leftSeat) : (deck == null ? null : Rect.fromLTWH(deck.left, deck.top, deck.width, deck.width * 1.45));
+    final avatarKey = _avatarKeys[seat];
+    final avatar = avatarKey == null ? null : _fxRect(avatarKey);
+    if (from == null || avatar == null) return;
+    final to = Rect.fromCenter(center: avatar.center, width: from.width * .7, height: from.height * .7);
+    _fly(from, to, tile: left ? taken : null, faceDown: !left, ms: 340, arc: 16, fadeOut: true, skinId: left ? _tileSkinForSeat(leftSeat) : null);
   }
 
   void _receiveState(Map<String, dynamic> value) {
@@ -3297,7 +3274,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       // Local actions already play instantly on touch. Server events add the
       // corresponding physical table sound for the other three players so a
       // multiplayer table never feels silent.
-      try { _fxOnTableEvent(_eventType, eventSeat, value); } catch (_) {}
+      try { _fxOnTableEvent(_eventType, eventSeat); } catch (_) {}
       if (eventSeat != _viewerSeat) {
         switch (_eventType) {
           case 'draw_stock':
@@ -5589,8 +5566,8 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     return Rect.fromLTWH(r.left + 6, r.top + 6, tw, tw * 1.45);
   }
 
-  _TileFlight _fly(Rect from, Rect to, {Map<String, dynamic>? tile, bool faceDown = false, int ms = 300, double arc = 0, double endScale = 1, bool fadeOut = false, int delayMs = 0, bool hold = false, String? waitDiscardId, bool hand = false}) {
-    final fl = _TileFlight(id: ++_flightSeq, from: from, to: to, tile: tile, faceDown: faceDown, ms: ms, arc: arc, endScale: endScale, fadeOut: fadeOut, delayMs: delayMs, hold: hold, waitDiscardId: waitDiscardId, hand: hand);
+  _TileFlight _fly(Rect from, Rect to, {Map<String, dynamic>? tile, bool faceDown = false, int ms = 300, double arc = 0, double endScale = 1, bool fadeOut = false, int delayMs = 0, bool hold = false, String? waitDiscardId, bool hand = false, String? skinId}) {
+    final fl = _TileFlight(id: ++_flightSeq, from: from, to: to, tile: tile, faceDown: faceDown, ms: ms, arc: arc, endScale: endScale, fadeOut: fadeOut, delayMs: delayMs, hold: hold, waitDiscardId: waitDiscardId, hand: hand, skinId: skinId);
     setState(() => _flights.add(fl));
     if (hold) {
       // Güvenlik: sunucu hiç cevap vermezse uçuş ekranda takılı kalmasın.
@@ -5633,7 +5610,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
                 final opacity = fl.fadeOut ? (1 - ((e - .65) / .35).clamp(0.0, 1.0)) : 1.0;
                 final face = !fl.faceDown && fl.tile != null;
                 final child = face
-                    ? TileWidget(tile: _tile({...fl.tile!, 'useful': false, 'face_down': false}), skinId: _viewerTileSkin, bigNumber: _bigNumbers)
+                    ? TileWidget(tile: _tile({...fl.tile!, 'useful': false, 'face_down': false}), skinId: fl.skinId ?? _viewerTileSkin, bigNumber: _bigNumbers)
                     : const TileWidget(tile: GameTile(id: 'fly-back', number: 1, colorIndex: 2, faceDown: true));
                 return Positioned(
                   left: r.left,
@@ -5770,7 +5747,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
           return;
         }
         final from = Rect.fromCenter(center: av.center, width: to.width * .8, height: to.height * .8);
-        final fl = _fly(from, to, tile: tile, ms: 200, arc: 16);
+        final fl = _fly(from, to, tile: tile, ms: 200, arc: 16, skinId: _tileSkinForSeat(seat));
         fl.onLand = () {
           if (mounted && _incomingDiscard[seat] == id) setState(() => _incomingDiscard.remove(seat));
         };
@@ -5956,7 +5933,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       final from = _discardTileRect(leftSeat);
       final to = _rackTileRect(landSlot);
       if (from != null && to != null) {
-        fl = _fly(from, to, tile: leftTop, ms: 200, arc: 18, hold: true);
+        fl = _fly(from, to, tile: leftTop, ms: 200, arc: 18, hold: true, skinId: _tileSkinForSeat(leftSeat));
         setState(() => _incomingDiscard[leftSeat] = '__taken__${leftTop['id']}');
       }
     }
@@ -12105,7 +12082,10 @@ class _TileFlight {
     this.hold = false,
     this.waitDiscardId,
     this.hand = false,
+    this.skinId,
   });
+  /// Taşın sahibinin kaplaması; boşsa bizimki.
+  final String? skinId;
   final int id;
   final Rect from, to;
   final Map<String, dynamic>? tile;
