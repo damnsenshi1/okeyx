@@ -1,7 +1,5 @@
-OKEYX 1.1.43 (build 397)
+OKEYX 1.1.44 (build 398)
 
-• Giriş, masa, mağaza, profil, ayarlar ve masa kurma ekranları yenilendi.
-• Arkadaşınla aynı anda hızlı eşleşmeye basınca ayrı masalara düşme düzeltildi.
-• Hesabın aynı anda tek telefonda açık: yeni telefonda girince eskisi çıkış yapar.
-• Masada taşlar ve atılan taşlar simetrik diziliyor.
-• Şifreli masa artık şifre yazılmadan kurulmuyor.
+• Atılan taşın eski yerinde kısa süre iz bırakması düzeltildi.
+• Desteden çekilen ve soldan alınan taşlar doğru yerden doğru oyuncuya uçuyor.
+• Rakibin taşı uçarken de kendi kaplamasıyla görünüyor.
