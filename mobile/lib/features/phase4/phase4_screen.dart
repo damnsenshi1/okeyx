@@ -362,7 +362,7 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
           Text(unit ?? '', style: const TextStyle(fontSize: 12.5, height: 1.2, fontWeight: FontWeight.w600, color: Night.muted)),
         ] else ...[
           FittedBox(fit: BoxFit.scaleDown, child: Text('${product['title'] ?? ''}', maxLines: 1, style: const TextStyle(fontSize: 13, height: 1.2, fontWeight: FontWeight.w800, color: Night.text))),
-          for (final line in [_grantText(product), if (note != null) note])
+          for (final line in [..._grantLines(product), if (note != null) note])
             FittedBox(fit: BoxFit.scaleDown, child: Text(line, maxLines: 1, style: const TextStyle(fontSize: 11.5, height: 1.25, fontWeight: FontWeight.w600, color: Night.muted))),
         ],
         const SizedBox(height: 7),
@@ -1268,6 +1268,12 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
         Text(text, style: const TextStyle(fontSize: 13.5, color: Night.goldText, fontWeight: FontWeight.w800)),
       ]);
   Widget _cosmeticIcon(String category) => Container(width: 36, height: 36, decoration: BoxDecoration(color: OkeyXColors.mint.withValues(alpha: .09), borderRadius: BorderRadius.circular(11)), child: Icon(switch (category) { 'rack' => Icons.horizontal_rule_rounded, 'tiles' => Icons.grid_view_rounded, 'cloth' => Icons.texture_rounded, 'frame' => Icons.crop_square_rounded, 'avatar' => Icons.face_rounded, 'emoji_pack' => Icons.emoji_emotions_rounded, 'sound_pack' => Icons.surround_sound_rounded, 'music_kit' => Icons.library_music_rounded, 'victory_fx' => Icons.celebration_rounded, 'spawn_fx' => Icons.login_rounded, 'title' => Icons.workspace_premium_rounded, _ => Icons.auto_awesome_rounded }, color: OkeyXColors.mint, size: 20));
+
+  /// Uzun içerik küçülüp okunmaz olmasın: iki satıra bölünür.
+  List<String> _grantLines(Map<String, dynamic> p) {
+    final bits = _grantText(p).split(' • ');
+    return bits.length < 3 ? [bits.join(' • ')] : [bits.first, bits.skip(1).join(' • ')];
+  }
 
   String _grantText(Map<String, dynamic> p) {
     final bits = <String>[];
