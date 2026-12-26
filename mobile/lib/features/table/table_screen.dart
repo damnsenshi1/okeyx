@@ -33,6 +33,7 @@ import 'game_api.dart';
 import 'gift_fx.dart';
 import 'gift_reaction.dart';
 import 'table_extras.dart';
+import 'table_skin.dart';
 import 'series_score.dart';
 import 'table_fx.dart';
 import 'match_intro.dart';
@@ -57,6 +58,10 @@ class TableScreen extends StatefulWidget {
   final String? autoBotLevel;
   final bool autoStart;
 
+  /// Yalnız görsel test: sunucuya bağlanmadan bu masa durumunu çizer.
+  @visibleForTesting
+  final Map<String, dynamic>? debugState;
+
   const TableScreen({
     super.key,
     required this.profile,
@@ -66,6 +71,7 @@ class TableScreen extends StatefulWidget {
     this.onPreferencesChanged,
     this.autoBotLevel,
     this.autoStart = false,
+    this.debugState,
   });
 
   @override
@@ -579,7 +585,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
           final f = _Frame(constraints.maxWidth, constraints.maxHeight);
           // Istakanın üst kenarı (Okey Plus oranında daha alçak ıstaka): açılış
           // çubuğu hemen üstüne iner, seri/çift alanları açılan yer kadar uzar.
-          final rackTopY = f.h - f.y(5) - (f.w - 2 * _rackInset(f)) / RealRackGeometry.aspect;
+          final rackTopY = f.h - f.y(12) - (f.w - 2 * _rackInset(f)) / RealRackGeometry.aspect;
           final openBarTop = math.max(f.y(245), rackTopY - f.y(51));
           final zoneH = math.max(f.y(180), openBarTop - f.y(65));
           final phase = '${_state['phase']}';
@@ -592,9 +598,10 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
             clipBehavior: Clip.none,
             children: [
               Positioned.fill(child: RepaintBoundary(child: OkxFelt(theme: _feltTheme, photo: true))),
+              Positioned.fill(child: TableWoodEdge(thickness: f.s(6.5), radius: f.s(22))),
               // Üst çubuk
               // Üst bilgi şeridi karşıdaki oyuncunun avatarına binmesin: genişlik sınırlı, gerekirse küçülür.
-              Positioned(left: f.x(12), top: f.y(10), child: ConstrainedBox(constraints: BoxConstraints(maxWidth: f.x(330)), child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: _stakeHud(f)))),
+              Positioned(left: f.x(24), top: f.y(15), child: ConstrainedBox(constraints: BoxConstraints(maxWidth: f.x(322)), child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: _stakeHud(f)))),
               // Turbo: masaya yeni işlenen her yıldızlı taş için bir yıldız,
               // seri alanından çarpana uçar ve ×N rozeti büyüyerek güncellenir.
               if (_turboFxSeq > 0)
@@ -628,8 +635,8 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
                   },
                 ),
               Positioned(
-                right: f.x(12),
-                top: f.y(10),
+                right: f.x(22),
+                top: f.y(14),
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
                   _roundIcon(Icons.card_giftcard_rounded, _state['gifts_enabled'] == false ? null : () => unawaited(_openGiftPicker()), f, color: const Color(0xFFFFC75A)),
                   SizedBox(width: gap),
@@ -692,12 +699,12 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
                 ),
               // Istaka: 101 Plus düzeni — neredeyse tam genişlik, düz önden.
               // Istaka boyutu ayarı: küçük / normal / büyük (taşlar ıstakayla büyür).
-              Positioned(left: _rackInset(f), right: _rackInset(f), bottom: f.y(5), child: RepaintBoundary(child: AspectRatio(aspectRatio: RealRackGeometry.aspect, child: ValueListenableBuilder<int>(valueListenable: _rackTick, builder: (_, __, ___) => _rack(f.k < .8))))),
+              Positioned(left: _rackInset(f), right: _rackInset(f), bottom: f.y(12), child: RepaintBoundary(child: AspectRatio(aspectRatio: RealRackGeometry.aspect, child: ValueListenableBuilder<int>(valueListenable: _rackTick, builder: (_, __, ___) => _rack(f.k < .8))))),
               // Sıra sendeyken ıstakanın çevresinde sarı neon LED (ayrı katman).
               Positioned(
                 left: _rackInset(f),
                 right: _rackInset(f),
-                bottom: f.y(5),
+                bottom: f.y(12),
                 child: IgnorePointer(
                   child: AspectRatio(
                     aspectRatio: RealRackGeometry.aspect,
@@ -708,20 +715,20 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
                 ),
               ),
               // Sol sütun: ben (avatar + altın) ve ÇİFT DİZ
-              Positioned(left: f.x(6), top: f.y(292), width: f.x(86), child: _meCompact(f)),
+              Positioned(left: f.x(13), top: f.y(286), width: f.x(86), child: _meCompact(f)),
               // Yardımsız masada otomatik dizme düğmeleri yoktur (101 ve Klasik).
               if (_assisted)
               Positioned(
-                left: f.x(6),
-                bottom: f.y(6),
+                left: f.x(13),
+                bottom: f.y(13),
                 width: _sideButtonWidth(f),
                 height: f.y(76),
                 child: _tallButton('ÇİFT', 'DİZ', Icons.copy_all_rounded, started ? () => _sortRackLocal(false) : null, f),
               ),
               // Sağ sütun: mikrofon + emoji ve SERİ DİZ
               Positioned(
-                right: f.x(6),
-                top: f.y(296),
+                right: f.x(13),
+                top: f.y(290),
                 width: f.x(86),
                 child: Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
                   _voiceButton(f),
@@ -730,8 +737,8 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
               ),
               if (_assisted)
               Positioned(
-                right: f.x(6),
-                bottom: f.y(6),
+                right: f.x(13),
+                bottom: f.y(13),
                 width: _sideButtonWidth(f),
                 height: f.y(76),
                 child: _tallButton('SERİ', 'DİZ', Icons.view_week_rounded, started ? () => _sortRackLocal(true) : null, f),
@@ -740,16 +747,16 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
               // ıstakanın sağ ucunu kapatmasın, ıstakanın tamamı taşlara kalsın).
               if (_state['chat_enabled'] != false && started) ...[
                 Positioned(
-                  right: f.x(6),
+                  right: f.x(13),
                   width: f.x(86),
-                  top: f.y(296) - f.s(34).clamp(30.0, 48.0) - 8,
+                  top: f.y(290) - f.s(34).clamp(30.0, 48.0) - 8,
                   child: Center(child: _quickToggle()),
                 ),
                 // Liste düğmenin ÜSTÜNE doğru açılır: ekranın altından taşmaz.
                 if (_quickOpen)
                   Positioned(
-                    right: f.x(6),
-                    bottom: f.y(450 - 296) + f.s(34).clamp(30.0, 48.0) + 14,
+                    right: f.x(13),
+                    bottom: f.y(450 - 290) + f.s(34).clamp(30.0, 48.0) + 14,
                     child: _quickList(),
                   ),
               ],
@@ -767,9 +774,9 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
           margin: const EdgeInsets.only(top: 4),
           padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
           decoration: BoxDecoration(
-            color: main ? const Color(0xE6241747) : const Color(0xF0150E28),
+            color: main ? const Color(0xF20C1322) : const Color(0xF50A101E),
             borderRadius: BorderRadius.circular(999),
-            border: Border.all(color: main && _quickOpen ? OkeyXColors.gold : const Color(0x55FFE3A0)),
+            border: Border.all(color: main ? const Color(0xFFD2A050) : const Color(0x80D2A050), width: 1.3),
             boxShadow: const [BoxShadow(color: Color(0x66000000), blurRadius: 6, offset: Offset(0, 2))],
           ),
           child: Text(text, style: TextStyle(fontSize: main ? 11 : 10.5, fontWeight: FontWeight.w800, color: OkeyXColors.cream)),
@@ -796,7 +803,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     final round = _integer(_state['round_index']);
     final maxRounds = _integer(_state['max_rounds']);
     Widget sep() => Container(width: 1, height: 12, margin: const EdgeInsets.symmetric(horizontal: 8), color: OkeyXColors.line2);
-    return OkxLeather(
+    return TablePlate(
       radius: 999,
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       shadows: const [BoxShadow(color: Color(0x66000000), blurRadius: 10, offset: Offset(0, 4))],
@@ -818,7 +825,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     final size = f.s(34).clamp(30.0, 48.0).toDouble();
     return GestureDetector(
       onTap: onTap,
-      child: OkxLeather(
+      child: TablePlate(
         radius: 999,
         width: size,
         height: size,
@@ -836,7 +843,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       onTap: onTap,
       child: Opacity(
         opacity: onTap == null ? .45 : 1,
-        child: OkxLeather(
+        child: TablePlate(
           radius: 14,
           width: label.isEmpty ? s : s * 1.32,
           height: s,
@@ -911,27 +918,26 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
             child: DecoratedBox(
               // board: 101 Plus tarzı koyu lacivert pano, ince altın kenar.
               decoration: BoxDecoration(
-                color: board ? const Color(0xC7142A4A) : (gold ? const Color(0x2E1A1133) : const Color(0x29000000)),
+                color: board ? null : const Color(0x33000F14),
+                gradient: board ? const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xEB051627), Color(0xE6072036)]) : null,
                 borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: board ? const Color(0x8CC9973F) : (gold ? const Color(0x4DFFCE6E) : const Color(0x24FFECBE)), width: 1.4),
+                boxShadow: board ? const [BoxShadow(color: Color(0x59000000), blurRadius: 10, offset: Offset(0, 4))] : null,
               ),
             ),
           ),
+          const Positioned.fill(child: GoldOutline(radius: 14)),
           // İnce ızgara (perlerin dizildiği düzenli alan hissi)
           // Perler varken ızgarayı per düzeni kendisi çizer (taşlarla hizalı).
           if (grid) const Positioned.fill(child: IgnorePointer(child: ClipRRect(borderRadius: BorderRadius.all(Radius.circular(14)), child: CustomPaint(painter: _ZoneGridPainter())))),
           Positioned.fill(child: Padding(padding: const EdgeInsets.fromLTRB(8, 12, 8, 6), child: child)),
           Positioned(
-            left: 12,
-            top: -8,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-              decoration: BoxDecoration(
-                color: gold ? const Color(0xFF241748) : const Color(0xFF1E1043),
-                borderRadius: BorderRadius.circular(6),
-                border: Border.all(color: gold ? const Color(0x66FFCE6E) : const Color(0x33FFECBE)),
-              ),
-              child: Text(label, style: TextStyle(fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: 1.6, color: gold ? const Color(0xFFFFD98A) : const Color(0xFFBFE9D2))),
+            left: 16,
+            top: -10,
+            child: TablePlate(
+              radius: 9,
+              padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 2.5),
+              shadows: const [],
+              child: Text(label, style: const TextStyle(fontSize: 10, height: 1.15, fontWeight: FontWeight.w800, letterSpacing: 1.1, color: Color(0xFFF6E7C6))),
             ),
           ),
         ],
@@ -954,7 +960,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       alignment: Alignment.center,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: const Color(0xFF241748),
+        color: const Color(0xFF101A2C),
         border: Border.all(color: const Color(0xFFC8963F), width: 1.2),
         image: url == null ? null : DecorationImage(image: NetworkImage(url), fit: BoxFit.cover),
       ),
@@ -1318,10 +1324,10 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     final av = f.s(46).clamp(36.0, 66.0).toDouble();
     final sideAv = f.s(40).clamp(34.0, 48.0).toDouble();
     return [
-      Positioned(left: 0, right: 0, top: f.y(5) + 6, child: Align(alignment: Alignment.topCenter, child: _opponent(_playerAtSeat(_relativeSeat(2)), f.s(36).clamp(30.0, 50.0).toDouble(), f, side: 0))),
+      Positioned(left: 0, right: 0, top: f.y(9) + 6, child: Align(alignment: Alignment.topCenter, child: _opponent(_playerAtSeat(_relativeSeat(2)), f.s(36).clamp(30.0, 50.0).toDouble(), f, side: 0))),
       // Kenarlardan pay: avatar çerçevesi (%26 taşar) ve süre halkası ekrana sığsın.
-      Positioned(left: f.x(10) + sideAv * .2 + 4, top: f.y(150), child: _opponent(_playerAtSeat(_relativeSeat(3)), sideAv, f, side: -1)),
-      Positioned(right: f.x(4) + sideAv * .2 + 6, top: f.y(150), child: _opponent(_playerAtSeat(_relativeSeat(1)), sideAv, f, side: 1)),
+      Positioned(left: f.x(16) + sideAv * .2 + 4, top: f.y(150), child: _opponent(_playerAtSeat(_relativeSeat(3)), sideAv, f, side: -1)),
+      Positioned(right: f.x(10) + sideAv * .2 + 6, top: f.y(150), child: _opponent(_playerAtSeat(_relativeSeat(1)), sideAv, f, side: 1)),
     ];
   }
 
@@ -1341,9 +1347,9 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
   Widget _levelPill(int level) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
         decoration: BoxDecoration(
-          gradient: const LinearGradient(colors: [Color(0xFF387E5C), Color(0xFF2C1D57)]),
+          gradient: const LinearGradient(colors: [Color(0xFF17452F), Color(0xFF0B2A1E)]),
           borderRadius: BorderRadius.circular(999),
-          border: Border.all(color: const Color(0x667C8CFF)),
+          border: Border.all(color: const Color(0xCC5E9C78)),
         ),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           const Icon(Icons.star_rounded, size: 10, color: Color(0xFFFFD45A)),
@@ -1381,7 +1387,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       constraints: side == 0
           ? BoxConstraints(maxWidth: f.s(250).clamp(180.0, 300.0).toDouble(), minWidth: f.s(84).clamp(70.0, 110.0).toDouble())
           : BoxConstraints.tightFor(width: f.s(100).clamp(86.0, 118.0).toDouble()),
-      child: OkxLeather(
+      child: TablePlate(
         radius: 12,
         padding: side == 0 ? const EdgeInsets.fromLTRB(10, 5, 10, 6) : const EdgeInsets.fromLTRB(8, 5, 8, 6),
         shadows: const [BoxShadow(color: Color(0x66000000), blurRadius: 10, offset: Offset(0, 4))],
@@ -1544,7 +1550,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
   double _rackInset(_Frame f) => switch (_rackSize) {
         'small' => f.x(150),
         'medium' => f.x(122),
-        _ => f.x(96),
+        _ => f.x(105),
       };
   double _sideButtonWidth(_Frame f) => f.x(86);
 
@@ -1834,7 +1840,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     return Column(mainAxisSize: MainAxisSize.min, children: [
       GestureDetector(onTap: () => unawaited(_showPlayerProfile(me)), child: _seatAvatar(me, size)),
       SizedBox(height: size * .2),
-      OkxLeather(
+      TablePlate(
         radius: 12,
         padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
         shadows: const [BoxShadow(color: Color(0x66000000), blurRadius: 10, offset: Offset(0, 4))],
@@ -2153,7 +2159,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
         ? '${_integer(hint['current_pair_count'])}/5 → ${_integer(hint['pair_count'])}/5'
         : '${_integer(hint['current_series_score'])} → ${_integer(hint['series_score'])}';
     final tileName = tile['joker'] == true ? 'okey' : '${_tileColorName(tile)} ${_integer(tile['n'])}'.trim();
-    return OkxLeather(
+    return TablePlate(
       radius: 14,
       padding: const EdgeInsets.fromLTRB(10, 4, 5, 4),
       borderColor: OkeyXColors.cyan.withValues(alpha: .55),
@@ -2217,7 +2223,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
         ),
       );
 
-  Widget _infoBar(String title, String detail, {bool ready = false}) => OkxLeather(
+  Widget _infoBar(String title, String detail, {bool ready = false}) => TablePlate(
         radius: 10,
         padding: const EdgeInsets.fromLTRB(9, 4, 9, 4),
         shadows: const [BoxShadow(color: Color(0x59000000), blurRadius: 7, offset: Offset(0, 2))],
@@ -2244,8 +2250,8 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
         padding: const EdgeInsets.fromLTRB(9, 2, 9, 3),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(11),
-          gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xF2160E2B), Color(0xF20B0717)]),
-          border: Border.all(color: ready ? emerald : const Color(0xCCD9A94A), width: ready ? 1.8 : 1.3),
+          gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF1A2234), Color(0xFF070C18)]),
+          border: Border.all(color: ready ? emerald : const Color(0xFFD2A050), width: ready ? 1.8 : 1.5),
           boxShadow: [
             const BoxShadow(color: Color(0x80000000), blurRadius: 8, offset: Offset(0, 3)),
             if (ready) BoxShadow(color: emerald.withValues(alpha: .45), blurRadius: 14),
@@ -3010,6 +3016,13 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
   }
 
   Future<void> _start() async {
+    final debugState = widget.debugState;
+    if (debugState != null) {
+      await Future<void>.delayed(Duration.zero);
+      _online = true;
+      _receiveState(debugState);
+      return;
+    }
     try {
       await _api.startOrRestore();
       if (!mounted) return;
@@ -4734,8 +4747,10 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
               .clamp(20.0, narrow ? 69.0 : 80.0)
               .toDouble();
           final rackInset = compact ? 8.0 : 12.0;
-          final startX = compact ? 3.0 : 5.0;
-          final usable = constraints.maxWidth - rackInset - startX;
+          // Simetrik (sahip isteği 26.12): soldaki ve sağdaki pay eşit, iki
+          // sıra aynı hizadan başlar; gruplar arası tam yarım taş.
+          final startX = rackInset / 2;
+          final usable = constraints.maxWidth - rackInset;
           final slotStep = usable / _rackCols;
           // Taş görselinin iki yanında ~%4 şeffaf pay var: yuva sıkışıksa taşlar
           // bitişik, genişse yuvanın ortasında eşit aralıkla durur.
@@ -4756,7 +4771,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
           // genişlik yalnız bırakınca değişir ve sütunlar kayarak yerine geçer,
           // sürükleme sırasında hiçbir şey zıplamaz.
           bool filled(int col) => col >= 0 && col < _rackCols && _rackSlots[rowStart + col] != null;
-          final widths = List<double>.generate(_rackCols, (col) => !filled(col) && filled(col - 1) && filled(col + 1) ? slotStep * .45 : slotStep);
+          final widths = List<double>.generate(_rackCols, (col) => !filled(col) && filled(col - 1) && filled(col + 1) ? slotStep * .5 : slotStep);
           final lefts = <double>[];
           var cursorX = startX;
           for (var col = 0; col < _rackCols; col++) {

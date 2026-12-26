@@ -1,0 +1,856 @@
+{
+ "room_id": "ORNEK",
+ "game_type": "okey101",
+ "duz_finish_tile_ids": [],
+ "duz_can_finish": false,
+ "available_actions": {
+  "open_series": true,
+  "open_pairs": false,
+  "add_pairs": false,
+  "return_left": false,
+  "undo_opening": false,
+  "undo_layoff": false,
+  "auto_layoff": false,
+  "show_indicator": false
+ },
+ "left_opening_opportunity": null,
+ "pending_left_opening": null,
+ "left_useful_tile_id": null,
+ "left_useful_reason": null,
+ "penalty_tile_ids": [],
+ "okey_risk_meld_ids": [],
+ "opening_preview_score": 102,
+ "opening_preview_used": 15,
+ "opening_preview_pairs": 2,
+ "assisted_series_score": 102,
+ "assisted_series_groups": [
+  [
+   "red-9-1",
+   "red-10-2",
+   "red-11-3",
+   "red-12-4"
+  ],
+  [
+   "black-8-5",
+   "yellow-8-6",
+   "red-8-7"
+  ],
+  [
+   "yellow-6-8",
+   "yellow-7-9",
+   "yellow-8-10"
+  ],
+  [
+   "black-4-11",
+   "black-5-12",
+   "black-6-13"
+  ]
+ ],
+ "assisted_series_used_ids": [
+  "red-9-1",
+  "red-10-2",
+  "red-11-3",
+  "red-12-4",
+  "black-8-5",
+  "yellow-8-6",
+  "red-8-7",
+  "yellow-6-8",
+  "yellow-7-9",
+  "yellow-8-10",
+  "black-4-11",
+  "black-5-12",
+  "black-6-13"
+ ],
+ "current_seat": 0,
+ "starter_seat": 0,
+ "phase": "discard",
+ "winner_seat": null,
+ "turn_no": 1,
+ "stock_count": 15,
+ "useful_tile_ids": [],
+ "round_scores": {},
+ "round_team_scores": {},
+ "round_breakdown": {},
+ "round_end_reason": null,
+ "indicator": {
+  "id": "red-3-48",
+  "n": 3,
+  "c": "red",
+  "joker": false,
+  "fake": false,
+  "star": false
+ },
+ "joker": {
+  "c": "red",
+  "n": 4
+ },
+ "multiplier": 1,
+ "turbo_stars_on_table": 0,
+ "turbo_star_number": 2,
+ "entry_fee": 5000,
+ "pot": 20000,
+ "assisted": true,
+ "room_name": "Hızlı Eşleşme",
+ "turbo": false,
+ "game_mode": "standard",
+ "team_mode": "solo",
+ "started": true,
+ "turn_seconds": 35,
+ "turn_deadline_ms": 0,
+ "intro_until_ms": 0,
+ "variant": "non_fold",
+ "min_opening_score": 101,
+ "min_opening_pairs": 5,
+ "round_index": 1,
+ "max_rounds": 1,
+ "total_scores": {
+  "0": 0,
+  "1": 0,
+  "2": 0,
+  "3": 0
+ },
+ "team_total_scores": {},
+ "match_finished": false,
+ "round_finish_flags": {},
+ "round_history": [],
+ "players": [
+  {
+   "seat": 0,
+   "name": "Furkan",
+   "hand_count": 22,
+   "opened": false,
+   "opening_mode": null,
+   "opening_score": 0,
+   "opening_pairs": 0,
+   "penalty": 0,
+   "penalty_log": [],
+   "bot": false,
+   "bot_level": "medium",
+   "pending_left_tile_id": null,
+   "can_undo_layoff": false,
+   "can_undo_opening": false,
+   "turbo_star_count": 0,
+   "rack_value": 233,
+   "hand": [
+    {
+     "id": "red-9-1",
+     "n": 9,
+     "c": "red",
+     "joker": false,
+     "fake": false,
+     "star": false
+    },
+    {
+     "id": "red-10-2",
+     "n": 10,
+     "c": "red",
+     "joker": false,
+     "fake": false,
+     "star": false
+    },
+    {
+     "id": "red-11-3",
+     "n": 11,
+     "c": "red",
+     "joker": false,
+     "fake": false,
+     "star": false
+    },
+    {
+     "id": "red-12-4",
+     "n": 12,
+     "c": "red",
+     "joker": false,
+     "fake": false,
+     "star": false
+    },
+    {
+     "id": "black-8-5",
+     "n": 8,
+     "c": "black",
+     "joker": false,
+     "fake": false,
+     "star": false
+    },
+    {
+     "id": "yellow-8-6",
+     "n": 8,
+     "c": "yellow",
+     "joker": false,
+     "fake": false,
+     "star": false
+    },
+    {
+     "id": "red-8-7",
+     "n": 8,
+     "c": "red",
+     "joker": false,
+     "fake": false,
+     "star": false
+    },
+    {
+     "id": "yellow-6-8",
+     "n": 6,
+     "c": "yellow",
+     "joker": false,
+     "fake": false,
+     "star": false
+    },
+    {
+     "id": "yellow-7-9",
+     "n": 7,
+     "c": "yellow",
+     "joker": false,
+     "fake": false,
+     "star": false
+    },
+    {
+     "id": "yellow-8-10",
+     "n": 8,
+     "c": "yellow",
+     "joker": false,
+     "fake": false,
+     "star": false
+    },
+    {
+     "id": "black-4-11",
+     "n": 4,
+     "c": "black",
+     "joker": false,
+     "fake": false,
+     "star": false
+    },
+    {
+     "id": "black-5-12",
+     "n": 5,
+     "c": "black",
+     "joker": false,
+     "fake": false,
+     "star": false
+    },
+    {
+     "id": "black-6-13",
+     "n": 6,
+     "c": "black",
+     "joker": false,
+     "fake": false,
+     "star": false
+    },
+    {
+     "id": "black-2-14",
+     "n": 2,
+     "c": "black",
+     "joker": false,
+     "fake": false,
+     "star": false
+    },
+    {
+     "id": "black-2-15",
+     "n": 2,
+     "c": "black",
+     "joker": false,
+     "fake": false,
+     "star": false
+    },
+    {
+     "id": "blue-4-16",
+     "n": 4,
+     "c": "blue",
+     "joker": false,
+     "fake": false,
+     "star": false
+    },
+    {
+     "id": "blue-4-17",
+     "n": 4,
+     "c": "blue",
+     "joker": false,
+     "fake": false,
+     "star": false
+    },
+    {
+     "id": "yellow-1-18",
+     "n": 1,
+     "c": "yellow",
+     "joker": false,
+     "fake": false,
+     "star": false
+    },
+    {
+     "id": "red-3-19",
+     "n": 3,
+     "c": "red",
+     "joker": false,
+     "fake": false,
+     "star": false
+    },
+    {
+     "id": "blue-7-20",
+     "n": 7,
+     "c": "blue",
+     "joker": false,
+     "fake": false,
+     "star": false
+    },
+    {
+     "id": "blue-11-21",
+     "n": 11,
+     "c": "blue",
+     "joker": false,
+     "fake": false,
+     "star": false
+    },
+    {
+     "id": "yellow-13-22",
+     "n": 13,
+     "c": "yellow",
+     "joker": false,
+     "fake": false,
+     "star": false
+    }
+   ],
+   "afk_bot": false,
+   "connected": false,
+   "ready": true,
+   "afk_strikes": 0,
+   "player_id": "ornek-oyuncu",
+   "empty": false,
+   "explicit_bot": false,
+   "left": false,
+   "avatar_url": null,
+   "level": 1,
+   "chips": 1399500,
+   "vip_level": 0,
+   "vip_badge": "",
+   "name_color": "",
+   "profile_frame": "",
+   "loadout": {},
+   "elite": false,
+   "pet": null,
+   "public_stats": {
+    "games": 0,
+    "wins": 0,
+    "losses": 0,
+    "best_streak": 0,
+    "current_streak": 0,
+    "city": "Denizli",
+    "tier": "Bronz",
+    "league_101": "Bronz",
+    "league_duz": "Bronz"
+   },
+   "gifts_received": [],
+   "gift_badges": {
+    "permanent": null,
+    "temporary": []
+   },
+   "relationship": "self"
+  },
+  {
+   "seat": 1,
+   "name": "Ayşe",
+   "hand_count": 21,
+   "opened": true,
+   "opening_mode": "pairs",
+   "opening_score": 0,
+   "opening_pairs": 5,
+   "penalty": 0,
+   "penalty_log": [],
+   "bot": true,
+   "bot_level": "medium",
+   "pending_left_tile_id": null,
+   "can_undo_layoff": false,
+   "can_undo_opening": false,
+   "turbo_star_count": null,
+   "rack_value": null,
+   "hand": [],
+   "afk_bot": false,
+   "connected": true,
+   "ready": true,
+   "afk_strikes": 0,
+   "player_id": null,
+   "empty": false,
+   "explicit_bot": true,
+   "left": false,
+   "avatar_url": null,
+   "level": 18,
+   "chips": 85000,
+   "vip_level": 0,
+   "vip_badge": "",
+   "name_color": "",
+   "profile_frame": "",
+   "loadout": {
+    "avatar": "avatar_canli_kahveci"
+   },
+   "pet": {
+    "kind": "dog",
+    "mood": "happy"
+   },
+   "gifts_received": [],
+   "public_stats": {
+    "games": 146,
+    "wins": 57,
+    "losses": 89,
+    "best_streak": 5,
+    "current_streak": 0,
+    "city": "OkeyX",
+    "tier": "Gümüş"
+   },
+   "relationship": "none"
+  },
+  {
+   "seat": 2,
+   "name": "Kemal",
+   "hand_count": 21,
+   "opened": true,
+   "opening_mode": "series",
+   "opening_score": 115,
+   "opening_pairs": 0,
+   "penalty": 0,
+   "penalty_log": [],
+   "bot": true,
+   "bot_level": "medium",
+   "pending_left_tile_id": null,
+   "can_undo_layoff": false,
+   "can_undo_opening": false,
+   "turbo_star_count": null,
+   "rack_value": null,
+   "hand": [],
+   "afk_bot": false,
+   "connected": true,
+   "ready": true,
+   "afk_strikes": 0,
+   "player_id": null,
+   "empty": false,
+   "explicit_bot": true,
+   "left": false,
+   "avatar_url": null,
+   "level": 18,
+   "chips": 85000,
+   "vip_level": 0,
+   "vip_badge": "",
+   "name_color": "",
+   "profile_frame": "",
+   "loadout": {
+    "avatar": "avatar_canli_zeyna"
+   },
+   "pet": {
+    "kind": "dog",
+    "mood": "happy"
+   },
+   "gifts_received": [],
+   "public_stats": {
+    "games": 146,
+    "wins": 57,
+    "losses": 89,
+    "best_streak": 5,
+    "current_streak": 0,
+    "city": "OkeyX",
+    "tier": "Gümüş"
+   },
+   "relationship": "none"
+  },
+  {
+   "seat": 3,
+   "name": "Eylül",
+   "hand_count": 21,
+   "opened": false,
+   "opening_mode": null,
+   "opening_score": 0,
+   "opening_pairs": 0,
+   "penalty": 0,
+   "penalty_log": [],
+   "bot": true,
+   "bot_level": "medium",
+   "pending_left_tile_id": null,
+   "can_undo_layoff": false,
+   "can_undo_opening": false,
+   "turbo_star_count": null,
+   "rack_value": null,
+   "hand": [],
+   "afk_bot": false,
+   "connected": true,
+   "ready": true,
+   "afk_strikes": 0,
+   "player_id": null,
+   "empty": false,
+   "explicit_bot": true,
+   "left": false,
+   "avatar_url": null,
+   "level": 18,
+   "chips": 85000,
+   "vip_level": 0,
+   "vip_badge": "",
+   "name_color": "",
+   "profile_frame": "",
+   "loadout": {
+    "avatar": "avatar_canli_genc"
+   },
+   "pet": {
+    "kind": "dog",
+    "mood": "happy"
+   },
+   "gifts_received": [],
+   "public_stats": {
+    "games": 146,
+    "wins": 57,
+    "losses": 89,
+    "best_streak": 5,
+    "current_streak": 0,
+    "city": "OkeyX",
+    "tier": "Gümüş"
+   },
+   "relationship": "none"
+  }
+ ],
+ "melds": [
+  {
+   "id": "m0",
+   "kind": "run",
+   "owner_seat": 2,
+   "tiles": [
+    {
+     "id": "red-9-23",
+     "n": 9,
+     "c": "red",
+     "joker": false,
+     "fake": false,
+     "star": false
+    },
+    {
+     "id": "red-10-24",
+     "n": 10,
+     "c": "red",
+     "joker": false,
+     "fake": false,
+     "star": false
+    },
+    {
+     "id": "red-11-25",
+     "n": 11,
+     "c": "red",
+     "joker": false,
+     "fake": false,
+     "star": false
+    },
+    {
+     "id": "red-12-26",
+     "n": 12,
+     "c": "red",
+     "joker": false,
+     "fake": false,
+     "star": false
+    },
+    {
+     "id": "red-13-27",
+     "n": 13,
+     "c": "red",
+     "joker": false,
+     "fake": false,
+     "star": false
+    }
+   ]
+  },
+  {
+   "id": "m1",
+   "kind": "set",
+   "owner_seat": 2,
+   "tiles": [
+    {
+     "id": "red-12-28",
+     "n": 12,
+     "c": "red",
+     "joker": false,
+     "fake": false,
+     "star": false
+    },
+    {
+     "id": "yellow-12-29",
+     "n": 12,
+     "c": "yellow",
+     "joker": false,
+     "fake": false,
+     "star": false
+    },
+    {
+     "id": "blue-12-30",
+     "n": 12,
+     "c": "blue",
+     "joker": false,
+     "fake": false,
+     "star": false
+    }
+   ]
+  },
+  {
+   "id": "m2",
+   "kind": "run",
+   "owner_seat": 2,
+   "tiles": [
+    {
+     "id": "black-7-31",
+     "n": 7,
+     "c": "black",
+     "joker": false,
+     "fake": false,
+     "star": false
+    },
+    {
+     "id": "black-8-32",
+     "n": 8,
+     "c": "black",
+     "joker": false,
+     "fake": false,
+     "star": false
+    },
+    {
+     "id": "black-9-33",
+     "n": 9,
+     "c": "black",
+     "joker": false,
+     "fake": false,
+     "star": false
+    }
+   ]
+  },
+  {
+   "id": "m3",
+   "kind": "pair",
+   "owner_seat": 1,
+   "tiles": [
+    {
+     "id": "yellow-3-34",
+     "n": 3,
+     "c": "yellow",
+     "joker": false,
+     "fake": false,
+     "star": false
+    },
+    {
+     "id": "yellow-3-35",
+     "n": 3,
+     "c": "yellow",
+     "joker": false,
+     "fake": false,
+     "star": false
+    }
+   ]
+  },
+  {
+   "id": "m4",
+   "kind": "pair",
+   "owner_seat": 1,
+   "tiles": [
+    {
+     "id": "black-13-36",
+     "n": 13,
+     "c": "black",
+     "joker": false,
+     "fake": false,
+     "star": false
+    },
+    {
+     "id": "black-13-37",
+     "n": 13,
+     "c": "black",
+     "joker": false,
+     "fake": false,
+     "star": false
+    }
+   ]
+  },
+  {
+   "id": "m5",
+   "kind": "pair",
+   "owner_seat": 1,
+   "tiles": [
+    {
+     "id": "blue-9-38",
+     "n": 9,
+     "c": "blue",
+     "joker": false,
+     "fake": false,
+     "star": false
+    },
+    {
+     "id": "blue-9-39",
+     "n": 9,
+     "c": "blue",
+     "joker": false,
+     "fake": false,
+     "star": false
+    }
+   ]
+  },
+  {
+   "id": "m6",
+   "kind": "pair",
+   "owner_seat": 1,
+   "tiles": [
+    {
+     "id": "black-1-40",
+     "n": 1,
+     "c": "black",
+     "joker": false,
+     "fake": false,
+     "star": false
+    },
+    {
+     "id": "black-1-41",
+     "n": 1,
+     "c": "black",
+     "joker": false,
+     "fake": false,
+     "star": false
+    }
+   ]
+  },
+  {
+   "id": "m7",
+   "kind": "pair",
+   "owner_seat": 1,
+   "tiles": [
+    {
+     "id": "red-5-42",
+     "n": 5,
+     "c": "red",
+     "joker": false,
+     "fake": false,
+     "star": false
+    },
+    {
+     "id": "red-5-43",
+     "n": 5,
+     "c": "red",
+     "joker": false,
+     "fake": false,
+     "star": false
+    }
+   ]
+  }
+ ],
+ "discards": {
+  "0": {
+   "id": "blue-3-44",
+   "n": 3,
+   "c": "blue",
+   "joker": false,
+   "fake": false,
+   "star": false
+  },
+  "1": {
+   "id": "blue-1-45",
+   "n": 1,
+   "c": "blue",
+   "joker": false,
+   "fake": false,
+   "star": false
+  },
+  "2": {
+   "id": "blue-13-46",
+   "n": 13,
+   "c": "blue",
+   "joker": false,
+   "fake": false,
+   "star": false
+  },
+  "3": {
+   "id": "blue-5-47",
+   "n": 5,
+   "c": "blue",
+   "joker": false,
+   "fake": false,
+   "star": false
+  }
+ },
+ "discard_trails": {
+  "0": [
+   {
+    "id": "blue-3-44",
+    "n": 3,
+    "c": "blue",
+    "joker": false,
+    "fake": false,
+    "star": false
+   }
+  ],
+  "1": [
+   {
+    "id": "blue-1-45",
+    "n": 1,
+    "c": "blue",
+    "joker": false,
+    "fake": false,
+    "star": false
+   }
+  ],
+  "2": [
+   {
+    "id": "blue-13-46",
+    "n": 13,
+    "c": "blue",
+    "joker": false,
+    "fake": false,
+    "star": false
+   }
+  ],
+  "3": [
+   {
+    "id": "blue-5-47",
+    "n": 5,
+    "c": "blue",
+    "joker": false,
+    "fake": false,
+    "star": false
+   }
+  ]
+ },
+ "discard_meta": {
+  "0": {},
+  "1": {},
+  "2": {},
+  "3": {}
+ },
+ "last_event": null,
+ "events": [],
+ "log": [
+  "Masa kuruldu. Oyuncular bekleniyor.",
+  "Masa başlıyor. İlk oyuncu: Furkan."
+ ],
+ "viewer_seat": 0,
+ "owner_seat": 0,
+ "match_seq": 0,
+ "locked": false,
+ "chat_enabled": true,
+ "gifts_enabled": true,
+ "auto_rematch": false,
+ "settings_rev": 0,
+ "chat": [],
+ "reactions": [],
+ "economy_charged": true,
+ "settlement": null,
+ "viewer_afk_bot": false,
+ "viewer_chips": 1394500,
+ "required_balance": 5000,
+ "canak": {
+  "enabled": true,
+  "pot": 500,
+  "fee": 500,
+  "last": null
+ },
+ "state_version": 3,
+ "server_boot": "test",
+ "quick_fill_at_ms": 0,
+ "quick_fill_seconds": 0,
+ "quick_fill_error": null,
+ "server_time_ms": 1798305265187,
+ "human_count": 1,
+ "bot_count": 3,
+ "occupied_count": 4,
+ "empty_count": 0,
+ "quick_match": true,
+ "practice": false,
+ "spectator_count": 0,
+ "allow_spectators": true,
+ "spectate_policy": "open",
+ "spectator_chat": "all"
+}

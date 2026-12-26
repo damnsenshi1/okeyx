@@ -1,0 +1,92 @@
+// Oyun masasının tamamı gerçek ekran koduyla çizilir (sunucusuz, örnek durum).
+// Taş dizilimi simetrisi ve taşma burada denetlenir; OKEYX_GOLDENS ile görüntü alınır.
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:okeyx_mobile/features/auth/profile_repository.dart';
+import 'package:okeyx_mobile/features/table/table_screen.dart';
+import 'package:okeyx_mobile/widgets/real_rack.dart';
+import 'package:okeyx_mobile/widgets/tile_widget.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+const _profile = PlayerProfile(userId: 'ornek-oyuncu', displayName: 'Furkan', avatarUrl: null, avatarSeed: null, isGuest: false, level: 26, xp: 0, rating: 1000, coins: 1400000, diamonds: 0, gamesPlayed: 1, wins: 1);
+
+Future<void> _fonts() async {
+  for (final f in const [('NunitoBlack', 'assets/fonts/NunitoBlack.ttf'), ('Nunito', 'assets/fonts/Nunito-800.ttf'), ('Fraunces', 'assets/fonts/Fraunces-700.ttf')]) {
+    await (FontLoader(f.$1)..addFont(rootBundle.load(f.$2))).load();
+  }
+  final root = Platform.environment['FLUTTER_ROOT'];
+  final icons = root == null ? null : File('$root/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf');
+  if (icons != null && icons.existsSync()) {
+    await (FontLoader('MaterialIcons')..addFont(Future.value(ByteData.sublistView(icons.readAsBytesSync())))).load();
+  }
+}
+
+Map<String, dynamic> _state({Map<String, String> loadout = const {}}) {
+  final s = Map<String, dynamic>.from(jsonDecode(File('test/fixtures/masa_ornek.json').readAsStringSync()) as Map);
+  s['server_time_ms'] = DateTime.now().millisecondsSinceEpoch;
+  s['turn_deadline_ms'] = DateTime.now().millisecondsSinceEpoch + 30000;
+  if (loadout.isNotEmpty) {
+    final players = (s['players'] as List).map((p) => Map<String, dynamic>.from(p as Map)).toList();
+    final me = players.firstWhere((p) => p['seat'] == 0);
+    me['loadout'] = {...Map<String, dynamic>.from(me['loadout'] as Map? ?? const {}), ...loadout};
+    s['players'] = players;
+  }
+  return s;
+}
+
+void main() {
+  final goldens = Platform.environment.containsKey('OKEYX_GOLDENS');
+  for (final (name, size, dpr, loadout) in const [
+    ('masa_yeni_2400x1080', Size(800, 360), 3.0, <String, String>{}),
+    ('masa_yeni_dar', Size(640, 360), 2.0, <String, String>{}),
+    ('masa_yeni_tablet', Size(1024, 768), 1.5, <String, String>{}),
+    ('masa_yeni_kaplamali', Size(800, 360), 3.0, {'cloth': 'cloth_yildizli_gece', 'rack': 'rack_royal', 'tiles': 'tiles_royal'}),
+  ]) {
+    testWidgets('$name taşmadan çizilir ve taşlar simetrik dizilir', (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      if (goldens) await _fonts();
+      tester.view.physicalSize = size * dpr;
+      tester.view.devicePixelRatio = dpr;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: ThemeData(fontFamily: 'Nunito', brightness: Brightness.dark),
+        home: TableScreen(profile: _profile, preferences: const UserPreferences(), debugState: _state(loadout: loadout)),
+      ));
+      for (var i = 0; i < 12; i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 60)));
+        await tester.pump(const Duration(milliseconds: 500));
+      }
+      expect(tester.takeException(), isNull);
+      if (goldens) await expectLater(find.byType(TableScreen), matchesGoldenFile('goldens/$name.png'));
+
+      final rack = find.byType(RealRack);
+      final rects = [
+        for (final e in find.descendant(of: rack, matching: find.byType(TileWidget)).evaluate()) tester.getRect(find.byElementPredicate((x) => x == e)),
+      ]..sort((a, b) => a.left.compareTo(b.left));
+      expect(rects.length, 22);
+      final rackRect = tester.getRect(rack);
+      final top = rects.where((r) => r.center.dy < rackRect.center.dy).toList();
+      final bottom = rects.where((r) => r.center.dy >= rackRect.center.dy).toList();
+      // İki sıra aynı hizadan başlar.
+      expect(top.first.left, moreOrLessEquals(bottom.first.left, epsilon: .6));
+      for (final row in [top, bottom]) {
+        final steps = [for (var i = 1; i < row.length; i++) row[i].left - row[i - 1].left];
+        final step = steps.reduce((a, b) => a < b ? a : b);
+        for (final s in steps) {
+          // Yan yana taşlar eşit aralıkta; gruplar arası tam yarım taş boşluk.
+          expect((s - step).abs() < .6 || (s - step * 1.5).abs() < .6, isTrue, reason: 'adım $s, taş aralığı $step');
+        }
+        // Taş sıranın dikey ortasında: ıstakadan taşmaz.
+        expect(row.every((r) => r.top >= rackRect.top - .5 && r.bottom <= rackRect.bottom + .5), isTrue);
+      }
+
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 20));
+    });
+  }
+}
