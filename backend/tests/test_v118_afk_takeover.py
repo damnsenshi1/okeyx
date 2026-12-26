@@ -46,8 +46,24 @@ def _table(pid, tok, variant):
     return r, room, G.ROOM_META[r['room_id']]
 
 
+class _HandOver(Exception):
+    """Bot, sıra oyuncuya gelmeden eli bitirdi (rastgele dağıtımda yaklaşık %1)."""
+
+
+def _fresh_hands(body):
+    """El erken biterse yeni elle baştan dener. Sıranın takılması hâlâ hatadır."""
+    for n in range(6):
+        try:
+            return body(n)
+        except _HandOver:
+            continue
+    raise AssertionError('altı el üst üste erken bitti')
+
+
 def _until_my_turn(room, seat, monkeypatch):
     for _ in range(300):
+        if room.state.phase == 'finished':
+            raise _HandOver()
         if room.state.current_seat == seat and room.state.phase in ('draw', 'discard'):
             return
         _wd(monkeypatch)
@@ -60,7 +76,11 @@ def _ws(r):
 
 @pytest.mark.parametrize('variant', ['non_fold', 'duz'])
 def test_three_timeouts_bot_takes_over_and_socket_reconnect_keeps_it(monkeypatch, variant):
-    r, room, m = _table(*_acct(f'e2e-afk-a-{variant}'), variant)
+    _fresh_hands(lambda n: _three_timeouts(monkeypatch, variant, n))
+
+
+def _three_timeouts(monkeypatch, variant, n):
+    r, room, m = _table(*_acct(f'e2e-afk-a-{variant}-{n}'), variant)
     seat = r['seat']
     for strike in range(1, 3):
         _until_my_turn(room, seat, monkeypatch)
@@ -88,7 +108,11 @@ def test_three_timeouts_bot_takes_over_and_socket_reconnect_keeps_it(monkeypatch
 
 
 def test_disconnect_takeover_still_returns_on_reconnect(monkeypatch):
-    r, room, m = _table(*_acct('e2e-afk-dc'), 'non_fold')
+    _fresh_hands(lambda n: _disconnect_takeover(monkeypatch, n))
+
+
+def _disconnect_takeover(monkeypatch, n):
+    r, room, m = _table(*_acct(f'e2e-afk-dc-{n}'), 'non_fold')
     seat = r['seat']
     _until_my_turn(room, seat, monkeypatch)
     m['connected'][seat] = False
