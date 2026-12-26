@@ -56,7 +56,7 @@ tap(){ # tap "METİN" ["ALTERNATİF" ...] → bulursa dokunur
     fi
     # Aranan yoksa araya geç gelen tanıtım/ödül penceresi olabilir: yalnız güvenli
     # kapatma düğmelerine bak (TAMAM gibi akışı değiştirebilecekler hariç).
-    if [ "$k" -ge 2 ] && xy=$(python3 "$HERE/ui_find.py" "$OUT/ui/son.xml" "SONRA" "ŞİMDİ DEĞİL" "BONUSU AL"); then
+    if [ "$k" -ge 2 ] && xy=$(python3 "$HERE/ui_find.py" "$OUT/ui/son.xml" "ATLA" "SONRA" "ŞİMDİ DEĞİL" "BONUSU AL"); then
       log "araya giren pencere kapatıldı → $xy"; a 10 shell input tap $xy; sleep 2
     fi
     sleep 3
