@@ -56,13 +56,13 @@ tap(){ # tap "METİN" ["ALTERNATİF" ...] → bulursa dokunur
     fi
     # Aranan yoksa araya geç gelen tanıtım/ödül penceresi olabilir: yalnız güvenli
     # kapatma düğmelerine bak (TAMAM gibi akışı değiştirebilecekler hariç).
-    if [ "$k" -ge 2 ] && xy=$(python3 "$HERE/ui_find.py" "$OUT/ui/son.xml" "ATLA" "SONRA" "ŞİMDİ DEĞİL" "BONUSU AL"); then
+    if [ "$k" -ge 2 ] && xy=$(python3 "$HERE/ui_find.py" "$OUT/ui/son.xml" "SONRA" "ŞİMDİ DEĞİL" "BONUSU AL"); then
       log "araya giren pencere kapatıldı → $xy"; a 10 shell input tap $xy; sleep 2
     fi
     sleep 3
   done
   cp "$OUT/ui/son.xml" "$OUT/ui/bulunamadi_$(echo "$1" | tr ' /' '__').xml" 2>/dev/null
-  log "BULUNAMADI: $*"; return 1
+  log "BULUNAMADI: $* (önde: $(onde))"; return 1
 }
 
 dismiss(){ # açılış pencerelerini kapat (ödül, öğretici, izinler)
@@ -74,6 +74,16 @@ dismiss(){ # açılış pencerelerini kapat (ödül, öğretici, izinler)
       return 0
     fi
   done
+}
+
+# Önde hangi pencere var? (oyun arkaya düştüyse kaydı kalsın)
+onde(){ a 15 shell dumpsys window | grep -m1 mCurrentFocus | tr -d '\r' | sed 's/^ *//'; }
+one_getir(){ # oyun arkadaysa nedenini yazar, öne getirir; önde ise 1 döner
+  local f; f=$(onde)
+  case "$f" in *"$APP"*) return 1;; esac
+  log "UYARI: oyun önde değil → ${f:-bilinmiyor}"
+  a 10 shell dumpsys activity exit-info $APP 2>/dev/null | grep -m3 -E "reason=|description=" | tee -a "$OUT/tur_kaydi.txt"
+  a 20 shell am start -n $APP/.MainActivity >/dev/null; sleep 12; return 0
 }
 
 alive(){ [ -n "$(a 10 shell pidof $APP | tr -d '\r')" ]; }
@@ -136,6 +146,8 @@ elif ! tap "Misafir olarak oyna" "MİSAFİR OYNA" "Misafir"; then
   fi
 fi
 sleep 25
+# Emülatörde oyunun önüne sistem penceresi geçerse dokunuş boşa gider: öne al, bir kez daha dene.
+if one_getir && seen "Misafir olarak oyna"; then tap "Misafir olarak oyna"; sleep 25; fi
 dismiss; sleep 3; dismiss
 # 3) Ana lobi
 shot ana_lobi; seen "Ana Sayfa" "Oda Bul" && { HOME_OK=1; mark ana_lobi; }
@@ -146,9 +158,9 @@ dismiss >/dev/null
 # 4) Masa kurma (bot doldurma + otomatik başlat seçenekleri)
 if tap "Oda Kur"; then
   sleep 4; shot masa_kur_tur; mark masa_kur
-  tap "Boş koltukları botla doldur" >/dev/null && sleep 1
-  tap "DEVAM ET" && sleep 3; shot masa_kur_kurallar
-  tap "İPTAL" "GERİ" >/dev/null; sleep 2; tap "İPTAL" >/dev/null; sleep 2
+  tap "Botla doldur" >/dev/null && sleep 1
+  shot masa_kur_botlu
+  a 10 shell input keyevent 4; sleep 2
 fi
 # 5) Oda bulma
 tap "Oda Bul" && { sleep 6; shot oda_bul; mark oda_bul; }
@@ -253,10 +265,10 @@ rec 2
 # 6-8) Oda bekleme → hazır durumu → 101 masası (masa kur, botla doldur, başlat)
 if tap "Oda Kur"; then
   sleep 3
-  tap "101 OKEY" >/dev/null && sleep 1
-  tap "Boş koltukları botla doldur" >/dev/null && sleep 1
-  tap "DEVAM ET" && sleep 3
-  if tap "MASAYI KUR"; then
+  shot masa_kur; mark masa_kur
+  tap "101 Okey" >/dev/null && sleep 1
+  tap "Botla doldur" >/dev/null && sleep 1
+  if tap "Masayı kur"; then
     TABLE_OK=1; sleep 7; dismiss >/dev/null; shot oda_bekleme; mark oda_bekleme
     sleep 8; shot hazir_durumu
     if seen "OYUNU BAŞLAT"; then ROOM_OK=1; mark hazir_durumu; fi
