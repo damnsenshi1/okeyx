@@ -869,6 +869,11 @@ class LobbyApiClient {
     return _post('/api/phase4/vip/${profile.userId}/daily', const {}, headers: _authHeaders);
   }
 
+  Future<Map<String, dynamic>> claimVipGift() async {
+    await ensureBootstrap();
+    return _post('/api/phase4/vip/${profile.userId}/gift', const {}, headers: _authHeaders);
+  }
+
   Future<Map<String, dynamic>> claimLiveEvent(String eventId) async {
     await ensureBootstrap();
     return _post('/api/phase4/event/${profile.userId}/$eventId/claim', const {}, headers: _authHeaders);

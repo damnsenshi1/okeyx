@@ -16,6 +16,7 @@ import '../lobby/lobby_api.dart';
 import 'ad_service.dart';
 import 'commerce_service.dart';
 import 'cosmetic_showcase.dart';
+import 'vip_lounge.dart';
 import '../../widgets/live_character.dart';
 
 class Phase4Screen extends StatefulWidget {
@@ -25,6 +26,8 @@ class Phase4Screen extends StatefulWidget {
   final bool soundEnabled;
   /// Açılışta seçili sekme: 0 mağaza, 1 envanter, 2 VIP/Elite, 3 Okey Pass.
   final int initialTab;
+  /// VIP sekmesini doğrudan ELITE üyelik kartıyla açar.
+  static const eliteTab = 4;
   /// Tam ekran gösterimde geri düğmesi.
   final VoidCallback? onBack;
   /// Yalnız test: sahte Google Play servisi.
@@ -53,6 +56,10 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
   bool _busy = false;
   int _tab = 0;
   String _status = '';
+  /// VIP sekmesinde ELITE üyelik kartı açık mı?
+  bool _showElite = false;
+  /// Tebrik ekranı bu açılışta bir kez kendiliğinden gelir.
+  bool _celebrated = false;
   String _shelf = 'gold';
   String _otherCategory = '';
   int _cosmeticShown = 16;
@@ -63,7 +70,8 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
   @override
   void initState() {
     super.initState();
-    _tab = widget.initialTab.clamp(0, 3);
+    _showElite = widget.initialTab == Phase4Screen.eliteTab;
+    _tab = _showElite ? 2 : widget.initialTab.clamp(0, 3);
     _commerce.obfuscatedAccountId = sha256.convert(utf8.encode(widget.api.profile.userId)).toString();
     _commerce.serverVerify = widget.api.googleVerifyPurchase;
     unawaited(_commerce.initialize(
@@ -76,8 +84,10 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
         unawaited(GameAudio.sfx('coin_count', enabled: widget.soundEnabled, volume: .90));
         Future<void>.delayed(const Duration(milliseconds: 120), () =>
           unawaited(GameAudio.sfx('reward', enabled: widget.soundEnabled, volume: .84)));
+        final before = _int(_map(_hub['vip'])['level']);
         await _load();
         widget.onWalletChanged?.call();
+        if (_int(_map(_hub['vip'])['level']) > before) unawaited(_celebrateVip());
       },
       onStatus: (message) {
         if (mounted) _toast(message);
@@ -115,6 +125,7 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
         _hub = hub;
         _loading = false;
       });
+      _maybeCelebrate();
     } catch (error, stack) {
       debugPrint('OKEYX_PHASE4_LOAD_ERROR: $error\n$stack');
       if (!mounted) return;
@@ -130,13 +141,28 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
     super.build(context);
     final wallet = _map(_hub['wallet']);
     final edge = widget.compact ? 12.0 : 20.0;
+    final lounge = _tab == 2 && !_showElite && _list(_map(_hub['vip'])['ladder']).isNotEmpty;
     return Stack(children: [
+      if (lounge)
+        Positioned.fill(
+          child: VipLounge(
+            vip: _map(_hub['vip']),
+            topInset: 62,
+            edge: edge,
+            busy: _busy,
+            eliteActive: _map(_hub['elite_member'])['active'] == true,
+            onGift: () => unawaited(_claimVipGift()),
+            onDaily: _claimVip,
+            onStore: () => _switchTab(0),
+            onElite: () => setState(() => _showElite = true),
+          ),
+        ),
       Padding(
         padding: EdgeInsets.fromLTRB(edge, 10, edge, 0),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           _header(wallet),
           const SizedBox(height: 8),
-          Expanded(
+          if (!lounge) Expanded(
             child: AnimatedSwitcher(
               duration: const Duration(milliseconds: 160),
               child: KeyedSubtree(
@@ -191,8 +217,8 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
         Expanded(
           flex: 5,
           child: NightHeader(
-            title: const ['Mağaza', 'Envanter', 'VIP ve Elite', 'Okey Pass'][_tab],
-            onBack: widget.onBack ?? () => unawaited(Navigator.of(context).maybePop()),
+            title: _tab == 2 && _showElite ? 'ELITE' : const ['Mağaza', 'Envanter', 'VIP', 'Okey Pass'][_tab],
+            onBack: _tab == 2 && _showElite ? () => setState(() => _showElite = false) : widget.onBack ?? () => unawaited(Navigator.of(context).maybePop()),
           ),
         ),
         const SizedBox(width: 10),
@@ -210,9 +236,42 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
       ]);
 
   void _switchTab(int value) {
-    if (_tab == value) return;
-    setState(() => _tab = value);
+    if (_tab == value && !_showElite) return;
+    setState(() {
+      _tab = value;
+      _showElite = false;
+    });
+    _maybeCelebrate();
   }
+
+  /// Alınmamış seviye hediyesi varsa VIP sekmesi tebrik ekranıyla açılır.
+  void _maybeCelebrate() {
+    if (_celebrated || _tab != 2 || _showElite || _list(_map(_hub['vip'])['gifts_waiting']).isEmpty) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(_celebrateVip());
+    });
+  }
+
+  Future<void> _celebrateVip() async {
+    final vip = _map(_hub['vip']);
+    if (_celebrated || !mounted || _list(vip['ladder']).isEmpty || _list(vip['gifts_waiting']).isEmpty) return;
+    _celebrated = true;
+    unawaited(GameAudio.sfx('win', enabled: widget.soundEnabled, volume: .8));
+    if (await showVipCelebration(context, vip) && mounted) await _claimVipGift();
+    _celebrated = _list(_map(_hub['vip'])['gifts_waiting']).isNotEmpty;
+  }
+
+  Future<void> _claimVipGift() => _run(() async {
+        final out = await widget.api.claimVipGift();
+        if (out['ok'] == true) {
+          _toast('VIP hediyen hesabında: ${vipAmount(_int(out['coins']))} altın, ${_int(out['diamonds'])} elmas.');
+          unawaited(GameAudio.sfx('coin_shower', enabled: widget.soundEnabled, volume: .8));
+        } else {
+          _toast('${out['code']}' == 'already_claimed' ? 'Bu hediyeyi zaten aldın.' : 'Hediye şu an alınamadı, biraz sonra tekrar dene.');
+        }
+        await _load();
+        widget.onWalletChanged?.call();
+      });
 
   static const _shelves = [
     ('gold', 'Altın'),
@@ -748,10 +807,10 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
             ),
     );
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      _title('Ayrıcalıklar'),
+      if (!_showElite) _title('Ayrıcalıklar'),
       LayoutBuilder(builder: (context, c) => c.maxWidth > 640
-          ? Row(crossAxisAlignment: CrossAxisAlignment.start, children: [Expanded(child: vipCard), const SizedBox(width: 10), Expanded(child: eliteCard)])
-          : Column(children: [vipCard, const SizedBox(height: 10), eliteCard])),
+          ? Row(crossAxisAlignment: CrossAxisAlignment.start, children: [if (!_showElite) ...[Expanded(child: vipCard), const SizedBox(width: 10)], Expanded(child: eliteCard)])
+          : Column(children: [if (!_showElite) ...[vipCard, const SizedBox(height: 10)], eliteCard])),
       const SizedBox(height: 8),
       const Text('VIP ve ELITE oyun kurallarında hiçbir avantaj sağlamaz; yalnız ödül, görünüm ve kolaylık verir.', style: TextStyle(fontSize: 10.5, color: Colors.white54)),
     ]);
@@ -851,7 +910,7 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
             const Icon(Icons.workspace_premium_rounded,color:OkeyXColors.gold,size:34),const SizedBox(width:10),
             const Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('OKEY PASS PREMIUM',style:TextStyle(fontSize:12,fontWeight:FontWeight.w900)),SizedBox(height:3),Text('Premium ödül yolunu aç • kazandığın seviyelerde iki ödülü birden topla.',maxLines:2,style:TextStyle(fontSize:10.0,color:Colors.white70))])),
             const SizedBox(width:8),
-            FilledButton(style:FilledButton.styleFrom(backgroundColor:Night.gold,foregroundColor:Night.ink),onPressed:_busy?null:()=>_purchase('okeyx.pass.s1',false),child:Text("PASS'I AÇ\n${_commerce.product('okeyx.pass.s1')?.price ?? '₺149,90'}",textAlign:TextAlign.center,style:const TextStyle(fontSize:10.0,fontWeight:FontWeight.w900))),
+            FilledButton(style:FilledButton.styleFrom(backgroundColor:Night.gold,foregroundColor:Night.ink),onPressed:_busy?null:()=>_purchase('okeyx.pass.s1',false),child:Text("PASS'I AÇ\n${_commerce.product('okeyx.pass.s1')?.price ?? 'Yakında'}",textAlign:TextAlign.center,style:const TextStyle(fontSize:10.0,fontWeight:FontWeight.w900))),
           ]),
         ),
         const SizedBox(height:8),

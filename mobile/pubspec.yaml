@@ -50,6 +50,7 @@ flutter:
     - assets/okx/frames/
     - assets/okx/slot/
     - assets/okx/table/
+    - assets/okx/vip/
     - assets/okx/scratch/
     - assets/okx/3d/coin/
     - assets/okx/3d/chest/

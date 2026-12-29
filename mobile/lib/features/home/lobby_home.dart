@@ -21,6 +21,8 @@ class OkxLobbyData {
   final String coins;
   final String diamonds;
   final int vipLevel;
+  /// ELITE üyeliği şu an açık mı (VIP seviyesinden ayrıdır).
+  final bool elite;
   final int notifications;
   final int friendRequests;
   final int villageBadge;
@@ -43,6 +45,7 @@ class OkxLobbyData {
     required this.coins,
     required this.diamonds,
     this.vipLevel = 0,
+    this.elite = false,
     this.notifications = 0,
     this.friendRequests = 0,
     this.villageBadge = 0,
@@ -68,6 +71,7 @@ class OkxLobbyActions {
   final VoidCallback? onOperations;
   final VoidCallback onRanking;
   final VoidCallback onVip;
+  final VoidCallback? onElite;
   final VoidCallback onTasks;
   final VoidCallback onEvents;
   final VoidCallback onClub;
@@ -98,6 +102,7 @@ class OkxLobbyActions {
     this.onOperations,
     required this.onRanking,
     required this.onVip,
+    this.onElite,
     required this.onTasks,
     required this.onEvents,
     required this.onClub,
@@ -146,7 +151,7 @@ class OkxTopBar extends StatelessWidget {
                 onTap: actions.onProfile,
                 semanticLabel: 'Profilim',
                 pressedScale: .97,
-                child: _ProfileBlock(data: data, height: h, narrow: narrow),
+                child: _ProfileBlock(data: data, height: h, narrow: narrow, onVip: actions.onVip, onElite: actions.onElite),
               ),
             ),
             const Spacer(),
@@ -184,7 +189,27 @@ class _ProfileBlock extends StatelessWidget {
   final OkxLobbyData data;
   final double height;
   final bool narrow;
-  const _ProfileBlock({required this.data, required this.height, required this.narrow});
+  final VoidCallback onVip;
+  final VoidCallback? onElite;
+  const _ProfileBlock({required this.data, required this.height, required this.narrow, required this.onVip, this.onElite});
+
+  /// Avatarın altındaki VIP ve yanındaki ELITE etiketi: her biri kendi ekranını açar.
+  static Widget _tag(String text, String label, Gradient fill, Color ink, VoidCallback? onTap, EdgeInsets hit) => Semantics(
+        button: true,
+        label: label,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: onTap,
+          child: Padding(
+            padding: hit,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+              decoration: BoxDecoration(borderRadius: BorderRadius.circular(99), gradient: fill, boxShadow: OkxShadows.soft),
+              child: ExcludeSemantics(child: Text(text, style: TextStyle(fontSize: 9, height: 1.1, fontWeight: FontWeight.w900, color: ink))),
+            ),
+          ),
+        ),
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -219,11 +244,7 @@ class _ProfileBlock extends StatelessWidget {
               if (data.vipLevel > 0)
                 Positioned(
                   bottom: -4,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-                    decoration: BoxDecoration(borderRadius: BorderRadius.circular(99), gradient: okxGoldRim, boxShadow: OkxShadows.soft),
-                    child: Text('VIP${data.vipLevel}', style: const TextStyle(fontSize: 9, height: 1.1, fontWeight: FontWeight.w900, color: Color(0xFF5A1405))),
-                  ),
+                  child: _tag('VIP${data.vipLevel}', 'VIP ${data.vipLevel}, VIP ekranını aç', okxGoldRim, const Color(0xFF5A1405), onVip, const EdgeInsets.fromLTRB(8, 10, 8, 0)),
                 ),
             ],
           ),
@@ -244,6 +265,7 @@ class _ProfileBlock extends StatelessWidget {
               ]),
               const SizedBox(height: 3),
               Row(mainAxisSize: MainAxisSize.min, children: [
+                if (data.elite) _tag('ELITE', 'ELITE üyelik ekranını aç', const LinearGradient(colors: [Color(0xFFDCC8FF), Color(0xFF9A6BF2)]), const Color(0xFF1F0F3D), onElite, const EdgeInsets.fromLTRB(0, 3, 6, 3)),
                 Text('Lv ${data.level}', style: OkxText.label.copyWith(fontSize: 11)),
                 const SizedBox(width: 6),
                 Flexible(child: SizedBox(width: narrow ? 64 : 112, child: OkxXpBar(value: data.xpProgress, height: 9))),

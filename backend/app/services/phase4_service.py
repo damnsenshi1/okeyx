@@ -50,6 +50,52 @@ def elite_thresholds(elite: dict) -> list[int]:
         th.append(int(round(prev+max(1000,step*1.18),-3)))
     return th[:want]
 
+# VIP seviye hediyesi (sahip isteği 29.12.2026): her seviyede, o basamak için
+# yapılan alışverişin kademe oranı kadarı hediye döner. %80'i altın, %20'si elmas.
+# Kurlar mağaza paketlerinden: 80-180 TL paketlerinde 1 TL ~ 25.000 altın,
+# 250 elmas 129,90 TL olduğundan 1 TL ~ 1,92 elmas.
+VIP_GIFT_RATES = (.50, .60, .70, .80, .90, 1.0)
+VIP_GOLD_PER_TRY = 25_000
+VIP_GEMS_PER_TRY = 1.92
+VIP_FIRST_GIFT = (250_000, 5)
+VIP_ITEM_GIFTS = {5: "frame_crystal", 10: "rack_rosegold"}
+VIP_DAILY_COINS = (5_000, 10_000, 15_000, 20_000, 30_000, 40_000, 60_000, 80_000, 100_000, 150_000,
+                   175_000, 200_000, 225_000, 250_000, 300_000, 350_000, 400_000, 450_000, 500_000, 600_000,
+                   700_000, 800_000, 900_000, 1_000_000, 1_200_000, 1_400_000, 1_600_000, 1_800_000, 2_000_000, 2_500_000)
+
+
+def _two_digits(value: float) -> int:
+    """Okunaklı ödül: 10.800.000 -> 11.000.000, 346 -> 350."""
+    n = int(round(value))
+    if n < 100:
+        return int(round(n / 10.0) * 10) if n >= 10 else n
+    step = 10 ** (len(str(n)) - 2)
+    return int((n + step // 2) // step * step)
+
+
+def vip_daily_coins(level: int) -> int:
+    return VIP_DAILY_COINS[min(level, len(VIP_DAILY_COINS)) - 1] if level > 0 else 0
+
+
+def vip_ladder(elite: dict) -> list[dict[str, Any]]:
+    """Her VIP seviyesi: gereken toplam TL, tek seferlik hediye, günlük altın."""
+    per_try = max(.01, float(elite.get("points_per_try", 10) or 10))
+    th = elite_thresholds(elite)
+    rows = []
+    for i, need in enumerate(th):
+        level = i + 1
+        if level == 1:
+            coins, gems = VIP_FIRST_GIFT
+        else:
+            back = (need - th[i - 1]) / per_try * VIP_GIFT_RATES[min(i // 5, len(VIP_GIFT_RATES) - 1)]
+            coins, gems = _two_digits(back * .8 * VIP_GOLD_PER_TRY), _two_digits(back * .2 * VIP_GEMS_PER_TRY)
+        row = {"level": level, "spend_minor": int(round(need * 100 / per_try)), "coins": coins, "diamonds": gems, "daily_coins": vip_daily_coins(level)}
+        if level in VIP_ITEM_GIFTS:
+            row["item"] = VIP_ITEM_GIFTS[level]
+        rows.append(row)
+    return rows
+
+
 def _store_visible(item:dict,now:int|None=None)->bool:
     """Mağazada satılabilir mi? Arşivlenen, pasif, gizli ya da satış
     penceresi dışındaki ürün satılmaz; sahipleri ürünü kullanmaya devam eder."""
@@ -760,6 +806,9 @@ class Phase4Service:
             "points_to_next": (nxt - points) if nxt is not None else 0,
             "progress": 1.0 if nxt is None else max(0.0, min(1.0, (points - cur) / max(1, nxt - cur))) if level > 0 else 0.0,
             "lifetime_spend_minor": int(vip.get("lifetime_spend_minor", 0)),
+            "ladder": self._vip_ladder_view(elite),
+            "gifts_claimed": sorted(int(x) for x in (vip.get("gifts") or {})),
+            "gifts_waiting": [n for n in range(1, level + 1) if str(n) not in (vip.get("gifts") or {})],
             "badge": f"VIP {level}" if level > 0 else "",
             "name_color": "gold" if level >= 11 else "mint",
             "frame_tier": min(5, level // 5),
@@ -767,6 +816,19 @@ class Phase4Service:
             "no_rule_advantage": True,
             "daily_claimed": vip.get("claimed_daily") == _day_key(),
         }
+
+    def _cosmetic(self, item_id: str) -> dict[str, Any] | None:
+        return next((x for x in self._global()["config"].get("cosmetics", []) if x.get("id") == item_id), None)
+
+    def _vip_ladder_view(self, elite: dict[str, Any]) -> list[dict[str, Any]]:
+        rows = vip_ladder(elite)
+        for row in rows:
+            item = self._cosmetic(row["item"]) if row.get("item") else None
+            if item:
+                row["item_name"], row["item_category"] = str(item.get("name") or ""), str(item.get("category") or "")
+            else:
+                row.pop("item", None)
+        return rows
 
     def _vip_view(self, a: dict[str, Any]) -> dict[str, Any]:
         elite = self._global()["config"].get("elite") or {}
@@ -1257,7 +1319,7 @@ class Phase4Service:
                         a["equipped"].pop(category, None)
             vip = a["vip"]
             vip["lifetime_spend_minor"] = max(0, int(vip.get("lifetime_spend_minor", 0)) - int(r.get("amount_minor", 0)))
-            self._recompute_vip(a)
+            self._reverse_vip_gifts(r["player_id"], a, self._recompute_vip(a))
             r["status"] = "chargeback" if reason == "chargeback" else "refunded"
             r["reversed_at"] = _now()
             r["reverse_reason"] = reason[:64]
@@ -1276,9 +1338,14 @@ class Phase4Service:
             vip = a["vip"]
             if vip.get("claimed_daily") == _day_key():
                 return {"ok": False, "code": "already_claimed"}
-            level = int(vip["level"])
+            level = self._recompute_vip(a)
+            if level < 1:
+                return {"ok": False, "code": "vip_required"}
             cfg = self._global()["config"]["vip"]
-            coins = int(cfg.get("daily_coin_base", 1000)) + level * int(cfg.get("daily_coin_per_level", 150))
+            if (self._global()["config"].get("elite") or {}).get("enabled"):
+                coins = vip_daily_coins(level)
+            else:
+                coins = int(cfg.get("daily_coin_base", 1000)) + level * int(cfg.get("daily_coin_per_level", 150))
             ticket_every = max(1, int(cfg.get("daily_ticket_every_levels", 10)))
             tickets = level // ticket_every
             a["chips"] += coins
@@ -1287,6 +1354,70 @@ class Phase4Service:
             vip["claimed_daily"] = _day_key()
             self.store._save()
             return {"ok": True, "coins": coins, "tickets": tickets, "vip": self._vip_view(a)}
+
+    def claim_vip_gifts(self, player_id: str) -> dict[str, Any]:
+        """Ulaşılan ve henüz alınmamış bütün seviye hediyelerini tek seferde verir.
+        Tek alışverişte birkaç seviye atlayan oyuncu aradakileri de alır."""
+        from app.services.account_store import CHIPS_CAP
+        with self.store._lock:
+            a = self._ensure_account(player_id)
+            vip = a["vip"]
+            level = self._recompute_vip(a)
+            elite = self._global()["config"].get("elite") or {}
+            if not elite.get("enabled"):
+                return {"ok": False, "code": "disabled"}
+            done = vip.setdefault("gifts", {})
+            rows = [x for x in self._vip_ladder_view(elite) if x["level"] <= level and str(x["level"]) not in done]
+            if not rows:
+                return {"ok": False, "code": "already_claimed" if level else "vip_required"}
+            grants: dict[str, dict[str, Any]] = {}
+            for row in rows:
+                grant: dict[str, Any] = {"coins": row["coins"], "diamonds": row["diamonds"], "at": _now()}
+                if row.get("item"):
+                    if row["item"] in a["inventory"]:
+                        # Ürün zaten oyuncunundur: yerine mağaza elmas fiyatı verilir.
+                        grant["diamonds"] += int((self._cosmetic(row["item"]) or {}).get("price", 0))
+                    else:
+                        grant["item"] = row["item"]
+                grants[str(row["level"])] = grant
+            coins = sum(g["coins"] for g in grants.values())
+            if int(a.get("chips", 0) or 0) + coins > CHIPS_CAP:
+                return {"ok": False, "code": "wallet_capacity_reached"}
+            diamonds = sum(g["diamonds"] for g in grants.values())
+            items = [g["item"] for g in grants.values() if g.get("item")]
+            a["chips"] += coins
+            a["diamonds"] += diamonds
+            a["inventory"].extend(items)
+            a["stats"]["chips_won"] += coins
+            done.update(grants)
+            self.store._save()
+            return {"ok": True, "coins": coins, "diamonds": diamonds, "items": items, "levels": [int(x) for x in grants], "vip": self._vip_view(a)}
+
+    def _reverse_vip_gifts(self, player_id: str, a: dict[str, Any], level: int) -> None:
+        """İadeyle seviye düşerse o seviyenin hediyesi de geri alınır."""
+        gifts = a["vip"].get("gifts") or {}
+        for key in [x for x in gifts if int(x) > level]:
+            grant = gifts.pop(key)
+            coins = int(grant.get("coins", 0))
+            taken = min(max(0, int(a["chips"])), coins)
+            a["chips"] = int(a["chips"]) - taken
+            if coins > taken:
+                a["economy_debt_coins"] = int(a.get("economy_debt_coins", 0)) + coins - taken
+            a["diamonds"] = max(0, int(a["diamonds"]) - int(grant.get("diamonds", 0)))
+            item_id = grant.get("item")
+            if item_id and item_id in a["inventory"]:
+                bought = any(x.get("player_id") == player_id and x.get("status") == "verified" and item_id in ((x.get("grant") or {}).get("inventory") or [])
+                             for x in self._global()["receipts"].values())
+                if bought:
+                    continue
+                a["inventory"].remove(item_id)
+                category = (self._cosmetic(item_id) or {}).get("category")
+                if category and a["equipped"].get(category) == item_id:
+                    default = next((x["id"] for x in self._global()["config"].get("cosmetics", []) if x.get("category") == category and x.get("default")), None)
+                    if default:
+                        a["equipped"][category] = default
+                    else:
+                        a["equipped"].pop(category, None)
 
     def claim_pass_task(self, player_id: str, task_id: str) -> dict[str, Any]:
         with self.store._lock:
