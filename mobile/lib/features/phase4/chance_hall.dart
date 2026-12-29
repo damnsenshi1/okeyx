@@ -511,7 +511,7 @@ class _SlotDialogState extends State<SlotDialog> with TickerProviderStateMixin {
   }
 
   String _resultNote(Map<String, dynamic> out, List<Map<String, dynamic>> wins, Map<String, dynamic> jackpot, int payout, double mult) {
-    final food = _foodDrop(_map(out['food_drop']));
+    final food = '${_int(out['cup_ticket_drop']) > 0 ? '  +1 KUPA BİLETİ' : ''}${_foodDrop(_map(out['food_drop']))}';
     if (out['food_chest'] is Map) _chest = _map(out['food_chest']);
     if (jackpot.isNotEmpty) {
       final pool = jackpot['pool'] == 'mini' ? 'MİNİ HAVUZ' : 'SÜPER HAVUZ';

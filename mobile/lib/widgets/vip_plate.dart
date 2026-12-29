@@ -254,3 +254,12 @@ class _AuraPainter extends CustomPainter {
   @override
   bool shouldRepaint(_AuraPainter old) => old.look != look;
 }
+
+/// Haftanın Boğaz Kupası şampiyonunun masadaki altın kupası.
+class CupMark extends StatelessWidget {
+  const CupMark({super.key, required this.height});
+  final double height;
+
+  @override
+  Widget build(BuildContext context) => Image.asset('assets/okx/road/cup.webp', height: height, cacheHeight: (height * 3).round(), semanticLabel: 'Haftanın kupa şampiyonu');
+}

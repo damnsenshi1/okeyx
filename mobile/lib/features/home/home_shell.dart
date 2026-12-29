@@ -55,6 +55,7 @@ import '../tutorial/tutorial_screen.dart';
 import '../tournament/tournament_screen.dart';
 import '../phase4/phase4_screen.dart';
 import '../phase4/chance_hall.dart';
+import '../cup/cup_screen.dart';
 import '../fun/food_reward.dart';
 import '../fun/fun_village_screen.dart';
 import '../fun/daily_hub_widgets.dart';
@@ -1220,13 +1221,15 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       frameId: _equippedFrameId(),
       avatarId: _equippedAvatarId(),
       wheelReady: _wheelReady(),
+      cupReady: _cupReady,
     );
   }
 
   /// Mağaza/Envanter/VIP sekmesini doğrudan açar.
   int _phase4Tab = 0;
-  void _goPhase4(int tab) {
-    setState(() => _phase4Tab = tab);
+  String _phase4Shelf = 'gold';
+  void _goPhase4(int tab, {String shelf = 'gold'}) {
+    setState(() => (_phase4Tab = tab, _phase4Shelf = shelf));
     _go(6);
   }
 
@@ -1275,6 +1278,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
           setState(() => _selected = 5);
         },
         onScratch: () => _openChanceGame('scratch'),
+        onCup: _openCup,
         onVillage: _openFunVillage,
         onPrivateTables: () {
           _roomFilter = 'private';
@@ -1450,7 +1454,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         3 => _socialPage(compact),
         4 => _clubPage(compact),
         5 => _chancePage(compact),
-        6 => Phase4Screen(key: ValueKey('p4-$_phase4Tab'), api: _api, compact: compact, initialTab: _phase4Tab, onBack: () => _go(0), soundEnabled: _preferences.soundEnabled, onWalletChanged: () => unawaited(_refreshEconomy())),
+        6 => Phase4Screen(key: ValueKey('p4-$_phase4Tab-$_phase4Shelf'), api: _api, compact: compact, initialTab: _phase4Tab, initialShelf: _phase4Shelf, onBack: () => _go(0), soundEnabled: _preferences.soundEnabled, onWalletChanged: () => unawaited(_refreshEconomy())),
         7 => _operationsPage(compact),
         _ => _home(compact),
       };
@@ -2611,6 +2615,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         ],
       _ => <(IconData, String, String, String, Color, VoidCallback)>[
           (Icons.pets_rounded, 'Eğlence Köyü', 'Kedi • köpek • çiftlik', 'YENİ', const Color(0xFF9A682F), _openFunVillage),
+          (Icons.emoji_events_rounded, 'Boğaz Kupası', 'Üç maç, 950 bin altına kadar', 'BİLETLİ', const Color(0xFFE0B24A), _openCup),
           (Icons.auto_awesome_rounded, 'Oyun Merkezi', 'Hipodrom • Şanslı Taşlar', '5 OYUN', const Color(0xFF57B487), () => setState(() => _selected = 5)),
           (Icons.local_fire_department_rounded, 'Günlük Etkinlik', _liveEvents.isEmpty ? 'Bugünün görevleri' : '${_liveEvents.length} etkinlik aktif', _liveEvents.isEmpty ? 'BUGÜN' : 'YENİ', const Color(0xFFB94F6C), () => setState(() => _selected = 2)),
           (Icons.redeem_rounded, 'Çark & Sandık', wheelReady || chestReady ? 'Ödülün hazır' : _dailyResetText, wheelReady || chestReady ? 'HAZIR' : 'KAPALI', const Color(0xFF298A6B), () => setState(() => _gameCategory = 'Ödüller')),
@@ -4309,6 +4314,16 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     });
   }
 
+  bool get _cupReady => _map(_phase4Hub['cup'])['daily_ready'] == true && _map(_phase4Hub['cup'])['enabled'] == true;
+
+  /// Boğaz Kupası. Masa bu ekranın üstünde açılır, maç bitince buraya dönülür.
+  void _openCup() {
+    unawaited(GameAudio.sfx('ui_tap', enabled: _preferences.soundEnabled, volume: .65));
+    unawaited(Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => CupScreen(api: _api, sound: _preferences.soundEnabled, onPlay: _openTable, onStore: () => _goPhase4(0, shelf: 'tickets'))))
+        .then((_) => _refreshAccountBits()));
+  }
+
   Future<void> _quickPlay() async {
     if (!await _ensureBalance(_entryFee, _turbo)) return;
     await _runBusy(() async {
@@ -5262,6 +5277,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       'gifts_off': 'Bu oyuncu hediye almıyor.',
       'gift_too_fast': 'Biraz yavaş: aynı kişiye art arda hediye atılamaz.',
       'room_already_started': 'Bu masa başlamış.',
+      'cup_table': 'Kupa masasına davetle girilmez; biletinle sen de Boğaz Kupası\'na katılabilirsin.',
       'not_enough_chips': 'Bu masa için yeterli altının yok.',
       'insufficient_balance': 'Bu masa için bakiyen yetersiz.',
       'account_link_required': 'Sosyal oturum doğrulanamadı. Girişi yenileyip tekrar dene.',

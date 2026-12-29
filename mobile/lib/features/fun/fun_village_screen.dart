@@ -635,6 +635,7 @@ class _FunVillageScreenState extends State<FunVillageScreen> with TickerProvider
     _stage('love');
     _particles('stage', const Offset(.4, .5), 'coins', count: 22, size: 300);
     _floater('stage', const Offset(.4, .3), '+${_money(coins)}', icon: 'coin');
+    if (_i(out['cup_tickets']) > 0) _toast('Dostun bir Boğaz Kupası bileti buldu!');
     widget.onWalletChanged?.call();
     await _load(silent: true);
   }

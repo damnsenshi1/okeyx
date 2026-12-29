@@ -49,6 +49,8 @@ const Map<String, String> kTitleNames = {
   'title_dove': 'Çift Kumrusu',
   'title_king': 'Okey Kralı',
   'title_sultan': 'Masanın Sultanı',
+  'title_bogaz_sampiyonu': 'Boğaz Şampiyonu',
+  'title_bogaz_ustasi': 'Boğaz Ustası',
   'title_okey_hunter': 'Okey Avcısı',
   'title_pair_master': 'Çift Ustası',
   'title_series_master': 'Seri Ustası',

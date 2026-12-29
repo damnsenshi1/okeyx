@@ -10,6 +10,8 @@ import uuid
 from typing import Any
 
 from app.services.account_store import AccountStore, _day_key, _now
+from app.services import cup as cup_mod
+from app.services.cup import maybe_drop, vip_daily_tickets
 from app.services.chance_engine import (
     VOUCHERS, slot_catalog, spin_slot, horse_catalog, race, circus_catalog, circus_start, circus_finish,
     drop_catalog, play_drop, tower_catalog, tower_start, tower_choose, tower_cashout,
@@ -59,7 +61,17 @@ VIP_GIFT_RATES = (.50, .60, .70, .80, .90, 1.0)
 VIP_GOLD_PER_TRY = 25_000
 VIP_GEMS_PER_TRY = 1.92
 VIP_FIRST_GIFT = (250_000, 5)
-VIP_ITEM_GIFTS = {5: "frame_crystal", 10: "rack_rosegold"}
+# Her seviyenin kendi eşyası (sahip isteği 30.12.2026). Okey Pass'ın aylık
+# setlerindeki ürünler burada yoktur; iki yol aynı eşyayı vermez.
+VIP_ITEM_GIFTS = dict(enumerate((
+    "frame_gold", "rack_walnut", "cloth_antrasit_izgara", "avatar_kahveci", "frame_crystal",
+    "tiles_yesil_neon", "rack_ceviz", "frame_defne", "cloth_midnight", "rack_rosegold",
+    "frame_neon", "avatar_zumrut_leyla", "cloth_obsidian", "rack_obsidian", "frame_ember",
+    "spawn_mor", "frame_night", "victory_101", "cloth_royal", "rack_royal",
+    "frame_laurel", "avatar_dede", "tiles_obsidian", "spawn_buz", "frame_royal",
+    "badge_tac", "tiles_royal", "title_sultan", "victory_tac", "frame_tac_zumrut",
+), start=1))
+VIP_FIRST_ITEM_LEVELS = (5, 10)  # 1.1.49'da yalnız bu iki seviye eşya veriyordu
 VIP_DAILY_COINS = (5_000, 10_000, 15_000, 20_000, 30_000, 40_000, 60_000, 80_000, 100_000, 150_000,
                    175_000, 200_000, 225_000, 250_000, 300_000, 350_000, 400_000, 450_000, 500_000, 600_000,
                    700_000, 800_000, 900_000, 1_000_000, 1_200_000, 1_400_000, 1_600_000, 1_800_000, 2_000_000, 2_500_000)
@@ -90,7 +102,7 @@ def vip_ladder(elite: dict) -> list[dict[str, Any]]:
         else:
             back = (need - th[i - 1]) / per_try * VIP_GIFT_RATES[min(i // 5, len(VIP_GIFT_RATES) - 1)]
             coins, gems = _two_digits(back * .8 * VIP_GOLD_PER_TRY), _two_digits(back * .2 * VIP_GEMS_PER_TRY)
-        row = {"level": level, "spend_minor": int(round(need * 100 / per_try)), "coins": coins, "diamonds": gems, "daily_coins": vip_daily_coins(level)}
+        row = {"level": level, "spend_minor": int(round(need * 100 / per_try)), "coins": coins, "diamonds": gems, "daily_coins": vip_daily_coins(level), "daily_tickets": vip_daily_tickets(level)}
         if level in VIP_ITEM_GIFTS:
             row["item"] = VIP_ITEM_GIFTS[level]
         rows.append(row)
@@ -189,36 +201,39 @@ STORE_PACK_2026_12 = [
 
 
 # Okey Pass (sahip kararı 29.12.2026): her ay yeni sezon, 30 seviye, iki sıra ödül.
-# Toplam: ücretsiz 1 milyon altın + 30 elmas + 1 kozmetik; Pass 10 milyon altın +
-# 200 elmas + 4 kozmetik. "@x" o ayın kozmetiğidir.
-def _pass_lane(coins: dict[int, int], gems: dict[int, int], items: dict[int, str], tickets: tuple[int, ...] = ()) -> dict[str, dict[str, Any]]:
+# Toplam: ücretsiz 1,28 milyon altın + 30 elmas + 3 kupa bileti + 2 kozmetik; Pass
+# 10 milyon altın + 200 elmas + 10 kupa bileti + 6 kozmetik. "@x" o ayın kozmetiğidir.
+# Hiçbir yerde harcanamayan eski "tickets" 30.12.2026'da kaldırıldı.
+def _pass_lane(coins: dict[int, int], gems: dict[int, int], tickets: dict[int, int], items: dict[int, str]) -> dict[str, dict[str, Any]]:
     out: dict[str, dict[str, Any]] = {}
     for level in range(1, 31):
         row: dict[str, Any] = {}
         if level in coins: row["coins"] = coins[level] * 1000
         if level in gems: row["diamonds"] = gems[level]
-        if level in tickets: row["tickets"] = 1
+        if level in tickets: row["cup_tickets"] = tickets[level]
         if level in items: row["item"] = items[level]
         out[str(level)] = row
     return out
 
 
 _PASS_FREE = _pass_lane(
-    dict(zip((1, 2, 4, 6, 7, 9, 11, 12, 14, 16, 17, 19, 21, 22, 24, 26, 27, 29), (20, 20, 25, 25, 30, 30, 40, 40, 50, 50, 60, 60, 70, 70, 80, 90, 110, 130))),
-    {5: 3, 10: 5, 15: 5, 20: 7, 25: 10}, {30: "@free"}, (3, 8, 13, 18, 23, 28))
+    dict(zip((1, 2, 4, 6, 7, 8, 9, 11, 12, 14, 16, 17, 18, 19, 21, 22, 24, 26, 27, 29),
+             (20, 20, 25, 30, 30, 40, 40, 50, 50, 60, 60, 70, 70, 80, 80, 90, 100, 110, 125, 130))),
+    {5: 3, 10: 5, 20: 7, 25: 10, 28: 5}, {3: 1, 13: 1, 23: 1}, {15: "@free2", 30: "@free"})
 _PASS_PREMIUM = _pass_lane(
-    dict(zip((1, 2, 4, 5, 8, 9, 11, 12, 15, 16, 18, 19, 22, 23, 25, 26, 28), (150, 150, 200, 250, 250, 300, 350, 400, 450, 500, 550, 600, 700, 850, 1000, 1300, 2000))),
+    dict(zip((1, 5, 8, 11, 15, 19, 22, 25, 26, 28), (200, 350, 500, 700, 850, 1000, 1200, 1400, 1600, 2200))),
     {3: 10, 6: 15, 10: 20, 13: 15, 17: 20, 20: 30, 24: 25, 27: 25, 29: 40},
-    {7: "@frame", 14: "@cloth", 21: "@tiles", 30: "@rack"})
+    {2: 2, 9: 2, 12: 2, 16: 2, 23: 2},
+    {4: "@fx", 7: "@frame", 14: "@cloth", 18: "@avatar", 21: "@tiles", 30: "@rack"})
 _PASS_LEGACY = {  # 2026-S1: açılış sezonunun oynanmış seviyeleri bu tablodan ödenir
     "free_rewards": {
-        "1": {"coins": 2_500}, "3": {"tickets": 1}, "5": {"coins": 6_000}, "8": {"coins": 5000},
-        "10": {"diamonds": 8}, "15": {"coins": 12_000}, "20": {"tickets": 2}, "25": {"diamonds": 15}, "30": {"item": "tiles_marble"},
+        "1": {"coins": 2_500}, "3": {"coins": 20_000}, "5": {"coins": 6_000}, "8": {"coins": 5000},
+        "10": {"diamonds": 8}, "15": {"coins": 12_000}, "20": {"coins": 40_000}, "25": {"diamonds": 15}, "30": {"item": "tiles_marble"},
     },
     "premium_rewards": {
         "1": {"diamonds": 5}, "2": {"coins": 5_000}, "4": {"item": "avatar_fox"}, "6": {"diamonds": 8},
         "10": {"item": "rack_obsidian"}, "12": {"coins": 15_000}, "18": {"diamonds": 15}, "22": {"item": "cloth_bosphorus"},
-        "26": {"tickets": 5}, "30": {"item": "rack_neon", "diamonds": 30},
+        "26": {"coins": 100_000}, "30": {"item": "rack_neon", "diamonds": 30},
     },
 }
 # Her ayın kozmetikleri: (çerçeve, örtü, taş, ıstaka, ücretsiz yolun son ödülü)
@@ -236,6 +251,21 @@ _PASS_SETS = (
     ("frame_lightning", "cloth_neon", "tiles_neon", "rack_neon", "cloth_kadife_mor"),
     ("frame_dragon", "cloth_wine", "tiles_obsidyen_altin", "rack_ejder", "frame_nazar"),
 )
+# Aynı ayın üç küçük eşyası: (karakter, efekt/rozet/unvan, ücretsiz yolun 15. seviyesi)
+_PASS_EXTRAS = (
+    ("avatar_genc", "victory_kupa", "chat_fx_kalp"),
+    ("avatar_kalpli_ayla", "spawn_yesil", "chat_fx_parti"),
+    ("avatar_beyefendi", "victory_kart", "chat_fx_kahkaha"),
+    ("avatar_yoncali_melis", "spawn_altin", "badge_yonca"),
+    ("avatar_fesli_dede", "badge_yildiz", "chat_fx_begeni"),
+    ("avatar_kulaklikli_baran", "title_turkuaz", "chat_fx_soru"),
+    ("avatar_havali_kerem", "spawn_ates", "emoji_ikram"),
+    ("avatar_zeyna", "title_yakut", "chat_fx_yaziyor"),
+    ("avatar_kasketli_usta", "badge_simsek", "chat_fx_uzgun"),
+    ("avatar_kurdeleli_selin", "emoji_okx", "title_lacivert"),
+    ("avatar_hayalperest_derya", "badge_okey101", "chat_fx_ofkeli"),
+    ("emoji_leylacan", "title_zumrut", "emoji_kemal"),
+)
 _MONTHS = ("Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık")
 
 
@@ -245,7 +275,8 @@ def pass_season(now: int | None = None) -> dict[str, Any]:
     local = datetime.fromtimestamp(int(now or _now()), timezone(timedelta(hours=3)))
     year, month = max((local.year, local.month), (2027, 1))
     end = datetime(year + month // 12, month % 12 + 1, 1, tzinfo=timezone(timedelta(hours=3)))
-    names = dict(zip(("@frame", "@cloth", "@tiles", "@rack", "@free"), _PASS_SETS[(month - 1 + (year - 2027)) % 12]))
+    turn = (month - 1 + (year - 2027)) % 12
+    names = dict(zip(("@frame", "@cloth", "@tiles", "@rack", "@free", "@avatar", "@fx", "@free2"), _PASS_SETS[turn] + _PASS_EXTRAS[turn]))
     return {"season_id": f"{year}-{month:02d}", "title": f"{_MONTHS[month - 1]} Sezonu", "ends_at": int(end.timestamp()), "items": names}
 
 
@@ -319,6 +350,9 @@ DEFAULT_PHASE4_CONFIG: dict[str, Any] = {
         {"sku":"okeyx.elite.monthly","kind":"subscription","title":"ELITE Üyelik • 30 Gün","coins":0,"diamonds":0,"slot_vouchers":{},"elite_days":30,"price_hint":"₺129,90","value_label":"ELITE","first_purchase":False},
         {"sku":"okeyx.elite.month","kind":"consumable","title":"ELITE 30 Gün (eski fiş)","coins":0,"diamonds":0,"slot_vouchers":{},"elite_days":30,"price_hint":"₺99,90","enabled":False,"first_purchase":False},
         {"sku":"okeyx.pass.s1","kind":"consumable","title":"Okey Pass","coins":0,"diamonds":0,"slot_vouchers":{},"premium_pass":True,"price_hint":"₺99,90","first_purchase":False},
+        {"sku":"okeyx.ticket.3","kind":"consumable","title":"3 Kupa Bileti","coins":0,"diamonds":0,"cup_tickets":3,"slot_vouchers":{},"price_hint":"₺29,90","first_purchase":False},
+        {"sku":"okeyx.ticket.10","kind":"consumable","title":"10 Kupa Bileti","coins":0,"diamonds":0,"cup_tickets":10,"slot_vouchers":{},"price_hint":"₺79,90","value_label":"POPÜLER","first_purchase":False},
+        {"sku":"okeyx.ticket.25","kind":"consumable","title":"25 Kupa Bileti","coins":0,"diamonds":0,"cup_tickets":25,"slot_vouchers":{},"price_hint":"₺169,90","value_label":"AVANTAJLI","first_purchase":False},
         {"sku":"okeyx.cosmetic.obsidian","kind":"non_consumable","title":"Obsidyen Kozmetik Seti","coins":0,"diamonds":0,"slot_vouchers":{},"price_hint":"₺79,90","inventory":["rack_obsidian","tiles_obsidian","cloth_obsidian"],"first_purchase":False},
         {"sku":"okeyx.cosmetic.royal","kind":"non_consumable","title":"Kraliyet Kozmetik Seti","coins":0,"diamonds":0,"slot_vouchers":{},"price_hint":"₺129,90","inventory":["rack_royal","tiles_royal","cloth_royal","frame_royal"],"first_purchase":False},
     ],
@@ -455,6 +489,8 @@ DEFAULT_PHASE4_CONFIG: dict[str, Any] = {
         {"id": "spawn_fire", "category": "spawn_fx", "name": "Alevler İçinde", "currency": "diamonds", "price": 70, "rarity": "legendary"},
         {"id": "spawn_royal", "category": "spawn_fx", "name": "Kraliyet Sahnesi", "currency": "diamonds", "price": 95, "rarity": "legendary"},
         {"id": "title_none", "category": "title", "name": "Unvansız", "currency": "coins", "price": 0, "rarity": "common", "default": True},
+        {"id": "title_bogaz_sampiyonu", "category": "title", "name": "Boğaz Şampiyonu", "currency": "diamonds", "price": 9999, "rarity": "legendary", "store_hidden": True},
+        {"id": "title_bogaz_ustasi", "category": "title", "name": "Boğaz Ustası", "currency": "diamonds", "price": 9999, "rarity": "epic", "store_hidden": True},
         {"id": "title_okey_hunter", "category": "title", "name": "Okey Avcısı", "currency": "coins", "price": 25000, "rarity": "rare"},
         {"id": "title_pair_master", "category": "title", "name": "Çift Ustası", "currency": "coins", "price": 25000, "rarity": "rare"},
         {"id": "title_series_master", "category": "title", "name": "Seri Ustası", "currency": "coins", "price": 32000, "rarity": "rare"},
@@ -750,12 +786,26 @@ class Phase4Service:
                     x["title"]=next(y["title"] for y in DEFAULT_PHASE4_CONFIG["billing_products"] if y["sku"]=="okeyx.pass.s1")
             cfg["pass_monthly_version"]=1
             cfg["version"]=int(cfg.get("version",1))+1
+        if int(cfg.get("pass_monthly_version", 0)) < 3:
+            # Bilet kalktı, yeni kozmetikler geldi (1.1.50).
+            cfg["pass"]["free_rewards"]=deepcopy(_PASS_FREE)
+            cfg["pass"]["premium_rewards"]=deepcopy(_PASS_PREMIUM)
         if int(cfg.get("pass_monthly_version", 0)) < 2:
             # "Furkan Okey Pass • Bu Sezon aldı" duyurusu düzgün okunsun.
             for x in cfg.get("billing_products",[]):
                 if isinstance(x,dict) and x.get("sku")=="okeyx.pass.s1":
                     x["title"]="Okey Pass"
-            cfg["pass_monthly_version"]=2
+        if int(cfg.get("pass_monthly_version", 0)) < 3:
+            cfg["pass_monthly_version"]=3
+            cfg["version"]=int(cfg.get("version",1))+1
+        if int(cfg.get("cup_version", 0)) < 1:
+            # Boğaz Kupası (30.12.2026): bilet ürünleri ve kupa unvanları eklenir.
+            skus={str(x.get("sku")) for x in cfg.get("billing_products",[]) if isinstance(x,dict)}
+            cfg["billing_products"]=list(cfg.get("billing_products",[]))+[deepcopy(x) for x in DEFAULT_PHASE4_CONFIG["billing_products"] if x.get("cup_tickets") and x["sku"] not in skus]
+            have={str(x.get("id")) for x in cfg.get("cosmetics",[]) if isinstance(x,dict)}
+            cfg["cosmetics"]=list(cfg.get("cosmetics",[]))+[deepcopy(x) for x in DEFAULT_PHASE4_CONFIG["cosmetics"] if str(x.get("id")).startswith("title_bogaz_") and x["id"] not in have]
+            cfg.setdefault("cup",{"enabled":True})
+            cfg["cup_version"]=1
             cfg["version"]=int(cfg.get("version",1))+1
         root.setdefault("receipts", {})
         root.setdefault("refund_events", [])
@@ -780,7 +830,7 @@ class Phase4Service:
             "economy_test_mode", "billing_enabled", "ads_enabled", "interstitial_every_matches",
             "interstitial_min_seconds", "rewarded_daily_limit", "rewarded_cooldown_seconds",
             "rewarded_coin_amount", "rewarded_ticket_amount", "rewarded_diamond_amount", "rewarded_diamond_daily_limit", "vip", "billing_products", "offers",
-            "cosmetics", "pass", "side_games", "voice_chat_enabled", "chance_controls",
+            "cosmetics", "pass", "cup", "side_games", "voice_chat_enabled", "chance_controls",
         }
         clean = {k: deepcopy(v) for k, v in patch.items() if k in allowed}
         with self.store._lock:
@@ -797,6 +847,7 @@ class Phase4Service:
         a = self.store._data["accounts"][player_id]
         a.setdefault("diamonds", 0)
         a.setdefault("tickets", 3)
+        a.setdefault("cup_tickets", 0)
         a.setdefault("slot_vouchers", {str(x):0 for x in VOUCHERS})
         for _v in VOUCHERS:a["slot_vouchers"].setdefault(str(_v),0)
         a.setdefault("economy_debt_coins",0)
@@ -901,6 +952,7 @@ class Phase4Service:
     def _vip_view(self, a: dict[str, Any]) -> dict[str, Any]:
         elite = self._global()["config"].get("elite") or {}
         if elite.get("enabled"):
+            self._backfill_vip_items(a, elite)
             return self._elite_view(a, elite)
         vip = a["vip"]
         thresholds = self._global()["config"]["vip"]["thresholds"]
@@ -936,7 +988,7 @@ class Phase4Service:
             ahead = bool(p.get("premium_next")) and str(p["premium_next"]) <= season["season_id"]
             previous = {"season_id": p.get("season_id"), "paid": p.get("premium_paid") or {}} if p.get("premium") else None
             p.clear()
-            p.update({"season_id": season["season_id"], "points": 0, "premium": ahead, "claimed_free": [], "claimed_premium": [], "task_claims": [], "baseline": {
+            p.update({"season_id": season["season_id"], "points": 0, "premium": ahead, "claimed_free": [], "claimed_premium": [], "task_claims": [], "rewards_v": 3, "baseline": {
                 "games": int(a["stats"].get("games", 0)), "wins": int(a["stats"].get("wins", 0)), "rounds": int(a["stats"].get("rounds", 0)),
             }})
             if previous:
@@ -945,6 +997,25 @@ class Phase4Service:
                 self._extend_pass_perks(a, season["ends_at"])
         base = p.setdefault("baseline", {"games": 0, "wins": 0, "rounds": 0})
         self._count_pass_points(a, p, base)
+        if int(p.get("rewards_v", 1)) < 3:
+            p["rewards_v"] = 3
+            if p["season_id"] == "2027-01":
+                self._top_up_first_season(a, p)
+
+    def _top_up_first_season(self, a: dict[str, Any], p: dict[str, Any]) -> None:
+        """1.1.49'da işe yaramayan bileti ya da eşyasız ödülü alanlara yenisi de verilir."""
+        free, premium = self._pass_rewards(p["season_id"])
+        for level in set(p.get("claimed_free") or []) & {3, 8, 13, 18, 23, 28}:
+            self._grant_reward(a, free[str(level)])
+        for level in set(p.get("claimed_premium") or []) & {4, 18}:
+            paid = p.setdefault("premium_paid", {}).setdefault(str(level), {})
+            extra: dict[str, Any] = {}
+            self._item_or_price(a, premium[str(level)].get("item"), extra)
+            self._grant_reward(a, extra)
+            for k in ("coins", "diamonds"):
+                paid[k] = int(paid.get(k, 0)) + int(extra.get(k, 0))
+            if extra.get("item"):
+                paid["item"] = extra["item"]
 
     @staticmethod
     def _count_pass_points(a: dict[str, Any], p: dict[str, Any], base: dict[str, Any]) -> None:
@@ -987,13 +1058,8 @@ class Phase4Service:
 
     def _pay_pass(self, a: dict[str, Any], p: dict[str, Any], level: int, premium: bool, reward: dict[str, Any]) -> dict[str, Any]:
         """Bir seviye ödülünü verir. Kozmetik zaten varsa mağaza fiyatı ödenir."""
-        paid = {k: int(reward.get(k, 0)) for k in ("coins", "diamonds", "tickets")}
-        item = reward.get("item")
-        if item and item in a["inventory"]:
-            cosmetic = self._cosmetic(item) or {}
-            paid["diamonds" if cosmetic.get("currency") == "diamonds" else "coins"] += int(cosmetic.get("price", 0))
-        elif item:
-            paid["item"] = item
+        paid = {k: int(reward.get(k, 0)) for k in ("coins", "diamonds", "tickets", "cup_tickets")}
+        self._item_or_price(a, reward.get("item"), paid)
         self._grant_reward(a, paid)
         bucket = "claimed_premium" if premium else "claimed_free"
         p.setdefault(bucket, []).append(level)
@@ -1004,7 +1070,7 @@ class Phase4Service:
     def _pay_waiting_pass(self, a: dict[str, Any], p: dict[str, Any]) -> dict[str, Any]:
         """Ulaşılmış ve alınmamış bütün Pass ödüllerini verir."""
         free, premium = self._pass_rewards(p["season_id"])
-        total: dict[str, Any] = {"coins": 0, "diamonds": 0, "tickets": 0, "items": [], "count": 0}
+        total: dict[str, Any] = {"coins": 0, "diamonds": 0, "tickets": 0, "cup_tickets": 0, "items": [], "count": 0}
         for is_premium, lane in ((False, free), (True, premium)):
             if is_premium and not p.get("premium"):
                 continue
@@ -1014,7 +1080,7 @@ class Phase4Service:
                 if not reward or level in done:
                     continue
                 paid = self._pay_pass(a, p, level, is_premium, reward)
-                for k in ("coins", "diamonds", "tickets"):
+                for k in ("coins", "diamonds", "tickets", "cup_tickets"):
                     total[k] += paid[k]
                 if paid.get("item"):
                     total["items"].append(paid["item"])
@@ -1181,11 +1247,12 @@ class Phase4Service:
             return {
                 "ok": True,
                 "config_version": int(cfg.get("version", 1)),
-                "wallet": {"salon_chips": int(self._salon_ensure(a)["salon_chips"]), "coins": int(a["chips"]), "diamonds": int(a["diamonds"]), "tickets": int(a["tickets"]), "slot_vouchers":deepcopy(a.get("slot_vouchers",{})), "debt_minor": int(a.get("economy_debt_minor", 0)), "debt_coins":int(a.get("economy_debt_coins",0))},
+                "wallet": {"salon_chips": int(self._salon_ensure(a)["salon_chips"]), "coins": int(a["chips"]), "diamonds": int(a["diamonds"]), "cup_tickets": int(a["cup_tickets"]), "tickets": int(a["tickets"]), "slot_vouchers":deepcopy(a.get("slot_vouchers",{})), "debt_minor": int(a.get("economy_debt_minor", 0)), "debt_coins":int(a.get("economy_debt_coins",0))},
                 "vip": self._vip_view(a),
                 "elite_member": __import__("app.services.fun_world", fromlist=["FunWorld"]).FunWorld(self.store).elite_view(a),
                 "pass": self._pass_view(a, player_id),
                 "billing_products": _billing_products_view(cfg),
+                "cup": cup_mod.store_view(a, cfg),
                 "offers": offers,
                 "first_purchase_done": first_purchase_done,
                 "cosmetics": cosmetics,
@@ -1391,7 +1458,7 @@ class Phase4Service:
                 return {"ok": prior.get("status") == "verified", "code": "already_processed", "receipt": deepcopy(prior), "hub": self.hub(player_id)}
             if product.get("first_purchase") and any(r.get("player_id") == player_id and r.get("status") == "verified" for r in receipts.values()):
                 return {"ok": False, "code": "first_purchase_only"}
-            grant = {"coins": int(product.get("coins", 0)), "diamonds": int(product.get("diamonds", 0)), "tickets": int(product.get("tickets", 0)), "slot_vouchers":{str(k):int(v) for k,v in (product.get("slot_vouchers") or {}).items()}, "inventory": list(product.get("inventory", [])), "premium_pass": bool(product.get("premium_pass"))}
+            grant = {"coins": int(product.get("coins", 0)), "diamonds": int(product.get("diamonds", 0)), "tickets": int(product.get("tickets", 0)), "cup_tickets": int(product.get("cup_tickets", 0)), "slot_vouchers":{str(k):int(v) for k,v in (product.get("slot_vouchers") or {}).items()}, "inventory": list(product.get("inventory", [])), "premium_pass": bool(product.get("premium_pass"))}
             inventory_before = set(a.get("inventory") or [])
             grant["inventory_preowned"] = [item for item in grant["inventory"] if item in inventory_before]
             grant["inventory_added"] = [item for item in grant["inventory"] if item not in inventory_before]
@@ -1404,6 +1471,7 @@ class Phase4Service:
             a["chips"] += grant["coins"]
             a["diamonds"] += grant["diamonds"]
             a["tickets"] += grant["tickets"]
+            a["cup_tickets"] += grant["cup_tickets"]
             for _d,_n in grant["slot_vouchers"].items():a["slot_vouchers"][_d]=int(a["slot_vouchers"].get(_d,0))+_n
             a["stats"]["chips_won"] += grant["coins"]
             for item in grant["inventory"]:
@@ -1456,7 +1524,9 @@ class Phase4Service:
             a["chips"] = max(0, int(a["chips"]) - int(grant.get("coins", 0)))
             a["diamonds"] = max(0, int(a["diamonds"]) - int(grant.get("diamonds", 0)))
             a["tickets"] = max(0, int(a["tickets"]) - int(grant.get("tickets", 0)))
-            _claw=0
+            # Kullanılmış bilet geri alınamaz: karşılığı (200.000 altın) borca yazılır.
+            _bought=int(grant.get("cup_tickets",0));_take=min(int(a["cup_tickets"]),_bought);a["cup_tickets"]-=_take
+            _claw=(_bought-_take)*200_000
             for _d,_n in (grant.get("slot_vouchers") or {}).items():
                 _cur=int(a["slot_vouchers"].get(str(_d),0));_take=min(_cur,int(_n));a["slot_vouchers"][str(_d)]=_cur-_take;_claw+=(int(_n)-_take)*int(_d)
             if _claw>0:
@@ -1519,14 +1589,45 @@ class Phase4Service:
                 coins = vip_daily_coins(level)
             else:
                 coins = int(cfg.get("daily_coin_base", 1000)) + level * int(cfg.get("daily_coin_per_level", 150))
-            ticket_every = max(1, int(cfg.get("daily_ticket_every_levels", 10)))
-            tickets = level // ticket_every
+            tickets = vip_daily_tickets(level)
             a["chips"] += coins
-            a["tickets"] += tickets
+            a["cup_tickets"] += tickets
             a["stats"]["chips_won"] += coins
             vip["claimed_daily"] = _day_key()
             self.store._save()
-            return {"ok": True, "coins": coins, "tickets": tickets, "vip": self._vip_view(a)}
+            return {"ok": True, "coins": coins, "cup_tickets": tickets, "vip": self._vip_view(a)}
+
+    def _item_or_price(self, a: dict[str, Any], item_id: str | None, grant: dict[str, Any]) -> None:
+        """Eşyayı ödüle yazar; oyuncuda zaten varsa yerine mağaza fiyatını ekler."""
+        if not item_id:
+            return
+        if item_id in a["inventory"]:
+            cosmetic = self._cosmetic(item_id) or {}
+            key = "diamonds" if cosmetic.get("currency") == "diamonds" else "coins"
+            grant[key] = int(grant.get(key, 0)) + int(cosmetic.get("price", 0))
+        else:
+            grant["item"] = item_id
+
+    def _backfill_vip_items(self, a: dict[str, Any], elite: dict[str, Any]) -> None:
+        """1.1.49'da hediyesini alanlar, o seviyelere sonradan eklenen eşyayı da alır."""
+        gifts = a["vip"].get("gifts") or {}
+        old = [k for k, g in gifts.items() if int(g.get("items_v", 1)) < 2]
+        if not old:
+            return
+        items = {str(r["level"]): r.get("item") for r in self._vip_ladder_view(elite)}
+        for key in old:
+            grant = gifts[key]
+            grant["items_v"] = 2
+            if int(key) in VIP_FIRST_ITEM_LEVELS:
+                continue
+            extra: dict[str, Any] = {}
+            self._item_or_price(a, items.get(key), extra)
+            self._grant_reward(a, extra)
+            for k in ("coins", "diamonds"):
+                grant[k] = int(grant.get(k, 0)) + int(extra.get(k, 0))
+            if extra.get("item"):
+                grant["item"] = extra["item"]
+        self.store._save()
 
     def claim_vip_gifts(self, player_id: str) -> dict[str, Any]:
         """Ulaşılan ve henüz alınmamış bütün seviye hediyelerini tek seferde verir.
@@ -1546,12 +1647,8 @@ class Phase4Service:
             grants: dict[str, dict[str, Any]] = {}
             for row in rows:
                 grant: dict[str, Any] = {"coins": row["coins"], "diamonds": row["diamonds"], "at": _now()}
-                if row.get("item"):
-                    if row["item"] in a["inventory"]:
-                        # Ürün zaten oyuncunundur: yerine mağaza elmas fiyatı verilir.
-                        grant["diamonds"] += int((self._cosmetic(row["item"]) or {}).get("price", 0))
-                    else:
-                        grant["item"] = row["item"]
+                grant["items_v"] = 2
+                self._item_or_price(a, row.get("item"), grant)
                 grants[str(row["level"])] = grant
             coins = sum(g["coins"] for g in grants.values())
             if int(a.get("chips", 0) or 0) + coins > CHIPS_CAP:
@@ -1602,6 +1699,7 @@ class Phase4Service:
             a["economy_debt_coins"] = int(a.get("economy_debt_coins", 0)) + coins - taken
         a["diamonds"] = max(0, int(a["diamonds"]) - int(grant.get("diamonds", 0)))
         a["tickets"] = max(0, int(a["tickets"]) - int(grant.get("tickets", 0)))
+        a["cup_tickets"] = max(0, int(a["cup_tickets"]) - int(grant.get("cup_tickets", 0)))
         item_id = grant.get("item")
         if not item_id or item_id not in a["inventory"]:
             return
@@ -1642,6 +1740,7 @@ class Phase4Service:
     def _grant_reward(self, a: dict[str, Any], reward: dict[str, Any]) -> None:
         coins = int(reward.get("coins", 0)); diamonds = int(reward.get("diamonds", 0)); tickets = int(reward.get("tickets", 0))
         a["chips"] += coins; a["diamonds"] += diamonds; a["tickets"] += tickets
+        a["cup_tickets"] += int(reward.get("cup_tickets", 0))
         a["stats"]["chips_won"] += coins
         item = reward.get("item")
         if item and item not in a["inventory"]:
@@ -1851,6 +1950,7 @@ class Phase4Service:
                     if drop:out["food_drop"]=drop
                     from .food import chest as _food_chest
                     out["food_chest"]=_food_chest(a)
+                    if maybe_drop(a,"slot"):out["cup_ticket_drop"]=1
                 except Exception:
                     pass
                 # Sosyal salon: odaya kazanç, büyük kazanç duyurusu, günlük sıralama.

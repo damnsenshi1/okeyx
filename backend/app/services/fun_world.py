@@ -20,6 +20,7 @@ from typing import Any
 
 from . import food as FOOD
 from .account_store import _day_key, _week_key
+from .cup import maybe_drop
 
 # ───────── Ayarlar ─────────
 PET_KINDS = {"cat": "Kedi", "dog": "Köpek"}
@@ -280,10 +281,11 @@ class FunWorld:
                 return {"ok": False, "code": "already_claimed"}
             amount = self._cap(a, "pet", PET_DAILY_CAP, self._pet_reward(a, p), now)
             p["claimed_day"] = _day_key(now)
+            ticket = int(maybe_drop(a, "pet", now))
             a["chips"] = int(a.get("chips", 0)) + amount
             a["stats"]["chips_won"] = int(a["stats"].get("chips_won", 0)) + amount
             self.store._save()
-            return {"ok": True, "coins": amount, "pet": self._pet_view(a, p, now), "wallet": self._wallet(a)}
+            return {"ok": True, "coins": amount, "cup_tickets": ticket, "pet": self._pet_view(a, p, now), "wallet": self._wallet(a)}
 
     # ───────── Çiftlik ─────────
     def _farm(self, a: dict, now: int) -> dict:

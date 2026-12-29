@@ -307,6 +307,28 @@ class LobbyApiClient {
     return GameSession.fromJson(out);
   }
 
+  /// Boğaz Kupası ekranı: bilet, tur, haftanın şampiyonları.
+  Future<Map<String, dynamic>> cup() async {
+    await ensureBootstrap();
+    return _get('/api/cup/${profile.userId}', headers: _authHeaders);
+  }
+
+  Future<Map<String, dynamic>> cupDaily() async {
+    await ensureBootstrap();
+    return _post('/api/cup/daily', {'player_id': profile.userId}, headers: _authHeaders);
+  }
+
+  Future<Map<String, dynamic>> cupBuyTickets(String packId) async {
+    await ensureBootstrap();
+    return _post('/api/cup/buy', {'player_id': profile.userId, 'pack_id': packId}, headers: _authHeaders);
+  }
+
+  /// Oyuncunun sıradaki kupa maçı. Yeni kupada bir bilet harcanır.
+  Future<GameSession> cupPlay() async {
+    await ensureBootstrap();
+    return GameSession.fromJson(await _post('/api/lobby/cup', {'name': profile.displayName, 'player_id': profile.userId, 'account_token': accountToken}));
+  }
+
   /// Botlarla antrenman: bahissiz, anında başlar, XP/lig/turnuva puanı vermez.
   Future<GameSession> practice({String variant = 'non_fold', bool assisted = true}) async {
     await ensureBootstrap();

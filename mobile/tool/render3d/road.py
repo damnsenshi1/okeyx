@@ -1,5 +1,5 @@
-"""VIP ve Okey Pass ödül yolunun 3D parçaları: kürsüler, altın yığınları, elmas,
-bilet, kilit ve dönen Okey Pass taşı. Çıktı: assets/okx/road/*.webp
+"""VIP, Okey Pass ve Boğaz Kupası'nın 3D parçaları: kürsüler, altın yığınları,
+elmas, kupa bileti, kupa ve dönen Okey Pass taşı. Çıktı: assets/okx/road/*.webp
 Çalıştırma: python road.py [parça ...]  (pip install bpy pillow)"""
 import math, os, random, sys, bpy
 from PIL import Image
@@ -158,6 +158,43 @@ def ticket():
     save('ticket')
 
 
+def cup():
+    """Boğaz Kupası: altın kadeh, iki kulp, yakut kaide, önde okey taşı."""
+    reset((560, 640), S * 2)
+    studio()
+    g, ruby = gold('CG', .15), mat('CR', (.36, .008, .03), 0, .16, coat=1)
+    ivory, red = mat('CI', (.95, .87, .70), 0, .3, coat=.5), mat('CS', (.55, .004, .02), .2, .15, coat=1)
+    softbox('front', (.8, -6, 2.4), (math.radians(74), 0, math.radians(8)), 3, 1.5, (1, .97, .92))
+    # Kadeh: dıştan içe tek kesit, eksen etrafında döndürülür.
+    prof = [(.0, .62), (.20, .62), (.24, .66), (.12, .74), (.10, .90), (.17, .97), (.17, 1.02), (.12, 1.08), (.26, 1.16), (.50, 1.36), (.63, 1.66),
+            (.68, 2.02), (.70, 2.30), (.76, 2.38), (.76, 2.44), (.70, 2.45), (.63, 2.36), (.60, 2.02), (.54, 1.70), (.40, 1.42), (.0, 1.30)]
+    me = bpy.data.meshes.new('cup'); n = 96
+    vs = [(r * math.cos(i * math.tau / n), r * math.sin(i * math.tau / n), z) for r, z in prof for i in range(n)]
+    fs = [(j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i) for j in range(len(prof) - 1) for i in range(n)]
+    me.from_pydata(vs, [], fs); me.update()
+    o = bpy.data.objects.new('cup', me); bpy.context.collection.objects.link(o); o.data.materials.append(g)
+    bpy.context.view_layer.objects.active = o
+    sub = o.modifiers.new('s', 'SUBSURF'); sub.levels = sub.render_levels = 1
+    smooth(o)
+    for s in (-1, 1):   # kulplar
+        cu = bpy.data.curves.new('h', 'CURVE'); cu.dimensions = '3D'; cu.bevel_depth = .055; cu.bevel_resolution = 8; cu.resolution_u = 24
+        sp = cu.splines.new('NURBS'); pts = [(.66, 2.18), (.92, 2.34), (1.16, 2.16), (1.14, 1.80), (.86, 1.62), (.66, 1.44), (.46, 1.36)]
+        sp.points.add(len(pts) - 1); sp.use_endpoint_u = True; sp.order_u = 4
+        for p, (x, z) in zip(sp.points, pts): p.co = (s * x, 0, z, 1)
+        h = bpy.data.objects.new('h', cu); bpy.context.collection.objects.link(h); cu.materials.append(g)
+    cyl(.62, .12, .06, g, .03); cyl(.54, .34, .28, ruby, .03); ring(.55, .03, .14, g); cyl(.46, .08, .48, g, .025); cyl(.32, .10, .57, g, .03)
+    ring(.735, .035, 2.42, g); ring(.665, .02, 1.92, g)
+    # Kadehin önünde okey taşı
+    bpy.ops.object.empty_add(location=(0, -.70, 1.88)); e = bpy.context.object
+    for sx, sz, d, m in ((.46, .62, .06, g), (.40, .56, .10, ivory)):
+        bpy.ops.mesh.primitive_cube_add(size=1); t = bpy.context.object
+        t.scale = (sx, d, sz); bpy.ops.object.transform_apply(scale=True); bevel(t, .035, 4); smooth(t); t.data.materials.append(m); t.parent = e
+    st = star_mesh('cs', .16, .07, .04); st.rotation_euler = (math.radians(90), 0, 0); st.location = (0, -.06, .06); st.data.materials.append(red); st.parent = e
+    e.rotation_euler = (math.radians(-9), 0, 0)
+    camera((0, -7, 2.6), (0, 0, 1.24), 50, ortho=2.95)
+    save('cup', quality=90)
+
+
 def pass_tile():
     """Fildişi okey taşı, altın çerçeve, önde yakut yıldız: 24 karede tam tur."""
     reset((500, 580), S)
@@ -191,6 +228,7 @@ PARTS = {
     'coins': lambda: [coins('coins_1', [(-.12, 0, 3)]), coins('coins_2', [(-.36, .05, 5), (.32, .12, 3)]), coins('coins_3', [(-.42, .02, 5), (.05, .30, 9), (.50, .08, 6)])],
     'gems': lambda: [gems('gem_1', False), gems('gem_2', True)],
     'ticket': lambda: ticket(),
+    'cup': lambda: cup(),
     'pass': lambda: pass_tile(),
 }
 for part in sys.argv[1:] or PARTS:

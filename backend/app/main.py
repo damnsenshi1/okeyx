@@ -152,6 +152,8 @@ from app.api.community import router as community_router
 app.include_router(community_router,prefix='/api')
 from app.api.fun import router as fun_router
 app.include_router(fun_router,prefix='/api')
+from app.api.cup import router as cup_router
+app.include_router(cup_router,prefix='/api')
 _STORE.push_hook=push_to_player
 
 @app.on_event('startup')

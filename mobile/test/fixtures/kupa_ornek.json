@@ -1,0 +1,858 @@
+{
+ "yeni": {
+  "ok": true,
+  "enabled": true,
+  "tickets": 0,
+  "diamonds": 0,
+  "daily_ready": true,
+  "daily_tickets": 1,
+  "stages": [
+   {
+    "id": "quarter",
+    "name": "Çeyrek final",
+    "pass": 2,
+    "coins": 50000,
+    "diamonds": 0
+   },
+   {
+    "id": "semi",
+    "name": "Yarı final",
+    "pass": 2,
+    "coins": 150000,
+    "diamonds": 0
+   },
+   {
+    "id": "final",
+    "name": "Final",
+    "pass": 1,
+    "coins": 750000,
+    "diamonds": 10
+   }
+  ],
+  "run": null,
+  "last": null,
+  "packs": [
+   {
+    "id": "t1",
+    "count": 1,
+    "diamonds": 25
+   },
+   {
+    "id": "t5",
+    "count": 5,
+    "diamonds": 100
+   }
+  ],
+  "gem_left": 10,
+  "drop_limit": 2,
+  "totals": {
+   "runs": 0,
+   "finals": 0,
+   "titles": 0
+  },
+  "week": {
+   "ends_in": 422142,
+   "rows": [],
+   "me": null
+  },
+  "previous": [],
+  "prizes": [
+   {
+    "from": 1,
+    "to": 1,
+    "tickets": 5
+   },
+   {
+    "from": 2,
+    "to": 3,
+    "tickets": 3
+   },
+   {
+    "from": 4,
+    "to": 10,
+    "tickets": 1
+   }
+  ]
+ },
+ "biletli": {
+  "ok": true,
+  "enabled": true,
+  "tickets": 3,
+  "diamonds": 0,
+  "daily_ready": true,
+  "daily_tickets": 1,
+  "stages": [
+   {
+    "id": "quarter",
+    "name": "Çeyrek final",
+    "pass": 2,
+    "coins": 50000,
+    "diamonds": 0
+   },
+   {
+    "id": "semi",
+    "name": "Yarı final",
+    "pass": 2,
+    "coins": 150000,
+    "diamonds": 0
+   },
+   {
+    "id": "final",
+    "name": "Final",
+    "pass": 1,
+    "coins": 750000,
+    "diamonds": 10
+   }
+  ],
+  "run": null,
+  "last": null,
+  "packs": [
+   {
+    "id": "t1",
+    "count": 1,
+    "diamonds": 25
+   },
+   {
+    "id": "t5",
+    "count": 5,
+    "diamonds": 100
+   }
+  ],
+  "gem_left": 10,
+  "drop_limit": 2,
+  "totals": {
+   "runs": 0,
+   "finals": 0,
+   "titles": 0
+  },
+  "week": {
+   "ends_in": 259700,
+   "rows": [
+    {
+     "rank": 1,
+     "name": "Denizci",
+     "titles": 9,
+     "finals": 9,
+     "me": false
+    },
+    {
+     "rank": 2,
+     "name": "Melis",
+     "titles": 7,
+     "finals": 9,
+     "me": false
+    },
+    {
+     "rank": 3,
+     "name": "Tahsin",
+     "titles": 5,
+     "finals": 9,
+     "me": false
+    },
+    {
+     "rank": 4,
+     "name": "Ayla K",
+     "titles": 3,
+     "finals": 9,
+     "me": false
+    },
+    {
+     "rank": 5,
+     "name": "Furkan",
+     "titles": 1,
+     "finals": 9,
+     "me": true
+    },
+    {
+     "rank": 6,
+     "name": "Poyraz",
+     "titles": 1,
+     "finals": 9,
+     "me": false
+    },
+    {
+     "rank": 7,
+     "name": "Cemre",
+     "titles": 1,
+     "finals": 9,
+     "me": false
+    }
+   ],
+   "me": {
+    "rank": 5,
+    "name": "Furkan",
+    "titles": 1,
+    "finals": 9
+   }
+  },
+  "previous": [],
+  "prizes": [
+   {
+    "from": 1,
+    "to": 1,
+    "tickets": 5
+   },
+   {
+    "from": 2,
+    "to": 3,
+    "tickets": 3
+   },
+   {
+    "from": 4,
+    "to": 10,
+    "tickets": 1
+   }
+  ]
+ },
+ "yari": {
+  "ok": true,
+  "enabled": true,
+  "tickets": 12,
+  "diamonds": 0,
+  "daily_ready": false,
+  "daily_tickets": 1,
+  "stages": [
+   {
+    "id": "quarter",
+    "name": "Çeyrek final",
+    "pass": 2,
+    "coins": 50000,
+    "diamonds": 0
+   },
+   {
+    "id": "semi",
+    "name": "Yarı final",
+    "pass": 2,
+    "coins": 150000,
+    "diamonds": 0
+   },
+   {
+    "id": "final",
+    "name": "Final",
+    "pass": 1,
+    "coins": 750000,
+    "diamonds": 10
+   }
+  ],
+  "run": {
+   "stage": 1,
+   "coins": 50000,
+   "diamonds": 0
+  },
+  "last": {
+   "stage": 0,
+   "stage_name": "Çeyrek final",
+   "rank": 2,
+   "passed": true,
+   "champion": false,
+   "coins": 50000,
+   "diamonds": 0,
+   "total_coins": 50000,
+   "total_diamonds": 0,
+   "next": "Yarı final",
+   "at": 11
+  },
+  "packs": [
+   {
+    "id": "t1",
+    "count": 1,
+    "diamonds": 25
+   },
+   {
+    "id": "t5",
+    "count": 5,
+    "diamonds": 100
+   }
+  ],
+  "gem_left": 10,
+  "drop_limit": 2,
+  "totals": {
+   "runs": 0,
+   "finals": 0,
+   "titles": 0
+  },
+  "week": {
+   "ends_in": 259700,
+   "rows": [
+    {
+     "rank": 1,
+     "name": "Denizci",
+     "titles": 9,
+     "finals": 9,
+     "me": false
+    },
+    {
+     "rank": 2,
+     "name": "Melis",
+     "titles": 7,
+     "finals": 9,
+     "me": false
+    },
+    {
+     "rank": 3,
+     "name": "Tahsin",
+     "titles": 5,
+     "finals": 9,
+     "me": false
+    },
+    {
+     "rank": 4,
+     "name": "Ayla K",
+     "titles": 3,
+     "finals": 9,
+     "me": false
+    },
+    {
+     "rank": 5,
+     "name": "Furkan",
+     "titles": 1,
+     "finals": 9,
+     "me": true
+    },
+    {
+     "rank": 6,
+     "name": "Poyraz",
+     "titles": 1,
+     "finals": 9,
+     "me": false
+    },
+    {
+     "rank": 7,
+     "name": "Cemre",
+     "titles": 1,
+     "finals": 9,
+     "me": false
+    }
+   ],
+   "me": {
+    "rank": 5,
+    "name": "Furkan",
+    "titles": 1,
+    "finals": 9
+   }
+  },
+  "previous": [],
+  "prizes": [
+   {
+    "from": 1,
+    "to": 1,
+    "tickets": 5
+   },
+   {
+    "from": 2,
+    "to": 3,
+    "tickets": 3
+   },
+   {
+    "from": 4,
+    "to": 10,
+    "tickets": 1
+   }
+  ]
+ },
+ "final": {
+  "ok": true,
+  "enabled": true,
+  "tickets": 12,
+  "diamonds": 0,
+  "daily_ready": false,
+  "daily_tickets": 1,
+  "stages": [
+   {
+    "id": "quarter",
+    "name": "Çeyrek final",
+    "pass": 2,
+    "coins": 50000,
+    "diamonds": 0
+   },
+   {
+    "id": "semi",
+    "name": "Yarı final",
+    "pass": 2,
+    "coins": 150000,
+    "diamonds": 0
+   },
+   {
+    "id": "final",
+    "name": "Final",
+    "pass": 1,
+    "coins": 750000,
+    "diamonds": 10
+   }
+  ],
+  "run": {
+   "stage": 2,
+   "coins": 200000,
+   "diamonds": 0
+  },
+  "last": {
+   "stage": 0,
+   "stage_name": "Çeyrek final",
+   "rank": 2,
+   "passed": true,
+   "champion": false,
+   "coins": 50000,
+   "diamonds": 0,
+   "total_coins": 50000,
+   "total_diamonds": 0,
+   "next": "Yarı final",
+   "at": 11
+  },
+  "packs": [
+   {
+    "id": "t1",
+    "count": 1,
+    "diamonds": 25
+   },
+   {
+    "id": "t5",
+    "count": 5,
+    "diamonds": 100
+   }
+  ],
+  "gem_left": 10,
+  "drop_limit": 2,
+  "totals": {
+   "runs": 0,
+   "finals": 0,
+   "titles": 0
+  },
+  "week": {
+   "ends_in": 259700,
+   "rows": [
+    {
+     "rank": 1,
+     "name": "Denizci",
+     "titles": 9,
+     "finals": 9,
+     "me": false
+    },
+    {
+     "rank": 2,
+     "name": "Melis",
+     "titles": 7,
+     "finals": 9,
+     "me": false
+    },
+    {
+     "rank": 3,
+     "name": "Tahsin",
+     "titles": 5,
+     "finals": 9,
+     "me": false
+    },
+    {
+     "rank": 4,
+     "name": "Ayla K",
+     "titles": 3,
+     "finals": 9,
+     "me": false
+    },
+    {
+     "rank": 5,
+     "name": "Furkan",
+     "titles": 1,
+     "finals": 9,
+     "me": true
+    },
+    {
+     "rank": 6,
+     "name": "Poyraz",
+     "titles": 1,
+     "finals": 9,
+     "me": false
+    },
+    {
+     "rank": 7,
+     "name": "Cemre",
+     "titles": 1,
+     "finals": 9,
+     "me": false
+    }
+   ],
+   "me": {
+    "rank": 5,
+    "name": "Furkan",
+    "titles": 1,
+    "finals": 9
+   }
+  },
+  "previous": [],
+  "prizes": [
+   {
+    "from": 1,
+    "to": 1,
+    "tickets": 5
+   },
+   {
+    "from": 2,
+    "to": 3,
+    "tickets": 3
+   },
+   {
+    "from": 4,
+    "to": 10,
+    "tickets": 1
+   }
+  ]
+ },
+ "sampiyon": {
+  "ok": true,
+  "enabled": true,
+  "tickets": 3,
+  "diamonds": 0,
+  "daily_ready": true,
+  "daily_tickets": 1,
+  "stages": [
+   {
+    "id": "quarter",
+    "name": "Çeyrek final",
+    "pass": 2,
+    "coins": 50000,
+    "diamonds": 0
+   },
+   {
+    "id": "semi",
+    "name": "Yarı final",
+    "pass": 2,
+    "coins": 150000,
+    "diamonds": 0
+   },
+   {
+    "id": "final",
+    "name": "Final",
+    "pass": 1,
+    "coins": 750000,
+    "diamonds": 10
+   }
+  ],
+  "run": null,
+  "last": {
+   "stage": 2,
+   "stage_name": "Final",
+   "rank": 1,
+   "passed": true,
+   "champion": true,
+   "coins": 750000,
+   "diamonds": 10,
+   "total_coins": 950000,
+   "total_diamonds": 10,
+   "next": null,
+   "at": 12
+  },
+  "packs": [
+   {
+    "id": "t1",
+    "count": 1,
+    "diamonds": 25
+   },
+   {
+    "id": "t5",
+    "count": 5,
+    "diamonds": 100
+   }
+  ],
+  "gem_left": 10,
+  "drop_limit": 2,
+  "totals": {
+   "runs": 0,
+   "finals": 0,
+   "titles": 0
+  },
+  "week": {
+   "ends_in": 259700,
+   "rows": [
+    {
+     "rank": 1,
+     "name": "Denizci",
+     "titles": 9,
+     "finals": 9,
+     "me": false
+    },
+    {
+     "rank": 2,
+     "name": "Melis",
+     "titles": 7,
+     "finals": 9,
+     "me": false
+    },
+    {
+     "rank": 3,
+     "name": "Tahsin",
+     "titles": 5,
+     "finals": 9,
+     "me": false
+    },
+    {
+     "rank": 4,
+     "name": "Ayla K",
+     "titles": 3,
+     "finals": 9,
+     "me": false
+    },
+    {
+     "rank": 5,
+     "name": "Furkan",
+     "titles": 1,
+     "finals": 9,
+     "me": true
+    },
+    {
+     "rank": 6,
+     "name": "Poyraz",
+     "titles": 1,
+     "finals": 9,
+     "me": false
+    },
+    {
+     "rank": 7,
+     "name": "Cemre",
+     "titles": 1,
+     "finals": 9,
+     "me": false
+    }
+   ],
+   "me": {
+    "rank": 5,
+    "name": "Furkan",
+    "titles": 1,
+    "finals": 9
+   }
+  },
+  "previous": [],
+  "prizes": [
+   {
+    "from": 1,
+    "to": 1,
+    "tickets": 5
+   },
+   {
+    "from": 2,
+    "to": 3,
+    "tickets": 3
+   },
+   {
+    "from": 4,
+    "to": 10,
+    "tickets": 1
+   }
+  ]
+ },
+ "elendi": {
+  "ok": true,
+  "enabled": true,
+  "tickets": 3,
+  "diamonds": 0,
+  "daily_ready": false,
+  "daily_tickets": 1,
+  "stages": [
+   {
+    "id": "quarter",
+    "name": "Çeyrek final",
+    "pass": 2,
+    "coins": 50000,
+    "diamonds": 0
+   },
+   {
+    "id": "semi",
+    "name": "Yarı final",
+    "pass": 2,
+    "coins": 150000,
+    "diamonds": 0
+   },
+   {
+    "id": "final",
+    "name": "Final",
+    "pass": 1,
+    "coins": 750000,
+    "diamonds": 10
+   }
+  ],
+  "run": null,
+  "last": {
+   "stage": 1,
+   "stage_name": "Yarı final",
+   "rank": 3,
+   "passed": false,
+   "champion": false,
+   "coins": 0,
+   "diamonds": 0,
+   "total_coins": 50000,
+   "total_diamonds": 0,
+   "next": null,
+   "at": 13
+  },
+  "packs": [
+   {
+    "id": "t1",
+    "count": 1,
+    "diamonds": 25
+   },
+   {
+    "id": "t5",
+    "count": 5,
+    "diamonds": 100
+   }
+  ],
+  "gem_left": 10,
+  "drop_limit": 2,
+  "totals": {
+   "runs": 0,
+   "finals": 0,
+   "titles": 0
+  },
+  "week": {
+   "ends_in": 259700,
+   "rows": [
+    {
+     "rank": 1,
+     "name": "Denizci",
+     "titles": 9,
+     "finals": 9,
+     "me": false
+    },
+    {
+     "rank": 2,
+     "name": "Melis",
+     "titles": 7,
+     "finals": 9,
+     "me": false
+    },
+    {
+     "rank": 3,
+     "name": "Tahsin",
+     "titles": 5,
+     "finals": 9,
+     "me": false
+    },
+    {
+     "rank": 4,
+     "name": "Ayla K",
+     "titles": 3,
+     "finals": 9,
+     "me": false
+    },
+    {
+     "rank": 5,
+     "name": "Furkan",
+     "titles": 1,
+     "finals": 9,
+     "me": true
+    },
+    {
+     "rank": 6,
+     "name": "Poyraz",
+     "titles": 1,
+     "finals": 9,
+     "me": false
+    },
+    {
+     "rank": 7,
+     "name": "Cemre",
+     "titles": 1,
+     "finals": 9,
+     "me": false
+    }
+   ],
+   "me": {
+    "rank": 5,
+    "name": "Furkan",
+    "titles": 1,
+    "finals": 9
+   }
+  },
+  "previous": [],
+  "prizes": [
+   {
+    "from": 1,
+    "to": 1,
+    "tickets": 5
+   },
+   {
+    "from": 2,
+    "to": 3,
+    "tickets": 3
+   },
+   {
+    "from": 4,
+    "to": 10,
+    "tickets": 1
+   }
+  ]
+ },
+ "bitti": {
+  "ok": true,
+  "enabled": true,
+  "tickets": 0,
+  "diamonds": 0,
+  "daily_ready": false,
+  "daily_tickets": 1,
+  "stages": [
+   {
+    "id": "quarter",
+    "name": "Çeyrek final",
+    "pass": 2,
+    "coins": 50000,
+    "diamonds": 0
+   },
+   {
+    "id": "semi",
+    "name": "Yarı final",
+    "pass": 2,
+    "coins": 150000,
+    "diamonds": 0
+   },
+   {
+    "id": "final",
+    "name": "Final",
+    "pass": 1,
+    "coins": 750000,
+    "diamonds": 10
+   }
+  ],
+  "run": null,
+  "last": null,
+  "packs": [
+   {
+    "id": "t1",
+    "count": 1,
+    "diamonds": 25
+   },
+   {
+    "id": "t5",
+    "count": 5,
+    "diamonds": 100
+   }
+  ],
+  "gem_left": 10,
+  "drop_limit": 2,
+  "totals": {
+   "runs": 0,
+   "finals": 0,
+   "titles": 0
+  },
+  "week": {
+   "ends_in": 422142,
+   "rows": [],
+   "me": null
+  },
+  "previous": [],
+  "prizes": [
+   {
+    "from": 1,
+    "to": 1,
+    "tickets": 5
+   },
+   {
+    "from": 2,
+    "to": 3,
+    "tickets": 3
+   },
+   {
+    "from": 4,
+    "to": 10,
+    "tickets": 1
+   }
+  ]
+ }
+}

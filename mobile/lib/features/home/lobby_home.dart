@@ -37,6 +37,8 @@ class OkxLobbyData {
   /// Takılı avatar kozmetiği (masadakiyle aynı görünsün).
   final String? avatarId;
   final bool wheelReady;
+  /// Bugünkü bedava kupa bileti alınmadı.
+  final bool cupReady;
   const OkxLobbyData({
     required this.name,
     this.avatarUrl,
@@ -58,6 +60,7 @@ class OkxLobbyData {
     this.frameId,
     this.avatarId,
     this.wheelReady = false,
+    this.cupReady = false,
   });
 }
 
@@ -93,6 +96,9 @@ class OkxLobbyActions {
   final VoidCallback? onWheel;
   /// Oyun Merkezi (Hipodrom, Okey Drop, Kasa Kulesi, Sirk, Taş Tahmin...).
   final VoidCallback? onGameCenter;
+
+  /// Boğaz Kupası (biletli turnuva).
+  final VoidCallback? onCup;
   const OkxLobbyActions({
     required this.onProfile,
     required this.onStore,
@@ -123,6 +129,7 @@ class OkxLobbyActions {
     this.onInvite,
     this.onWheel,
     this.onGameCenter,
+    this.onCup,
   });
 }
 
@@ -544,6 +551,27 @@ class _OkxLobbyHomeState extends State<OkxLobbyHome> with TickerProviderStateMix
                   bounce: true,
                 ),
               ),
+              // Boğaz Kupası: hızlı erişim sırasının hemen üstünde.
+              if (a.onCup != null)
+                Positioned(
+                  left: left + sideW + 10,
+                  bottom: bottom + navH + 14 + (compact ? 62 : 70),
+                  child: _enter(
+                    Column(mainAxisSize: MainAxisSize.min, children: [
+                      OkxRoundIconButton(
+                        icon: OkxIcon.trophy,
+                        size: compact ? 50 : 60,
+                        onTap: a.onCup,
+                        dot: d.cupReady,
+                        tooltip: 'Boğaz Kupası',
+                        child: Image.asset('assets/okx/road/cup.webp', height: compact ? 37 : 45, cacheHeight: 150),
+                      ),
+                      const SizedBox(height: 1),
+                      const Text('Kupa', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w900, color: Color(0xFFFFE3A0), shadows: [Shadow(color: Color(0xCC000000), blurRadius: 3, offset: Offset(0, 1))])),
+                    ]),
+                    .4,
+                  ),
+                ),
               // Hızlı erişim: oyuncu ara, davet, günlük çark (alt gezinmenin üstünde)
               if (a.onSearch != null || a.onInvite != null || a.onWheel != null)
                 Positioned(

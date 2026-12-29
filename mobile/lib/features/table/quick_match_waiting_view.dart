@@ -12,7 +12,9 @@ import '../../core/app_theme.dart';
 class QuickMatchWaitingView extends StatelessWidget {
   const QuickMatchWaitingView({super.key, required this.entryFee, required this.variantLabel, required this.turbo, required this.assisted,
       required this.occupiedCount, required this.botCount, required this.tableReady, required this.fillAtMs, required this.nowMs,
-      required this.top, required this.left, required this.right, required this.bottom, this.onCancel});
+      required this.top, required this.left, required this.right, required this.bottom, this.onCancel, this.cup = const {}});
+  /// Boğaz Kupası masasıysa tur bilgisi (ad, geçen sayısı).
+  final Map<String, dynamic> cup;
   final int entryFee;
   final String variantLabel;
   final bool turbo, assisted, tableReady;
@@ -82,13 +84,13 @@ class QuickMatchWaitingView extends StatelessWidget {
                   child: Column(mainAxisSize: MainAxisSize.min, children: [
                     ShaderMask(
                       shaderCallback: (r) => const LinearGradient(colors: [goldHi, gold, Color(0xFFB98A2E)]).createShader(r),
-                      child: const Text('HIZLI OYUN', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w900, color: Colors.white, letterSpacing: 3)),
+                      child: Text(cup.isEmpty ? 'HIZLI OYUN' : 'BOĞAZ KUPASI', style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w900, color: Colors.white, letterSpacing: 3)),
                     ),
                     const SizedBox(height: 6),
                     Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                      const Icon(Icons.monetization_on_rounded, color: gold, size: 26),
+                      Icon(cup.isEmpty ? Icons.monetization_on_rounded : Icons.emoji_events_rounded, color: gold, size: 26),
                       const SizedBox(width: 6),
-                      Text(okxFormat(entryFee), style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900, color: goldHi)),
+                      Text(cup.isEmpty ? okxFormat(entryFee) : '${cup['name']}', style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900, color: goldHi)),
                     ]),
                     const SizedBox(height: 8),
                     ValueListenableBuilder<int>(valueListenable: nowMs, builder: (context, now, _) {

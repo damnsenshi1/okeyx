@@ -6,6 +6,7 @@ import '../../core/app_theme.dart';
 import '../../design/okx_assets.dart';
 import '../../widgets/night_ui.dart';
 import '../../widgets/okx_kit.dart';
+import 'pass_road.dart' show PassRewardArt, rewardKind;
 import 'road3d.dart';
 
 int _int(Object? v) => v is num ? v.toInt() : int.tryParse('$v') ?? 0;
@@ -271,9 +272,6 @@ class _VipLoungeState extends State<VipLounge> with SingleTickerProviderStateMix
     final reached = selected <= _level;
     final waiting = _list(widget.vip['gifts_waiting']).map(_int).toList();
     final claimed = _list(widget.vip['gifts_claimed']).map(_int).toSet();
-    final ladder = _ladder;
-    Map<String, dynamic>? itemRow(String category) => ladder.where((r) => r['item'] != null && r['item_category'] == category).firstOrNull;
-    final frame = itemRow('frame'), rack = itemRow('rack');
     final current = reached && selected == _level;
     return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Row(children: [
@@ -300,8 +298,7 @@ class _VipLoungeState extends State<VipLounge> with SingleTickerProviderStateMix
       const SizedBox(height: 6),
       Row(children: [
         _perk('assets/okx/vip/${_tierArt[vipTierIndex(selected)]}.webp', '${vipTierNames[vipTierIndex(selected)]} arma', 'Bu kademede', true),
-        if (frame != null) ...[const SizedBox(width: 6), _itemPerk(frame, selected)],
-        if (rack != null) ...[const SizedBox(width: 6), _itemPerk(rack, selected)],
+        if (row['item'] != null) ...[const SizedBox(width: 6), _itemPerk(row, open: reached)],
       ]),
       const SizedBox(height: 8),
       IntrinsicHeight(
@@ -342,11 +339,30 @@ class _VipLoungeState extends State<VipLounge> with SingleTickerProviderStateMix
         ),
       );
 
-  Widget _itemPerk(Map<String, dynamic> row, int selected) {
-    final at = _int(row['level']);
-    final frame = row['item_category'] == 'frame';
-    return _perk(frame ? 'assets/okx/3d/frames/${row['item']}.webp' : 'assets/okx/table/rack.webp', '${row['item_name']}', '${frame ? 'Çerçeve' : 'Istaka'}, VIP $at', selected >= at);
-  }
+  /// Seçili seviyenin kendi eşyası; her seviyede başkadır.
+  Widget _itemPerk(Map<String, dynamic> row, {required bool open}) => Expanded(
+        flex: 2,
+        child: Container(
+          height: 46,
+          padding: const EdgeInsets.symmetric(horizontal: 9),
+          decoration: _box(strong: true),
+          child: Row(children: [
+            SizedBox(width: 48, height: 40, child: Center(child: PassRewardArt(reward: row, size: 38))),
+            const SizedBox(width: 9),
+            Expanded(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                  Text('${row['item_name']}', style: const TextStyle(fontSize: 13.5, height: 1.2, fontWeight: FontWeight.w900, color: Night.goldText)),
+                  Text('VIP ${_int(row['level'])} eşyası: ${rewardKind('${row['item_category']}')}', style: const TextStyle(fontSize: 11.5, height: 1.2, fontWeight: FontWeight.w700, color: Color(0xFFD2DDD5))),
+                ]),
+              ),
+            ),
+            if (!open) Image.asset('assets/okx/icons/lock.webp', width: 20, height: 22, fit: BoxFit.contain),
+          ]),
+        ),
+      );
 
   Widget _giftCard(int selected, Map<String, dynamic> row, {required bool reached, required List<int> waiting, required Set<int> claimed}) {
     final open = reached && waiting.isNotEmpty;
@@ -405,7 +421,7 @@ class _VipLoungeState extends State<VipLounge> with SingleTickerProviderStateMix
               alignment: Alignment.centerLeft,
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 const Text('Günlük paket', style: TextStyle(fontSize: 13.5, height: 1.2, fontWeight: FontWeight.w900, color: Night.goldText)),
-                Text('${okxFormat(_int(row['daily_coins']))} altın', style: const TextStyle(fontSize: 12.5, height: 1.25, fontWeight: FontWeight.w800, color: Night.text)),
+                Text('${okxFormat(_int(row['daily_coins']))} altın${_int(row['daily_tickets']) > 0 ? ' + ${_int(row['daily_tickets'])} bilet' : ''}', style: const TextStyle(fontSize: 12.5, height: 1.25, fontWeight: FontWeight.w800, color: Night.text)),
               ]),
             ),
           ),
@@ -609,9 +625,12 @@ class _VipCelebrationState extends State<VipCelebration> with SingleTickerProvid
                               _prize(OkxAssets.coinsPile, '${vipAmount(coins)} altın'),
                               const SizedBox(width: 9),
                               _prize(OkxAssets.gemsPile, '${okxFormat(gems)} elmas'),
-                              for (final r in items) ...[
+                              if (items.length == 1) ...[
                                 const SizedBox(width: 9),
-                                _prize(r['item_category'] == 'frame' ? 'assets/okx/3d/frames/${r['item']}.webp' : 'assets/okx/table/rack.webp', '${r['item_name']} ${r['item_category'] == 'frame' ? 'çerçeve' : 'ıstaka'}'),
+                                _prize('', '${items.first['item_name']}', PassRewardArt(reward: items.first, size: 50)),
+                              ] else if (items.length > 1) ...[
+                                const SizedBox(width: 9),
+                                _prize(OkxAssets.chestOpen, '${items.length} yeni eşya'),
                               ],
                             ]),
                           const SizedBox(height: 11),
@@ -635,13 +654,13 @@ class _VipCelebrationState extends State<VipCelebration> with SingleTickerProvid
     );
   }
 
-  static Widget _prize(String art, String label) => Expanded(
+  static Widget _prize(String art, String label, [Widget? child]) => Expanded(
         child: Container(
           height: 92,
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 7),
           decoration: _VipLoungeState._box(strong: true),
           child: Column(children: [
-            Expanded(child: Image.asset(art, fit: BoxFit.contain, errorBuilder: (_, __, ___) => const Icon(Icons.card_giftcard_rounded, color: Night.gold))),
+            Expanded(child: child ?? Image.asset(art, fit: BoxFit.contain, errorBuilder: (_, __, ___) => const Icon(Icons.card_giftcard_rounded, color: Night.gold))),
             const SizedBox(height: 4),
             FittedBox(fit: BoxFit.scaleDown, child: Text(label, style: const TextStyle(fontSize: 16, height: 1.2, fontWeight: FontWeight.w900, color: Night.text))),
           ]),
