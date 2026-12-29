@@ -2,6 +2,7 @@ from __future__ import annotations
 import asyncio, os, secrets, time, uuid, hashlib, re, json
 from fastapi import APIRouter, HTTPException, Header, Query, WebSocket, WebSocketDisconnect
 from pydantic import BaseModel, Field
+from app.services.bot_social import BotSocial
 from app.services.game_runtime import ROOMS,new_room,MATCH_INTRO_SECONDS
 from app.services.account_store import STORE,GIFT_CATALOG,GIFT_COOLDOWN_S,spendable_chips
 from app.services.runtime_persistence import save_runtime, load_runtime, RemoteMirror, restore_from_remote, build_runtime_blob, write_runtime_blob
@@ -447,7 +448,9 @@ def _state(room_id:str,viewer:int)->dict:
         p['afk_bot']=afk_bot
         p['connected']=bool(m['connected'].get(seat,False)) if pid else bool(p['bot'])
         # Hazır: masa sahibi ve botlar hep hazır; diğer oyuncular HAZIRIM'a basar.
-        p['ready']=bool(p['bot']) or (pid is not None and (seat==int(m.get('owner_seat',0) or 0) or seat in m.setdefault('ready_seats',set())))
+        # Hızlı eşleşmede HAZIRIM düğmesi yoktur: oturan herkes hazırdır. Yalnız
+        # maç sonunda henüz TEKRAR OYNA demeyen oyuncu hazır sayılmaz.
+        p['ready']=bool(p['bot']) or (pid is not None and ((bool(m.get('quick_match')) and seat not in m.setdefault('rematch_pending',set())) if m.get('quick_match') else (seat==int(m.get('owner_seat',0) or 0) or seat in m.setdefault('ready_seats',set()))))
         p['afk_strikes']=int(m['afk_strikes'].get(seat,0))
         p['player_id']=pid
         explicit_bot=seat in m.setdefault('bot_seats',set())
@@ -578,6 +581,8 @@ def _state(room_id:str,viewer:int)->dict:
     state['occupied_count']=_occupied_count(room_id)
     state['empty_count']=max(0,4-state['occupied_count'])
     state['quick_match']=bool(m.get('quick_match',False))
+    # Başkası TEKRAR OYNA dedi, bu oyuncu henüz seçmedi: istemci seçimi açıkça sorar.
+    state['rematch_waiting_choice']=int(viewer) in m.setdefault('rematch_pending',set())
     state['practice']=bool(m.get('practice',False))
     state['spectator_count']=len(m.setdefault('spectators',{}))
     state['allow_spectators']=_spectators_allowed(m)
@@ -937,6 +942,15 @@ def _fill_bots_and_start(room_id:str,level:str='medium')->bool:
     _touch(room_id)
     return True
 
+def _drop_undecided(room_id:str)->None:
+    """TEKRAR OYNA demeyen oyuncuların koltuğunu boşaltır ve haber verir."""
+    m=ROOM_META.get(room_id) or {}
+    for seat in sorted(m.get('rematch_pending') or set()):
+        if seat in m.get('player_ids',{}):
+            _free_seat_to_placeholder(room_id,seat)
+            _evict_seat(room_id,seat,'rematch_not_chosen')
+    m['rematch_pending']=set()
+
 async def _quick_fill_after_delay(room_id:str)->None:
     # If entry preflight fails, keep the queue alive and retry after ten seconds.
     # This avoids a permanently expired countdown after a player tops up their balance.
@@ -949,10 +963,7 @@ async def _quick_fill_after_delay(room_id:str)->None:
             if not room or room.state.phase!='waiting' or room.state.started:return
             # TEKRAR OYNA demeyen (MENÜ'ye basmadan uygulamayı kapatan vb.) oyuncu
             # yeni maça alınmaz; koltuğu boşalır, bot/gerçek oyuncu oturur.
-            for pending_seat in sorted(m.get('rematch_pending') or set()):
-                if pending_seat in m.get('player_ids',{}):
-                    _free_seat_to_placeholder(room_id,pending_seat)
-            m['rematch_pending']=set()
+            _drop_undecided(room_id)
             if not m.get('quick_match') or _human_count(room_id)<1:return
             if _fill_bots_and_start(room_id,'medium'):
                 await _broadcast(room_id)
@@ -2284,6 +2295,18 @@ def _free_seat_to_placeholder(room_id:str,seat:int)->None:
         remaining=sorted(int(s) for s,pid in m.get('player_ids',{}).items() if pid)
         if remaining:m['owner_seat']=remaining[0]
 
+def _evict_seat(room_id:str,seat:int,code:str)->None:
+    """Koltuğu boşalan telefonun bağlantısını keser. Açık kalırsa o koltuğa
+    oturan botun (ya da yeni oyuncunun) elini görmeye devam ediyordu: "ekranda
+    ıstakam var ama yerime bot Kemal oynuyor" (sahip bildirimi 29.12.2026)."""
+    async def bye(ws):
+        try:
+            await asyncio.wait_for(ws.send_json({'type':'kicked','code':code}),timeout=SEND_TIMEOUT)
+            await ws.close(code=4409)
+        except Exception:pass
+    for ws in list((SOCKETS.get(room_id) or {}).pop(seat,[]) or []):
+        task=asyncio.create_task(bye(ws));_BG_TASKS.add(task);task.add_done_callback(_BG_TASKS.discard)
+
 @router.post('/game/{room_id}/leave')
 async def leave_room(room_id:str,body:LeaveIn):
     r=ROOMS.get(room_id)
@@ -2604,6 +2627,40 @@ async def game_ws(ws:WebSocket,room_id:str,seat:int=0,reconnect_token:str|None=N
             _touch(room_id)
         await _broadcast(room_id)
 
+BOT_SOCIAL:dict[str,BotSocial]={}
+_BOT_SOCIAL_AT:dict[str,float]={}
+
+def _bot_social_tick(rid:str,room,m:dict,now:float)->bool:
+    """Botların sohbeti: masada bağlı bir insan varken, saniyede en çok bir kez."""
+    if not settings.bot_social_enabled or now-_BOT_SOCIAL_AT.get(rid,0.0)<1.0:return False
+    _BOT_SOCIAL_AT[rid]=now
+    st=room.state;pids=m.get('player_ids',{})
+    if not st.started or room.intro_until_ms:return False
+    # Gerçek kişinin adını taşıyan koltuk (yerine bot oynasa da) konuşturulmaz.
+    bots=[s for s in range(4) if st.player(s).bot and not pids.get(s) and s not in (m.get('left_seats') or set())]
+    humans=[s for s,pid in pids.items() if pid and not st.player(s).bot and m.get('connected',{}).get(s,False)]
+    if not bots or not humans:return False
+    def open_to_gifts(s:int)->bool:
+        return str(((STORE.get(pids[s]) or {}).get('notification_prefs') or {}).get('gift_shield') or 'all')=='all'
+    social=BOT_SOCIAL.setdefault(rid,BotSocial())
+    playing=st.phase in ('draw','discard')
+    out=social.tick(now=now,match=f"{rid}:{m.get('match_seq',0)}",bots=bots,humans=humans,events=list(st.event_history),
+        talk=[x for x in [*m.get('chat',[]),*m.get('reactions',[])] if x.get('player_id')],playing=playing,turn_seat=st.current_seat,
+        turn_since=(float(st.turn_deadline_ms)/1000-float(st.turn_seconds)) if st.turn_deadline_ms else 0.0,
+        chat_on=bool(m.get('chat_enabled',True)),gifts_on=bool(m.get('gifts_enabled',True)),
+        finish=(f'{st.round_index}',int(st.winner_seat)) if st.phase=='finished' and st.winner_seat is not None else None)
+    done=False
+    for item in out:
+        if item['kind']=='gift':
+            if not open_to_gifts(item['to_seat']):continue
+            # Yalnız görsel hediye olayı: hesap, altın ve hediye rozeti değişmez.
+            gift=GIFT_CATALOG[item['value']]
+            event=_append_chat(rid,item['seat'],'gift',str(gift['name']),item['to_seat'])
+            event['gift_id']=item['value'];event['style']=str(gift.get('style','float'))
+        else:_append_chat(rid,item['seat'],'text',item['value'])
+        done=True
+    return done
+
 async def room_watchdog():
     """AFK + reconnect monitor. Never let one broken room kill all auto-turns."""
     while True:
@@ -2614,6 +2671,8 @@ async def room_watchdog():
                 m=_ensure_meta(rid,legacy=True);changed=False
                 if (room.state.phase=='waiting' and m.get('quick_match') and not room.state.started
                         and now-float(m.get('quick_fill_at',float(m.get('created_at',now))+QUICK_BOT_FILL_SECONDS))>=0):
+                    # Zamanlayıcıdan önce buraya gelinirse de seçim yapmayan oyuncu alınmaz.
+                    if m.get('rematch_pending'):_drop_undecided(rid);changed=True
                     try:changed=_fill_bots_and_start(rid) or changed
                     except HTTPException:pass
                 if room.state.started and room.intro_until_ms:
@@ -2659,6 +2718,8 @@ async def room_watchdog():
                     elif p.bot and room.state.current_seat==seat:
                         changed=room.run_bots_until_human() or changed
                 _record_round_if_finished(rid);_settle_if_finished(rid);_canak_round_start(rid)
+                try:changed=_bot_social_tick(rid,room,m,now) or changed
+                except Exception as exc:print(f'OKEYX_BOT_SOCIAL_FAIL {type(exc).__name__}:{exc}',flush=True)
                 if changed:
                     _touch(rid)
                     _spawn_broadcast(rid)
@@ -2667,6 +2728,7 @@ async def room_watchdog():
                 except Exception:pass
             # Her odadan sonra olay döngüsüne nefes ver: çok masada HTTP istekleri beklemesin.
             await asyncio.sleep(0)
+        for rid in [x for x in BOT_SOCIAL if x not in ROOMS]:BOT_SOCIAL.pop(rid,None);_BOT_SOCIAL_AT.pop(rid,None)
         if _RUNTIME_DIRTY and time.monotonic()-_LAST_PERSIST_AT>=PERSIST_MIN_INTERVAL:_persist_runtime(force=True)
         # Bot taşı 0,5 sn'de bir aksın. 0,75 sn'lik tur bütün masayı dilimliyordu.
         await asyncio.sleep(.12)

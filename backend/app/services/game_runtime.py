@@ -317,7 +317,7 @@ class Room:
                 # kendiliğinden çifte/pere işlenir (kural gereği kullanılmalı).
                 # Eskiden çiftle açan oyuncuda hiç denenmeden geri bırakılıp
                 # desteden çektiriliyordu (sahip bildirimi 23.12.2026).
-                for attempt in (lambda:self.service.layoff_pair(seat,pending),lambda:self.auto_add_pairs(seat),lambda:self.service.auto_layoff(seat)):
+                for attempt in (lambda:self.service.layoff_pair(seat,pending),lambda:self.service.auto_layoff(seat),lambda:self.service.layoff_pair(seat,pending,okey_ok=True),lambda:self.auto_add_pairs(seat,okey_ok=True),lambda:self.service.auto_layoff(seat)):
                     try:attempt()
                     except Exception:pass
                     if not any(t.id==pending for t in p.hand):break
@@ -673,6 +673,9 @@ class Room:
         için 14.12 kuralı aynen geçerli: ya işler ya geri bırakıp desteden çeker."""
         p=self.state.player(seat)
         if not p.opened or not p.pending_left_tile_id:return False
+        # Bu turda taşa yol açmak için yere taş kondu: önce GERİ TOPLA gerekir.
+        shot=p.turn_table_snapshot
+        if shot and shot.get('pending_left_tile_id')==p.pending_left_tile_id and {t.id for t in shot['hand']}!={t.id for t in p.hand}:return True
         if not getattr(p,'pending_left_taken_closed',False):return False
         try:return bool(self.service.left_tile_usable_after(p,set(),[]))
         except Exception:return False
@@ -959,20 +962,24 @@ class Room:
         if not processed:return ActionResult(False,'no_new_pair')
         return ActionResult(True,'pair_processed',{'processed':processed})
 
-    def auto_add_pairs(self,seat:int)->ActionResult:
+    def auto_add_pairs(self,seat:int,okey_ok:bool=False)->ActionResult:
         p=self.state.player(seat)
         if not p.opened:return ActionResult(False,'must_open_first')
         # Seriyle açan oyuncu da çift alanı açıksa tam çift ekleyebilir.
         if not any(m.meld_type==MeldType.PAIR for m in self.state.melds):return ActionResult(False,'pair_area_not_open')
-        processed=0;guard=0
+        processed=0;guard=0;okey_skipped=False;joker=self.service.rules._is_joker
         while len(p.hand)>2 and guard<12:
             guard+=1;pending=p.pending_left_tile_id;pairs=find_pairs(self.service.rules,p.hand)
             if pending:pairs=[g for g in pairs if any(t.id==pending for t in g)]
+            if not okey_ok:
+                # Okeyin hangi taşla çift olacağına oyuncu karar verir.
+                natural=[g for g in pairs if not any(joker(t) for t in g)]
+                okey_skipped=okey_skipped or len(natural)<len(pairs);pairs=natural
             if not pairs:break
-            r=self.service.layoff_pair(seat,pairs[0][0].id)
+            r=self.service.layoff_pair(seat,pairs[0][0].id,pairs[0][1].id)
             if not r.ok:break
             processed+=2
-        if not processed:return ActionResult(False,'no_new_pair')
+        if not processed:return ActionResult(False,'okey_needs_partner' if okey_skipped else 'no_new_pair')
         return ActionResult(True,'pair_processed',{'processed':processed})
 
     def _bot_try_take_left(self,seat:int)->bool:
@@ -1068,7 +1075,7 @@ class Room:
             elif p.opening_mode=='pairs' and any(m.meld_type==MeldType.PAIR for m in self.state.melds):
                 pairs=find_pairs(self.service.rules,p.hand)
                 if required:pairs=[g for g in pairs if any(t.id==required for t in g)]
-                if pairs and len(p.hand)>2:self.service.layoff_pair(seat,pairs[0][0].id)
+                if pairs and len(p.hand)>2:self.service.layoff_pair(seat,pairs[0][0].id,pairs[0][1].id)
             return
 
         required=p.pending_left_tile_id
@@ -1332,8 +1339,8 @@ class Room:
             elif kind=='auto_layoff':r=self.service.auto_layoff(seat) if self.state.assisted else ActionResult(False,'manual_play_required')
             elif kind=='layoff':
                 sw=payload.get('swap')
-                r=self.service.layoff(seat,payload.get('tile_id',''),payload.get('meld_id',''),payload.get('side'),None if sw is None else bool(sw))
-            elif kind=='layoff_pair':r=self.service.layoff_pair(seat,payload.get('tile_id',''))
+                r=self.service.layoff(seat,payload.get('tile_id',''),payload.get('meld_id',''),payload.get('side'),None if sw is None else bool(sw),payload.get('mate_id') or None)
+            elif kind=='layoff_pair':r=self.service.layoff_pair(seat,payload.get('tile_id',''),payload.get('mate_id') or None)
             elif kind=='undo_layoff':r=self.service.undo_last_layoff(seat)
             elif kind=='undo_opening':r=self.service.undo_last_opening(seat)
             elif kind=='sort_series':r=self.sort_hand(seat,'series')

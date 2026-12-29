@@ -192,6 +192,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
   /// Sürüklenen taş parmağın üstüne kalkar: parmak taşın alt kenarında durur,
   /// rakam görünür kalır. Hedef yuva parmağa değil kalkan taşın merkezine göre seçilir.
   static const double _rackLiftAnchor = .92;
+  Size? _dragTileSize;
   final ValueNotifier<({Map<String, int> slots, int target})> _rackPreviewN =
       ValueNotifier<({Map<String, int> slots, int target})>((slots: const <String, int>{}, target: -1));
   final List<_TileFlight> _flights = <_TileFlight>[];
@@ -203,6 +204,12 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
   final Set<String> _flownDiscardIds = <String>{};
   // Attığımız taş, sunucu onaylayana kadar yığında yerel olarak durur (boş çerçeve/ikinci kopya yok).
   Map<String, dynamic>? _myOptimisticDiscard;
+
+  /// Sunucunun onayladığı son atışım. Onaydan sonra yerde ne olduğunu yalnız
+  /// sunucu söyler: rakip taşı hemen alırsa kopyası 3 sn yerde kalıyordu.
+  String _confirmedDiscardId = '';
+  /// "Taşını aldı" işareti (koltuk → taş).
+  final Map<int, Map<String, dynamic>> _takenBadges = <int, Map<String, dynamic>>{};
   final Map<int, GlobalKey> _discardKeys = <int, GlobalKey>{};
   final GlobalKey _deckKey = GlobalKey();
   final GlobalKey _seriZoneKey = GlobalKey();
@@ -1016,13 +1023,14 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
         final payload = <String, dynamic>{'tile_id': d.data, 'meld_id': meldId};
         final box = targetContext.findRenderObject();
         if (box is RenderBox && box.hasSize && tiles.isNotEmpty) {
-          final local = box.globalToLocal(d.offset + Offset(tw * .5, tw * .7));
+          final size = _dragTileSize ?? Size(tw, tw * 1.4);
+          final local = box.globalToLocal(d.offset + size.center(Offset.zero));
           payload['side'] = local.dx < box.size.width / 2 ? 'start' : 'end';
           final idx = ((local.dx - 4) / (tw + 1.5)).floor().clamp(0, tiles.length - 1);
           final dragged = _serverHand.firstWhere((t) => '${t['id']}' == d.data, orElse: () => const <String, dynamic>{});
           if (tiles[idx]['joker'] == true && dragged['joker'] != true) payload['swap'] = true;
         }
-        unawaited(_act('layoff', payload));
+        unawaited(meld['kind'] == 'pair' ? _dropOnPairs(d.data, meldId) : _act('layoff', payload));
       },
       builder: (context, cand, _) => ValueListenableBuilder<String?>(
         valueListenable: _dragIdN,
@@ -1201,7 +1209,11 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
 
   Widget _ciftZone(_Frame f) {
     final melds = _meldsOf(pairs: true);
-    return KeyedSubtree(key: _ciftZoneKey, child: _zoneShell(
+    // Alanın boş yerine bırakılan taş da çift olarak işlenir.
+    return DragTarget<String>(
+      onWillAcceptWithDetails: (d) => melds.isNotEmpty && !d.data.startsWith('__') && _myTurn && !_busy && _viewer['opened'] == true && '${_state['phase']}' == 'discard',
+      onAcceptWithDetails: (d) => unawaited(_dropOnPairs(d.data)),
+      builder: (context, _, __) => KeyedSubtree(key: _ciftZoneKey, child: _zoneShell(
       label: 'ÇİFT ALANI',
       gold: true,
       grid: melds.isEmpty,
@@ -1209,7 +1221,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
           ? _zoneEmpty(_isDuz ? 'Klasik Okey' : 'Çift açanlar\nburada görünür')
           // Tek sütun: çiftler alt alta; sığmazsa önce küçülür, en son 2 sütun.
           : _meldFlow(f, melds, zone: 'cift'),
-    ));
+    )));
   }
 
   // ───────────── Deste ve gösterge ─────────────
@@ -1489,6 +1501,24 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
                 child: Transform.translate(offset: Offset(0, (1 - v) * av * .45), child: Transform.scale(scale: .6 + .4 * v, alignment: Alignment.bottomLeft, child: child)),
               ),
               child: _turnCuePill(),
+            ),
+          ),
+        ),
+      if (_takenBadges[seat] != null && _penaltyBadges[seat] == null)
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: -4,
+          child: Center(
+            child: Container(
+              key: ValueKey('taken-$seat'),
+              padding: const EdgeInsets.fromLTRB(4, 3, 7, 3),
+              decoration: BoxDecoration(color: const Color(0xF2101A2C), borderRadius: BorderRadius.circular(9), border: Border.all(color: OkeyXColors.gold, width: 1.2)),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                SizedBox(width: 17, height: 24, child: TileWidget(tile: _tile({..._takenBadges[seat]!, 'useful': false}), skinId: _tileSkinForSeat((seat + 3) % 4), bigNumber: true)),
+                const SizedBox(width: 5),
+                const Text('ALDI', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900, color: Color(0xFFFFE08A))),
+              ]),
             ),
           ),
         ),
@@ -2013,7 +2043,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     // Taş atılmadan önce de yerler belli olsun: her oyuncunun atma yeri silik bir
     // yuva olarak görünür; sıra bizdeyken bizim yuvamız parlar ve taş buraya sürüklenebilir.
     final dKey = _discardKeys.putIfAbsent(seat, () => GlobalKey());
-    final optimistic = mine ? _myOptimisticDiscard : null;
+    final optimistic = mine && '${_myOptimisticDiscard?['id']}' != _confirmedDiscardId ? _myOptimisticDiscard : null;
     if (optimistic != null && (trail.isEmpty || '${trail.last['id']}' != '${optimistic['id']}')) {
       trail = <Map<String, dynamic>>[...trail, optimistic];
     }
@@ -3107,7 +3137,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
   /// Atılan taşın uçuşu yalnız _queueStateFlights'ta, bizim hamlelerimizinki
   /// kendi işlevlerinde; ikinci bir uçuş başlatılmaz.
   void _fxOnTableEvent(String type, int seat) {
-    if (_reducedFx || _state['started'] != true || _viewerSeat < 0 || seat == _viewerSeat) return;
+    if (_state['started'] != true || _viewerSeat < 0 || seat == _viewerSeat) return;
     if (const {'discard', 'useful_discard', 'okey_discard', 'duz_okey'}.contains(type)) {
       if (_vibrationEnabled) unawaited(HapticFeedback.selectionClick());
       return;
@@ -3117,13 +3147,21 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     final left = type == 'take_left';
     final taken = left ? _map(_map(_state['discards'])['$leftSeat']) : const <String, dynamic>{};
     if (left && taken.isEmpty) return;
+    if (left) {
+      // Hangi taşın alındığı koltukta kısa süre yazar; uçuş kaçsa da görülür.
+      _takenBadges[seat] = taken;
+      Future<void>.delayed(const Duration(milliseconds: 2200), () {
+        if (mounted && identical(_takenBadges[seat], taken)) setState(() => _takenBadges.remove(seat));
+      });
+    }
     final deck = _fxRect(_deckKey);
+    if (_reducedFx) return;
     final from = left ? _discardTileRect(leftSeat) : (deck == null ? null : Rect.fromLTWH(deck.left, deck.top, deck.width, deck.width * 1.45));
     final avatarKey = _avatarKeys[seat];
     final avatar = avatarKey == null ? null : _fxRect(avatarKey);
     if (from == null || avatar == null) return;
     final to = Rect.fromCenter(center: avatar.center, width: from.width * .7, height: from.height * .7);
-    _fly(from, to, tile: left ? taken : null, faceDown: !left, ms: 340, arc: 16, fadeOut: true, skinId: left ? _tileSkinForSeat(leftSeat) : null);
+    _fly(from, to, tile: left ? taken : null, faceDown: !left, ms: left ? 420 : 340, arc: 16, fadeOut: true, skinId: left ? _tileSkinForSeat(leftSeat) : null);
   }
 
   void _receiveState(Map<String, dynamic> value) {
@@ -3274,6 +3312,14 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       // Local actions already play instantly on touch. Server events add the
       // corresponding physical table sound for the other three players so a
       // multiplayer table never feels silent.
+      // Alıp hemen açan oyuncuda son olay "açtı" olur; arada kalan taş alma da gösterilir.
+      if (_eventType != 'take_left' && prevSeenEvent > 0) {
+        for (final e in _list(value['events']).map(_map)) {
+          if ('${e['type']}' == 'take_left' && _integer(e['seq']) > prevSeenEvent) {
+            try { _fxOnTableEvent('take_left', _integer(e['seat'])); } catch (_) {}
+          }
+        }
+      }
       try { _fxOnTableEvent(_eventType, eventSeat); } catch (_) {}
       if (eventSeat != _viewerSeat) {
         switch (_eventType) {
@@ -3618,7 +3664,10 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       await Future<void>.delayed(const Duration(milliseconds: 100));
     }
     if (!mounted) return;
-    if (_state['match_finished'] != true) return; // yeni maç zaten başladı
+    // Başkası önce TEKRAR OYNA derse masa bekleme odasına döner. Hızlı masada
+    // bizim isteğimiz yine gitmeli; gitmezse "hazır değil" görünüp koltuk bota kalıyordu.
+    final waitingForMe = _state['quick_match'] == true && '${_state['phase']}' == 'waiting' && _state['started'] != true;
+    if (_state['match_finished'] != true && !waitingForMe) return; // yeni maç zaten başladı
     try {
       _busy = true;
       await _api.action('rematch');
@@ -3886,6 +3935,28 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       }
     }
     return out;
+  }
+
+  /// Çift alanına bırakılan taş. Okeyin eşini oyun seçmez: ıstakada hangi
+  /// taşın yanındaysa onunla işlenir, yanında taş yoksa oyuncuya söylenir.
+  Future<void> _dropOnPairs(String id, [String meldId = '']) async {
+    final tile = _serverHand.firstWhere((t) => '${t['id']}' == id, orElse: () => const <String, dynamic>{});
+    if (tile.isEmpty) return;
+    final pair = _rackPairs().where((p) => p.contains(id)).firstOrNull;
+    final withOkey = pair != null && pair.any((x) => _serverHand.any((t) => '${t['id']}' == x && t['joker'] == true));
+    if (tile['joker'] == true && pair == null) {
+      _tableNotice('Okeyi, çift yapmak istediğin taşın yanına koy; sonra çift alanına bırak.');
+      return;
+    }
+    if (pair != null && (tile['joker'] == true || withOkey)) {
+      await _act('add_pairs', <String, dynamic>{'pairs': [pair]});
+      return;
+    }
+    if (meldId.isNotEmpty) {
+      await _act('layoff', <String, dynamic>{'tile_id': id, 'meld_id': meldId});
+    } else {
+      await _act('layoff_pair', <String, dynamic>{'tile_id': id});
+    }
   }
 
   /// Çift ekle: ıstakada dizilen çiftler (okeyin eşi dahil) aynen işlenir;
@@ -5032,6 +5103,10 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       maxSimultaneousDrags: _canArrangeRack ? 1 : 0,
       dragAnchorStrategy: (draggable, context, position) => Offset(width / 2, height * _rackLiftAnchor),
       rootOverlay: true,
+      // Taş parmağın üstünde durur; hangi pere bırakıldığı parmağa değil görünen
+      // taşın ortasına göre bulunur. Eskiden taş bir üst sıradaki perin üstünde
+      // görünürken alttaki pere işleniyordu.
+      feedbackOffset: Offset(0, height * (.5 - _rackLiftAnchor)),
       hitTestBehavior: HitTestBehavior.opaque,
       feedback: Material(
         color: Colors.transparent,
@@ -5049,6 +5124,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       childWhenDragging: Opacity(opacity: 0, child: tile),
       onDragStarted: () {
         // Bütün masayı yeniden kurmak yok: yalnız iki küçük bildirim değişir.
+        _dragTileSize = Size(width, height);
         _draggingRackId = id;
         _rackDragRects = _captureRackSlotRects();
         _selectedTileId = null;
@@ -5196,6 +5272,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       final go = await _confirmUsefulDiscard();
       if (go != true || !mounted || !_canDiscardTile(id)) return;
     }
+    _confirmedDiscardId = '';
     setState(() => _selectedTileId = null);
     // Physical feedback must happen on the finger gesture, not after a
     // round-trip through the multiplayer server.
@@ -5224,6 +5301,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
         // sonraki elde ıstakaya gelince görünmez kalıyordu.
         _flyHidden.remove(id);
         _flyHiddenAt.remove(id);
+        if (_confirmedDiscardId == id) return;
         setState(() => _myOptimisticDiscard = tileJson);
         Future<void>.delayed(const Duration(milliseconds: 3000), () {
           if (mounted && '${_myOptimisticDiscard?['id']}' == id) setState(() => _myOptimisticDiscard = null);
@@ -5231,6 +5309,12 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       };
     }
     final out = await _act('discard', {'tile_id': id});
+    if (out != null && out['ok'] != false && mounted) {
+      setState(() {
+        _confirmedDiscardId = id;
+        _myOptimisticDiscard = null;
+      });
+    }
     if (fl != null && (out == null || out['ok'] == false) && mounted) {
       setState(() {
         _flights.remove(fl);
@@ -5790,6 +5874,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
 
   void _releaseDiscardFlights(Map<String, dynamic> next) {
     final mine = '${_map(_map(next['discards'])['${_integer(next['viewer_seat'])}'])['id'] ?? ''}';
+    if (mine.isNotEmpty) _confirmedDiscardId = mine;
     if (_myOptimisticDiscard != null && '${_myOptimisticDiscard!['id']}' == mine) _myOptimisticDiscard = null;
     if (_flights.isEmpty) return;
     final done = _flights.where((f) => f.waitDiscardId != null && f.waitDiscardId == mine).toList();
@@ -9444,6 +9529,8 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       'hand_not_complete': 'El bitmedi. 14 taşın hepsi per ya da 7 çift olmalı.',
       'left_tile_must_be_in_opening':
           'Soldan alınan taş açılışta kullanılmalı.',
+      'okey_needs_partner': 'Okeyi, çift yapmak istediğin taşın yanına koy; sonra çift alanına bırak.',
+      'rematch_not_chosen': 'TEKRAR OYNA seçilmediği için masa sensiz devam etti.',
       'illegal_layoff': 'Bu taş o pere işlenemez, ıstakana geri döndü.',
       'must_keep_finish_tile': 'Bitmek için son taşı elde bırakıp atmalısın.',
       'must_discard_first': 'Eli 22 taşla başlattın; çekmeden bir taş at.',
@@ -11857,6 +11944,9 @@ class _TurnGlowState extends State<_TurnGlow> with TickerProviderStateMixin {
   @override
   void initState() {
     super.initState();
+    // Denetleyiciler ekran kapanırken ilk kez kurulmasın (kapanışta hata veriyordu).
+    _breath;
+    _burst;
     if (widget.active) _start();
   }
 
@@ -12113,6 +12203,7 @@ class _FastDraggable<T extends Object> extends Draggable<T> {
     super.data,
     super.childWhenDragging,
     super.dragAnchorStrategy,
+    super.feedbackOffset,
     super.maxSimultaneousDrags,
     super.onDragStarted,
     super.onDragUpdate,

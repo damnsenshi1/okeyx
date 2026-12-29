@@ -298,7 +298,7 @@ class _SlotDialogState extends State<SlotDialog> with TickerProviderStateMixin {
 
   @override
   void initState() {
-    super.initState();
+    super.initState(); _lever; _big; // kapanırken ilk kez kurulmasın
     _bets = _list(widget.config['bet_options']).map(_int).where((x) => x > 0).toList();
     if (_bets.isEmpty) _bets = [100, 500, 1000, 2500, 5000, 10000, 25000, 50000, 100000, 250000];
     _betIndex = _bets.indexOf(1000) >= 0 ? _bets.indexOf(1000) : 0;
@@ -1173,7 +1173,7 @@ class _ReelState extends State<_Reel> with TickerProviderStateMixin {
 
   @override
   void initState() {
-    super.initState();
+    super.initState(); _roll; _land; // kapanırken ilk kez kurulmasın
     _roll.addStatusListener((s) {
       if (s == AnimationStatus.completed && widget.spinning && mounted) {
         setState(() {
@@ -1382,7 +1382,7 @@ class _HorseDialogState extends State<HorseDialog> with SingleTickerProviderStat
 
   @override
   void initState() {
-    super.initState();
+    super.initState(); _bob; // kapanırken ilk kez kurulmasın
     _bets = _list(widget.config['bet_options']).map(_int).toList();
     if (_bets.isEmpty) {
       _bets = [500, 1000, 2500, 5000, 10000, 25000, 50000, 100000, 250000];
@@ -2393,7 +2393,7 @@ class _ScratchDialogState extends State<ScratchDialog> with SingleTickerProvider
 
   @override
   void initState() {
-    super.initState();
+    super.initState(); _win; // kapanırken ilk kez kurulmasın
     _bets = _list(widget.config['bet_options']).map(_int).toList();
     if (_bets.isEmpty) _bets = [500, 1000, 2500, 5000, 10000, 25000, 50000];
     _bet = _bets.contains(1000) ? 1000 : _bets.first;
@@ -2711,7 +2711,7 @@ class _GuessDialogState extends State<GuessDialog> with TickerProviderStateMixin
 
   @override
   void initState() {
-    super.initState();
+    super.initState(); _win; _flip; // kapanırken ilk kez kurulmasın
     _bets = _list(widget.config['bet_options']).map(_int).toList();
     if (_bets.isEmpty) _bets = [500, 1000, 2500, 5000, 10000, 25000, 50000, 100000];
     _bet = _bets.contains(1000) ? 1000 : _bets.first;

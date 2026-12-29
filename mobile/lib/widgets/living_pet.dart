@@ -30,6 +30,9 @@ class _LivingPetState extends State<LivingPet> with TickerProviderStateMixin {
   int _step = 0;
   String _pose = 'happy';
 
+  /// Eski poz sönmeden aynı poza dönülürse iki resim aynı anahtarı taşımasın.
+  int _poseSeq = 0;
+
   static const _idle = ['happy', 'wink', 'curious', 'content', 'happy', 'attention', 'play', 'clean', 'happy', 'love', 'yawn', 'curious'];
   static const _hungry = ['request', 'sad', 'request', 'eating'];
   static const _win = ['celebrate', 'love', 'celebrate', 'play'];
@@ -38,6 +41,9 @@ class _LivingPetState extends State<LivingPet> with TickerProviderStateMixin {
   @override
   void initState() {
     super.initState();
+    // Denetleyiciler ekran kapanırken ilk kez kurulmasın.
+    _breath;
+    _hop;
     _step = widget.kind.hashCode.abs() % _idle.length;
     _pose = _computePose();
     if (!widget.reduced) _startTimer();
@@ -78,7 +84,10 @@ class _LivingPetState extends State<LivingPet> with TickerProviderStateMixin {
 
   void _setPose(String next) {
     if (next == _pose) return;
-    setState(() => _pose = next);
+    setState(() {
+      _pose = next;
+      _poseSeq++;
+    });
     if (!widget.reduced) {
       _hop.forward(from: 0);
       _breath.forward(from: 0).then((_) {
@@ -118,7 +127,7 @@ class _LivingPetState extends State<LivingPet> with TickerProviderStateMixin {
     final h = widget.height;
     final image = Image.asset(
       mascotPoseAsset(widget.kind, _pose),
-      key: ValueKey('pet-$_pose'),
+      key: ValueKey('pet-$_pose-$_poseSeq'),
       height: h,
       cacheHeight: (h * 3).round(),
       filterQuality: FilterQuality.medium,
