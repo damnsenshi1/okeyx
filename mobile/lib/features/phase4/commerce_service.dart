@@ -13,7 +13,9 @@ class CommerceResult {
 }
 
 class CommerceService {
-  late final InAppPurchase _iap = InAppPurchase.instance;
+  CommerceService({InAppPurchase? store}) : _store = store;
+  final InAppPurchase? _store;
+  late final InAppPurchase _iap = _store ?? InAppPurchase.instance;
   StreamSubscription<List<PurchaseDetails>>? _subscription;
   final Map<String, ProductDetails> _products = {};
   final Set<String> _consumableProductIds = {};
@@ -21,6 +23,8 @@ class CommerceService {
   void Function(String)? onStatus;
   VoidCallback? onProductsChanged;
   String? obfuscatedAccountId;
+  /// Fiyatlar gelmediyse Google'ın verdiği sebep; hepsi geldiyse boş.
+  String priceProblem = '';
   /// Oyun sunucusu doğrulaması (cüzdan orada tutulur). Verilmezse eski Supabase fonksiyonuna düşer.
   Future<Map<String, dynamic>> Function(String productId, String purchaseToken)? serverVerify;
 
@@ -46,16 +50,35 @@ class CommerceService {
     _consumableProductIds.addAll(consumableIds.map((e) => e.trim()).where((e) => e.isNotEmpty));
     if (clean.isEmpty) return _products;
     if (!await _iap.isAvailable()) {
+      priceProblem = 'Google Play ödeme servisine bağlanılamadı.';
       onStatus?.call('Google Play satın alma servisi bu cihazda kullanılamıyor.');
       return _products;
     }
-    final response = await _iap.queryProductDetails(clean);
-    if (response.error != null) {
-      onStatus?.call(response.error!.message);
+    final details = <ProductDetails>[];
+    var error = '';
+    try {
+      final response = await _iap.queryProductDetails(clean);
+      details.addAll(response.productDetails);
+      if (response.error != null) error = '${response.error!.code} ${response.error!.message}'.trim();
+    } catch (_) {
+      // Tek bozuk ürün bütün mağazayı boşaltmasın: ürünler tek tek sorulur.
+      for (final id in clean) {
+        try {
+          details.addAll((await _iap.queryProductDetails({id})).productDetails);
+        } catch (e) {
+          error = '$id: $e';
+        }
+      }
     }
-    for (final product in response.productDetails) {
+    for (final product in details) {
       _products[product.id] = product;
     }
+    final missing = clean.where((id) => !_products.containsKey(id)).length;
+    priceProblem = error.isNotEmpty
+        ? 'Google Play: ${error.length > 90 ? error.substring(0, 90) : error}'
+        : missing == clean.length
+            ? 'Google Play henüz hiçbir ürünü göndermedi.'
+            : '';
     onProductsChanged?.call();
     return Map.unmodifiable(_products);
   }

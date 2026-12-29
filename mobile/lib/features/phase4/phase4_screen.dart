@@ -336,6 +336,14 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
               }),
       ),
       const SizedBox(height: 8),
+      if (_commerce.priceProblem.isNotEmpty)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 6),
+          child: Row(children: [
+            Expanded(child: Text(_commerce.priceProblem, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: OkeyXColors.amber))),
+            _link('Fiyatları yenile', _busy ? null : () => unawaited(_load())),
+          ]),
+        ),
       _packsFooter(showAds ? ads : null),
       const SizedBox(height: 8),
     ]);
