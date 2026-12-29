@@ -38,6 +38,9 @@ class _LivingPetState extends State<LivingPet> with TickerProviderStateMixin {
   @override
   void initState() {
     super.initState();
+    // Denetleyiciler ekran kapanırken ilk kez kurulmasın.
+    _breath;
+    _hop;
     _step = widget.kind.hashCode.abs() % _idle.length;
     _pose = _computePose();
     if (!widget.reduced) _startTimer();

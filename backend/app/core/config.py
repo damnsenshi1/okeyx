@@ -49,6 +49,8 @@ class Settings(BaseSettings):
     assistant_provider:str=''
     assistant_gemini_model:str='gemini-flash-latest'
     assistant_timeout_s:float=8.0
+    # Botlar masada arada yazar ve küçük hediyeler gönderir. false = susar.
+    bot_social_enabled:bool=True
     rate_limit_general_per_min:int=300
     rate_limit_auth_per_min:int=60
     rate_limit_sensitive_per_min:int=30

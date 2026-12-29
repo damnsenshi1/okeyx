@@ -376,6 +376,7 @@ class GameService:
             if any(self.rules.validate_pair([tile,o]).valid for o in remaining):return True
         for m in self.state.melds:
             if m.meld_type!=MeldType.PAIR and self.rules.can_layoff(m,tile)[0]:return True
+        if self._find_left_chain(p,tile,remaining) is not None:return True
         for g in new_groups:
             vr=self.rules.validate_meld(g)
             if not vr.valid:continue
@@ -386,11 +387,69 @@ class GameService:
     def _pair_area_open(self)->bool:
         return any(m.meld_type==MeldType.PAIR for m in self.state.melds)
 
-    def _find_exact_pair_mate(self,p:PlayerState,tile:Tile)->Tile|None:
+    def _find_exact_pair_mate(self,p:PlayerState,tile:Tile,okey_ok:bool=False)->Tile|None:
+        """Taşın elindeki eşi. Okeyin eşini oyuncu seçer: burada okey ne aranan
+        taş ne de eş olur. Eskiden okey çift alanına bırakılınca ıstakadaki İLK
+        taşla, 8 bırakılınca gerçek 8 dururken okeyle eşleşiyordu (sahip
+        bildirimi 29.12.2026). [okey_ok]: süre dolunca zorunlu taşı kurtarırken."""
+        joker=self.rules._is_joker
         for other in p.hand:
-            if other.id==tile.id:continue
-            if self.rules.validate_pair([tile,other]).valid:return other
+            if other.id!=tile.id and not joker(other) and not joker(tile) and self.rules.validate_pair([tile,other]).valid:return other
+        if okey_ok:
+            for other in p.hand:
+                if other.id!=tile.id and self.rules.validate_pair([tile,other]).valid:return other
         return None
+
+    # ------------------------------------------- Soldan alınan taşa yol açma
+    def _run_span(self,tiles:list)->tuple|None:
+        """Yerdeki serinin (renk, ilk sayı, son sayı) değeri."""
+        if not self.rules.ordered_run(tiles):return None
+        k,t=next((k,t) for k,t in enumerate(tiles) if not self.rules._is_joker(t))
+        n=self.rules._norm(t);start=int(n.number or 0)-k
+        return n.color,start,start+len(tiles)-1
+
+    def _left_chain(self,p:PlayerState,meld:Meld,tile:Tile,hand:list|None=None,okey_ok:bool=False)->list|None:
+        """[tile] bu seriye ancak aradaki taşlar konunca giriyorsa o taşlar,
+        serinin ucundan başlayarak. Ör. yerde sarı 10-11-12, elde sarı 9, soldan
+        sarı 8 → [9]. Yol yoksa None."""
+        if meld.meld_type!=MeldType.RUN or self.rules._is_joker(tile):return None
+        span=self._run_span(meld.tiles);t=self.rules._norm(tile);n=int(t.number or 0)
+        if span is None or t.color!=span[0]:return None
+        if n>span[2]:need=list(range(span[2]+1,n))
+        elif n<span[1]:need=list(range(span[1]-1,n,-1))
+        else:return None
+        pool=[x for x in (p.hand if hand is None else hand) if x.id!=tile.id];out=[]
+        for want in need:
+            pick=next((x for x in pool if not self.rules._is_joker(x) and self.rules._norm(x).color==span[0] and int(self.rules._norm(x).number or 0)==want),None)
+            if pick is None and okey_ok:pick=next((x for x in pool if self.rules._is_joker(x)),None)
+            if pick is None:return None
+            pool.remove(pick);out.append(pick)
+        # Bitiş için atılacak en az bir taş elde kalmalı.
+        return out if pool else None
+
+    def _find_left_chain(self,p:PlayerState,tile:Tile,hand:list|None=None)->tuple[Meld,list]|None:
+        found=[(m,c) for m in self.state.melds if (c:=self._left_chain(p,m,tile,hand)) is not None]
+        return min(found,key=lambda x:len(x[1])) if found else None
+
+    def _opens_way_for_left(self,p:PlayerState,tile:Tile,meld:Meld,side:str|None)->bool:
+        """Soldan alınan taş bekliyorken başka taş ancak ona yol açıyorsa işlenir."""
+        pending=next((t for t in p.hand if t.id==p.pending_left_tile_id),None)
+        if pending is None:return False
+        before=self._left_chain(p,meld,pending,okey_ok=True)
+        ok,tiles=self.rules.can_layoff(meld,tile,side if side in ('start','end') else None)
+        if not before or not ok:return False
+        after=self._left_chain(p,Meld(meld.id,meld.owner_seat,meld.meld_type,tiles),pending,[t for t in p.hand if t.id!=tile.id],okey_ok=True)
+        return after is not None and len(after)<len(before)
+
+    def _lay_chain(self,p:PlayerState,meld:Meld,tiles:list)->None:
+        """Yolu denetlenmiş taşları sırayla seriye koyar."""
+        self._begin_table_transaction(p)
+        for tile in tiles:
+            ok,new=self.rules.can_layoff(meld,tile)
+            if not ok:raise RuleError('illegal_layoff')
+            meld.tiles=self.rules.canonical_meld_order(new,meld.meld_type)
+            p.hand=[t for t in p.hand if t.id!=tile.id];p.last_layoff=(tile.id,meld.id)
+            self._clear_left_if_used(p,{tile.id});self._apply_turbo(tile)
 
     def _pair_okey_replaceable(self,meld:Meld,tile:Tile)->bool:
         """Yerdeki okeyli çifte (ör. 8 + okey) okeyin yerini tutan gerçek taş
@@ -465,7 +524,10 @@ class GameService:
         """
         p=self.state.player(seat)
         if not p.opened or len(p.hand)<=1:return False
-        for tile in p.hand:
+        # Soldan alınan taş bekliyorken yalnız o (ve ona yol açan taşlar) işlenir.
+        pending=next((t for t in p.hand if t.id==p.pending_left_tile_id),None) if p.pending_left_tile_id else None
+        if pending is not None and self._find_left_chain(p,pending) is not None:return True
+        for tile in ([pending] if pending is not None else p.hand):
             # Elindeki okeyi İŞLE asla yere koymaz; okeyi oyuncu kendisi sürükler.
             if self.rules._is_joker(tile):continue
             if self._matching_open_pair(tile) is not None:return True
@@ -484,7 +546,7 @@ class GameService:
                 if self.rules.can_layoff(meld,tile)[0]:return True
         return False
 
-    def layoff_pair(self,seat:int,tile_id:str,mate_id:str|None=None)->ActionResult:
+    def layoff_pair(self,seat:int,tile_id:str,mate_id:str|None=None,okey_ok:bool=False)->ActionResult:
         """Masada çift alanı açıksa eldeki TAM çifti çift alanına işler."""
         self._assert_turn(seat)
         p=self.state.player(seat)
@@ -506,7 +568,8 @@ class GameService:
             mate=next((t for t in p.hand if t.id==mate_id and t.id!=tile.id),None)
             if not mate or not self.rules.validate_pair([tile,mate]).valid:return ActionResult(False,'no_matching_pair')
         else:
-            mate=self._find_exact_pair_mate(p,tile)
+            mate=self._find_exact_pair_mate(p,tile,okey_ok)
+        if not mate and self.rules._is_joker(tile):return ActionResult(False,'okey_needs_partner')
         if not mate and not mate_id:
             # Eşi elde yok ama yerde okeyli bir çiftin okeyinin yerini tutuyor:
             # taş çifte girer, okey ele gelir.
@@ -526,18 +589,19 @@ class GameService:
         p.last_layoff=None
         return ActionResult(True,'pair_processed',{'tile_ids':[tile.id,mate.id]})
 
-    def layoff(self,seat:int,tile_id:str,meld_id:str,side:str|None=None,swap:bool|None=None)->ActionResult:
+    def layoff(self,seat:int,tile_id:str,meld_id:str,side:str|None=None,swap:bool|None=None,mate_id:str|None=None)->ActionResult:
         self._assert_turn(seat)
         p=self.state.player(seat)
         if not p.opened:return ActionResult(False,'must_open_first')
         if len(p.hand)<=1:return ActionResult(False,'must_keep_finish_tile')
         tile=next((t for t in p.hand if t.id==tile_id),None); meld=next((m for m in self.state.melds if m.id==meld_id),None)
         if not tile or not meld:return ActionResult(False,'missing_tile_or_meld')
-        if p.pending_left_tile_id and p.pending_left_tile_id!=tile_id:
+        if p.pending_left_tile_id and p.pending_left_tile_id!=tile_id and not (
+                (mate_id==p.pending_left_tile_id and meld.meld_type==MeldType.PAIR) or self._opens_way_for_left(p,tile,meld,side)):
             return ActionResult(False,'must_use_left_tile')
         if meld.meld_type==MeldType.PAIR:
             if self._pair_okey_replaceable(meld,tile):return self.replace_table_okey(seat,tile_id,meld_id)
-            return self.layoff_pair(seat,tile_id)
+            return self.layoff_pair(seat,tile_id,mate_id)
         has_okey=any(self.rules._is_joker(x) for x in meld.tiles)
         # Taş okeyin TAM üstüne bırakıldıysa (swap=True) okey alınır.
         if swap and has_okey:
@@ -548,6 +612,12 @@ class GameService:
             if has_okey and swap is not False:
                 r=self.replace_table_okey(seat,tile_id,meld_id)
                 if r.ok:return r
+            # Soldan alınan taş bu seriye ancak eldeki ara taşla giriyorsa ikisi
+            # birlikte işlenir (yerde 10-11-12, elde 9, soldan 8).
+            chain=self._left_chain(p,meld,tile) if p.pending_left_tile_id==tile_id else None
+            if chain:
+                self._lay_chain(p,meld,[*chain,tile])
+                return ActionResult(True,'left_chain_processed',{'tile_ids':[t.id for t in chain]+[tile_id]})
             return ActionResult(False,'illegal_layoff')
         # Normal işleme için de kullanıcının mevcut masa sırasını mümkün olduğunca koru.
         # can_layoff sonucu valid sırayı verir.
@@ -601,6 +671,11 @@ class GameService:
                         self._begin_table_transaction(p)
                         meld.tiles=self.rules.canonical_meld_order(newtiles,meld.meld_type);p.hand.remove(tile);p.last_layoff=(tile.id,meld.id);self._clear_left_if_used(p,{tile.id});self._apply_turbo(tile);count+=1;progress=True;break
                 if progress:break
+            if pending and not progress:
+                left=next((t for t in p.hand if t.id==pending),None)
+                way=self._find_left_chain(p,left) if left is not None else None
+                if way and (max_moves is None or count+len(way[1])+1<=max_moves):
+                    self._lay_chain(p,way[0],[*way[1],left]);count+=len(way[1])+1;progress=True
             # If the mandatory left tile cannot be used, do not touch any other
             # tile. The player can still use GERI BIRAK to return it.
             if pending and not progress:
