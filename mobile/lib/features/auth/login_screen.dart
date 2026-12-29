@@ -6,6 +6,8 @@ import '../../core/app_theme.dart';
 import '../../core/config.dart';
 import '../../core/remote_config.dart';
 import '../../widgets/okx_kit.dart';
+import '../../core/player_name_text.dart';
+import '../lobby/lobby_api.dart';
 import 'auth_service.dart';
 import '../../widgets/night_ui.dart';
 
@@ -18,8 +20,10 @@ const _goldHi = Color(0xFFFFE08A);
 class LoginScreen extends StatefulWidget {
   final AuthService auth;
   final MobileRemoteConfig remoteConfig;
+  final Future<Map<String, dynamic>> Function(String name)? checkName;
 
   const LoginScreen({
+    this.checkName,
     super.key,
     required this.auth,
     required this.remoteConfig,
@@ -85,6 +89,19 @@ class _LoginScreenState extends State<LoginScreen> {
   Future<void> _submit() async {
     if (!(_formKey.currentState?.validate() ?? false)) return;
     if (_register) {
+      if (_busy) return;
+      setState(() { _busy = true; _busyLabel = 'Oyuncu adın kontrol ediliyor…'; });
+      final check = await (widget.checkName ?? LobbyApiClient.checkPlayerName)(_name.text.trim());
+      if (!mounted) return;
+      setState(() { _busy = false; _busyLabel = ''; });
+      if (check['ok'] == false) {
+        final free = playerNameSuggestions(check);
+        setState(() {
+          _message = '${playerNameProblem('${check['code']}')}${free.isEmpty ? '' : ' Boşta: ${free.join(', ')}'}';
+          _messageIsError = true;
+        });
+        return;
+      }
       await _run(
         () => widget.auth.signUpWithEmail(_email.text, _password.text, _name.text),
         success: 'Doğrulama bağlantısı e-postana gönderildi.',
@@ -351,8 +368,9 @@ class _LoginScreenState extends State<LoginScreen> {
   List<Widget> _fields(bool twoCol) {
     final name = TextFormField(
                 controller: _name,
+                maxLength: 24,
                 textInputAction: TextInputAction.next,
-                decoration: _dec(Icons.person_rounded, 'Oyuncu adı'),
+                decoration: _dec(Icons.person_rounded, 'Oyuncu adı').copyWith(counterText: ''),
                 validator: (value) => (value?.trim().length ?? 0) < 2 ? 'En az 2 karakter yaz.' : null,
               );
     final email = TextFormField(

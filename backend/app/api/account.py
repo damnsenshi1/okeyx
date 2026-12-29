@@ -1,7 +1,7 @@
 from __future__ import annotations
 import os
 import secrets
-from fastapi import APIRouter, HTTPException, Header, Depends
+from fastapi import APIRouter, HTTPException, Header, Depends, Request
 from pydantic import BaseModel, Field, field_validator
 from app.services.account_store import STORE,GIFT_CATALOG,_day_key,seen_recently,_now
 from app.core.config import settings
@@ -583,7 +583,30 @@ def presence_ping(player_id:str,x_account_token:str|None=Header(None)):
 @router.patch('/account/{player_id}')
 def update_account(player_id:str,body:ProfileUpdateIn,x_account_token:str|None=Header(None)):
     _require(player_id,x_account_token)
-    return STORE.update_profile(player_id,name=body.name,avatar_url=body.avatar_url)
+    try:return STORE.update_profile(player_id,name=body.name,avatar_url=body.avatar_url)
+    except ValueError as exc:raise HTTPException(409,str(exc))
+
+class NameIn(BaseModel):
+    name:str=Field(default='',max_length=80)
+    player_id:str=''
+
+_NAME_CHECKS:dict[str,list[float]]={}
+
+@router.post('/player-name/check')
+def check_player_name(body:NameIn,request:Request):
+    """Ad boşta mı? Kayıt ekranı da sorar, bu yüzden oturum istemez."""
+    if not STORE.ready:raise HTTPException(503,'storage_unavailable')
+    ip=str((request.headers.get('x-forwarded-for') or '').split(',')[0].strip() or (request.client.host if request.client else ''))
+    now=time.time();seen=[t for t in _NAME_CHECKS.get(ip,[]) if now-t<60]
+    if len(seen)>=60:raise HTTPException(429,'too_many_requests')
+    if len(_NAME_CHECKS)>5000:_NAME_CHECKS.clear()
+    _NAME_CHECKS[ip]=[*seen,now]
+    return STORE.check_name(body.player_id,body.name)
+
+@router.post('/account/{player_id}/name')
+def claim_player_name(player_id:str,body:NameIn,x_account_token:str|None=Header(None)):
+    _require(player_id,x_account_token)
+    return STORE.claim_name(player_id,body.name)
 
 @router.post('/account/{player_id}/daily')
 def daily(player_id:str,x_account_token:str|None=Header(None)):

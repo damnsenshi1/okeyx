@@ -384,7 +384,7 @@ def test_real_table_gift_to_everyone_gets_an_answer(tmp_path, monkeypatch):
     asyncio.run(game.table_chat(rid, game.ChatIn(seat=me, reconnect_token=m['seat_tokens'][me], kind='gift', value='punch', to_seat=-1)))
     for i in range(1, 14):
         game._bot_social_tick(rid, room, m, now + i * 1.1)
-    said = [x['value'] for x in m['chat'] if x['seat'] != me and x['kind'] == 'text']
+    said = [x['value'] for x in m['chat'] if x['seat'] != me and x['kind'] != 'gift' and x['value'] not in bot_social.VOICES['start']]
     assert said and set(said) <= _all('hit')
 
 

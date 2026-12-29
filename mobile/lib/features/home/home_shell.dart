@@ -817,6 +817,22 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     )));
   }
 
+  /// Oyuncu adının tek sahibi oyun sunucusudur. Google'dan gelen ad alınmışsa
+  /// sunucu boş bir benzerini verir; telefon da onu gösterir ve kaydeder.
+  void _adoptServerName(String name) {
+    final before = _profile.displayName;
+    if (name.isEmpty || name == 'Oyuncu' || name == before) return;
+    _profile = _profile.copyWith(displayName: name);
+    unawaited(() async {
+      try {
+        await widget.repository.updateProfile(displayName: name, avatarUrl: _profile.avatarUrl, avatarSeed: _profile.avatarSeed);
+      } catch (_) {/* bir sonraki girişte yeniden denenir */}
+    }());
+    if (before.isNotEmpty && before != 'Oyuncu' && !name.startsWith('Misafir')) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _flash('"$before" adı alınmış, adın $name oldu. Ayarlar\'dan değiştirebilirsin.'));
+    }
+  }
+
   Future<void> _loadHub({bool first = false}) async {
     // Render the lobby immediately from the cached Supabase profile. Network
     // bootstrap is background work and must never hold the whole UI hostage.
@@ -842,6 +858,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         merged['level'] = _integer(account['level'], fallback: _profile.level);
         merged['xp'] = _integer(account['xp'], fallback: _profile.xp);
         _walletSynced = true;
+        _adoptServerName('${account['name'] ?? ''}');
         _account = {..._account, ...merged};
         _phase4Hub = {..._phase4Hub, 'wallet': <String,dynamic>{
           'coins': _integer(_account['chips'], fallback: _profile.coins),
@@ -5127,6 +5144,8 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => SettingsScreen(
+          onCheckName: (name) => LobbyApiClient.checkPlayerName(name, playerId: _profile.userId),
+          onClaimName: (name) => _api.claimPlayerName(name),
           onDeleteGameData: () async { await _api.deleteGameAccount(); },
           onNotificationPrefs: (prefs) async {
             await _api.setNotificationPrefs(prefs);

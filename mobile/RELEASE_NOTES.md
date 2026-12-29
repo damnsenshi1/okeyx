@@ -1,7 +1,5 @@
-OKEYX 1.1.45 (build 399)
+OKEYX 1.1.46 (build 400)
 
-• Hızlı eşleşmede "hazır değil" görünmesi ve TEKRAR OYNA'ya basınca koltuğun bota kalması düzeltildi.
-• Taş, elindeki taşın göründüğü pere işlenir. Okeyin hangi taşla çift olacağını sen seçersin.
-• Soldan aldığın taş ancak elindeki ara taşla giriyorsa ikisi birlikte işlenir (8 ve 9 gibi).
-• Attığın taşı rakip alınca yerden hemen kalkar, koltuğunda ALDI yazar.
-• Botlar arada yazıyor, sana cevap veriyor, çay ve gül gönderiyor.
+• Aynı oyuncu adını artık iki kişi alamaz.
+• Ayarlar'da ad yazarken boşta mı görürsün, alınmışsa oyun sana öneri verir.
+• Kayıt olurken adın önceden kontrol edilir.
