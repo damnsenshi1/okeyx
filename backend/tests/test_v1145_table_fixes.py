@@ -1,6 +1,7 @@
 """1.1.45: sahip bildirimleri 29.12.2026."""
 import asyncio
 import random
+import re
 
 from app.api import game
 from app.domain.models import Meld, MeldType
@@ -278,7 +279,7 @@ def test_tone_is_playful_but_never_rude_or_too_intimate():
         assert set(moods) == set(bot_social.MOODS), kind
         for line in (x for pool in moods.values() for x in pool):
             assert len(line) <= 60 and _moderate_chat_text(line) == line
-            assert not any(w in f' {line.lower()} ' for w in bad), line
+            assert not {w.strip() for w in bad} & set(re.findall(r'\w+', line.lower())), line
 
 
 def test_real_table_punch_reaches_the_bot(tmp_path, monkeypatch):
@@ -302,3 +303,51 @@ def test_real_table_punch_reaches_the_bot(tmp_path, monkeypatch):
         game._bot_social_tick(rid, room, m, now + i * 1.1)
     said = [x['value'] for x in m['chat'] if x['seat'] == bot]
     assert said and set(said) <= _all('hit')
+
+
+# ------------------------------------------- Geniş laf listesi (29.12.2026)
+
+def test_player_does_not_hear_a_line_twice_while_new_ones_remain():
+    bot_social.HEARD.clear()
+    for kind, moods in bot_social.LINES.items():
+        for i, mood in enumerate(bot_social.MOODS):
+            pool = [x for x in moods[mood] if x not in bot_social.ONLY_FOR]
+            if len(pool) < 6:
+                continue  # az lafı olan huy sakin botun sözlerini de kullanır
+            heard = []
+            for n in range(len(pool)):  # her seferinde yeni masa
+                social = BotSocial(random.Random(n))
+                social.tick(now=1.0, match=f'm{n}', bots=[1, 2, 3], humans=[0], events=[], talk=[], playing=True, listeners=('ali',))
+                heard.append(social._pick(i + 1, kind))
+            assert sorted(heard) == sorted(pool), (kind, mood)
+        everything = {x for p in moods.values() for x in p if x not in bot_social.ONLY_FOR}
+        rest = [social._pick(1, kind) for _ in range(len(everything) - len(set(bot_social.HEARD['ali']) & everything))]
+        assert len(set(rest)) == len(rest) and set(bot_social.HEARD['ali']) >= everything
+        assert social._pick(1, kind) in everything  # hepsi bitince en eskilere döner
+
+
+def test_lines_naming_a_thing_only_come_with_that_gift():
+    for gift, kind in ((g, k) for k, ids in bot_social.GIFT_KIND.items() for g in ids):
+        for seat in (1, 2, 3):
+            social = BotSocial(random.Random(1))
+            social.tick(now=1.0, match='m', bots=[1, 2, 3], humans=[0], events=[], talk=[], playing=True, listeners=(f'{gift}{seat}',))
+            said = {social._pick(seat, kind, gift) for _ in range(40)}
+            assert len(said) >= 6, (gift, seat, said)
+            assert all(gift in bot_social.ONLY_FOR.get(x, (gift,)) for x in said)
+    assert bot_social.ONLY_FOR['Terlik havadan geldi yine.'] == ('slipper',)
+
+
+def test_three_bots_always_have_three_moods():
+    for human in range(4):
+        social = BotSocial(random.Random(1))
+        bots = [s for s in range(4) if s != human]
+        social.tick(now=1.0, match='m', bots=bots, humans=[human], events=[], talk=[], playing=True)
+        assert {social.mood(s) for s in bots} == set(bot_social.MOODS)
+
+
+def test_heard_memory_stays_bounded(monkeypatch):
+    monkeypatch.setattr(bot_social, 'HEARD_PLAYERS', 5)
+    bot_social.HEARD.clear()
+    for i in range(20):
+        bot_social._heard(f'p{i}')
+    assert list(bot_social.HEARD) == [f'p{i}' for i in range(15, 20)]
