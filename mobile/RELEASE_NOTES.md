@@ -1,4 +1,4 @@
-OKEYX 1.1.47 (build 401)
+OKEYX 1.1.48 (build 402)
 
-• Mağazada fiyatlar gelmezse sebebi yazar, "Fiyatları yenile" ile tekrar denersin.
-• Tek bir ürün hatalı gelirse öbürlerinin fiyatı artık kaybolmaz.
+• Mağazada fiyat gelmezse Google Play'in verdiği asıl cevap yazar.
+• Reklam açılmazsa sebebi daha açık yazar.
