@@ -209,6 +209,29 @@ class LobbyApiClient {
     return {'X-Account-Token': token};
   }
 
+  /// Ad boşta mı? Kayıt ekranı da sorar (oturum gerekmez). Sunucuya
+  /// ulaşılamazsa boş döner; son sözü yine sunucu söyler.
+  static Future<Map<String, dynamic>> checkPlayerName(String name, {String playerId = ''}) async {
+    final http = HttpClient()..connectionTimeout = const Duration(seconds: 6);
+    try {
+      final request = await http.postUrl(Uri.parse(ApiEndpoint.baseUrl).replace(path: '/api/player-name/check'));
+      request.headers.contentType = ContentType.json;
+      request.write(jsonEncode({'name': name, 'player_id': playerId}));
+      final response = await request.close().timeout(const Duration(seconds: 8));
+      final data = jsonDecode(await response.transform(utf8.decoder).join());
+      return response.statusCode == 200 && data is Map ? Map<String, dynamic>.from(data) : const {};
+    } catch (_) {
+      return const {};
+    } finally {
+      http.close(force: true);
+    }
+  }
+
+  Future<Map<String, dynamic>> claimPlayerName(String name) async {
+    await ensureBootstrap();
+    return _post('/api/account/${profile.userId}/name', {'name': name}, headers: _authHeaders);
+  }
+
   Future<Map<String, dynamic>> account() =>
       _get('/api/account/${profile.userId}', headers: _authHeaders);
 

@@ -78,4 +78,4 @@ def test_staff_history_includes_admin_panel_actions(store):
     store._data.setdefault('phase4', {}).setdefault('staff_roles', {})['a'] = 'owner'
     store._data['phase4'].setdefault('admin_audit', []).append({'actor': 'b', 'action': 'wallet_adjust', 'player_id': 'c', 'amount': 5, 'created_at': 1})
     rows = c.staff_history('a', 'b')
-    assert rows and rows[0]['action'] == 'wallet_adjust' and rows[0]['target_name'] == 'c'
+    assert rows and rows[0]['action'] == 'wallet_adjust' and rows[0]['target_name'] == store.get('c')['name']

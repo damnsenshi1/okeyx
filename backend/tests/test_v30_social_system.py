@@ -78,7 +78,7 @@ def test_ledger_http_source_from_middleware(env):
 # ───────────── arama ─────────────
 def test_search_no_random_uuid_matches_and_filters(env):
     s, _ = env
-    s.ensure('3f9a2c1e-aaaa-bbbb-cccc-0123456789ab', 'Zeynep', None, None, is_guest=False)
+    s.ensure('3f9a2c1e-aaaa-bbbb-cccc-0123456789ab', 'Zeyno', None, None, is_guest=False)
     s.ensure('7c1d-guest-0000-1111-2222', 'Oyuncu', None, None, is_guest=True)   # isimsiz, oynamamış misafir
     s.ensure('test-bot-1', 'TestHesap', None, None, is_guest=False)
     s.ensure('deleted-1', 'Silik', None, None, is_guest=False)
@@ -88,11 +88,11 @@ def test_search_no_random_uuid_matches_and_filters(env):
     assert s.search_players('a', 'p1') == []
     assert s.search_players('aaaa', 'p1') == []
     # İsim baş/içinde
-    assert [x['name'] for x in s.search_players('zey', 'p1')] == ['Zeynep']
+    assert [x['name'] for x in s.search_players('zey', 'p1')] == ['Zeyno']
     # Oyuncu ID'si tam ve yalnız rakamla
     pub = s.get('3f9a2c1e-aaaa-bbbb-cccc-0123456789ab')['public_id']
-    assert s.search_players(pub, 'p1')[0]['name'] == 'Zeynep'
-    assert s.search_players(pub.split('-')[1], 'p1')[0]['name'] == 'Zeynep'
+    assert s.search_players(pub, 'p1')[0]['name'] == 'Zeyno'
+    assert s.search_players(pub.split('-')[1], 'p1')[0]['name'] == 'Zeyno'
     # Filtreler
     assert s.search_players('oyuncu', 'p1') == []
     assert s.search_players('testhesap', 'p1') == []

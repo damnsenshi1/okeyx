@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../core/player_name_text.dart';
 import '../../core/app_theme.dart';
 import '../../core/permissions_gate.dart';
 import '../../core/config.dart';
@@ -52,7 +53,13 @@ class SettingsScreen extends StatefulWidget {
   final String league101;
   final String leagueDuz;
 
+  /// Adı sunucuda sorar / alır. Verilmezse yalnız profil kaydedilir (testler).
+  final Future<Map<String, dynamic>> Function(String name)? onCheckName;
+  final Future<Map<String, dynamic>> Function(String name)? onClaimName;
+
   const SettingsScreen({
+    this.onCheckName,
+    this.onClaimName,
     this.eliteLevel = 0,
     this.eliteTier = '',
     this.league101 = 'Bronz',
@@ -89,6 +96,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
   late String _selectedSeed;
   int _section = 0;
   bool _busy = false;
+  Timer? _nameTimer;
+  String _nameNote = '';
+  bool _nameOk = false;
+  List<String> _nameIdeas = const [];
   OkeyXLiveFeatures _liveFeatures = const OkeyXLiveFeatures();
   final ScrollController _sectionScrollController = ScrollController();
 
@@ -106,10 +117,29 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   @override
   void dispose() {
+    _nameTimer?.cancel();
     _nameController.dispose();
     _sectionScrollController.dispose();
     super.dispose();
   }
+
+  void _nameTyped(String raw) {
+    _nameTimer?.cancel();
+    final name = raw.trim();
+    if (_nameNote.isNotEmpty || _nameIdeas.isNotEmpty) setState(() { _nameNote = ''; _nameIdeas = const []; });
+    if (widget.onCheckName == null || name.length < 2 || name == _profile.displayName) return;
+    _nameTimer = Timer(const Duration(milliseconds: 600), () async {
+      final reply = await widget.onCheckName!(name);
+      if (!mounted || _nameController.text.trim() != name || reply['ok'] == null) return;
+      _showNameReply(reply);
+    });
+  }
+
+  void _showNameReply(Map<String, dynamic> reply) => setState(() {
+        _nameOk = reply['ok'] == true;
+        _nameNote = _nameOk ? 'Bu ad boşta.' : playerNameProblem('${reply['code']}');
+        _nameIdeas = _nameOk ? const [] : playerNameSuggestions(reply);
+      });
 
   Future<void> _loadLiveFeatures() async { final f=await LiveFeatureService().load(); if(mounted)setState(()=>_liveFeatures=f); }
 
@@ -150,7 +180,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     try {
       final url = await AvatarService(Supabase.instance.client).pickAndUpload(source: source);
       if (url == null) return;
-      final updated = await widget.repository.updateProfile(displayName: _nameController.text.trim(), avatarUrl: url, avatarSeed: _selectedSeed);
+      final updated = await widget.repository.updateProfile(displayName: _profile.displayName, avatarUrl: url, avatarSeed: _selectedSeed);
       if (old != null && old != url) unawaited(AvatarService(Supabase.instance.client).deleteOwned(old));
       if (!mounted) return;
       setState(() => _profile = updated.copyWith(vipLevel: _profile.vipLevel));
@@ -170,7 +200,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       if (mounted) setState(() => _busy = false);
     }
   }
-  Future<void> _removeAvatar() async {if(_busy||_profile.avatarUrl==null)return;setState(()=>_busy=true);final old=_profile.avatarUrl;try{final u=await widget.repository.updateProfile(displayName:_nameController.text.trim(),avatarUrl:null,avatarSeed:_selectedSeed);await AvatarService(Supabase.instance.client).deleteOwned(old);if(!mounted)return;setState(()=>_profile=u.copyWith(clearAvatar:true,vipLevel:_profile.vipLevel));widget.onProfileChanged(_profile);_snack('Profil fotoğrafın kaldırıldı.');}catch(_){_snack('Fotoğraf kaldırılamadı.',error:true);}finally{if(mounted)setState(()=>_busy=false);}}
+  Future<void> _removeAvatar() async {if(_busy||_profile.avatarUrl==null)return;setState(()=>_busy=true);final old=_profile.avatarUrl;try{final u=await widget.repository.updateProfile(displayName:_profile.displayName,avatarUrl:null,avatarSeed:_selectedSeed);await AvatarService(Supabase.instance.client).deleteOwned(old);if(!mounted)return;setState(()=>_profile=u.copyWith(clearAvatar:true,vipLevel:_profile.vipLevel));widget.onProfileChanged(_profile);_snack('Profil fotoğrafın kaldırıldı.');}catch(_){_snack('Fotoğraf kaldırılamadı.',error:true);}finally{if(mounted)setState(()=>_busy=false);}}
   Future<void> _applyAudio(UserPreferences v) async {
     await GameAudio.setVolumes(
       music: v.musicVolume,
@@ -196,8 +226,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Future<void> _saveProfile(String name, String seed) async {
+    _nameTimer?.cancel();
     setState(() => _busy = true);
     try {
+      if (widget.onClaimName != null && name != _profile.displayName) {
+        // Ad önce oyun sunucusunda alınır: aynı ad iki oyuncuda olamaz.
+        final reply = await widget.onClaimName!(name);
+        if (!mounted) return;
+        if (reply['ok'] != true) {
+          _showNameReply(reply);
+          return;
+        }
+        name = '${reply['name'] ?? name}';
+      }
       final updated = await widget.repository.updateProfile(
         displayName: name,
         avatarUrl: _profile.avatarUrl,
@@ -206,6 +247,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       if (!mounted) return;
       setState(() => _profile = updated.copyWith(vipLevel: _profile.vipLevel));
       widget.onProfileChanged(_profile);
+      setState(() { _nameNote = ''; _nameIdeas = const []; _nameController.text = _profile.displayName; });
       _snack('Profilin kaydedildi.');
     } catch (_) {
       _snack('Profil kaydedilemedi.', error: true);
@@ -401,7 +443,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
         Expanded(
           child: TextField(
             controller: _nameController,
-            maxLength: 32,
+            maxLength: 24,
+            onChanged: _nameTyped,
             style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Night.text),
             decoration: InputDecoration(
               hintText: 'Masada görünecek adın',
@@ -431,6 +474,30 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 },
         ),
       ]),
+      if (_nameNote.isNotEmpty)
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Wrap(spacing: 8, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
+            Row(mainAxisSize: MainAxisSize.min, children: [
+              Icon(_nameOk ? Icons.check_circle_rounded : Icons.error_rounded, size: 18, color: _nameOk ? OkeyXColors.neon : OkeyXColors.amber),
+              const SizedBox(width: 5),
+              Text(_nameNote, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: _nameOk ? OkeyXColors.neon : OkeyXColors.amber)),
+            ]),
+            for (final idea in _nameIdeas)
+              Semantics(
+                button: true,
+                child: Material(
+                  color: Night.card,
+                  shape: const StadiumBorder(side: BorderSide(color: Color(0x99E7BE70))),
+                  child: InkWell(
+                    customBorder: const StadiumBorder(),
+                    onTap: _busy ? null : () { _nameController.text = idea; _saveProfile(idea, _selectedSeed); },
+                    child: Padding(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9), child: Text(idea, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: Night.goldText))),
+                  ),
+                ),
+              ),
+          ]),
+        ),
       const SizedBox(height: 12),
       Row(children: [
         badge('level_badge', 'Seviye $_level', '', progress: _levelProgress),

@@ -3,6 +3,7 @@ import json, os, threading, time, uuid, secrets, hashlib, random, re
 import contextvars
 from copy import deepcopy
 from pathlib import Path
+from app.core import player_names
 from app.services.remote_store import SupabaseKV, RemoteSync, split_state, merge_state
 
 # Bakiye hareket kaydı (20.11.24): her kaydetmede hesapların altın/elmas bakiyesi
@@ -641,15 +642,87 @@ class AccountStore:
         print(f'OKEYX_SESSION_RECOVERED {player_id[:8]}',flush=True)
         return True
 
+    # ------------------------------------------------ Oyuncu adı (tek kişiye ait)
+    GUEST_NAME_HOLD=30*86400  # girmeyen misafirin adı bu süreden sonra boşa çıkar
+
+    def _name_holder(self,player_id:str,name:str)->str|None:
+        """Adı kullanan BAŞKA hesap; uzun süredir girmeyen misafir adı tutmaz."""
+        key=player_names.name_key(name)
+        for pid,a in self._data.get('accounts',{}).items():
+            if pid==player_id or player_names.name_key(a.get('name') or '')!=key:continue
+            if a.get('is_guest') and _now()-float(a.get('last_seen') or 0)>self.GUEST_NAME_HOLD:continue
+            return pid
+        return None
+
+    def _guest_name(self,player_id:str,guest:bool=True)->str:
+        word='Misafir' if guest else 'Oyuncu'
+        seed=int(hashlib.sha256(player_id.encode()).hexdigest()[:12],16)
+        for i in range(200):
+            name=f'{word}{1000+(seed+i*7919)%9000}' if i<100 else f'{word}{10000+(seed+i*7919)%90000}'
+            if not self._name_holder(player_id,name):return name
+        return f'{word}{seed%10**9}'
+
+    def name_suggestions(self,player_id:str,name:str,count:int=3)->list[str]:
+        base=re.sub(r'\d+$','',player_names.clean(name)).strip()[:18]
+        if player_names.is_generic(base) or player_names.problem(base+'xx'):base='Okeyci'
+        seed=int(hashlib.sha256(f'{player_id}:{name}'.encode()).hexdigest()[:8],16);out=[]
+        for cand in [f'{base}Usta',f'{base}{10+seed%89}',f'{base}101',*[f'{base}{100+(seed+i*37)%899}' for i in range(60)]]:
+            if len(out)>=count:break
+            if cand not in out and not player_names.problem(cand) and not self._name_holder(player_id,cand):out.append(cand)
+        return out
+
+    def check_name(self,player_id:str,name:str)->dict:
+        from app.core.config import settings
+        with self._lock:
+            name=player_names.clean(name);mine=(self._data.get('accounts',{}).get(player_id) or {}).get('name') or ''
+            if mine and player_names.name_key(mine)==player_names.name_key(name) and not player_names.is_generic(name):
+                return {'ok':True,'name':name,'mine':True}
+            code=player_names.problem(name,owner=player_id in settings.owner_ids)
+            if not code and self._name_holder(player_id,name):code='name_taken'
+            if code:
+                return {'ok':False,'code':code,'name':name,'suggestions':self.name_suggestions(player_id,name) if code in ('name_taken','name_reserved') else []}
+            return {'ok':True,'name':name}
+
+    def _release_idle_guests(self,player_id:str,name:str)->None:
+        key=player_names.name_key(name)
+        for pid,a in self._data.get('accounts',{}).items():
+            if pid!=player_id and a.get('is_guest') and player_names.name_key(a.get('name') or '')==key:a['name']=self._guest_name(pid)
+
+    def _resolve_name(self,player_id:str,name:str,current:str='',guest:bool=True)->str:
+        """Girişte gelen ad: uygunsa o, değilse eldeki ad, o da yoksa boş bir benzeri.
+        Giriş ad yüzünden asla durmaz."""
+        name=player_names.clean(name)
+        if not player_names.is_generic(name):
+            got=self.check_name(player_id,name)
+            if got['ok']:
+                if not got.get('mine'):self._release_idle_guests(player_id,name)
+                return name
+            if current and not player_names.is_generic(current):return current
+            if got['code'] in ('name_taken','name_reserved'):
+                free=[x for x in self.name_suggestions(player_id,name,6) if re.search(r'\d$',x)]
+                if free:return free[0]
+        if current and not player_names.is_generic(current):return current
+        return self._guest_name(player_id,guest)
+
+    def claim_name(self,player_id:str,name:str)->dict:
+        with self._lock:
+            a=self._data['accounts'].get(player_id)
+            if not a:return {'ok':False,'code':'account_not_found'}
+            got=self.check_name(player_id,name)
+            if not got['ok']:return got
+            if not got.get('mine'):self._release_idle_guests(player_id,got['name'])
+            a['name']=got['name'];self._save()
+            return {'ok':True,'name':got['name']}
+
     def bootstrap_guest(self,player_id:str,name:str='Oyuncu',session_token:str|None=None)->dict|None:
         if not player_id:raise ValueError('player_id_required')
         with self._lock:
             a=self._data['accounts'].get(player_id)
             if a:
                 if not self.verify(player_id,session_token):return None
-                if name:a['name']=(name or a['name'])[:24]
+                a['name']=self._resolve_name(player_id,name,a.get('name') or '')
                 a['last_seen']=_now();self._normalize(a);self._save();return deepcopy(a)
-            a=_base_account(player_id,name,is_guest=True);a['chips']=int(self.economy()['welcome_chips'])
+            a=_base_account(player_id,self._resolve_name(player_id,name),is_guest=True);a['chips']=int(self.economy()['welcome_chips'])
             a['public_id']=self._ensure_unique_public_id(player_id,a.get('public_id'))
             self._data['accounts'][player_id]=a;self._save();return deepcopy(a)
 
@@ -658,11 +731,11 @@ class AccountStore:
         with self._lock:
             a=self._data['accounts'].get(player_id)
             if not a:
-                a=_base_account(player_id,name,email,avatar_url,is_guest=is_guest);a['chips']=int(self.economy()['welcome_chips'])
+                a=_base_account(player_id,self._resolve_name(player_id,name,guest=is_guest),email,avatar_url,is_guest=is_guest);a['chips']=int(self.economy()['welcome_chips'])
                 a['public_id']=self._ensure_unique_public_id(player_id,a.get('public_id'))
                 self._data['accounts'][player_id]=a
             else:
-                if name and name!='Oyuncu':a['name']=name[:24]
+                a['name']=self._resolve_name(player_id,name,a.get('name') or '',is_guest)
                 if email:a['email']=email
                 if avatar_url:a['avatar_url']=avatar_url
                 a['is_guest']=bool(is_guest)
@@ -805,7 +878,9 @@ class AccountStore:
     def update_profile(self,player_id:str,*,name:str|None=None,avatar_url:str|None=None)->dict:
         with self._lock:
             a=self._data['accounts'][player_id]
-            if name:a['name']=name.strip()[:24] or a['name']
+            if name:
+                got=self.claim_name(player_id,name)
+                if not got['ok']:raise ValueError(got['code'])
             if avatar_url is not None:a['avatar_url']=avatar_url
             self._save();return deepcopy(a)
 
@@ -1604,7 +1679,7 @@ class AccountStore:
         if low.startswith(('test','e2e ','selftest','qa-','qa_')):return False
         stats=a.get('stats') or {}
         played=int(stats.get('games',0) or stats.get('games_played',0) or 0)
-        if a.get('is_guest') and low in ('oyuncu','misafir','guest','player') and played<=0:return False
+        if a.get('is_guest') and player_names.is_auto(low) and played<=0:return False
         return True
 
     def search_players(self,query:str,viewer_id:str|None=None,limit:int=20)->list[dict]:

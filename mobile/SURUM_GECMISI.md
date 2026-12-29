@@ -1,3 +1,9 @@
+OKEYX 1.1.46 (build 400)
+
+• Aynı oyuncu adını artık iki kişi alamaz.
+• Ayarlar'da ad yazarken boşta mı görürsün, alınmışsa oyun sana öneri verir.
+• Kayıt olurken adın önceden kontrol edilir.
+
 OKEYX 1.1.45 (build 399)
 
 • Hızlı eşleşmede "hazır değil" görünmesi ve TEKRAR OYNA'ya basınca koltuğun bota kalması düzeltildi.

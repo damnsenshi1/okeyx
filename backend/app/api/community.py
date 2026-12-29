@@ -3,6 +3,8 @@ destek merkezi, roller. Her uç oyuncu oturum anahtarıyla doğrulanır; yetkile
 sunucudaki topluluk merkezinde kontrol edilir (istemciye güvenilmez)."""
 from __future__ import annotations
 
+from app.core.player_names import is_auto
+
 import time
 
 import asyncio
@@ -584,7 +586,7 @@ def staff_players_list(actor_id: str, filter: str = 'all', q: str = '', limit: i
                 continue
             if filter == 'emulator' and not a.get('emulator'):
                 continue
-            if filter == 'named_oyuncu' and str(a.get('name') or '').strip() != 'Oyuncu':
+            if filter == 'named_oyuncu' and not is_auto(a.get('name')):
                 continue
             if ql and ql not in str(a.get('name') or '').casefold() and ql not in str(a.get('public_id') or '').casefold():
                 continue
