@@ -179,13 +179,17 @@ def test_bots_talk_sometimes_but_never_flood():
         assert all(x['value'] in bot_social.GIFTS and x['to_seat'] == 0 for _, x in out if x['kind'] == 'gift')
 
 
+def _all(*kinds):
+    return {x for k in kinds for pool in bot_social.LINES[k].values() for x in pool}
+
+
 def test_bots_answer_and_never_claim_to_be_human():
     for seed in range(20):
         ask = {'id': 'q', 'seat': 0, 'kind': 'text', 'value': 'sen bot musun?'}
         out = _run(BotSocial(random.Random(seed)), 12, talk=lambda i: [ask] if i >= 2 else [])
-        assert out and out[0][1]['value'] in bot_social.HONEST
+        assert out and out[0][1]['value'] in bot_social.LINES['honest']['calm']
         thanks = _run(BotSocial(random.Random(seed)), 15, talk=lambda i: [{'id': 'g', 'seat': 0, 'kind': 'gift', 'gift_id': 'tea', 'to_seat': 2}] if i >= 2 else [])
-        assert all(x['seat'] == 2 and x['value'] in bot_social.THANKS for _, x in thanks)
+        assert all(x['seat'] == 2 and x['value'] in _all('treat') for _, x in thanks)
 
 
 def test_bots_are_silent_when_chat_and_gifts_are_off_or_no_one_is_there():
@@ -215,3 +219,86 @@ def test_bot_social_changes_no_account_and_skips_takeover_seat(tmp_path, monkeyp
     said = m['chat'] + m.get('reactions', [])
     assert said and all(x['seat'] not in (a, b) and not x['player_id'] for x in said)
     assert before == {p: (store.get(p)['chips'], len(store.get(p).get('gifts_received') or [])) for p in ('p1', 'p2')}
+
+
+# ------------------------------------------- Şakacı botlar (29.12.2026)
+
+def _gift(i, gift, seat=0, to=2):
+    return {'id': i, 'seat': seat, 'kind': 'gift', 'gift_id': gift, 'to_seat': to}
+
+
+def test_every_gift_has_the_right_kind_of_answer():
+    from app.services.account_store import GIFT_CATALOG
+    ids = [i for group in bot_social.GIFT_KIND.values() for i in group]
+    assert len(ids) == len(set(ids))
+    assert set(ids) == set(GIFT_CATALOG), set(GIFT_CATALOG) ^ set(ids)
+    for thrown in ('punch', 'rolling_pin', 'pan', 'mud', 'bomb', 'snowball'):
+        assert bot_social.gift_reply(thrown) in ('hit', 'mess', 'scare')
+    assert set(bot_social.GIFTS) | set(bot_social.PAYBACK) <= set(GIFT_CATALOG)
+
+
+def test_punch_right_after_tea_is_never_thanked():
+    for seed in range(60):
+        talk = lambda i: [] if i < 2 else [_gift('a', 'tea')] if i < 3 else [_gift('a', 'tea'), _gift('b', 'punch')]
+        said = [x['value'] for _, x in _run(BotSocial(random.Random(seed)), 20, talk=talk) if x['kind'] == 'text']
+        assert not set(said) & _all('treat', 'thanks'), said
+        assert set(said) <= _all('hit')
+
+
+def test_payback_is_rare_soft_and_never_first():
+    thrown = calm = 0
+    for seed in range(300):
+        out = [x for _, x in _run(BotSocial(random.Random(seed)), 15, talk=lambda i: [_gift('p', 'punch')] if i >= 2 else [])]
+        back = [x for x in out if x['kind'] == 'gift']
+        assert len(back) <= 1
+        thrown += len(back)
+        assert all(x['seat'] == 2 and x['to_seat'] == 0 and x['value'] in bot_social.PAYBACK for x in back)
+        calm += sum(x['kind'] == 'gift' for _, x in _run(BotSocial(random.Random(seed)), 15, talk=lambda i: [_gift('p', 'tea')] if i >= 2 else []))
+    assert 60 < thrown < 150 and calm == 0
+    spam = _run(BotSocial(random.Random(5)), 600, talk=lambda i: [_gift(f'x{i}', 'punch')], turn_seat=1)
+    assert sum(x['value'] in bot_social.PAYBACK for _, x in spam) <= BotSocial.MAX_PAYBACK
+    assert not any(x['kind'] == 'gift' for _, x in _run(BotSocial(random.Random(5)), 600, talk=lambda i: [_gift(f'x{i}', 'punch')], gifts_on=False))
+
+
+def test_losing_or_taking_the_okey_and_penalties_get_fitting_lines():
+    ev = lambda kind, seat, by=None: (lambda i: [{'seq': 1, 'type': 'draw_stock', 'seat': 1}] + ([{'seq': 5, 'type': kind, 'seat': seat, 'data': {'by': by}}] if i >= 2 else []))
+    for seed in range(20):
+        lost = _run(BotSocial(random.Random(seed)), 10, events=ev('okey_taken', 3, 0))
+        assert [x['seat'] for _, x in lost] == [3] and lost[0][1]['value'] in _all('okey_lost')
+        took = _run(BotSocial(random.Random(seed)), 10, events=ev('okey_taken', 0, 1))
+        assert [x['seat'] for _, x in took] == [1] and took[0][1]['value'] in _all('okey_stole')
+        slip = _run(BotSocial(random.Random(seed)), 10, events=ev('useful_discard', 2))
+        assert all(x['seat'] == 2 and x['value'] in _all('slip') for _, x in slip)
+
+
+def test_tone_is_playful_but_never_rude_or_too_intimate():
+    from app.api.game import _moderate_chat_text
+    bad = ('aptal', 'salak', 'mal ', 'gerizekalı', 'ezik', 'canım', 'aşkım', 'tatlım', 'bebeğim', 'lan', 'amk', 'defol')
+    for kind, moods in bot_social.LINES.items():
+        assert set(moods) == set(bot_social.MOODS), kind
+        for line in (x for pool in moods.values() for x in pool):
+            assert len(line) <= 60 and _moderate_chat_text(line) == line
+            assert not any(w in f' {line.lower()} ' for w in bad), line
+
+
+def test_real_table_punch_reaches_the_bot(tmp_path, monkeypatch):
+    _reset_runtime()
+    store = _isolated_store(tmp_path)
+    monkeypatch.setattr(game, 'STORE', store)
+    monkeypatch.setattr(game, '_persist_runtime', lambda force=False: None)
+    row = asyncio.run(game.quick_room(_join(store, 'p1')))
+    rid, me = row['room_id'], row['seat']
+    room, m = game.ROOMS[rid], game.ROOM_META[rid]
+    assert game._fill_bots_and_start(rid)
+    room.intro_until_ms = 0
+    m['connected'][me] = True
+    game.BOT_SOCIAL.clear(); game._BOT_SOCIAL_AT.clear()
+    now = game._now()
+    game._bot_social_tick(rid, room, m, now)
+    bot = next(s for s in range(4) if s != me)
+    game.BOT_SOCIAL[rid].rng = random.Random(1)
+    asyncio.run(game.table_chat(rid, game.ChatIn(seat=me, reconnect_token=m['seat_tokens'][me], kind='gift', value='punch', to_seat=bot)))
+    for i in range(1, 12):
+        game._bot_social_tick(rid, room, m, now + i * 1.1)
+    said = [x['value'] for x in m['chat'] if x['seat'] == bot]
+    assert said and set(said) <= _all('hit')
