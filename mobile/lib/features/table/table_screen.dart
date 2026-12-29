@@ -46,6 +46,7 @@ import '../../design/store_art.dart';
 import '../../widgets/live_character.dart';
 import '../../widgets/living_pet.dart';
 import '../../widgets/animated_sticker.dart';
+import '../../widgets/vip_plate.dart';
 
 class TableScreen extends StatefulWidget {
   final PlayerProfile profile;
@@ -1428,7 +1429,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
                   // Mağazadan alınan isim rengi + rozet masada da görünür.
                   child: cosmeticName(name, _map(player['loadout']), size: 12, fallback: vip > 0 ? const Color(0xFFFFE3A0) : OkeyXColors.cream),
                 ),
-                if (vip > 0) ...[const SizedBox(width: 3), const Icon(Icons.workspace_premium_rounded, size: 11, color: OkeyXColors.gold)],
+                if (vip > 0) ...[const SizedBox(width: 3), VipEmblem(level: vip, height: 17)],
                 if (_state['team_mode'] == 'paired') ...[const SizedBox(width: 5), _seatTag('EŞİN', mint: true)],
                 const SizedBox(width: 6),
                 _levelPill(_integer(player['level'])),
@@ -1444,7 +1445,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
           children: [
             Row(mainAxisSize: MainAxisSize.min, children: [
               Flexible(child: cosmeticName(name, _map(player['loadout']), size: 12.5, fallback: vip > 0 ? const Color(0xFFFFE3A0) : OkeyXColors.cream)),
-              if (vip > 0) ...[const SizedBox(width: 4), const Icon(Icons.workspace_premium_rounded, size: 12, color: OkeyXColors.gold)],
+              if (vip > 0) ...[const SizedBox(width: 4), VipEmblem(level: vip, height: 18)],
             ]),
             const SizedBox(height: 4),
             // Seviye ve altın her zaman aynı düzende; taş sayısı gösterilmez.
@@ -4657,7 +4658,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
                     Container(padding:const EdgeInsets.all(2.5),decoration:BoxDecoration(shape:BoxShape.circle,border:Border.all(color:accent,width:2.4),boxShadow:[BoxShadow(color:accent.withValues(alpha:.32),blurRadius:14)]),child:_playerAvatar(player,radius:27)),
                     const SizedBox(width:11),
                     Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-                      Row(children:[Flexible(child:Text(name,maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:17,fontWeight:FontWeight.w900))),if(_integer(player['vip_level'])>0)...[const SizedBox(width:6),_miniProfileBadge('VIP ${_integer(player['vip_level'])}',OkeyXColors.gold)],if(player['elite']==true)...[const SizedBox(width:6),_miniProfileBadge('PASS',const Color(0xFFFF7A66))]]),
+                      Row(children:[Flexible(child:Text(name,maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:17,fontWeight:FontWeight.w900))),if(_integer(player['vip_level'])>0)...[const SizedBox(width:6),VipPlate(level:_integer(player['vip_level']),height:18)],if(player['elite']==true)...[const SizedBox(width:6),const VipPlate.pass(height:18)]]),
                       Text('$title • LV ${_integer(player['level'])}',style:TextStyle(fontSize:9,color:accent,fontWeight:FontWeight.w800)),
                       Text('${stats['tier'] ?? 'Başlangıç'} • ${stats['city'] ?? 'Konum gizli'}',style:TextStyle(fontSize:9,color:Colors.white.withValues(alpha:.45))),
                     ])),
@@ -7318,18 +7319,11 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       width: 110,
       child: Column(mainAxisSize: MainAxisSize.min, children: [
         Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
+          if (vip > 0 && !empty && !bot) Positioned(left: -7, top: -7, child: VipAura(level: vip, size: 80, still: _reducedFx)),
           avatar,
           if (seat == ownerSeat && !empty) const Positioned(top: -16, child: OkxArt(OkxAssets.sqPrivate, width: 30, height: 24, placeholder: Icon(Icons.workspace_premium_rounded, size: 18, color: OkeyXColors.gold))),
           if (vip > 0 && !empty && !bot)
-            Positioned(
-              left: -6,
-              bottom: -4,
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-                decoration: BoxDecoration(borderRadius: BorderRadius.circular(99), gradient: purpleGradient, border: Border.all(color: const Color(0xFFFFD86B), width: 1.2)),
-                child: Text('VIP $vip', style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w900, color: Colors.white)),
-              ),
-            ),
+            Positioned(left: -17, bottom: -6, child: VipPlate(level: vip, height: 17, shine: !_reducedFx)),
           if (!empty)
             Positioned(
               right: -4,
@@ -11089,8 +11083,8 @@ class _PlayerCardBodyState extends State<_PlayerCardBody> {
             const SizedBox(height: 5),
             Wrap(spacing: 5, runSpacing: 4, children: [
               _chip('LV ${_i(p['level'])}', gold: true),
-              if (_i(p['vip_level']) > 0) _chip('VIP ${_i(p['vip_level'])}', gold: true),
-              if (p['elite'] == true) _chip('PASS', gold: true),
+              if (_i(p['vip_level']) > 0) VipPlate(level: _i(p['vip_level']), height: 20),
+              if (p['elite'] == true) const VipPlate.pass(height: 20),
               _chip('101 • ${('${stats['league_101'] ?? ''}'.trim().isEmpty ? (tier.isEmpty ? 'BRONZ' : tier) : '${stats['league_101']}').toUpperCase()}'),
               _chip('KLASİK • ${('${stats['league_duz'] ?? ''}'.trim().isEmpty ? 'BRONZ' : '${stats['league_duz']}').toUpperCase()}'),
               if (city.isNotEmpty) _chip(city.toUpperCase()),

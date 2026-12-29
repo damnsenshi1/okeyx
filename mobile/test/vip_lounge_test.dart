@@ -60,8 +60,8 @@ void main() {
     expect(vipAmount(1250000), '1,25 milyon');
     expect(vipAmount(1050000), '1,05 milyon');
     expect(vipAmount(2000000000), '2 milyar');
-    expect(vipLira(10000), '100 TL');
-    expect(vipLira(12005), '120,05 TL');
+    expect(vipPoints(10000, 10.0), 1000);
+    expect(vipPoints(12005, null), 1201);
     expect([1, 5, 6, 30, 31].map(vipTierIndex), [0, 0, 1, 5, 5]);
   });
 
@@ -118,13 +118,20 @@ void main() {
           expect(find.text('Bugün alındı'), findsOneWidget);
         }
         if (who == 'vip2') {
-          expect(find.text('VIP 3 için 120 TL kaldı'), findsOneWidget);
+          expect(find.text('VIP 3 için 1.200 puan kaldı'), findsOneWidget);
           for (var i = 0; i < 8; i++) {
             await tester.pump(const Duration(seconds: 1));
           }
+          expect(find.textContaining(' TL'), findsNothing);
+          await tester.tap(find.byIcon(Icons.info_outline_rounded));
+          await settle(tester);
+          expect(find.textContaining('1 TL = 10 puan'), findsOneWidget);
+          await shot('puan');
+          await tester.tap(find.text('Tamam'));
+          await settle(tester);
           await tester.tap(find.text('VIP 4'));
           await settle(tester);
-          expect(find.text('VIP 4 için 420 TL kaldı'), findsOneWidget);
+          expect(find.text('VIP 4 için 4.200 puan kaldı'), findsOneWidget);
           expect(find.text('3 milyon altın, 60 elmas'), findsOneWidget);
           for (var i = 0; i < 8; i++) {
             await tester.pump(const Duration(seconds: 1));

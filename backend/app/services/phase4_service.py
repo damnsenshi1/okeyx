@@ -318,7 +318,7 @@ DEFAULT_PHASE4_CONFIG: dict[str, Any] = {
         {"sku":"okeyx.daily.1m","kind":"consumable","title":"Günlük Mega • 1M","coins":1000000,"diamonds":20,"slot_vouchers":{},"price_hint":"₺49,99","first_purchase":False,"daily_offer":True},
         {"sku":"okeyx.elite.monthly","kind":"subscription","title":"ELITE Üyelik • 30 Gün","coins":0,"diamonds":0,"slot_vouchers":{},"elite_days":30,"price_hint":"₺129,90","value_label":"ELITE","first_purchase":False},
         {"sku":"okeyx.elite.month","kind":"consumable","title":"ELITE 30 Gün (eski fiş)","coins":0,"diamonds":0,"slot_vouchers":{},"elite_days":30,"price_hint":"₺99,90","enabled":False,"first_purchase":False},
-        {"sku":"okeyx.pass.s1","kind":"consumable","title":"Okey Pass • Bu Sezon","coins":0,"diamonds":0,"slot_vouchers":{},"premium_pass":True,"price_hint":"₺99,90","first_purchase":False},
+        {"sku":"okeyx.pass.s1","kind":"consumable","title":"Okey Pass","coins":0,"diamonds":0,"slot_vouchers":{},"premium_pass":True,"price_hint":"₺99,90","first_purchase":False},
         {"sku":"okeyx.cosmetic.obsidian","kind":"non_consumable","title":"Obsidyen Kozmetik Seti","coins":0,"diamonds":0,"slot_vouchers":{},"price_hint":"₺79,90","inventory":["rack_obsidian","tiles_obsidian","cloth_obsidian"],"first_purchase":False},
         {"sku":"okeyx.cosmetic.royal","kind":"non_consumable","title":"Kraliyet Kozmetik Seti","coins":0,"diamonds":0,"slot_vouchers":{},"price_hint":"₺129,90","inventory":["rack_royal","tiles_royal","cloth_royal","frame_royal"],"first_purchase":False},
     ],
@@ -749,6 +749,13 @@ class Phase4Service:
                     x["kind"]="consumable"
                     x["title"]=next(y["title"] for y in DEFAULT_PHASE4_CONFIG["billing_products"] if y["sku"]=="okeyx.pass.s1")
             cfg["pass_monthly_version"]=1
+            cfg["version"]=int(cfg.get("version",1))+1
+        if int(cfg.get("pass_monthly_version", 0)) < 2:
+            # "Furkan Okey Pass • Bu Sezon aldı" duyurusu düzgün okunsun.
+            for x in cfg.get("billing_products",[]):
+                if isinstance(x,dict) and x.get("sku")=="okeyx.pass.s1":
+                    x["title"]="Okey Pass"
+            cfg["pass_monthly_version"]=2
             cfg["version"]=int(cfg.get("version",1))+1
         root.setdefault("receipts", {})
         root.setdefault("refund_events", [])

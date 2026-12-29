@@ -34,7 +34,7 @@ void main() {
 
   testWidgets('lobi: VIP etiketi VIP, PASS etiketi Pass ekranını açar', (tester) async {
     await pump(tester, const Size(800, 360));
-    await tester.tap(find.text('VIP3'));
+    await tester.tap(find.text('VIP 3'));
     await tester.tap(find.text('PASS'));
     expect(calls, ['vip', 'pass']);
   });

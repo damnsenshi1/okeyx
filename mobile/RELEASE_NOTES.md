@@ -1,9 +1,8 @@
-OKEYX 1.1.49 (build 403)
+OKEYX 1.1.50 (build 404)
 
-VIP ve Okey Pass baştan yapıldı.
-- VIP yolu: 3 boyutlu armalar, 30 seviye, her seviyede bir kez hediye ve büyüyen günlük paket.
-- Seviye atlayınca tebrik ekranı; hediyeni tek dokunuşla alırsın.
-- Okey Pass artık her ay yenilenen 3 boyutlu ödül yolu: 30 seviye, ücretsiz ve Pass olmak üzere iki sıra.
-- Pass'ı sonradan açan, geçtiği seviyelerin ödüllerini de alır. Sezon bitince alınmamış ödüller hesaba geçer.
-- ELITE üyelik kaldırıldı, ayrıcalıkları Pass'a taşındı. Pass kendiliğinden yenilenmez.
-- Lobide VIP etiketi VIP'i, PASS etiketi Pass'ı açar.
+VIP daha gösterişli, reklam ve sohbet düzeltmeleri.
+- Yeni armalı VIP ve PASS plakaları: lobide, bekleme odasında, masada, profilde ve sohbette.
+- VIP oyuncunun avatarında kademesinin renginde dönen ışık.
+- VIP yolunda artık VIP puanı yazar; puanın nasıl kazanıldığı (i) düğmesinde.
+- Reklam açılmazsa sebebi ekranda daha uzun kalır.
+- Bazı eski kulüp sohbetleri açılmıyordu, düzeltildi.
