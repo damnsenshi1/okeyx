@@ -340,7 +340,7 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
         Padding(
           padding: const EdgeInsets.only(bottom: 6),
           child: Row(children: [
-            Expanded(child: Text(_commerce.priceProblem, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: OkeyXColors.amber))),
+            Expanded(child: Text(_commerce.priceProblem, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: OkeyXColors.amber))),
             _link('Fiyatları yenile', _busy ? null : () => unawaited(_load())),
           ]),
         ),
@@ -1327,6 +1327,6 @@ String adLoadFailedMessage(String detail) {
     3 => 'Google şu an gösterilecek reklam göndermedi (kod 3). Biraz sonra tekrar dene.',
     2 => 'Reklam için internet bağlantısı kurulamadı (kod 2).',
     null => 'Şu an reklam yüklenemedi. Biraz sonra tekrar dene.',
-    _ => 'Şu an reklam yüklenemedi (kod $code). Biraz sonra tekrar dene.',
+    _ => 'Reklam yüklenemedi (kod $code): ${RegExp(r'message: ?([^,]+)').firstMatch(detail)?.group(1) ?? ''}',
   };
 }

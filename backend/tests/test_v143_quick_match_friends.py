@@ -17,7 +17,7 @@ from tests.test_v130_matchmaking import _isolate, _player
 
 @pytest.fixture()
 def client(monkeypatch):
-    monkeypatch.setattr(G, 'QUICK_BOT_FILL_SECONDS', 1.0)
+    monkeypatch.setattr(G, 'QUICK_BOT_FILL_SECONDS', 2.0)  # gerçekte 15 sn; 1 sn yavaş makinede yetmiyordu
     _isolate()
     with TestClient(app) as c:
         yield c
@@ -38,14 +38,16 @@ def _leave(c, x):
 def test_friends_meet_after_one_of_them_left_the_queue(client):
     a, b = _player('ark1'), _player('ark2')
     _leave(client, _quick(client, a))
-    time.sleep(1.3)  # eski odanın sayacı doldu
+    time.sleep(2.3)  # eski odanın sayacı doldu
     rb = _quick(client, b)
     time.sleep(.07)  # canlı kayıttaki fark: 71 ms
     ra = _quick(client, a)
     assert ra['room_id'] == rb['room_id'] and ra['seat'] != rb['seat']
     room = G.ROOMS[ra['room_id']]
     assert room.state.phase == 'waiting'
-    time.sleep(1.8)
+    until = time.time() + 8
+    while not room.state.started and time.time() < until:
+        time.sleep(.1)
     assert room.state.started
     assert G._human_count(ra['room_id']) == 2 and sum(p.bot for p in room.state.players.values()) == 2
 
@@ -57,7 +59,7 @@ def test_repeated_press_and_leave_never_starts_early(client):
         assert ra['room_id'] == rb['room_id']
         assert not G.ROOMS[ra['room_id']].state.started
         _leave(client, ra); _leave(client, rb)
-        time.sleep(1.1)
+        time.sleep(2.1)
 
 
 def test_joining_an_abandoned_quick_room_restarts_the_window(client):

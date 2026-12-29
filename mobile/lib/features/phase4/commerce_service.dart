@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:in_app_purchase_android/billing_client_wrappers.dart';
+import 'package:in_app_purchase_platform_interface/in_app_purchase_platform_interface.dart' show InAppPurchasePlatform;
 import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:in_app_purchase_android/in_app_purchase_android.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -77,10 +79,39 @@ class CommerceService {
     priceProblem = error.isNotEmpty
         ? 'Google Play: ${error.length > 90 ? error.substring(0, 90) : error}'
         : missing == clean.length
-            ? 'Google Play henüz hiçbir ürünü göndermedi.'
+            ? 'Google Play ürün göndermedi. ${await _playAnswer(clean)}'.trim()
             : '';
     onProductsChanged?.call();
     return Map.unmodifiable(_products);
+  }
+
+  /// Eklenti Google'ın cevap kodunu atıyor (boş liste = hata değil sanılıyor).
+  /// Ürün gelmeyince asıl kod, açıklama ve Play hesabının ülkesi okunur.
+  Future<String> _playAnswer(Set<String> ids) async {
+    if (_store != null || defaultTargetPlatform != TargetPlatform.android) return '';
+    final platform = InAppPurchasePlatform.instance;
+    if (platform is! InAppPurchaseAndroidPlatform) return '';
+    final out = <String>[];
+    // ignore: invalid_use_of_visible_for_testing_member
+    final manager = platform.billingClientManager;
+    for (final (type, label) in const [(ProductType.inapp, 'ürün'), (ProductType.subs, 'abonelik')]) {
+      try {
+        final list = ids.where((id) => (type == ProductType.subs) == id.startsWith('okeyx.elite.')).toList();
+        if (list.isEmpty) continue;
+        final r = await manager
+            .runWithClient((client) => client.queryProductDetails(productList: [for (final id in list) ProductWrapper(productId: id, productType: type)]))
+            .timeout(const Duration(seconds: 12));
+        final why = r.billingResult.debugMessage ?? '';
+        out.add('$label ${r.productDetailsList.length}/${list.length} ${r.responseCode.name}${why.isEmpty ? '' : ' ($why)'}');
+      } catch (e) {
+        out.add('$label hata: $e');
+      }
+    }
+    try {
+      final addition = _iap.getPlatformAddition<InAppPurchaseAndroidPlatformAddition>();
+      out.add('ülke ${await addition.getCountryCode().timeout(const Duration(seconds: 6))}');
+    } catch (_) {}
+    return out.join(' • ');
   }
 
   ProductDetails? product(String sku) => _products[sku];

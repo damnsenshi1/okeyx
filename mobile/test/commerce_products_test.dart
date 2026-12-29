@@ -32,7 +32,7 @@ void main() {
   test('hiç ürün gelmezse sebebi yazılır, gelince silinir', () async {
     final c = CommerceService(store: _Store());
     await c.loadProducts(['gold']);
-    expect(c.priceProblem, contains('henüz'));
+    expect(c.priceProblem, contains('göndermedi'));
     final off = CommerceService(store: _Store(available: false));
     await off.loadProducts(['gold']);
     expect(off.priceProblem, contains('bağlanılamadı'));
