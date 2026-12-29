@@ -138,14 +138,19 @@ class BotSocial:
             target=t.get('to_seat')
             if t.get('kind')=='gift':
                 gid=t.get('gift_id');kind=gift_reply(gid)
-                if target not in bots or not kind:continue
+                if not kind:continue
+                if target==-1:
+                    # Herkese atılan: biri mutlaka, ikincisi çoğu zaman, üçüncüsü arada konuşur.
+                    hit=self.rng.sample(sorted(bots),len(bots));crowd=[x for x,p in zip(hit,(1,.6,.25)) if self.rng.random()<p]
+                elif target in bots:hit=[int(target)];crowd=hit if gid in THROWN or self.rng.random()<.85 else []
+                else:continue
                 # Bekleyen eski karşılık her durumda düşer; atılana hep, ikrama çoğu zaman laf edilir.
-                self.queue=[q for q in self.queue if not (q['seat']==target and q['kind']=='text')]
-                if gid in THROWN or self.rng.random()<.85:self._say(now,int(target),kind,self.rng.uniform(1.4,2.6),True,gid)
+                self.queue=[q for q in self.queue if not (q['seat'] in hit and q['kind']=='text')]
+                for i,seat in enumerate(crowd):self._say(now,seat,kind,self.rng.uniform(1.4,2.6)+i*3.2,True,gid)
                 # Bot ilk atan olmaz; yalnız kendisine atılana arada karşılık verir.
                 if gid in THROWN and gifts_on and self.paybacks<self.MAX_PAYBACK and now-self.payback_at>=self.PAYBACK_GAP and self.rng.random()<.34:
                     self.payback_at=now;self.paybacks+=1
-                    self.queue.append({'at':now+self.rng.uniform(3.2,5),'until':now+20,'seat':int(target),'kind':'gift','to':int(t['seat']),'gift':self.rng.choice(PAYBACK),'forced':True})
+                    self.queue.append({'at':now+self.rng.uniform(3.2,5),'until':now+20,'seat':hit[0],'kind':'gift','to':int(t['seat']),'gift':self.rng.choice(PAYBACK),'forced':True})
             elif t.get('kind') in ('text','quick','voice'):
                 text=str(t.get('value') or '')
                 asked=bool(_BOT.search(text) or _HELLO.search(text) or _HOW.search(text))

@@ -351,3 +351,38 @@ def test_heard_memory_stays_bounded(monkeypatch):
     for i in range(20):
         bot_social._heard(f'p{i}')
     assert list(bot_social.HEARD) == [f'p{i}' for i in range(15, 20)]
+
+
+def test_gift_to_everyone_wakes_the_bots():
+    crowd = []
+    for seed in range(200):
+        out = _run(BotSocial(random.Random(seed)), 16, talk=lambda i: [_gift('e', 'tomato', to=-1)] if i >= 2 else [])
+        said = [(i, x) for i, x in out if x['kind'] == 'text']
+        assert 1 <= len(said) <= 3 and len({x['seat'] for _, x in said}) == len(said)
+        assert {x['value'] for _, x in said} <= _all('mess')
+        assert all(b - a >= 2 for (a, _), (b, _) in zip(said, said[1:]))
+        back = [x for _, x in out if x['kind'] == 'gift']
+        assert len(back) <= 1 and all(x['to_seat'] == 0 for x in back)
+        crowd.append(len(said))
+    assert {1, 2, 3} == set(crowd)
+
+
+def test_real_table_gift_to_everyone_gets_an_answer(tmp_path, monkeypatch):
+    _reset_runtime()
+    store = _isolated_store(tmp_path)
+    monkeypatch.setattr(game, 'STORE', store)
+    monkeypatch.setattr(game, '_persist_runtime', lambda force=False: None)
+    row = asyncio.run(game.quick_room(_join(store, 'p1')))
+    rid, me = row['room_id'], row['seat']
+    room, m = game.ROOMS[rid], game.ROOM_META[rid]
+    assert game._fill_bots_and_start(rid)
+    room.intro_until_ms = 0
+    m['connected'][me] = True
+    game.BOT_SOCIAL.clear(); game._BOT_SOCIAL_AT.clear()
+    now = game._now()
+    game._bot_social_tick(rid, room, m, now)
+    asyncio.run(game.table_chat(rid, game.ChatIn(seat=me, reconnect_token=m['seat_tokens'][me], kind='gift', value='punch', to_seat=-1)))
+    for i in range(1, 14):
+        game._bot_social_tick(rid, room, m, now + i * 1.1)
+    said = [x['value'] for x in m['chat'] if x['seat'] != me and x['kind'] == 'text']
+    assert said and set(said) <= _all('hit')
