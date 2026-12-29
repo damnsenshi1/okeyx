@@ -181,7 +181,7 @@ def test_bots_talk_sometimes_but_never_flood():
 
 
 def _all(*kinds):
-    return {x for k in kinds for pool in bot_social.LINES[k].values() for x in pool}
+    return {v for k in kinds for v in bot_social.VOICES.get(k, ())} | {x for k in kinds for pool in bot_social.LINES[k].values() for x in pool}
 
 
 def test_bots_answer_and_never_claim_to_be_human():
@@ -351,3 +351,105 @@ def test_heard_memory_stays_bounded(monkeypatch):
     for i in range(20):
         bot_social._heard(f'p{i}')
     assert list(bot_social.HEARD) == [f'p{i}' for i in range(15, 20)]
+
+
+def test_gift_to_everyone_wakes_the_bots():
+    crowd = []
+    for seed in range(200):
+        out = _run(BotSocial(random.Random(seed)), 16, talk=lambda i: [_gift('e', 'tomato', to=-1)] if i >= 2 else [])
+        said = [(i, x) for i, x in out if x['kind'] == 'text']
+        assert 1 <= len(said) <= 3 and len({x['seat'] for _, x in said}) == len(said)
+        assert {x['value'] for _, x in said} <= _all('mess')
+        assert all(b - a >= 2 for (a, _), (b, _) in zip(said, said[1:]))
+        back = [x for _, x in out if x['kind'] == 'gift']
+        assert len(back) <= 1 and all(x['to_seat'] == 0 for x in back)
+        crowd.append(len(said))
+    assert {1, 2, 3} == set(crowd)
+
+
+def test_real_table_gift_to_everyone_gets_an_answer(tmp_path, monkeypatch):
+    _reset_runtime()
+    store = _isolated_store(tmp_path)
+    monkeypatch.setattr(game, 'STORE', store)
+    monkeypatch.setattr(game, '_persist_runtime', lambda force=False: None)
+    row = asyncio.run(game.quick_room(_join(store, 'p1')))
+    rid, me = row['room_id'], row['seat']
+    room, m = game.ROOMS[rid], game.ROOM_META[rid]
+    assert game._fill_bots_and_start(rid)
+    room.intro_until_ms = 0
+    m['connected'][me] = True
+    game.BOT_SOCIAL.clear(); game._BOT_SOCIAL_AT.clear()
+    now = game._now()
+    game._bot_social_tick(rid, room, m, now)
+    asyncio.run(game.table_chat(rid, game.ChatIn(seat=me, reconnect_token=m['seat_tokens'][me], kind='gift', value='punch', to_seat=-1)))
+    for i in range(1, 14):
+        game._bot_social_tick(rid, room, m, now + i * 1.1)
+    said = [x['value'] for x in m['chat'] if x['seat'] != me and x['kind'] == 'text']
+    assert said and set(said) <= _all('hit')
+
+
+# ------------------------------------------- Bot sesleri (29.12.2026)
+
+HAND_CLAIMS = {'Okey bende!', 'Son taş!', 'Tek taş kaldı!', 'Çift gidiyorum!', 'Gösterge bende, alkışlarınızı alayım!', 'Tamam tamam, bu elde ben yokum…'}
+
+
+def test_voices_are_recorded_lines_and_reveal_nothing():
+    used = {v for pool in bot_social.VOICES.values() for v in pool}
+    assert used <= game.VOICE_LINES and not used & HAND_CLAIMS
+    assert set(bot_social.VOICES) <= set(bot_social.LINES) | {'start'}
+    assert set(bot_social.VOICE_REPLIES) == game.VOICE_LINES
+    for pool in bot_social.VOICE_REPLIES.values():
+        assert len(set(pool)) >= 4
+        assert all(len(x) <= 60 and game._moderate_chat_text(x) == x for x in pool)
+
+
+def test_every_player_voice_gets_its_own_answer():
+    for voice in game.VOICE_LINES:
+        answered = 0
+        for seed in range(20):
+            talk = lambda i: [{'id': 'v', 'seat': 0, 'kind': 'voice', 'value': voice}] if i >= 2 else []
+            said = [x for _, x in _run(BotSocial(random.Random(seed)), 12, talk=talk)]
+            assert len(said) <= 1 and all(x['value'] in bot_social.VOICE_REPLIES[voice] for x in said)
+            answered += len(said)
+        assert answered >= 12, voice
+
+
+def test_bot_voices_happen_but_never_flood():
+    total = 0
+    for seed in range(15):
+        talk = lambda i: [_gift(f'g{j}', 'punch', to=1 + j % 3) for j in range(i // 20)]
+        out = _run(BotSocial(random.Random(seed)), 1500, talk=talk, opening=True)
+        at = [i for i, x in out if x['kind'] == 'voice']
+        total += len(at)
+        assert len(at) <= BotSocial.MAX_VOICES
+        assert all(b - a >= BotSocial.VOICE_GAP for a, b in zip(at, at[1:]))
+    assert total >= 30
+
+
+def test_opening_greeting_only_at_match_start():
+    start = set(bot_social.VOICES['start'])
+    first = lambda **kw: sum(any(x['kind'] == 'voice' and x['value'] in start for _, x in _run(BotSocial(random.Random(s)), 10, **kw)) for s in range(40))
+    assert first(opening=True) >= 12 and first() == 0
+
+
+def test_real_table_player_voice_is_answered(tmp_path, monkeypatch):
+    _reset_runtime()
+    store = _isolated_store(tmp_path)
+    monkeypatch.setattr(game, 'STORE', store)
+    monkeypatch.setattr(game, '_persist_runtime', lambda force=False: None)
+    row = asyncio.run(game.quick_room(_join(store, 'p1')))
+    rid, me = row['room_id'], row['seat']
+    room, m = game.ROOMS[rid], game.ROOM_META[rid]
+    assert game._fill_bots_and_start(rid)
+    room.intro_until_ms = 0
+    m['connected'][me] = True
+    game.BOT_SOCIAL.clear(); game._BOT_SOCIAL_AT.clear()
+    now = game._now()
+    game.BOT_SOCIAL[rid] = BotSocial(random.Random(3))
+    game._bot_social_tick(rid, room, m, now)
+    game.BOT_SOCIAL[rid].queue = []
+    asyncio.run(game.table_chat(rid, game.ChatIn(seat=me, reconnect_token=m['seat_tokens'][me], kind='voice', value='Ağaç olduk be!')))
+    for i in range(1, 12):
+        game._bot_social_tick(rid, room, m, now + i * 1.1)
+    said = [x['value'] for x in m['chat'] if x['seat'] != me]
+    assert said and set(said) <= set(bot_social.VOICE_REPLIES['Ağaç olduk be!'])
