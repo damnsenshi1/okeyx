@@ -2648,7 +2648,8 @@ def _bot_social_tick(rid:str,room,m:dict,now:float)->bool:
         talk=[x for x in [*m.get('chat',[]),*m.get('reactions',[])] if x.get('player_id')],playing=playing,turn_seat=st.current_seat,
         turn_since=(float(st.turn_deadline_ms)/1000-float(st.turn_seconds)) if st.turn_deadline_ms else 0.0,
         chat_on=bool(m.get('chat_enabled',True)),gifts_on=bool(m.get('gifts_enabled',True)),
-        finish=(f'{st.round_index}',int(st.winner_seat)) if st.phase=='finished' and st.winner_seat is not None else None,listeners=tuple(str(pids[h]) for h in humans))
+        finish=(f'{st.round_index}',int(st.winner_seat)) if st.phase=='finished' and st.winner_seat is not None else None,listeners=tuple(str(pids[h]) for h in humans),
+        opening=st.round_index==1 and int(st.turn_no or 0)<=3)
     done=False
     for item in out:
         if item['kind']=='gift':
@@ -2657,7 +2658,7 @@ def _bot_social_tick(rid:str,room,m:dict,now:float)->bool:
             gift=GIFT_CATALOG[item['value']]
             event=_append_chat(rid,item['seat'],'gift',str(gift['name']),item['to_seat'])
             event['gift_id']=item['value'];event['style']=str(gift.get('style','float'))
-        else:_append_chat(rid,item['seat'],'text',item['value'])
+        else:_append_chat(rid,item['seat'],item['kind'],item['value'])
         done=True
     return done
 
