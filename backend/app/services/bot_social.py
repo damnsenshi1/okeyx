@@ -9,63 +9,12 @@ gerçek bir kişinin adını taşır.
 from __future__ import annotations
 import random
 import re
+from collections import OrderedDict
+from app.services.bot_lines import LINES, ONLY_FOR
 
 # Her botun bir huyu var: şakacı laf atar, sakin gülüp geçer, hırslı rövanş ister.
 # Üçü de takılır ama kırmaz: küfür, hakaret, "canım/aşkım" yok (test denetler).
 MOODS=('joker','calm','keen')
-LINES={
-    'opened':{'joker':('Vay be, açtı gitti 😄','Dur daha ısınmadım!','Hızlı girdin, hayırdır 😅'),
-              'calm':('Güzel açtın 👏','Eline sağlık.'),
-              'keen':('Açtın ama bitirmek başka 😏','Tamam, şimdi başlıyoruz.')},
-    'self_opened':{'joker':('Açtım, kaçın 😄','Benden de bir ses çıktı sonunda 😅'),
-                   'calm':('Açtım, devam.','Hadi hayırlısı 🍀'),
-                   'keen':('Açtım. Sıra sizde 😏','Bekleyin geliyorum 💪')},
-    'finished':{'joker':('Tam bitirecektim ya 😂','Taşları sen mi dizdin, itiraf et 😄'),
-                'calm':('Tebrikler, güzel eldi.','Eline sağlık 👏'),
-                'keen':('Bu el senin, rövanşı alırım 😏','Tamam, bir sonrakinde görüşürüz.')},
-    'self_finished':{'joker':('Şans işte, büyütmeyelim 😄','Ben de şaşırdım 😂'),
-                     'calm':('Bitti, iyi oyundu 🤝','Güzel eldi, sağ olun.'),
-                     'keen':('İşte bu! 💪','Sonunda benim elim 😏')},
-    'idle':{'joker':('Taş bir türlü gelmiyor, küstü bana 😅','Bu ıstaka bana ağır geldi 😂','Okey bende mi? Keşke 😄','Taşlarla aramız limoni.'),
-            'calm':('Çayımı aldım, devam ☕','Bu el uzun sürecek gibi.','İyi oyun herkese 🤝'),
-            'keen':('Az kaldı, geliyorum 😏','Bu eli bırakmam.','Bir taş bekliyorum, bir taş!')},
-    'slow':{'joker':('Çayın soğudu, hadi 😄','Taş kendi kendine atılmıyor 😅'),
-            'calm':('Acele yok, düşün 🙂',),
-            'keen':('Hadi bakalım, bekliyoruz 🙂',)},
-    'hit':{'joker':('Ah be, burnum 😅','Vur vur, taş gelmiyor zaten 😂','Dur bi, gözlüğüm düştü 😄'),
-           'calm':('Ah be, ne yaptım ki 😅','Tüh, onu hak etmedim 😄'),
-           'keen':('Bunu yazdım kenara 😄','Sıra bana da gelir 😏')},
-    'mess':{'joker':('Gömlek yeniydi ya 😂','Tuz da getirseydin 😄','Akşam yemeği çıktı 😂'),
-            'calm':('Ah be, üstüm başım 😅','Neyse, yıkanınca çıkar 😄'),
-            'keen':('İsabet, ama unutmam 😏','Tüh be! Bekle sen 😄')},
-    'scare':{'joker':('Ödüm koptu ya 😂','Taşlar elimden uçtu 😅'),
-             'calm':('Ah be, bir an korktum 😄',),
-             'keen':('Korkmadım ki 😏','Bununla mı durduracaksın 😄')},
-    'okey_lost':{'joker':('Tüh be, gitti okey! 😂','Ah be, gözüm gibi bakıyordum.','101 mi? Bugün benim günüm değil 😅'),
-                 'calm':('Tüh be, açıkta bırakmışım 😅','Ah be, iyi gördün.'),
-                 'keen':('Ah be! Onu geri alırım 😏','Tüh, 101 de yedik. Bekle sen 😄')},
-    'okey_stole':{'joker':('Kusura bakma, açıkta duruyordu 😄','Okey yerde kalmasın dedim 😂'),
-                  'calm':('Okeyi aldım, kusura bakma 🙂',),
-                  'keen':('Okey bende artık 😏',)},
-    'okey_gossip':{'joker':('Uuu, okey el değiştirdi 😂',),'calm':('İyi gördü okeyi 👏',),'keen':('Okeyi açıkta bırakmayacaksın 😏',)},
-    'slip':{'joker':('Elim kaydı be 😅','Onu atan ben değildim 😂'),
-            'calm':('Tüh, işler taşmış 😅',),
-            'keen':('Ah be, dikkat etmedim!',)},
-    'tease_slip':{'joker':('Tüh be, işler taştı o 😄',),'calm':('Olur öyle, herkesin başına gelir 🙂',),'keen':('Ceza kesildi, devam 😄',)},
-    'thanks':{'joker':('Eyvallah, bunu saymam ama 😄','Sağ ol, rüşvet mi bu 😂'),
-              'calm':('Teşekkürler 🙂','Eyvallah, sağ ol.'),
-              'keen':('Sağ ol, ama yine de yenerim 😏',)},
-    'treat':{'joker':('Eyvallah, taşlar da böyle gelse 😂','Oh be, tam acıkmıştım 😄'),
-             'calm':('Eyvallah, iyi geldi ☕','Sağ ol, afiyetle.'),
-             'keen':('Eyvallah, şimdi güç geldi 💪',)},
-    'music':{'joker':('Halaya kalksam ıstaka kalır 😂',),'calm':('Masa şenlendi 😄',),'keen':('Bu bitiş müziği olsun 😏',)},
-    'hello':{'joker':('Selam, taşları hazırla 😄',),'calm':('Selam, hoş geldin 🙂','Merhaba, iyi oyun 🤝'),'keen':('Selam, bol şans, lazım olacak 😏',)},
-    'nice':{'joker':('Sağ ol, sen de fena değilsin 😄',),'calm':('Eyvallah 🤝','Sağ ol, sana da 🙂'),'keen':('Sağ ol, daha bitmedi 😏',)},
-    'how':{'joker':('Ben iyiyim, taşlar kötü 😂',),'calm':('İyiyim, sağ ol. Sen nasılsın?',),'keen':('İyiyim, kazanınca daha iyi olurum 😏',)},
-    'taunt':{'joker':('Büyük konuştun, kayda aldım 😂',),'calm':('Bakalım, el daha uzun 🙂',),'keen':('Görürüz 😏',)},
-    'honest':{m:('Evet, ben botum 🤖 Boş koltuğu dolduruyorum.','Botum ama iyi oynarım 😄') for m in MOODS},
-    'other':{'joker':('Olabilir, taşlara sormak lazım 😄',),'calm':('Haklısın 🙂','Olabilir.'),'keen':('Oyuna bakalım 😄',)},
-}
 
 GIFTS=('tea','coffee','simit','rose','nazar','lokum','ayran')
 # Karşılık olarak yalnız en yumuşakları atılır.
@@ -104,6 +53,19 @@ def reply_to(text:str)->str:
     return 'other'
 
 
+# Oyuncunun duyduğu sözler, maç ve masa değişse de tutulur: aynı laf, o olay için
+# duyulmamış söz varken yeniden söylenmez (sahip bildirimi 29.12.2026). Yalnız bellekte.
+HEARD:OrderedDict=OrderedDict()
+HEARD_PLAYERS=2000
+HEARD_LINES=600
+
+
+def _heard(player)->list:
+    row=HEARD.setdefault(player,[]);HEARD.move_to_end(player)
+    while len(HEARD)>HEARD_PLAYERS:HEARD.popitem(last=False)
+    return row
+
+
 class BotSocial:
     """Bir masanın bot sohbeti. [tick] masada ne söyleneceğini döndürür;
     yayınlamak çağırana aittir. Saat ve rastgelelik dışarıdan verilir."""
@@ -121,34 +83,49 @@ class BotSocial:
 
     def reset(self,match:str)->None:
         self.match=match;self.last=0.0;self.by_bot={};self.gift_at=0.0;self.gifts=0;self.lines=0
-        self.event_seq=None;self.seen=None;self.queue=[];self.next_idle=0.0;self.slow_turn=None;self.finish=None;self.recent=[];self.payback_at=-1e9;self.paybacks=0
+        self.event_seq=None;self.seen=None;self.queue=[];self.next_idle=0.0;self.slow_turn=None;self.finish=None;self.moods={};self.listeners=();self.payback_at=-1e9;self.paybacks=0
 
-    @staticmethod
-    def mood(seat:int)->str:
-        return MOODS[int(seat)%len(MOODS)]
+    def mood(self,seat:int)->str:
+        """Masadaki botlara sırayla ayrı huy dağıtılır, maç boyunca değişmez."""
+        if seat not in self.moods:
+            taken=list(self.moods.values());self.moods[seat]=min(MOODS,key=taken.count)
+        return self.moods[seat]
 
-    def _pick(self,seat:int,kind:str)->str:
-        pool=LINES[kind][self.mood(seat)]
-        fresh=[x for x in pool if x not in self.recent]
+    def _pick(self,seat:int,kind:str,gift=None)->str:
+        fits=lambda mood:[x for x in LINES[kind][mood] if x not in ONLY_FOR or gift in ONLY_FOR[x]]
+        pool=fits(self.mood(seat))
+        # Su balonu gibi az lafı olan hediyede sakin botun genel sözleri de kullanılır.
+        if len(pool)<6 and kind!='honest':pool=[*pool,*(x for x in fits('calm') if x not in pool)]
+        rows=[_heard(p) for p in self.listeners or (f'masa:{id(self)}',)]
+        fresh=[x for x in pool if not any(x in r for r in rows)]
         if not fresh:
-            # Kendi lafları yeni söylendiyse sakin olanlardan seçilir; art arda tekrar olmaz.
-            fresh=[x for x in LINES[kind]['calm'] if x not in self.recent] or list(pool)
-        line=self.rng.choice(fresh);self.recent=(self.recent+[line])[-10:]
+            # Kendi lafları bittiyse önce diğer huyların duyulmamış sözleri.
+            fresh=[x for m in MOODS for x in fits(m) if x not in pool and not any(x in r for r in rows)]
+        if not fresh:
+            # Hepsi duyulduysa en eski duyulan yarıdan seçilir.
+            last=lambda x:max(r.index(x)/len(r) if x in r else -1.0 for r in rows)
+            fresh=sorted(pool,key=last)[:max(1,len(pool)//2)]
+        line=self.rng.choice(fresh)
+        for r in rows:
+            if line in r:r.remove(line)
+            r.append(line);del r[:-HEARD_LINES]
         return line
 
-    def _say(self,now:float,seat:int,kind:str,delay:float,forced:bool=False)->None:
+    def _say(self,now:float,seat:int,kind:str,delay:float,forced:bool=False,gift=None)->None:
         """forced: oyuncunun yaptığı bir şeye karşılık. Aynı botun bekleyen
         karşılığının yerine geçer: çaydan hemen sonra yumruk atılınca çayın
         teşekkürü yumruğa söylenmiş gibi duruyordu (sahip bildirimi 29.12.2026)."""
         if forced:self.queue=[q for q in self.queue if not (q['seat']==seat and q['kind']=='text')]
         elif sum(q['kind']=='text' for q in self.queue)>=2:return
-        self.queue.append({'at':now+delay,'until':now+delay+12,'seat':seat,'kind':'text','pool':kind,'forced':forced})
+        self.queue.append({'at':now+delay,'until':now+delay+12,'seat':seat,'kind':'text','pool':kind,'forced':forced,'gift':gift})
 
     def tick(self,*,now:float,match:str,bots:list[int],humans:list[int],events:list[dict],talk:list[dict],
-             playing:bool,turn_seat:int|None=None,turn_since:float=0.0,chat_on:bool=True,gifts_on:bool=True,finish:tuple|None=None)->list[dict]:
+             playing:bool,turn_seat:int|None=None,turn_since:float=0.0,chat_on:bool=True,gifts_on:bool=True,finish:tuple|None=None,listeners:tuple=())->list[dict]:
         """bots: konuşabilen bot koltukları. talk: insanların sohbet ve hediye olayları
         ({id, seat, kind, value, gift_id, to_seat}). finish: (el anahtarı, kazanan). Dönen: [{'seat','kind','value','to_seat'}]."""
         if match!=self.match:self.reset(match)
+        self.listeners=tuple(listeners)
+        for seat in sorted(bots):self.mood(seat)
         if not bots or not humans:
             self.queue=[];return []
         seqs=[int(e.get('seq',0)) for e in events]
@@ -164,7 +141,7 @@ class BotSocial:
                 if target not in bots or not kind:continue
                 # Bekleyen eski karşılık her durumda düşer; atılana hep, ikrama çoğu zaman laf edilir.
                 self.queue=[q for q in self.queue if not (q['seat']==target and q['kind']=='text')]
-                if gid in THROWN or self.rng.random()<.85:self._say(now,int(target),kind,self.rng.uniform(1.4,2.6),True)
+                if gid in THROWN or self.rng.random()<.85:self._say(now,int(target),kind,self.rng.uniform(1.4,2.6),True,gid)
                 # Bot ilk atan olmaz; yalnız kendisine atılana arada karşılık verir.
                 if gid in THROWN and gifts_on and self.paybacks<self.MAX_PAYBACK and now-self.payback_at>=self.PAYBACK_GAP and self.rng.random()<.34:
                     self.payback_at=now;self.paybacks+=1
@@ -221,6 +198,6 @@ class BotSocial:
                 continue
             if self.lines>=self.MAX_LINES and not q['forced']:continue
             self.last=now;self.by_bot[q['seat']]=now;self.lines+=1
-            out.append({'seat':q['seat'],'kind':'text','value':self._pick(q['seat'],q['pool']),'to_seat':None})
+            out.append({'seat':q['seat'],'kind':'text','value':self._pick(q['seat'],q['pool'],q.get('gift')),'to_seat':None})
         self.queue=keep
         return out
