@@ -24,3 +24,15 @@ def test_old_live_catalog_gets_missing_products_once(tmp_path):
 def test_every_offer_points_to_a_product():
     skus = {x['sku'] for x in DEFAULT_PHASE4_CONFIG['billing_products']}
     assert all(o['sku'] in skus for o in DEFAULT_PHASE4_CONFIG['offers'])
+
+
+def test_owner_prices_everywhere(tmp_path):
+    from app.services.google_play import price_hint_to_minor
+    want = {'okeyx.gold.50000': 3990, 'okeyx.gold.180000': 7990, 'okeyx.gold.500000': 17990, 'okeyx.gold.1200000': 44990, 'okeyx.gold.3000000': 99990,
+            'okeyx.diamond.80': 4990, 'okeyx.diamond.250': 12990, 'okeyx.starter.1': 999, 'okeyx.daily.300k': 1499, 'okeyx.daily.400k': 2499, 'okeyx.daily.1m': 4999,
+            'okeyx.elite.monthly': 12990, 'okeyx.pass.s1': 9990, 'okeyx.cosmetic.obsidian': 7990, 'okeyx.cosmetic.royal': 12990}
+    svc = Phase4Service(AccountStore(tmp_path / 'a.json'))
+    cfg = svc._global()['config']; cfg.pop('billing_catalog_2026_12')
+    for x in cfg['billing_products']: x['price_hint'] = '₺1,00'
+    got = {x['sku']: price_hint_to_minor(x['price_hint']) for x in _billing_products_view(svc._global()['config'])}
+    assert got == want
