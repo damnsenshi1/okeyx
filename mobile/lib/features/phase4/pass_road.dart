@@ -25,6 +25,7 @@ String passCoins(int n) => n >= 1000000 ? vipAmount(n) : n >= 1000 && n % 1000 =
 /// Bir seviyenin ödül adı: "250 bin altın", "15 elmas", "Buz Kristali".
 String passRewardText(Map<String, dynamic> r) {
   if (r['item'] != null) return '${r['item_name'] ?? ''}'.replaceFirst(RegExp(r' (Çerçeve|Örtü|Istaka|Taşlar|Taşları)$'), '');
+  if (_int(r['cup_tickets']) > 0) return '${_int(r['cup_tickets'])} kupa bileti';
   if (_int(r['diamonds']) > 0) return '${_int(r['diamonds'])} elmas';
   return passCoins(_int(r['coins']));
 }
@@ -107,6 +108,7 @@ class PassRewardArt extends StatelessWidget {
       );
     }
     final coins = _int(reward['coins']), gems = _int(reward['diamonds']);
+    if (_int(reward['cup_tickets']) > 0) return img('assets/okx/road/ticket.webp');
     if (gems > 0) return img('assets/okx/road/gem_${gems >= 20 ? 2 : 1}.webp');
     return img('assets/okx/road/coins_${coins >= 600000 ? 3 : coins >= 200000 ? 2 : 1}.webp');
   }
@@ -470,7 +472,7 @@ class _PassOfferState extends State<PassOffer> with SingleTickerProviderStateMix
   @override
   Widget build(BuildContext context) {
     final rows = _map(widget.pass['premium_rewards']).values.map(_map).toList();
-    final coins = rows.fold(0, (s, r) => s + _int(r['coins'])), gems = rows.fold(0, (s, r) => s + _int(r['diamonds']));
+    final coins = rows.fold(0, (s, r) => s + _int(r['coins'])), gems = rows.fold(0, (s, r) => s + _int(r['diamonds'])), tickets = rows.fold(0, (s, r) => s + _int(r['cup_tickets']));
     final items = rows.where((r) => r['item'] != null).toList();
     final open = widget.pass['premium'] == true;
     final reached = _int(widget.pass['level']);
@@ -496,6 +498,7 @@ class _PassOfferState extends State<PassOffer> with SingleTickerProviderStateMix
             Row(children: [
               total(const PassRewardArt(reward: {'coins': 1000000}, size: 50), passCoins(coins)),
               total(const PassRewardArt(reward: {'diamonds': 40}, size: 50), '$gems elmas'),
+              if (tickets > 0) total(const PassRewardArt(reward: {'cup_tickets': 1}, size: 46), '$tickets bilet'),
               for (final r in items) total(PassRewardArt(reward: r, size: 42), rewardKind('${r['item_category']}')),
             ]),
             const SizedBox(height: 9),

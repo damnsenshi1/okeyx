@@ -478,6 +478,7 @@ def _state(room_id:str,viewer:int)->dict:
             p['profile_frame']=str((acc.get('equipped') or {}).get('frame') or '')
             p['loadout']=dict(acc.get('equipped') or {})
             p['elite']=bool(acc.get('elite'))
+            p['cup_champion']=pid==_cup_champion()
             p['pet']=acc.get('pet')
             stats=acc.get('stats') or {}
             league=acc.get('league') or {}
@@ -584,6 +585,8 @@ def _state(room_id:str,viewer:int)->dict:
     # Başkası TEKRAR OYNA dedi, bu oyuncu henüz seçmedi: istemci seçimi açıkça sorar.
     state['rematch_waiting_choice']=int(viewer) in m.setdefault('rematch_pending',set())
     state['practice']=bool(m.get('practice',False))
+    if m.get('cup'):state['cup']={**m['cup'],'result':(m.get('cup_results') or {}).get(int(viewer))}
+    if (m.get('ticket_drops') or {}).get(int(viewer)):state['cup_ticket_drop']=1
     state['spectator_count']=len(m.setdefault('spectators',{}))
     state['allow_spectators']=_spectators_allowed(m)
     state['spectate_policy']=_spectate_policy(m)
@@ -622,7 +625,7 @@ _SPECTATOR_STATE_KEYS={
 }
 _SPECTATOR_PLAYER_KEYS={
     'afk_bot','avatar_url','bot','bot_level','chips','connected','empty','explicit_bot','gifts_received','gift_badges','hand_count','left',
-    'elite','level','loadout','name','pet','name_color','opened','opening_mode','opening_pairs','opening_score','penalty','player_id',
+    'elite','cup_champion','level','loadout','name','pet','name_color','opened','opening_mode','opening_pairs','opening_score','penalty','player_id',
     'profile_frame','public_stats','ready','seat','vip_badge','vip_level',
 }
 
@@ -823,6 +826,15 @@ def _send_failed(ws,result)->bool:
     _SEND_STRIKES.pop(key,None)
     return True
 
+def _cup_champion()->str|None:
+    """Geçen haftanın Boğaz Kupası şampiyonu (masada altın kupayla görünür)."""
+    try:
+        prev=((STORE._data.get('phase4') or {}).get('cup') or {}).get('previous') or {}
+        if int(prev.get('ends_at',0) or 0)+7*86400<=_now():return None
+        return next((r['id'] for r in prev.get('rows') or [] if int(r['rank'])==1),None)
+    except Exception:
+        return None
+
 def _required_balance(entry_fee:int,turbo:bool)->int:
     stake=max(0,int(entry_fee));return stake*(10 if turbo else 1)
 
@@ -891,6 +903,7 @@ def _level_compatible(room_id:str,my_level:int)->bool:
 def _fill_bots_and_start(room_id:str,level:str='medium')->bool:
     """Bekleme odasındaki boş koltukları botla doldurup maçı atomik biçimde başlatır."""
     room=ROOMS.get(room_id);m=_ensure_meta(room_id)
+    level=str(m.get('bot_level') or level)
     if not room or room.state.phase!='waiting' or room.state.started:return False
     if _human_count(room_id)<1:return False
     # Önce tüm gerçek oyuncuların bakiyesini doğrula. Başarısız kontrolde
@@ -1187,6 +1200,23 @@ def _nobody_opened(room)->bool:
     return True
 
 
+def _settle_cup(room_id:str,m:dict,rank_by_seat:dict)->None:
+    """Kupa masasında tur sonucunu işler; diğer maçlarda ara sıra bilet düşürür."""
+    from app.services.cup import Cup,maybe_drop
+    cup=Cup(STORE) if m.get('cup') else None
+    for seat,pid in list(m['player_ids'].items()):
+        try:
+            if cup:
+                result=cup.finish_stage(pid,room_id,int(rank_by_seat[seat]))
+                if result:m.setdefault('cup_results',{})[int(seat)]=result
+            elif not ROOMS[room_id].state.players[seat].bot:
+                with STORE._lock:
+                    acc=(STORE._data.get('accounts') or {}).get(pid)
+                    if acc is not None and maybe_drop(acc,'match'):
+                        m.setdefault('ticket_drops',{})[int(seat)]=1
+        except Exception as exc:
+            print(f'OKEYX_CUP_SETTLE_FAIL {type(exc).__name__}:{exc}',flush=True)
+
 def _settle_if_finished(room_id:str):
     try:
         _settle_match(room_id)
@@ -1388,6 +1418,7 @@ def _settle_match(room_id:str):
                                        for seat,pid in m['player_ids'].items() if not room.state.players[seat].bot])
         except Exception:
             pass
+    _settle_cup(room_id,m,rank_by_seat)
     gross_total=sum(gross_deltas.values());net_total=sum(net_deltas.values())
     # Son maç kaydı: masada olmayan (çıkmış / bağlantısı kopmuş, yerine bot oynamış)
     # oyuncu lobiye dönünce sonucu görür.
@@ -1495,7 +1526,7 @@ def list_rooms(player_id:str|None=None):
         human=_human_count(rid)
         bot_count=_bot_count(rid)
         occupied=_occupied_count(rid)
-        if st.phase!='waiting':continue
+        if st.phase!='waiting' or m.get('cup'):continue
         # Maçı bitmiş (rövanş bekleyen) masa lobide "DOLU" diye kalmasın.
         if getattr(st,'match_finished',False):continue
         # Hayalet oda: içinde gerçek oyuncu kalmamış ya da gerçek oyuncuların
@@ -1705,7 +1736,7 @@ async def quick_room(body:JoinRoomIn):
     for rid,r in candidates:
         if r.state.phase!='waiting':continue
         m=_ensure_meta(rid)
-        if not m.get('quick_match'):continue
+        if not m.get('quick_match') or m.get('cup'):continue
         # Herkesin çıktığı eski oda yeniden kullanılmaz (sahip bildirimi
         # 25.12.2026): 15 sn'lik sayacı çoktan dolduğu için ikinci girişte oyun
         # o an botlarla başlıyor, aynı anda basan arkadaş ayrı odaya düşüyordu.
@@ -1762,6 +1793,57 @@ async def quick_room(body:JoinRoomIn):
     STORE.record_activity('quick_play',body.player_id,f'{account["name"]} hızlı eşleşme kuyruğuna katıldı',{'room_id':r.state.room_id,'entry_fee':r.state.entry_fee,'turbo':r.state.turbo})
     return {'room_id':r.state.room_id,'seat':0,'reconnect_token':token,'state':_state(r.state.room_id,0)}
 
+@router.post('/lobby/cup')
+async def cup_room(body:JoinRoomIn):
+    """Boğaz Kupası: oyuncuyu kendi turundaki kupa masasına oturtur. 15 sn gerçek
+    oyuncu aranır, kalan koltuğu bot doldurur; giriş ücreti ve çanak yoktur."""
+    from app.services.cup import STAGES,Cup
+    account=_account(body.player_id,body.account_token,table=True)
+    for rid,r in list(ROOMS.items()):
+        meta=_ensure_meta(rid,legacy=True)
+        seat=next((s for s,pid in meta.get('player_ids',{}).items() if pid==body.player_id),None)
+        if seat is None or r.state.match_finished:continue
+        if meta.get('cup'):
+            if r.state.phase=='waiting':_schedule_quick_fill(rid)
+            token=meta['seat_tokens'].get(seat) or _token();meta['seat_tokens'][seat]=token
+            return {'room_id':rid,'seat':seat,'reconnect_token':token,'state':_state(rid,seat)}
+        if r.state.started and not meta.get('practice'):raise HTTPException(409,'other_table_open')
+    cup=Cup(STORE)
+    run=cup.begin(body.player_id)
+    if not run.get('ok'):raise HTTPException(409,run['code'])
+    index=int(run['stage']);stage=STAGES[index]
+    found=None
+    for rid,r in list(ROOMS.items()):
+        if r.state.phase!='waiting' or r.state.started:continue
+        m=_ensure_meta(rid)
+        if int((m.get('cup') or {}).get('stage',-1))!=index or _human_count(rid)<1:continue
+        if _kicked_recently(m,body.player_id) or _blocked_with_room(m,body.player_id) or _same_device_at_table(m,body.player_id):continue
+        seat=_free_human_seat(rid)
+        if seat is not None:found=(rid,r,seat);break
+    if found is None:
+        r=new_room(
+            room_name=f"Boğaz Kupası • {stage['name']}",waiting=True,turbo=False,variant='non_fold',team_mode='solo',
+            entry_fee=0,max_rounds=1,assisted=True,random_starter=True,intro_seconds=MATCH_INTRO_SECONDS,
+        )
+        rid=r.state.room_id;seat=0
+        m=_ensure_meta(rid);m['legacy']=False;m['quick_match']=True;m['canak_enabled']=False;m['bot_level']=stage['bot']
+        m['cup']={'stage':index,'name':stage['name'],'pass':stage['pass'],'coins':stage['coins'],'diamonds':stage['diamonds'],'final':index==len(STAGES)-1}
+        m['quick_fill_at']=_now()+QUICK_BOT_FILL_SECONDS
+    else:rid,r,seat=found
+    m=ROOM_META[rid]
+    token=_bind_human(rid,seat,body.player_id,account['name'])
+    cup.seated(body.player_id,rid)
+    if _human_count(rid)>=4:
+        task=QUICK_FILL_TASKS.pop(rid,None)
+        if task:task.cancel()
+        started=r.start_match(int(m.get('owner_seat',0) or 0))
+        if not started.ok:raise HTTPException(409,started.code)
+        _announce_in_game(rid)
+    else:_schedule_quick_fill(rid)
+    _touch(rid)
+    await _broadcast(rid)
+    return {'room_id':rid,'seat':seat,'reconnect_token':token,'state':_state(rid,seat)}
+
 @router.post('/lobby/practice')
 async def practice_room(body:JoinRoomIn):
     """Botlarla antrenman: bahissiz, anında başlar, XP/lig/turnuva puanı vermez."""
@@ -1797,6 +1879,7 @@ async def join_room(room_id:str,body:JoinRoomIn):
         # Authenticated retry/rejoin of the same room, including after start.
         seat=next(s for s,pid in m['player_ids'].items() if pid==body.player_id)
         return {'room_id':room_id,'seat':seat,'reconnect_token':m['seat_tokens'][seat],'state':_state(room_id,seat)}
+    if m.get('cup'):raise HTTPException(403,'cup_table')
     if r.state.phase!='waiting':raise HTTPException(409,'room_already_started')
     if _kicked_recently(m,body.player_id):raise HTTPException(403,'kicked_recently')
     if _blocked_with_room(m,body.player_id):raise HTTPException(403,'blocked_player_at_table')
@@ -1913,6 +1996,12 @@ async def _execute_action(room_id:str,body:ActionIn):
     if body.seat in m['player_ids'] and r.state.player(body.seat).bot:
         r.restore_human(body.seat)
     m.setdefault('afk_takeover',set()).discard(body.seat)
+
+    if body.kind=='rematch' and m.get('cup'):
+        # Kupa masası tek maçlıktır; sıradaki tur kupa ekranından oynanır.
+        response={'ok':False,'code':'cup_table_finished','payload':{},'request_id':body.request_id,'state':_state(room_id,body.seat)}
+        if dedupe_key:m['dedupe'][dedupe_key]=response
+        return response
 
     if body.kind=='rematch' and not m.get('quick_match') and not m.get('practice'):
         # Özel masada maç sonu doğrudan yeni maça değil bekleme odasına döner:
@@ -2317,6 +2406,9 @@ async def leave_room(room_id:str,body:LeaveIn):
     # is still pre-game, so Turbo lock has not started from the player's POV.
     intro_active=bool(getattr(r,'intro_until_ms',0) and int(time.time()*1000)<int(r.intro_until_ms))
     leaver_name=str(r.state.player(body.seat).name or 'Oyuncu')
+    if m.get('cup') and m.get('player_ids',{}).get(body.seat):
+        from app.services.cup import Cup
+        Cup(STORE).leave(m['player_ids'][body.seat],room_id,playing=not (r.state.phase=='waiting' or intro_active or bool(r.state.match_finished)))
     # Maç bittikten sonra (sonuç ekranı / bekleme odası) çıkış da ücretsizdir
     # ve koltuk HEMEN boşalır: oyuncu bir daha bu masaya geri çekilmez,
     # diğerleri de çıktığını görür. Eller arası (maç sürüyor) cezalıdır.

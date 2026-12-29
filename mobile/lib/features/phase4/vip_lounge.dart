@@ -421,7 +421,7 @@ class _VipLoungeState extends State<VipLounge> with SingleTickerProviderStateMix
               alignment: Alignment.centerLeft,
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 const Text('Günlük paket', style: TextStyle(fontSize: 13.5, height: 1.2, fontWeight: FontWeight.w900, color: Night.goldText)),
-                Text('${okxFormat(_int(row['daily_coins']))} altın', style: const TextStyle(fontSize: 12.5, height: 1.25, fontWeight: FontWeight.w800, color: Night.text)),
+                Text('${okxFormat(_int(row['daily_coins']))} altın${_int(row['daily_tickets']) > 0 ? ' + ${_int(row['daily_tickets'])} bilet' : ''}', style: const TextStyle(fontSize: 12.5, height: 1.25, fontWeight: FontWeight.w800, color: Night.text)),
               ]),
             ),
           ),

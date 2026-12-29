@@ -82,6 +82,8 @@ class TableScreen extends StatefulWidget {
 class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
   late final GameApiClient _api;
   Map<String, dynamic> _state = const {};
+  /// Boğaz Kupası masasıysa tur bilgisi, değilse boş.
+  Map<String, dynamic> get _cup => _map(_state['cup']);
   bool _autoFilled = false;
   bool _autoStarted = false;
   final TableFxController _fx = TableFxController();
@@ -1430,6 +1432,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
                   child: cosmeticName(name, _map(player['loadout']), size: 12, fallback: vip > 0 ? const Color(0xFFFFE3A0) : OkeyXColors.cream),
                 ),
                 if (vip > 0) ...[const SizedBox(width: 3), VipEmblem(level: vip, height: 17)],
+                if (player['cup_champion'] == true) ...[const SizedBox(width: 3), const CupMark(height: 18)],
                 if (_state['team_mode'] == 'paired') ...[const SizedBox(width: 5), _seatTag('EŞİN', mint: true)],
                 const SizedBox(width: 6),
                 _levelPill(_integer(player['level'])),
@@ -1446,6 +1449,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
             Row(mainAxisSize: MainAxisSize.min, children: [
               Flexible(child: cosmeticName(name, _map(player['loadout']), size: 12.5, fallback: vip > 0 ? const Color(0xFFFFE3A0) : OkeyXColors.cream)),
               if (vip > 0) ...[const SizedBox(width: 4), VipEmblem(level: vip, height: 18)],
+              if (player['cup_champion'] == true) ...[const SizedBox(width: 3), const CupMark(height: 19)],
             ]),
             const SizedBox(height: 4),
             // Seviye ve altın her zaman aynı düzende; taş sayısı gösterilmez.
@@ -4581,6 +4585,8 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
   }
 
   String _titleLabel(String id) => switch (id) {
+        'title_bogaz_sampiyonu' => 'Boğaz Şampiyonu',
+        'title_bogaz_ustasi' => 'Boğaz Ustası',
         'title_okey_hunter' => 'Okey Avcısı',
         'title_zumrut' => 'Zümrüt Usta',
         'title_turkuaz' => 'Turkuaz Şah',
@@ -7222,6 +7228,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
         orElse: () => <String, dynamic>{'seat': seat, 'empty': true});
     }
     return QuickMatchWaitingView(
+      cup: _cup,
       entryFee: _integer(_state['entry_fee']),
       variantLabel: _isDuz ? 'KLASİK OKEY' : (_state['variant'] == 'fold' ? 'KATLAMALI' : 'KATLAMASIZ'),
       turbo: _state['turbo'] == true,
@@ -8602,7 +8609,8 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     final refunded = finished && const {'refund_nobody_opened', 'refund_tie'}.contains('${settlement['result_kind']}');
     // Maç sonu: altın alan herkes (Turbo'da 1. ve 2.) KAZANDIN görür; altın
     // kaybeden KAYBETTİN. Sonuç kaydı yoksa yalnız 1. kazanır.
-    final viewerWon = finished && !refunded && (viewerDelta > 0 || winningSeats.contains(viewerSeat) || (settlement.isEmpty && viewerRank <= 1));
+    final cupResult = _map(_cup['result']);
+    final viewerWon = finished && cupResult.isNotEmpty ? cupResult['passed'] == true : finished && !refunded && (viewerDelta > 0 || winningSeats.contains(viewerSeat) || (settlement.isEmpty && viewerRank <= 1));
     if (finished && !refunded) {
       unawaited(GameAudio.sfx(viewerWon ? 'win_match' : 'lose_match', enabled: _soundEnabled, volume: viewerWon ? .80 : .75));
       if (viewerWon && viewerDelta > 0) {
@@ -8716,6 +8724,8 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
         victoryFx: '${_map(winner['loadout'])['victory_fx'] ?? 'victory_fx_classic'}',
         title: title,
         finishTag: finishTag,
+        cup: finished ? _cup : const {},
+        ticketDrop: finished && _integer(_state['cup_ticket_drop']) > 0,
         rows: rows,
         matchFinished: finished,
         backToWaiting: finished && _state['quick_match'] != true && _state['practice'] != true,
@@ -9408,7 +9418,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
         builder: (dialogContext) => OkxAlert(
           backgroundColor: const Color(0xFF1D1339),
           title: const Text('Masadan ayrıl?'),
-          content: Text('Maç devam ediyor. Ayrılırsan ${_compact(stake)} altın masa bedelini kaybedersin ve koltuğunu bot devralır.'),
+          content: Text(_cup.isNotEmpty ? 'Kupa maçın sürüyor. Şimdi kalkarsan kupadan elenirsin; önceki turlarda kazandığın senindir.' : 'Maç devam ediyor. Ayrılırsan ${_compact(stake)} altın masa bedelini kaybedersin ve koltuğunu bot devralır.'),
           actions: [
             TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('OYUNA DÖN')),
             FilledButton(
@@ -9728,9 +9738,31 @@ Widget debugRoundResultDialog({
       viewerBalance: viewerBalance,
     );
 
+/// Maçtan düşen kupa bileti: sonuç ekranında küçük altın şerit.
+class _TicketDrop extends StatelessWidget {
+  const _TicketDrop();
+
+  @override
+  Widget build(BuildContext context) => Center(
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(8, 3, 13, 3),
+          decoration: BoxDecoration(color: const Color(0x40FFD23A), borderRadius: BorderRadius.circular(999), border: Border.all(color: const Color(0xAAFFD23A))),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Image.asset('assets/okx/road/ticket.webp', height: 30),
+            const SizedBox(width: 7),
+            const Text('Bir Boğaz Kupası bileti buldun!', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w900, color: Color(0xFFFFE7A0))),
+          ]),
+        ),
+      );
+}
+
 class _RoundResultDialog extends StatefulWidget {
   final String title;
   final String finishTag;
+  /// Boğaz Kupası maçı: tur ve oyuncunun sonucu (`result`).
+  final Map<String, dynamic> cup;
+  /// Bu maçtan kupa bileti düştü.
+  final bool ticketDrop;
   final List<Map<String, dynamic>> rows;
   final bool matchFinished;
   /// Özel masa: maç sonu bekleme odasına dönülür (herkes HAZIRIM der).
@@ -9752,6 +9784,8 @@ class _RoundResultDialog extends StatefulWidget {
   const _RoundResultDialog({
     this.victoryFx = 'victory_fx_classic',
     this.funStats = const <(String, String, String, String)>[],
+    this.cup = const {},
+    this.ticketDrop = false,
     required this.title,
     required this.finishTag,
     required this.rows,
@@ -9893,21 +9927,25 @@ class _RoundResultDialogState extends State<_RoundResultDialog> {
       (r) => _i(r['seat']) == widget.viewerSeat,
       orElse: () => const <String, dynamic>{},
     );
-    final viewerDelta = _i(mine['delta']);
+    final cupResult = widget.cup['result'] is Map ? Map<String, dynamic>.from(widget.cup['result'] as Map) : const <String, dynamic>{};
+    final cupPassed = cupResult['passed'] == true;
+    final viewerDelta = cupResult.isNotEmpty ? _i(cupResult['coins']) : _i(mine['delta']);
     final myRank = _i(mine['rank']);
     final top = widget.rows.firstWhere((r) => _i(r['rank']) == 1, orElse: () => const <String, dynamic>{});
     // Eşli oyunda birinci gelen eşinse yine "Kazandın"; tekli oyunda yalnızca birinci kazanır.
     final teamWon = mine['team'] != null && top['team'] != null && '${mine['team']}' == '${top['team']}';
     final firstPlace = myRank <= 1 || teamWon;
     // Maç sonunda altın alan (Turbo'da 2. de) kazanmış sayılır.
-    final won = widget.title.contains('KAZANDIN') && (!widget.matchFinished || firstPlace || viewerDelta > 0);
+    final won = cupResult.isNotEmpty ? cupPassed : widget.title.contains('KAZANDIN') && (!widget.matchFinished || firstPlace || viewerDelta > 0);
     final placed = !won && widget.matchFinished && myRank > 1 && viewerDelta > 0;
     final lost = !won && !placed && (widget.title.contains('KAYBETTİN') || (widget.matchFinished && viewerDelta < 0));
     final heroRow = won ? mine : (widget.rows.isNotEmpty ? widget.rows.first : mine);
     final heroName = '${heroRow['name'] ?? 'Oyuncu'}';
     final balance = widget.viewerBalance;
     final showCoins = widget.matchFinished && viewerDelta > 0 && balance != null;
-    final titleText = won
+    final titleText = cupResult.isNotEmpty
+        ? (cupResult['champion'] == true ? 'Kupa senin!' : cupPassed ? '${cupResult['next']}desin!' : 'Bu turda elendin')
+        : won
         ? 'Kazandın!'
         : placed
             ? '$myRank. oldun'
@@ -9968,7 +10006,7 @@ class _RoundResultDialogState extends State<_RoundResultDialog> {
                             textAlign: TextAlign.center,
                             style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, letterSpacing: 1.8, color: OkeyXColors.cream),
                           ),
-                          if (widget.matchFinished && mine.isNotEmpty) ...[
+                          if (widget.matchFinished && mine.isNotEmpty && (widget.cup.isEmpty || viewerDelta > 0)) ...[
                             const SizedBox(height: 6),
                             Row(mainAxisSize: MainAxisSize.min, children: [
                               OkxCoin(size: compact ? 22 : 28),
@@ -10001,15 +10039,16 @@ class _RoundResultDialogState extends State<_RoundResultDialog> {
                                 ),
                             ]),
                           ],
+                          if (widget.ticketDrop) const Padding(padding: EdgeInsets.only(top: 8), child: _TicketDrop()),
                           if (widget.matchFinished && widget.viewerCommission > 0) ...[
                             const SizedBox(height: 6),
                             Text('Masa ${_fmt(widget.stake)} • komisyon ${_fmt(widget.viewerCommission)}', style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: OkeyXColors.muted)),
                           ],
                           SizedBox(height: compact ? 10 : 16),
                           Wrap(alignment: WrapAlignment.center, spacing: 8, runSpacing: 8, children: [
-                            OkxButton.red(label: 'MENÜ', icon: Icons.home_rounded, height: 42, onTap: () => Navigator.of(context).pop('menu')),
+                            if (widget.cup.isEmpty) OkxButton.red(label: 'MENÜ', icon: Icons.home_rounded, height: 42, onTap: () => Navigator.of(context).pop('menu')),
                             OkxButton.ghost(label: 'PAYLAŞ', icon: _sharing ? Icons.hourglass_top_rounded : Icons.ios_share_rounded, height: 42, onTap: _sharing ? null : () => unawaited(_shareResult())),
-                            OkxButton(
+                            if (widget.cup.isNotEmpty) OkxButton(label: 'KUPAYA DÖN $_left', icon: Icons.emoji_events_rounded, height: 42, style: OkxButtonStyle.green, onTap: () => Navigator.of(context).pop('menu')) else OkxButton(
                               label: widget.matchFinished ? (widget.backToWaiting ? 'BEKLEME ODASI $_left' : 'TEKRAR OYNA $_left') : 'SONRAKİ EL $_left',
                               icon: Icons.replay_rounded,
                               height: 42,
@@ -10115,7 +10154,7 @@ class _RoundResultDialogState extends State<_RoundResultDialog> {
           ShaderMask(shaderCallback: (r) => LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: lost ? const [Color(0xFFF4EAD2), Color(0xFF9AC7AC)] : const [Color(0xFFFFF0B8), Color(0xFFE3A740), Color(0xFFA8661C)]).createShader(r), child: Text(titleText, textAlign: TextAlign.center, style: TextStyle(fontFamily: OkeyXFonts.serif, fontWeight: FontWeight.w700, fontSize: compact ? 27 : 38, height: 1.05, color: Colors.white))),
           const SizedBox(height: 7),
           Text(finishLine, textAlign: TextAlign.center, style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, letterSpacing: 1.1, color: OkeyXColors.cream)),
-          if (widget.matchFinished && mine.isNotEmpty) ...[
+          if (widget.matchFinished && mine.isNotEmpty && (widget.cup.isEmpty || viewerDelta > 0)) ...[
             const SizedBox(height: 12),
             Row(mainAxisSize: MainAxisSize.min, children: [
               OkxCoin(size: 24), const SizedBox(width: 8),
@@ -10134,13 +10173,14 @@ class _RoundResultDialogState extends State<_RoundResultDialog> {
             const SizedBox(height: 7),
             Text('Masa ${_fmt(widget.stake)} • komisyon ${_fmt(widget.viewerCommission)}', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: OkeyXColors.muted)),
           ],
+          if (widget.ticketDrop) const Padding(padding: EdgeInsets.only(top: 9), child: _TicketDrop()),
           const SizedBox(height: 14),
           Row(children: [
-            Expanded(flex: 3, child: OkxButton.red(label: 'MENÜ', icon: Icons.home_rounded, height: 44, onTap: () => Navigator.of(context).pop('menu'))),
-            const SizedBox(width: 7),
+            if (widget.cup.isEmpty) ...[Expanded(flex: 3, child: OkxButton.red(label: 'MENÜ', icon: Icons.home_rounded, height: 44, onTap: () => Navigator.of(context).pop('menu'))),
+            const SizedBox(width: 7)],
             Expanded(flex: 3, child: OkxButton.ghost(label: 'PAYLAŞ', icon: _sharing ? Icons.hourglass_top_rounded : Icons.ios_share_rounded, height: 44, onTap: _sharing ? null : () => unawaited(_shareResult()))),
             const SizedBox(width: 7),
-            Expanded(flex: 4, child: OkxButton(label: widget.matchFinished ? (widget.backToWaiting ? 'BEKLEME ODASI $_left' : 'TEKRAR OYNA $_left') : 'SONRAKİ EL $_left', icon: Icons.replay_rounded, height: 44, style: widget.matchFinished ? OkxButtonStyle.green : OkxButtonStyle.brass, onTap: () => Navigator.of(context).pop(widget.matchFinished ? 'rematch' : 'next'))),
+            if (widget.cup.isNotEmpty) Expanded(flex: 4, child: OkxButton(label: 'KUPAYA DÖN $_left', icon: Icons.emoji_events_rounded, height: 44, style: OkxButtonStyle.green, onTap: () => Navigator.of(context).pop('menu'))) else Expanded(flex: 4, child: OkxButton(label: widget.matchFinished ? (widget.backToWaiting ? 'BEKLEME ODASI $_left' : 'TEKRAR OYNA $_left') : 'SONRAKİ EL $_left', icon: Icons.replay_rounded, height: 44, style: widget.matchFinished ? OkxButtonStyle.green : OkxButtonStyle.brass, onTap: () => Navigator.of(context).pop(widget.matchFinished ? 'rematch' : 'next'))),
           ]),
         ]),
       )),
@@ -10230,7 +10270,7 @@ class _RoundResultDialogState extends State<_RoundResultDialog> {
           ),
           const SizedBox(width: 8),
           Column(crossAxisAlignment: CrossAxisAlignment.end, mainAxisSize: MainAxisSize.min, children: [
-            Text(widget.matchFinished ? _delta(delta) : '$total', style: TextStyle(fontFamily: OkeyXFonts.number, fontSize: compact ? 15 : 17, color: valueColor)),
+            Text(widget.cup.isNotEmpty ? (rank > _i(widget.cup['pass']) ? 'Elendi' : widget.cup['final'] == true ? 'Şampiyon' : 'Geçti') : widget.matchFinished ? _delta(delta) : '$total', style: TextStyle(fontFamily: OkeyXFonts.number, fontSize: compact ? 15 : 17, color: widget.cup.isNotEmpty ? (rank > _i(widget.cup['pass']) ? OkeyXColors.muted : OkeyXColors.mint) : valueColor)),
             Text('El $round', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: OkeyXColors.muted)),
           ]),
         ]),

@@ -14,6 +14,7 @@ import '../../core/game_audio.dart';
 import '../../widgets/cosmetic_fx.dart';
 import '../lobby/lobby_api.dart';
 import 'ad_service.dart';
+import '../cup/cup_screen.dart' show cupErrorText;
 import 'commerce_service.dart';
 import 'cosmetic_showcase.dart';
 import 'pass_road.dart';
@@ -27,6 +28,8 @@ class Phase4Screen extends StatefulWidget {
   final bool soundEnabled;
   /// Açılışta seçili sekme: 0 mağaza, 1 envanter, 2 VIP, 3 Okey Pass.
   final int initialTab;
+  /// Mağaza bu rafla açılır (gold, diamond, tickets...).
+  final String initialShelf;
   /// Tam ekran gösterimde geri düğmesi.
   final VoidCallback? onBack;
   /// Yalnız test: sahte Google Play servisi.
@@ -39,6 +42,7 @@ class Phase4Screen extends StatefulWidget {
     this.onWalletChanged,
     this.soundEnabled = true,
     this.initialTab = 0,
+    this.initialShelf = 'gold',
     this.onBack,
     this.commerce,
   });
@@ -51,13 +55,14 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
   late final CommerceService _commerce = widget.commerce ?? CommerceService();
   final AdService _ads = AdService();
   Map<String, dynamic> _hub = const {};
+  Map<String, dynamic> get _cup => _map(_hub['cup']);
   bool _loading = true;
   bool _busy = false;
   int _tab = 0;
   String _status = '';
   /// Tebrik ekranı bu açılışta bir kez kendiliğinden gelir.
   bool _celebrated = false;
-  String _shelf = 'gold';
+  late String _shelf = widget.initialShelf;
   String _otherCategory = '';
   int _cosmeticShown = 16;
 
@@ -285,6 +290,7 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
   static const _shelves = [
     ('gold', 'Altın'),
     ('diamond', 'Elmas'),
+    ('tickets', 'Biletler'),
     ('offers', 'Fırsatlar'),
     ('rack_tiles', 'Istaka ve taş'),
     ('cloth', 'Örtü'),
@@ -322,7 +328,7 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
         const SizedBox(height: 10),
         Expanded(
           child: switch (_shelf) {
-            'gold' || 'diamond' || 'offers' => _packs(),
+            'gold' || 'diamond' || 'tickets' || 'offers' => _packs(),
             'character' => _characters(),
             _ => _cosmetics(),
           },
@@ -359,11 +365,16 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
     final standard = products.where((p) => p['daily_offer'] != true && p['first_purchase'] != true).toList();
     bool isGold(Map<String, dynamic> p) => p['kind'] == 'consumable' && _int(p['coins']) > 0 && _int(p['diamonds']) == 0;
     bool isGem(Map<String, dynamic> p) => p['kind'] == 'consumable' && _int(p['coins']) == 0 && _int(p['diamonds']) > 0;
+    bool isTicket(Map<String, dynamic> p) => _int(p['cup_tickets']) > 0;
     final cards = <Widget>[
       if (_shelf == 'gold')
         for (final (i, p) in standard.where(isGold).indexed) _pack(p, art: i < 2 ? OkxAssets.coinsPile : i == 2 ? OkxAssets.chest : OkxAssets.chestOpen, amount: _amount(_int(p['coins'])), unit: 'altın'),
       if (_shelf == 'diamond')
         for (final p in standard.where(isGem)) _pack(p, art: OkxAssets.gemsPile, amount: _amount(_int(p['diamonds'])), unit: 'elmas'),
+      if (_shelf == 'tickets') ...[
+        for (final p in _list(_cup['packs']).map(_map)) _gemTicket(p),
+        for (final p in standard.where(isTicket)) _pack(p, art: 'assets/okx/road/ticket.webp', amount: '${_int(p['cup_tickets'])}', unit: 'kupa bileti'),
+      ],
       if (_shelf == 'offers') ...[
         for (final o in _list(_hub['offers']).map(_map))
           _pack(
@@ -373,10 +384,11 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
             note: 'Kalan ${_offerRemaining(_int(o['ends_at']))}',
             highlight: '${o['id']}' == 'welcome_72h',
           ),
-        for (final p in standard.where((p) => !isGold(p) && !isGem(p))) _pack(p, art: p['premium_pass'] == true ? 'assets/okx/road/pass_00.webp' : OkxAssets.chest),
+        for (final p in standard.where((p) => !isGold(p) && !isGem(p) && !isTicket(p))) _pack(p, art: p['premium_pass'] == true ? 'assets/okx/road/pass_00.webp' : OkxAssets.chest),
       ],
     ];
     final ads = _map(_hub['ads']);
+    final wallet = _map(_hub['wallet']);
     // Gerçek AdMob birimi tanımlanana kadar (test kimliğinde Google doğrulaması
     // gelmez, ödül verilemez) şerit gizli kalır.
     final showAds = ads['enabled'] == true && !AppConfig.admobRewardedId.contains('3940256099942544');
@@ -412,7 +424,13 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
             _link('Fiyatları yenile', _busy ? null : () => unawaited(_load())),
           ]),
         ),
-      _packsFooter(showAds ? ads : null),
+      if (_shelf == 'tickets')
+        Row(children: [
+          Expanded(child: Text('${_int(wallet['cup_tickets'])} biletin var. Bir bilet, Boğaz Kupası\'na bir giriş hakkıdır.', maxLines: 2, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Night.text))),
+          _link('Satın almaları geri yükle', _busy ? null : () => unawaited(_restorePurchases())),
+        ])
+      else
+        _packsFooter(showAds ? ads : null),
       const SizedBox(height: 8),
     ]);
   }
@@ -450,6 +468,37 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
       ]),
     );
   }
+
+  /// Elmasla alınan bilet; günlük sınırı sunucu tutar.
+  Widget _gemTicket(Map<String, dynamic> pack) {
+    final count = _int(pack['count']), cost = _int(pack['diamonds']);
+    final left = _int(_cup['gem_left']);
+    final enough = _int(_map(_hub['wallet'])['diamonds']) >= cost;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(9, 8, 9, 9),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(18),
+        gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF203E6E), Color(0xFF0C2146)]),
+        border: Border.all(color: const Color(0x24E7BE70)),
+      ),
+      child: Column(children: [
+        SizedBox(height: 17, child: FittedBox(fit: BoxFit.scaleDown, child: Text(left < count ? 'Bugünlük bitti' : 'Bugün $left hak', maxLines: 1, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: Night.goldText)))),
+        Expanded(child: Padding(padding: const EdgeInsets.symmetric(vertical: 2), child: Image.asset('assets/okx/road/ticket.webp', fit: BoxFit.contain))),
+        Text('$count', style: const TextStyle(fontFamily: OkeyXFonts.classicSerif, fontWeight: FontWeight.w700, fontSize: 21, height: 1.2, color: Night.goldText)),
+        const Text('kupa bileti', style: TextStyle(fontSize: 12.5, height: 1.2, fontWeight: FontWeight.w600, color: Night.muted)),
+        const SizedBox(height: 7),
+        SizedBox(width: double.infinity, child: NightButton(label: '$cost elmas', height: 38, onTap: _busy || left < count ? null : () => enough ? unawaited(_buyGemTicket('${pack['id']}', count)) : _toast('Elmasın yetmiyor.'))),
+      ]),
+    );
+  }
+
+  Future<void> _buyGemTicket(String id, int count) => _run(() async {
+        final out = await widget.api.cupBuyTickets(id);
+        _toast(out['ok'] == true ? '$count bilet hesabında.' : cupErrorText('${out['code']}'));
+        if (out['ok'] == true) unawaited(GameAudio.sfx('reward', enabled: widget.soundEnabled, volume: .84));
+        await _load();
+        widget.onWalletChanged?.call();
+      });
 
   /// Alt şerit: ödüllü reklam (açıksa) ve satın almaları geri yükleme.
   Widget _packsFooter(Map<String, dynamic>? ads) {
@@ -933,7 +982,7 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
 
   Future<void> _claimVip() => _run(() async {
         final out = await widget.api.claimVipDaily();
-        _toast(out['ok'] == true ? 'VIP günlük bonusu alındı.' : 'Bugünkü VIP bonusu zaten alındı.');
+        _toast(out['ok'] == true ? 'Günlük paketin hesabında: ${okxFormat(_int(out['coins']))} altın${_int(out['cup_tickets']) > 0 ? ', ${_int(out['cup_tickets'])} kupa bileti' : ''}.' : 'Bugünkü VIP bonusu zaten alındı.');
         if (out['ok'] == true) { unawaited(GameAudio.sfx('coin_count', enabled: widget.soundEnabled, volume: .84)); Future<void>.delayed(const Duration(milliseconds: 120), () => unawaited(GameAudio.sfx('reward', enabled: widget.soundEnabled, volume: .78))); }
         await _load(); widget.onWalletChanged?.call();
       });
@@ -973,6 +1022,7 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
     return [
       if (_int(r['coins']) > 0) '${passCoins(_int(r['coins']))} altın',
       if (_int(r['diamonds']) > 0) '${_int(r['diamonds'])} elmas',
+      if (_int(r['cup_tickets']) > 0) '${_int(r['cup_tickets'])} kupa bileti',
       if (items > 0) items == 1 ? 'yeni eşya (Envanter)' : '$items yeni eşya (Envanter)',
     ].join(', ');
   }
@@ -1062,6 +1112,7 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
   String _grantText(Map<String, dynamic> p) {
     final bits = <String>[];
     if (_int(p['coins']) > 0) bits.add('${_compact(_int(p['coins']))} altın');
+    if (_int(p['cup_tickets']) > 0) bits.add('${_int(p['cup_tickets'])} kupa bileti');
     if (_int(p['diamonds']) > 0) bits.add('${_int(p['diamonds'])} elmas');
     final vouchers = _map(p['slot_vouchers']);
     final voucherCount = vouchers.values.fold<int>(0, (sum, value) => sum + _int(value));

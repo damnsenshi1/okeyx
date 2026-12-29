@@ -15,6 +15,7 @@ void main() {
       onRanking: c('ranking'), onVip: c('vip'), onPass: c('pass'), onTasks: c('tasks'), onEvents: c('events'), onClub: c('club'),
       onPlay101: c('101'), onPlayKlasik: c('klasik'), onSlot: c('slot'), onScratch: c('scratch'), onVillage: c('village'), onPrivateTables: c('private'), onGameCenter: c('games'),
       onCreateRoom: c('create'), onFindRoom: c('find'), onHome: c('home'), onFriends: c('friends'), onMessages: c('messages'), onChat: c('chat'),
+      onCup: c('cup'), onSearch: c('search'), onInvite: c('invite'), onWheel: c('wheel'),
     );
   }
 
@@ -79,7 +80,10 @@ void main() {
     for (final l in ['Slot', 'Kazı', 'Eğlence', 'Oyun', 'Oda Kur', 'Oda Bul', 'Arkadaşlar', 'Mesaj', 'Market', 'Sıralama', 'VIP', 'Görevler', 'Etkinlik', 'Kulüp', 'FurkanKaya', 'Bildirimler', 'Ayarlar', 'Hediye', '101 odası açıldı']) {
       await tapLabel(l);
     }
-    for (final c in ['101', 'klasik', 'slot', 'scratch', 'village', 'games', 'create', 'find', 'friends', 'messages', 'store', 'ranking', 'vip', 'tasks', 'events', 'club', 'profile', 'bell', 'settings', 'gift', 'chat']) {
+    for (final t in ['Boğaz Kupası', 'Çark']) {
+      await tester.tap(find.byTooltip(t));
+    }
+    for (final c in ['101', 'klasik', 'slot', 'scratch', 'village', 'games', 'create', 'find', 'friends', 'messages', 'store', 'ranking', 'vip', 'tasks', 'events', 'club', 'profile', 'bell', 'settings', 'gift', 'chat', 'cup', 'wheel']) {
       expect(calls, contains(c), reason: c);
     }
   });
