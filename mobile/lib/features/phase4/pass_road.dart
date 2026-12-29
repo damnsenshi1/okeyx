@@ -26,9 +26,24 @@ String passCoins(int n) => n >= 1000000 ? vipAmount(n) : n >= 1000 && n % 1000 =
 String passRewardText(Map<String, dynamic> r) {
   if (r['item'] != null) return '${r['item_name'] ?? ''}'.replaceFirst(RegExp(r' (Çerçeve|Örtü|Istaka|Taşlar|Taşları)$'), '');
   if (_int(r['diamonds']) > 0) return '${_int(r['diamonds'])} elmas';
-  if (_int(r['tickets']) > 0) return '${_int(r['tickets'])} bilet';
   return passCoins(_int(r['coins']));
 }
+
+/// Kozmetik türünün oyuncunun anlayacağı kısa adı.
+String rewardKind(String category) => switch (category) {
+      'frame' => 'Çerçeve',
+      'cloth' => 'Masa örtüsü',
+      'tiles' => 'Taş takımı',
+      'rack' => 'Istaka',
+      'avatar' => 'Karakter',
+      'title' => 'Unvan',
+      'badge' => 'Rozet',
+      'emoji_pack' => 'Çıkartma',
+      'chat_fx' => 'Sohbet balonu',
+      'victory_fx' => 'Zafer efekti',
+      'spawn_fx' => 'Giriş efekti',
+      _ => 'Eşya',
+    };
 
 String passTimeLeft(int seconds) {
   final days = seconds ~/ 86400;
@@ -93,7 +108,6 @@ class PassRewardArt extends StatelessWidget {
     }
     final coins = _int(reward['coins']), gems = _int(reward['diamonds']);
     if (gems > 0) return img('assets/okx/road/gem_${gems >= 20 ? 2 : 1}.webp');
-    if (_int(reward['tickets']) > 0) return img('assets/okx/road/ticket.webp');
     return img('assets/okx/road/coins_${coins >= 600000 ? 3 : coins >= 200000 ? 2 : 1}.webp');
   }
 }
@@ -463,7 +477,7 @@ class _PassOfferState extends State<PassOffer> with SingleTickerProviderStateMix
     Widget total(Widget art, String text) => Expanded(
           child: Container(
             height: 82,
-            margin: const EdgeInsets.only(right: 7),
+            margin: const EdgeInsets.only(right: 5),
             padding: const EdgeInsets.fromLTRB(4, 5, 4, 5),
             decoration: BoxDecoration(color: const Color(0xD93A0A12), borderRadius: BorderRadius.circular(12), border: Border.all(color: const Color(0x8CE7BE70))),
             child: Column(children: [Expanded(child: Center(child: art)), FittedBox(child: Text(text, style: const TextStyle(fontSize: 13, height: 1.25, fontWeight: FontWeight.w900, color: Night.text)))]),
@@ -480,9 +494,9 @@ class _PassOfferState extends State<PassOffer> with SingleTickerProviderStateMix
             Text(open ? 'Pass bu sezon için açık. Oynadıkça üst sıradaki ödüller senin.' : reached > 1 ? 'Şimdi açarsan geçtiğin $reached seviyenin Pass ödüllerini hemen alırsın.' : 'Oynadıkça ilerlersin, her seviyede bir Pass ödülü alırsın.', style: const TextStyle(fontSize: 15, height: 1.35, fontWeight: FontWeight.w700, color: Night.text)),
             const SizedBox(height: 9),
             Row(children: [
-              total(const PassRewardArt(reward: {'coins': 1000000}, size: 50), '${passCoins(coins)} altın'),
+              total(const PassRewardArt(reward: {'coins': 1000000}, size: 50), passCoins(coins)),
               total(const PassRewardArt(reward: {'diamonds': 40}, size: 50), '$gems elmas'),
-              for (final r in items) total(PassRewardArt(reward: r, size: 46), passRewardText(r)),
+              for (final r in items) total(PassRewardArt(reward: r, size: 42), rewardKind('${r['item_category']}')),
             ]),
             const SizedBox(height: 9),
             Wrap(spacing: 16, runSpacing: 3, children: [

@@ -118,7 +118,7 @@ void main() {
       // Pass kapalıyken üst sıradaki ödül tanıtımı açar.
       await tester.tap(find.text("Pass'ı aç"));
       await settle(tester);
-      expect(find.text('10 milyon altın'), findsOneWidget);
+      expect(find.text('10 milyon'), findsOneWidget);
       expect(find.text('200 elmas'), findsOneWidget);
       await shot('tanitim');
       await tester.tap(find.text("Pass'ı aç, ₺99,90"));
@@ -135,7 +135,7 @@ void main() {
       expect(api.calls, ['hepsi']);
       await toastGone();
       await shot('acik');
-      await tester.tap(find.text('350 bin'));
+      await tester.tap(find.text('400 bin'));
       await settle(tester);
       expect(api.calls.last, '11P');
       await toastGone();

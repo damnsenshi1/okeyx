@@ -973,7 +973,6 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
     return [
       if (_int(r['coins']) > 0) '${passCoins(_int(r['coins']))} altın',
       if (_int(r['diamonds']) > 0) '${_int(r['diamonds'])} elmas',
-      if (_int(r['tickets']) > 0) '${_int(r['tickets'])} bilet',
       if (items > 0) items == 1 ? 'yeni eşya (Envanter)' : '$items yeni eşya (Envanter)',
     ].join(', ');
   }
@@ -1064,7 +1063,6 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
     final bits = <String>[];
     if (_int(p['coins']) > 0) bits.add('${_compact(_int(p['coins']))} altın');
     if (_int(p['diamonds']) > 0) bits.add('${_int(p['diamonds'])} elmas');
-    if (_int(p['tickets']) > 0) bits.add('${_int(p['tickets'])} bilet');
     final vouchers = _map(p['slot_vouchers']);
     final voucherCount = vouchers.values.fold<int>(0, (sum, value) => sum + _int(value));
     if (voucherCount > 0) bits.add('$voucherCount Oyun Bileti');

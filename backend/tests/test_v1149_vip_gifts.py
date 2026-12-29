@@ -34,7 +34,7 @@ def test_skipped_levels_are_all_paid_once(tmp_path):
     assert view['level'] == 5 and view['gifts_waiting'] == [1, 2, 3, 4, 5] and len(view['ladder']) == 30
     assert view['ladder'][4]['item_name'] == 'Kristal Saray'
     out = svc.claim_vip_gifts('p1')
-    assert out['ok'] and out['levels'] == [1, 2, 3, 4, 5] and out['items'] == ['frame_crystal']
+    assert out['ok'] and out['levels'] == [1, 2, 3, 4, 5] and out['items'] == ['frame_gold', 'rack_walnut', 'cloth_antrasit_izgara', 'avatar_kahveci', 'frame_crystal']
     assert out['coins'] == 10_250_000 and out['diamonds'] == 205
     assert a['chips'] == chips + 40_000_000 + 10_250_000 and a['diamonds'] == gems + 205 and 'frame_crystal' in a['inventory']
     assert svc.claim_vip_gifts('p1')['code'] == 'already_claimed'
@@ -46,7 +46,21 @@ def test_owned_item_is_replaced_with_its_price(tmp_path):
     svc._ensure_account('p1')['inventory'].append('frame_crystal')
     svc.grant_verified_purchase('p1', 'okeyx.gold.3000000', 'r1', 100_000)
     out = svc.claim_vip_gifts('p1')
-    assert out['items'] == [] and out['diamonds'] == 205 + 70
+    assert len(out['items']) == 4 and out['diamonds'] == 205 + 70
+
+
+def test_every_level_has_its_own_item_and_old_claims_are_completed(tmp_path):
+    from app.services.phase4_service import VIP_ITEM_GIFTS
+    _, svc = _svc(tmp_path)
+    a = svc._ensure_account('p1')
+    ladder = svc.hub('p1')['vip']['ladder']
+    assert len({r['item'] for r in ladder}) == 30 and all(r['item_name'] for r in ladder)
+    a['inventory'].append('rack_walnut')                       # 32.000 altınlık ürün zaten var
+    a['vip'].update(lifetime_spend_minor=30_000, gifts={'1': {'coins': 1, 'diamonds': 1}, '2': {'coins': 1, 'diamonds': 1}})
+    chips = a['chips']
+    svc.hub('p1'); svc.hub('p1')
+    assert VIP_ITEM_GIFTS[1] in a['inventory'] and a['chips'] == chips + 32_000
+    assert a['vip']['gifts']['1']['item'] == 'frame_gold'
 
 
 def test_refund_takes_the_gift_back(tmp_path):

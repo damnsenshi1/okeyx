@@ -39,14 +39,15 @@ def test_every_month_has_real_rewards_at_every_level(env):
     for month in range(1, 13):
         free, premium = svc._pass_rewards(f'2027-{month:02d}')
         assert set(free) == set(premium) == {str(n) for n in range(1, 31)}
-        for lane, coins, gems, items in ((free, 1_000_000, 30, 1), (premium, 10_000_000, 200, 4)):
-            assert all(any(r.get(k) for k in ('coins', 'diamonds', 'tickets', 'item')) for r in lane.values())
+        for lane, coins, gems, items in ((free, 1_280_000, 30, 2), (premium, 10_000_000, 200, 6)):
+            assert all(any(r.get(k) for k in ('coins', 'diamonds', 'item')) for r in lane.values())
             assert sum(r.get('coins', 0) for r in lane.values()) == coins
             assert sum(r.get('diamonds', 0) for r in lane.values()) == gems
             got = [r['item'] for r in lane.values() if r.get('item')]
             assert len(got) == items and all(i in known and not known[i].get('default') and not known[i].get('store_hidden') for i in got)
-        kit = tuple(r['item'] for r in premium.values() if r.get('item'))
+        kit = tuple(premium[n]['item'] for n in ('7', '14', '21', '30'))
         assert [known[i]['category'] for i in kit] == ['frame', 'cloth', 'tiles', 'rack']
+        assert not set(kit) & set(mod.VIP_ITEM_GIFTS.values())
         seen.add(kit)
     assert len(seen) == 12
 
@@ -62,8 +63,8 @@ def test_pass_bought_late_opens_passed_levels(env):
     assert svc.hub('p1')['pass']['waiting'] == 14
     assert a['elite_member']['until'] == pass_season(at(2027, 1, 10))['ends_at']
     out = svc.claim_pass_all('p1')
-    assert out['ok'] and out['count'] == 14 and out['items'] == ['frame_buz']
-    assert out['coins'] == 120_000 + 750_000 and out['diamonds'] == 3 + 25 and out['tickets'] == 1
+    assert out['ok'] and out['count'] == 14 and out['items'] == ['victory_kupa', 'frame_buz']
+    assert out['coins'] == 150_000 + 650_000 and out['diamonds'] == 3 + 25 and out['tickets'] == 0
     assert svc.claim_pass_all('p1')['code'] == 'already_claimed'
     assert svc.claim_pass_level('p1', 1, True)['code'] == 'already_claimed'
 
@@ -77,7 +78,7 @@ def test_new_month_pays_forgotten_rewards_and_pass_is_sold_again(env):
     clock['now'] = at(2027, 2, 3)
     view = svc.hub('p1')['pass']
     assert view['season_id'] == '2027-02' and view['level'] == 1 and not view['premium'] and view['points'] == 0
-    assert a['chips'] == chips + 120_000 + 750_000 and 'frame_buz' in a['inventory']
+    assert a['chips'] == chips + 150_000 + 650_000 and 'frame_buz' in a['inventory']
     assert any(n['title'] == 'Okey Pass sezonu bitti' for n in a.get('notifications', []))
     assert svc.grant_verified_purchase('p1', 'okeyx.pass.s1', 'subat', 9_990)['ok']
     assert svc.hub('p1')['pass']['premium'] and a['vip']['lifetime_spend_minor'] == 19_980
@@ -107,7 +108,7 @@ def test_refund_takes_back_pass_rewards(env):
     svc.refund_purchase('test', 'r1')
     view = svc.hub('p1')['pass']
     assert not view['premium'] and view['claimed_premium'] == [] and 'frame_buz' not in a['inventory']
-    assert a['chips'] == chips + 100_000 and a['diamonds'] == gems + 3 and a['elite_member']['until'] <= clock['now']
+    assert a['chips'] == chips + 130_000 and a['diamonds'] == gems + 3 and a['elite_member']['until'] <= clock['now']
     # Ay değiştikten sonra gelen iade de o ayın ödüllerini geri alır.
     svc.grant_verified_purchase('p1', 'okeyx.pass.s1', 'r2', 9_990)
     svc.claim_pass_all('p1')
@@ -115,7 +116,7 @@ def test_refund_takes_back_pass_rewards(env):
     svc.hub('p1')
     before = a['chips']
     svc.refund_purchase('test', 'r2')
-    assert a['chips'] == before - 750_000
+    assert a['chips'] == before - 650_000
 
 
 def test_opening_season_progress_is_not_lost(env):
@@ -123,6 +124,19 @@ def test_opening_season_progress_is_not_lost(env):
     a = svc._ensure_account('p1')
     a['okey_pass'] = {'season_id': '2026-S1', 'points': 0, 'premium': False, 'claimed_free': [1], 'claimed_premium': [], 'task_claims': [], 'baseline': {'games': 0, 'wins': 0, 'rounds': 0}}
     a['stats']['games'] = 30                      # 2400 puan: 5. seviye
-    chips, tickets = a['chips'], a['tickets']
+    chips = a['chips']
     assert svc.hub('p1')['pass']['season_id'] == '2027-01'
-    assert a['chips'] == chips + 6_000 and a['tickets'] == tickets + 1
+    assert a['chips'] == chips + 26_000
+
+
+def test_players_of_1149_get_what_replaced_the_ticket(env):
+    store, svc, _ = env
+    a = svc._ensure_account('p1')
+    svc.grant_verified_purchase('p1', 'okeyx.pass.s1', 'r1', 9_990)
+    p = a['okey_pass']
+    p.pop('rewards_v')
+    p.update(points=1500, claimed_free=[1, 2, 3], claimed_premium=[1, 2, 3, 4], premium_paid={'4': {'coins': 200_000}})
+    chips = a['chips']
+    svc.hub('p1'); svc.hub('p1')
+    assert a['chips'] == chips + 30_000 and a['inventory'].count('victory_kupa') == 1
+    assert p['premium_paid']['4'] == {'coins': 200_000, 'diamonds': 0, 'item': 'victory_kupa'}

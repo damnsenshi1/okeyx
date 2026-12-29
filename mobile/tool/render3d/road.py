@@ -1,5 +1,5 @@
-"""VIP ve Okey Pass ödül yolunun 3D parçaları: kürsüler, altın yığınları, elmas,
-bilet, kilit ve dönen Okey Pass taşı. Çıktı: assets/okx/road/*.webp
+"""VIP ve Okey Pass ödül yolunun 3D parçaları: kürsüler, altın yığınları, elmas
+ve dönen Okey Pass taşı. Çıktı: assets/okx/road/*.webp
 Çalıştırma: python road.py [parça ...]  (pip install bpy pillow)"""
 import math, os, random, sys, bpy
 from PIL import Image
@@ -140,24 +140,6 @@ def gems(name, many):
     save(name)
 
 
-def ticket():
-    reset((256, 256), S)
-    studio()
-    red, g = mat('T', (.62, .03, .05), 0, .3, coat=.8), gold('TG', .2)
-    for k, (dx, rz, y) in enumerate(((-.10, 14, .12), (.08, -8, -.06))):
-        bpy.ops.object.empty_add(location=(dx, y, .55)); e = bpy.context.object
-        for sx, sz, d, m in ((1.36, .78, .05, g), (1.26, .68, .07, red)):
-            bpy.ops.mesh.primitive_cube_add(size=1); o = bpy.context.object
-            o.scale = (sx, d, sz); bpy.ops.object.transform_apply(scale=True); bevel(o, .02, 2); o.data.materials.append(m); o.parent = e
-        st = star_mesh('ts', .24, .1, .05); st.rotation_euler = (math.radians(90), 0, 0); st.location = (0, -.03, 0); st.data.materials.append(g); st.parent = e
-        for sx in (-.47, .47):
-            for i in range(5):
-                bpy.ops.mesh.primitive_uv_sphere_add(radius=.028, location=(sx, -.04, -.26 + i * .13)); o = bpy.context.object; o.data.materials.append(g); smooth(o); o.parent = e
-        e.rotation_euler = (math.radians(-10), math.radians(rz), math.radians(-10))
-    camera((0, -6, 1.2), (0, 0, .55), 50, ortho=1.75)
-    save('ticket')
-
-
 def pass_tile():
     """Fildişi okey taşı, altın çerçeve, önde yakut yıldız: 24 karede tam tur."""
     reset((500, 580), S)
@@ -190,7 +172,6 @@ PARTS = {
     'plinth': lambda: [plinth(k) for k in ('pass', 'free', 'off')],
     'coins': lambda: [coins('coins_1', [(-.12, 0, 3)]), coins('coins_2', [(-.36, .05, 5), (.32, .12, 3)]), coins('coins_3', [(-.42, .02, 5), (.05, .30, 9), (.50, .08, 6)])],
     'gems': lambda: [gems('gem_1', False), gems('gem_2', True)],
-    'ticket': lambda: ticket(),
     'pass': lambda: pass_tile(),
 }
 for part in sys.argv[1:] or PARTS:

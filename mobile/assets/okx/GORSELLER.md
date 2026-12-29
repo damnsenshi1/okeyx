@@ -60,4 +60,4 @@ planı, Eğlence Köyü ana sahnesi.
 
 `vip/` altında: `bronze, silver, gold, platinum, diamond, legend` (rakamsız arma, 520×602; seviye numarasını uygulama yazar) ve `salon.webp` (arka plan).
 
-`road/`: VIP ve Pass yolunun 3D parçaları, `tool/render3d/road.py` ile üretilir (kürsü, altın, elmas, bilet, 24 karelik dönen Pass taşı).
+`road/`: VIP ve Pass yolunun 3D parçaları, `tool/render3d/road.py` ile üretilir (kürsü, altın, elmas, 24 karelik dönen Pass taşı).
