@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from copy import deepcopy
+from datetime import datetime, timedelta, timezone
 import re
 import hashlib
 import secrets
@@ -112,18 +113,9 @@ def _effective_price(item:dict)->int:
     return int(round(price*(100-d)/100)) if d else price
 
 def _billing_products_view(cfg:dict)->list[dict]:
-    """Expose the monthly Elite product with its correct Play subscription SKU.
-
-    Keep a previously configured one-time Elite SKU out of the sale catalog while
-    retaining it internally for validation of already-owned historical receipts.
-    """
-    products=[deepcopy(x) for x in cfg.get("billing_products",[]) if x.get("sku")!="okeyx.elite.month" and x.get("enabled",True)]
-    subscription=next((x for x in DEFAULT_PHASE4_CONFIG["billing_products"] if x.get("sku")=="okeyx.elite.monthly"),None)
-    if subscription and not any(x.get("sku")==subscription["sku"] for x in products):
-        products.append(deepcopy(subscription))
-    for product in products:
-        if product.get("sku")=="okeyx.elite.monthly":
-            product["kind"]="subscription"
+    """Satıştaki ürünler. ELITE 29.12.2026'da sahibin kararıyla kaldırıldı: iki
+    ELITE ürünü de satılmaz, yalnız eski fişlerin doğrulaması için kayıtta durur."""
+    products=[deepcopy(x) for x in cfg.get("billing_products",[]) if not str(x.get("sku","")).startswith("okeyx.elite.") and x.get("enabled",True)]
     if not bool((cfg.get("chance_controls") or {}).get("purchasable_tickets",False)):
         for product in products:
             product["slot_vouchers"]={}
@@ -196,6 +188,72 @@ STORE_PACK_2026_12 = [
 ]
 
 
+# Okey Pass (sahip kararı 29.12.2026): her ay yeni sezon, 30 seviye, iki sıra ödül.
+# Toplam: ücretsiz 1 milyon altın + 30 elmas + 1 kozmetik; Pass 10 milyon altın +
+# 200 elmas + 4 kozmetik. "@x" o ayın kozmetiğidir.
+def _pass_lane(coins: dict[int, int], gems: dict[int, int], items: dict[int, str], tickets: tuple[int, ...] = ()) -> dict[str, dict[str, Any]]:
+    out: dict[str, dict[str, Any]] = {}
+    for level in range(1, 31):
+        row: dict[str, Any] = {}
+        if level in coins: row["coins"] = coins[level] * 1000
+        if level in gems: row["diamonds"] = gems[level]
+        if level in tickets: row["tickets"] = 1
+        if level in items: row["item"] = items[level]
+        out[str(level)] = row
+    return out
+
+
+_PASS_FREE = _pass_lane(
+    dict(zip((1, 2, 4, 6, 7, 9, 11, 12, 14, 16, 17, 19, 21, 22, 24, 26, 27, 29), (20, 20, 25, 25, 30, 30, 40, 40, 50, 50, 60, 60, 70, 70, 80, 90, 110, 130))),
+    {5: 3, 10: 5, 15: 5, 20: 7, 25: 10}, {30: "@free"}, (3, 8, 13, 18, 23, 28))
+_PASS_PREMIUM = _pass_lane(
+    dict(zip((1, 2, 4, 5, 8, 9, 11, 12, 15, 16, 18, 19, 22, 23, 25, 26, 28), (150, 150, 200, 250, 250, 300, 350, 400, 450, 500, 550, 600, 700, 850, 1000, 1300, 2000))),
+    {3: 10, 6: 15, 10: 20, 13: 15, 17: 20, 20: 30, 24: 25, 27: 25, 29: 40},
+    {7: "@frame", 14: "@cloth", 21: "@tiles", 30: "@rack"})
+_PASS_LEGACY = {  # 2026-S1: açılış sezonunun oynanmış seviyeleri bu tablodan ödenir
+    "free_rewards": {
+        "1": {"coins": 2_500}, "3": {"tickets": 1}, "5": {"coins": 6_000}, "8": {"coins": 5000},
+        "10": {"diamonds": 8}, "15": {"coins": 12_000}, "20": {"tickets": 2}, "25": {"diamonds": 15}, "30": {"item": "tiles_marble"},
+    },
+    "premium_rewards": {
+        "1": {"diamonds": 5}, "2": {"coins": 5_000}, "4": {"item": "avatar_fox"}, "6": {"diamonds": 8},
+        "10": {"item": "rack_obsidian"}, "12": {"coins": 15_000}, "18": {"diamonds": 15}, "22": {"item": "cloth_bosphorus"},
+        "26": {"tickets": 5}, "30": {"item": "rack_neon", "diamonds": 30},
+    },
+}
+# Her ayın kozmetikleri: (çerçeve, örtü, taş, ıstaka, ücretsiz yolun son ödülü)
+_PASS_SETS = (
+    ("frame_buz", "cloth_ice", "tiles_ice", "rack_ice", "tiles_marble"),
+    ("frame_sakura", "cloth_sakura", "tiles_sakura", "rack_sakura", "cloth_kadife_kirmizi"),
+    ("frame_tulip", "cloth_osmanli_bordo", "tiles_sedef", "rack_mese", "rack_cherry"),
+    ("frame_emerald", "cloth_zumrut_kadife", "tiles_zumrut_mermer", "rack_zumrut_kadife", "cloth_kadife_yesil"),
+    ("frame_cini", "cloth_turkuaz_cini", "tiles_jade", "rack_emerald", "tiles_lavender"),
+    ("frame_ocean", "cloth_ocean", "tiles_bosphorus", "rack_ocean", "cloth_kadife_lacivert"),
+    ("frame_alev", "cloth_ember", "tiles_ember", "rack_ember", "cloth_desert"),
+    ("frame_galaxy", "cloth_yildizli_gece", "tiles_midnight", "rack_bosphorus", "frame_mint"),
+    ("frame_wings", "cloth_sunset", "tiles_rosegold", "rack_gumus", "tiles_ceviz"),
+    ("frame_crescent", "cloth_bosphorus", "tiles_carbon", "rack_marble", "rack_mese"),
+    ("frame_lightning", "cloth_neon", "tiles_neon", "rack_neon", "cloth_kadife_mor"),
+    ("frame_dragon", "cloth_wine", "tiles_obsidyen_altin", "rack_ejder", "frame_nazar"),
+)
+_MONTHS = ("Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık")
+
+
+def pass_season(now: int | None = None) -> dict[str, Any]:
+    """Türkiye saatine göre bu ayın sezonu. İlk sezon Ocak 2027'dir: yayına
+    Aralık'ın son günlerinde alındığından iki günlük sezon açılmaz."""
+    local = datetime.fromtimestamp(int(now or _now()), timezone(timedelta(hours=3)))
+    year, month = max((local.year, local.month), (2027, 1))
+    end = datetime(year + month // 12, month % 12 + 1, 1, tzinfo=timezone(timedelta(hours=3)))
+    names = dict(zip(("@frame", "@cloth", "@tiles", "@rack", "@free"), _PASS_SETS[(month - 1 + (year - 2027)) % 12]))
+    return {"season_id": f"{year}-{month:02d}", "title": f"{_MONTHS[month - 1]} Sezonu", "ends_at": int(end.timestamp()), "items": names}
+
+
+def _pass_items_of(season_id: str) -> dict[str, str]:
+    year, month = (int(x) for x in season_id.split("-"))
+    return pass_season(int(datetime(year, month, 15, tzinfo=timezone.utc).timestamp()))["items"]
+
+
 DEFAULT_PHASE4_CONFIG: dict[str, Any] = {
     "version": 1,
     "economy_test_mode": True,
@@ -260,7 +318,7 @@ DEFAULT_PHASE4_CONFIG: dict[str, Any] = {
         {"sku":"okeyx.daily.1m","kind":"consumable","title":"Günlük Mega • 1M","coins":1000000,"diamonds":20,"slot_vouchers":{},"price_hint":"₺49,99","first_purchase":False,"daily_offer":True},
         {"sku":"okeyx.elite.monthly","kind":"subscription","title":"ELITE Üyelik • 30 Gün","coins":0,"diamonds":0,"slot_vouchers":{},"elite_days":30,"price_hint":"₺129,90","value_label":"ELITE","first_purchase":False},
         {"sku":"okeyx.elite.month","kind":"consumable","title":"ELITE 30 Gün (eski fiş)","coins":0,"diamonds":0,"slot_vouchers":{},"elite_days":30,"price_hint":"₺99,90","enabled":False,"first_purchase":False},
-        {"sku":"okeyx.pass.s1","kind":"non_consumable","title":"Okey Pass Premium","coins":0,"diamonds":0,"slot_vouchers":{},"premium_pass":True,"price_hint":"₺99,90","first_purchase":False},
+        {"sku":"okeyx.pass.s1","kind":"consumable","title":"Okey Pass • Bu Sezon","coins":0,"diamonds":0,"slot_vouchers":{},"premium_pass":True,"price_hint":"₺99,90","first_purchase":False},
         {"sku":"okeyx.cosmetic.obsidian","kind":"non_consumable","title":"Obsidyen Kozmetik Seti","coins":0,"diamonds":0,"slot_vouchers":{},"price_hint":"₺79,90","inventory":["rack_obsidian","tiles_obsidian","cloth_obsidian"],"first_purchase":False},
         {"sku":"okeyx.cosmetic.royal","kind":"non_consumable","title":"Kraliyet Kozmetik Seti","coins":0,"diamonds":0,"slot_vouchers":{},"price_hint":"₺129,90","inventory":["rack_royal","tiles_royal","cloth_royal","frame_royal"],"first_purchase":False},
     ],
@@ -431,20 +489,14 @@ DEFAULT_PHASE4_CONFIG: dict[str, Any] = {
         {"id": "chat_fx_royal", "category": "chat_fx", "name": "Kraliyet", "currency": "coins", "price": 0, "rarity": "legendary", "min_vip": 20},
     ],
     "pass": {
-        "season_id": "2026-S1",
-        "title": "Okey Pass • Açılış Sezonu",
+        # Sezon takvim ayıdır (Türkiye saati); kimliği, adı ve kozmetikleri pass_season() verir.
+        "season_id": "monthly",
+        "title": "Okey Pass",
         "duration_days": 30,
         "level_points": 500,
         "max_level": 30,
-        "free_rewards": {
-            "1": {"coins": 2_500}, "3": {"tickets": 1}, "5": {"coins": 6_000}, "8": {"coins": 5000},
-            "10": {"diamonds": 8}, "15": {"coins": 12_000}, "20": {"tickets": 2}, "25": {"diamonds": 15}, "30": {"item": "tiles_marble"},
-        },
-        "premium_rewards": {
-            "1": {"diamonds": 5}, "2": {"coins": 5_000}, "4": {"item": "avatar_fox"}, "6": {"diamonds": 8},
-            "10": {"item": "rack_obsidian"}, "12": {"coins": 15_000}, "18": {"diamonds": 15}, "22": {"item": "cloth_bosphorus"},
-            "26": {"tickets": 5}, "30": {"item": "rack_neon", "diamonds": 30},
-        },
+        "free_rewards": _PASS_FREE,
+        "premium_rewards": _PASS_PREMIUM,
         "tasks": [
             {"id": "pass_play_3", "title": "3 oyun oyna", "metric": "games", "target": 3, "points": 220},
             {"id": "pass_win_2", "title": "2 oyun kazan", "metric": "wins", "target": 2, "points": 260},
@@ -689,6 +741,15 @@ class Phase4Service:
             cfg["elite"]=deepcopy(DEFAULT_PHASE4_CONFIG["elite"])
             cfg["elite_schema_version"]=1
             cfg["version"]=int(cfg.get("version",1))+1
+        if int(cfg.get("pass_monthly_version", 0)) < 1:
+            # Aylık Okey Pass: ödül tabloları yenilenir, ürün her sezon yeniden alınabilir.
+            cfg["pass"]=deepcopy(DEFAULT_PHASE4_CONFIG["pass"])
+            for x in cfg.get("billing_products",[]):
+                if isinstance(x,dict) and x.get("sku")=="okeyx.pass.s1":
+                    x["kind"]="consumable"
+                    x["title"]=next(y["title"] for y in DEFAULT_PHASE4_CONFIG["billing_products"] if y["sku"]=="okeyx.pass.s1")
+            cfg["pass_monthly_version"]=1
+            cfg["version"]=int(cfg.get("version",1))+1
         root.setdefault("receipts", {})
         root.setdefault("refund_events", [])
         root.setdefault("rng_events", [])
@@ -737,7 +798,7 @@ class Phase4Service:
         a.setdefault("equipped", {})
         a.setdefault("vip", {"level": 0, "lifetime_spend_minor": 0, "claimed_daily": None, "claimed_levels": []})
         a.setdefault("okey_pass", {
-            "season_id": self._global()["config"]["pass"]["season_id"], "points": 0, "premium": False,
+            "season_id": pass_season()["season_id"], "points": 0, "premium": False,
             "claimed_free": [], "claimed_premium": [], "task_claims": [], "baseline": {
                 "games": 0,
                 "wins": 0,
@@ -757,7 +818,7 @@ class Phase4Service:
         for item in self._global()["config"].get("cosmetics", []):
             if item.get("standard_entitlement") and item["id"] not in a["inventory"]:
                 a["inventory"].append(item["id"])
-        self._sync_pass(a)
+        self._sync_pass(a, player_id)
         self._recompute_vip(a)
         return a
 
@@ -858,34 +919,134 @@ class Phase4Service:
             "extra_tasks": level // max(1, int(self._global()["config"]["vip"].get("extra_task_every_levels", 25))),
         }
 
-    def _sync_pass(self, a: dict[str, Any]) -> None:
-        cfg = self._global()["config"]["pass"]
+    def _sync_pass(self, a: dict[str, Any], player_id: str) -> None:
+        season = pass_season()
         p = a.setdefault("okey_pass", {})
-        if p.get("season_id") != cfg["season_id"]:
+        if p.get("season_id") != season["season_id"]:
+            if p.get("season_id"):
+                self._close_pass_season(a, player_id, p)
+            # Önceden ödenmiş sezon; oyuncu o ay hiç girmediyse döndüğü sezona sayılır.
+            ahead = bool(p.get("premium_next")) and str(p["premium_next"]) <= season["season_id"]
+            previous = {"season_id": p.get("season_id"), "paid": p.get("premium_paid") or {}} if p.get("premium") else None
             p.clear()
-            p.update({"season_id": cfg["season_id"], "points": 0, "premium": False, "claimed_free": [], "claimed_premium": [], "task_claims": [], "baseline": {
+            p.update({"season_id": season["season_id"], "points": 0, "premium": ahead, "claimed_free": [], "claimed_premium": [], "task_claims": [], "baseline": {
                 "games": int(a["stats"].get("games", 0)), "wins": int(a["stats"].get("wins", 0)), "rounds": int(a["stats"].get("rounds", 0)),
             }})
+            if previous:
+                p["previous"] = previous
+            if ahead:
+                self._extend_pass_perks(a, season["ends_at"])
         base = p.setdefault("baseline", {"games": 0, "wins": 0, "rounds": 0})
+        self._count_pass_points(a, p, base)
+
+    @staticmethod
+    def _count_pass_points(a: dict[str, Any], p: dict[str, Any], base: dict[str, Any]) -> None:
         stats = a.get("stats", {})
         auto_points = max(0, int(stats.get("games", 0)) - int(base.get("games", 0))) * 80
         auto_points += max(0, int(stats.get("wins", 0)) - int(base.get("wins", 0))) * 70
         auto_points += max(0, int(stats.get("rounds", 0)) - int(base.get("rounds", 0))) * 10
         p["points"] = max(int(p.get("points", 0)), auto_points)
 
-    def _pass_view(self, a: dict[str, Any]) -> dict[str, Any]:
-        self._sync_pass(a)
+    @staticmethod
+    def _extend_pass_perks(a: dict[str, Any], until: int) -> None:
+        """Pass ayrıcalıkları (%25 XP, reklamsız maç arası, hızlı çiftlik, evcil hayvan
+        ödülü) eski ELITE haklarıyla aynı yerde uygulanır; sezon sonuna kadar açıktır."""
+        em = a.setdefault("elite_member", {"until": 0, "since": _now(), "months": 0})
+        em["until"] = max(int(em.get("until", 0) or 0), int(until))
+
+    def _pass_rewards(self, season_id: str) -> tuple[dict[str, Any], dict[str, Any]]:
+        """Sezonun iki ödül sırası; "@frame" gibi yer tutucular o ayın ürününe çevrilir."""
+        if season_id == "2026-S1":
+            return _PASS_LEGACY["free_rewards"], _PASS_LEGACY["premium_rewards"]
+        cfg = self._global()["config"]["pass"]
+        items = _pass_items_of(season_id)
+        lanes = []
+        for key in ("free_rewards", "premium_rewards"):
+            lane = {}
+            for level, reward in (cfg.get(key) or {}).items():
+                row = dict(reward)
+                item = items.get(str(row.get("item")), row.get("item"))
+                if item:
+                    row["item"] = item
+                    cosmetic = self._cosmetic(item) or {}
+                    row["item_name"], row["item_category"] = str(cosmetic.get("name") or ""), str(cosmetic.get("category") or "")
+                lane[level] = row
+            lanes.append(lane)
+        return lanes[0], lanes[1]
+
+    def _pass_level(self, p: dict[str, Any]) -> int:
+        cfg = self._global()["config"]["pass"]
+        return min(int(cfg["max_level"]), int(p.get("points", 0)) // max(1, int(cfg["level_points"])) + 1)
+
+    def _pay_pass(self, a: dict[str, Any], p: dict[str, Any], level: int, premium: bool, reward: dict[str, Any]) -> dict[str, Any]:
+        """Bir seviye ödülünü verir. Kozmetik zaten varsa mağaza fiyatı ödenir."""
+        paid = {k: int(reward.get(k, 0)) for k in ("coins", "diamonds", "tickets")}
+        item = reward.get("item")
+        if item and item in a["inventory"]:
+            cosmetic = self._cosmetic(item) or {}
+            paid["diamonds" if cosmetic.get("currency") == "diamonds" else "coins"] += int(cosmetic.get("price", 0))
+        elif item:
+            paid["item"] = item
+        self._grant_reward(a, paid)
+        bucket = "claimed_premium" if premium else "claimed_free"
+        p.setdefault(bucket, []).append(level)
+        if premium:
+            p.setdefault("premium_paid", {})[str(level)] = paid
+        return paid
+
+    def _pay_waiting_pass(self, a: dict[str, Any], p: dict[str, Any]) -> dict[str, Any]:
+        """Ulaşılmış ve alınmamış bütün Pass ödüllerini verir."""
+        free, premium = self._pass_rewards(p["season_id"])
+        total: dict[str, Any] = {"coins": 0, "diamonds": 0, "tickets": 0, "items": [], "count": 0}
+        for is_premium, lane in ((False, free), (True, premium)):
+            if is_premium and not p.get("premium"):
+                continue
+            done = p.get("claimed_premium" if is_premium else "claimed_free") or []
+            for level in range(1, self._pass_level(p) + 1):
+                reward = lane.get(str(level))
+                if not reward or level in done:
+                    continue
+                paid = self._pay_pass(a, p, level, is_premium, reward)
+                for k in ("coins", "diamonds", "tickets"):
+                    total[k] += paid[k]
+                if paid.get("item"):
+                    total["items"].append(paid["item"])
+                total["count"] += 1
+        return total
+
+    def _close_pass_season(self, a: dict[str, Any], player_id: str, p: dict[str, Any]) -> None:
+        """Sezon bitince unutulan ödüller kendiliğinden hesaba geçer."""
+        self._count_pass_points(a, p, p.get("baseline") or {"games": 0, "wins": 0, "rounds": 0})
+        total = self._pay_waiting_pass(a, p)
+        if total["count"]:
+            self.store.add_notification(player_id, "Okey Pass sezonu bitti", f"Almadığın {total['count']} ödül hesabına eklendi. Yeni sezon başladı!", "season")
+
+    def _pass_view(self, a: dict[str, Any], player_id: str) -> dict[str, Any]:
+        self._sync_pass(a, player_id)
         cfg = deepcopy(self._global()["config"]["pass"])
         p = a["okey_pass"]
+        season = pass_season()
         lp = max(1, int(cfg["level_points"]))
-        level = min(int(cfg["max_level"]), int(p["points"]) // lp + 1)
+        level = self._pass_level(p)
+        free, premium = self._pass_rewards(p["season_id"])
         tasks = []
         for task in cfg.get("tasks", []):
             metric = task["metric"]
             base = int(p.get("baseline", {}).get(metric, 0))
             progress = max(0, int(a.get("stats", {}).get(metric, 0)) - base)
             tasks.append({**task, "progress": min(progress, int(task["target"])), "complete": progress >= int(task["target"]), "claimed": task["id"] in p.get("task_claims", [])})
-        return {"season_id": p["season_id"], "title": cfg["title"], "points": int(p["points"]), "level": level, "max_level": int(cfg["max_level"]), "level_points": lp, "premium": bool(p.get("premium")), "claimed_free": list(p.get("claimed_free", [])), "claimed_premium": list(p.get("claimed_premium", [])), "free_rewards": cfg.get("free_rewards", {}), "premium_rewards": cfg.get("premium_rewards", {}), "tasks": tasks}
+        top = level >= int(cfg["max_level"])
+        waiting = sum(1 for n in range(1, level + 1) if free.get(str(n)) and n not in p.get("claimed_free", []))
+        if p.get("premium"):
+            waiting += sum(1 for n in range(1, level + 1) if premium.get(str(n)) and n not in p.get("claimed_premium", []))
+        return {"season_id": p["season_id"], "title": season["title"], "ends_at": season["ends_at"], "seconds_left": max(0, season["ends_at"] - _now()),
+                "points": int(p["points"]), "level": level, "max_level": int(cfg["max_level"]), "level_points": lp,
+                "level_progress": 1.0 if top else (int(p["points"]) % lp) / lp, "points_to_next": 0 if top else lp - int(p["points"]) % lp,
+                "premium": bool(p.get("premium")), "next_season_paid": bool(p.get("premium_next")), "sku": "okeyx.pass.s1", "waiting": waiting,
+                "claimed_free": list(p.get("claimed_free", [])), "claimed_premium": list(p.get("claimed_premium", [])),
+                "free_rewards": free, "premium_rewards": premium, "tasks": tasks,
+                "perks": [{"id": "xp", "title": "%25 fazla XP", "detail": "Her maçta"}, {"id": "ads", "title": "Reklamsız geçiş", "detail": "Maç aralarında"},
+                          {"id": "farm", "title": "Hızlı çiftlik", "detail": "%20 erken olgunlaşır"}, {"id": "pet", "title": "Mutlu dostlar", "detail": "Evcil hayvan ödülü 1,5 kat"}]}
 
     def _auto_events(self, now: int | None = None) -> list[dict[str, Any]]:
         """Kendiliğinden dönen etkinlikler (yönetici eklemese de oyun canlı kalsın):
@@ -1016,7 +1177,7 @@ class Phase4Service:
                 "wallet": {"salon_chips": int(self._salon_ensure(a)["salon_chips"]), "coins": int(a["chips"]), "diamonds": int(a["diamonds"]), "tickets": int(a["tickets"]), "slot_vouchers":deepcopy(a.get("slot_vouchers",{})), "debt_minor": int(a.get("economy_debt_minor", 0)), "debt_coins":int(a.get("economy_debt_coins",0))},
                 "vip": self._vip_view(a),
                 "elite_member": __import__("app.services.fun_world", fromlist=["FunWorld"]).FunWorld(self.store).elite_view(a),
-                "pass": self._pass_view(a),
+                "pass": self._pass_view(a, player_id),
                 "billing_products": _billing_products_view(cfg),
                 "offers": offers,
                 "first_purchase_done": first_purchase_done,
@@ -1242,7 +1403,14 @@ class Phase4Service:
                 if item not in a["inventory"]:
                     a["inventory"].append(item)
             if grant["premium_pass"]:
-                a["okey_pass"]["premium"] = True
+                season, p = pass_season(), a["okey_pass"]
+                if p.get("premium"):
+                    # Bu sezon zaten açık: ikinci ödeme boşa gitmez, sonraki sezona yazılır.
+                    p["premium_next"] = grant["pass_season"] = pass_season(season["ends_at"] + 60)["season_id"]
+                else:
+                    p["premium"] = True
+                    grant["pass_season"] = season["season_id"]
+                    self._extend_pass_perks(a, season["ends_at"])
             if int(product.get("elite_days", 0) or 0) > 0:
                 from app.services.fun_world import FunWorld
                 grant["elite_days"] = int(product["elite_days"])
@@ -1291,9 +1459,7 @@ class Phase4Service:
                 if em.get("until"):
                     em["until"] = max(_now(), int(em["until"]) - int(grant["elite_days"]) * 86_400)
             if grant.get("premium_pass"):
-                other_active = any(x is not r and x.get("player_id") == r["player_id"] and x.get("sku") == r["sku"] and x.get("status") == "verified" for x in self._global()["receipts"].values())
-                if not other_active:
-                    a["okey_pass"]["premium"] = False
+                self._refund_pass(a, r)
             # Kalıcı kozmetik paketleri de Google iadesiyle geri alınır. Daha önce
             # envanterde olan veya başka geçerli bir satın almanın verdiği ürün korunur.
             other_receipt_items = {
@@ -1393,36 +1559,67 @@ class Phase4Service:
             self.store._save()
             return {"ok": True, "coins": coins, "diamonds": diamonds, "items": items, "levels": [int(x) for x in grants], "vip": self._vip_view(a)}
 
+    def _refund_pass(self, a: dict[str, Any], receipt: dict[str, Any]) -> None:
+        """Pass iadesi: yalnız o sezonun hakkı ve o sezondan alınan Pass ödülleri geri alınır."""
+        p, season_id = a["okey_pass"], (receipt.get("grant") or {}).get("pass_season")
+        if season_id and p.get("premium_next") == season_id:
+            p.pop("premium_next")
+            return
+        if season_id and p.get("season_id") != season_id:
+            # Geçen sezonun iadesi: o sezonda alınan Pass ödülleri geri alınır.
+            if (p.get("previous") or {}).get("season_id") == season_id:
+                for paid in p.pop("previous")["paid"].values():
+                    self._take_back(a, receipt["player_id"], paid)
+            return
+        if p.get("premium_next"):
+            # Sonraki sezon için ödenmiş Pass bu sezona kayar; oyuncu açıkta kalmaz.
+            p.pop("premium_next")
+            for x in self._global()["receipts"].values():
+                if x is not receipt and x.get("player_id") == receipt["player_id"] and x.get("sku") == receipt["sku"] and x.get("status") == "verified" and (x.get("grant") or {}).get("pass_season", "") > str(season_id):
+                    x["grant"]["pass_season"] = season_id
+            return
+        p["premium"] = False
+        em = a.get("elite_member") or {}
+        if em.get("until"):
+            em["until"] = min(int(em["until"]), _now())
+        for paid in (p.pop("premium_paid", {}) or {}).values():
+            self._take_back(a, receipt["player_id"], paid)
+        p["claimed_premium"] = []
+
+    def _take_back(self, a: dict[str, Any], player_id: str, grant: dict[str, Any]) -> None:
+        """Verilmiş ödülü geri alır; harcanmış altın borç yazılır, bakiye eksiye düşmez."""
+        coins = int(grant.get("coins", 0))
+        taken = min(max(0, int(a["chips"])), coins)
+        a["chips"] = int(a["chips"]) - taken
+        if coins > taken:
+            a["economy_debt_coins"] = int(a.get("economy_debt_coins", 0)) + coins - taken
+        a["diamonds"] = max(0, int(a["diamonds"]) - int(grant.get("diamonds", 0)))
+        a["tickets"] = max(0, int(a["tickets"]) - int(grant.get("tickets", 0)))
+        item_id = grant.get("item")
+        if not item_id or item_id not in a["inventory"]:
+            return
+        if any(x.get("player_id") == player_id and x.get("status") == "verified" and item_id in ((x.get("grant") or {}).get("inventory") or [])
+               for x in self._global()["receipts"].values()):
+            return
+        a["inventory"].remove(item_id)
+        category = (self._cosmetic(item_id) or {}).get("category")
+        if category and a["equipped"].get(category) == item_id:
+            default = next((x["id"] for x in self._global()["config"].get("cosmetics", []) if x.get("category") == category and x.get("default")), None)
+            if default:
+                a["equipped"][category] = default
+            else:
+                a["equipped"].pop(category, None)
+
     def _reverse_vip_gifts(self, player_id: str, a: dict[str, Any], level: int) -> None:
         """İadeyle seviye düşerse o seviyenin hediyesi de geri alınır."""
         gifts = a["vip"].get("gifts") or {}
         for key in [x for x in gifts if int(x) > level]:
-            grant = gifts.pop(key)
-            coins = int(grant.get("coins", 0))
-            taken = min(max(0, int(a["chips"])), coins)
-            a["chips"] = int(a["chips"]) - taken
-            if coins > taken:
-                a["economy_debt_coins"] = int(a.get("economy_debt_coins", 0)) + coins - taken
-            a["diamonds"] = max(0, int(a["diamonds"]) - int(grant.get("diamonds", 0)))
-            item_id = grant.get("item")
-            if item_id and item_id in a["inventory"]:
-                bought = any(x.get("player_id") == player_id and x.get("status") == "verified" and item_id in ((x.get("grant") or {}).get("inventory") or [])
-                             for x in self._global()["receipts"].values())
-                if bought:
-                    continue
-                a["inventory"].remove(item_id)
-                category = (self._cosmetic(item_id) or {}).get("category")
-                if category and a["equipped"].get(category) == item_id:
-                    default = next((x["id"] for x in self._global()["config"].get("cosmetics", []) if x.get("category") == category and x.get("default")), None)
-                    if default:
-                        a["equipped"][category] = default
-                    else:
-                        a["equipped"].pop(category, None)
+            self._take_back(a, player_id, gifts.pop(key))
 
     def claim_pass_task(self, player_id: str, task_id: str) -> dict[str, Any]:
         with self.store._lock:
             a = self._ensure_account(player_id)
-            view = self._pass_view(a)
+            view = self._pass_view(a, player_id)
             task = next((x for x in view["tasks"] if x["id"] == task_id), None)
             if not task:
                 return {"ok": False, "code": "task_not_found"}
@@ -1433,7 +1630,7 @@ class Phase4Service:
             a["okey_pass"].setdefault("task_claims", []).append(task_id)
             a["okey_pass"]["points"] = int(a["okey_pass"].get("points", 0)) + int(task.get("points", 0))
             self.store._save()
-            return {"ok": True, "points": int(task["points"]), "pass": self._pass_view(a)}
+            return {"ok": True, "points": int(task["points"]), "pass": self._pass_view(a, player_id)}
 
     def _grant_reward(self, a: dict[str, Any], reward: dict[str, Any]) -> None:
         coins = int(reward.get("coins", 0)); diamonds = int(reward.get("diamonds", 0)); tickets = int(reward.get("tickets", 0))
@@ -1446,7 +1643,7 @@ class Phase4Service:
     def claim_pass_level(self, player_id: str, level: int, premium: bool = False) -> dict[str, Any]:
         with self.store._lock:
             a = self._ensure_account(player_id)
-            view = self._pass_view(a)
+            view = self._pass_view(a, player_id)
             if level < 1 or level > int(view["max_level"]):
                 return {"ok": False, "code": "level_invalid"}
             if level > int(view["level"]):
@@ -1456,14 +1653,22 @@ class Phase4Service:
                 return {"ok": False, "code": "premium_required"}
             if level in a["okey_pass"].get(bucket, []):
                 return {"ok": False, "code": "already_claimed"}
-            rewards_key = "premium_rewards" if premium else "free_rewards"
-            reward = self._global()["config"]["pass"].get(rewards_key, {}).get(str(level))
+            reward = self._pass_rewards(a["okey_pass"]["season_id"])[1 if premium else 0].get(str(level))
             if not reward:
                 return {"ok": False, "code": "no_reward_at_level"}
-            self._grant_reward(a, reward)
-            a["okey_pass"].setdefault(bucket, []).append(level)
+            paid = self._pay_pass(a, a["okey_pass"], level, premium, reward)
             self.store._save()
-            return {"ok": True, "reward": deepcopy(reward), "pass": self._pass_view(a)}
+            return {"ok": True, "reward": paid, "pass": self._pass_view(a, player_id)}
+
+    def claim_pass_all(self, player_id: str) -> dict[str, Any]:
+        with self.store._lock:
+            a = self._ensure_account(player_id)
+            self._sync_pass(a, player_id)
+            total = self._pay_waiting_pass(a, a["okey_pass"])
+            if not total["count"]:
+                return {"ok": False, "code": "already_claimed"}
+            self.store._save()
+            return {"ok": True, **total, "pass": self._pass_view(a, player_id)}
 
     def ad_state(self, player_id: str, _locked: bool = False) -> dict[str, Any]:
         def body() -> dict[str, Any]:

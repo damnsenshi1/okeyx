@@ -198,6 +198,12 @@ def phase4_pass_task(body: PassTaskIn, x_account_token: str | None = Header(None
     return _svc().claim_pass_task(body.player_id, body.task_id)
 
 
+@router.post("/phase4/pass/{player_id}/claim-all")
+def phase4_pass_claim_all(player_id: str, x_account_token: str | None = Header(None)):
+    _require(player_id, x_account_token)
+    return _svc().claim_pass_all(player_id)
+
+
 @router.post("/phase4/pass/claim")
 def phase4_pass_claim(body: PassClaimIn, x_account_token: str | None = Header(None)):
     _require(body.player_id, x_account_token)

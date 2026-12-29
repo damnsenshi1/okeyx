@@ -73,21 +73,6 @@ void main() {
     await tester.pump(const Duration(milliseconds: 200));
   }
 
-  testWidgets('ELITE bağlantısı doğrudan ELITE kartını açar, geri VIP ekranına döner', (tester) async {
-    tester.view.physicalSize = const Size(1600, 720);
-    tester.view.devicePixelRatio = 2;
-    addTearDown(tester.view.reset);
-    await tester.pumpWidget(MaterialApp(home: Scaffold(body: Phase4Screen(api: _Api({...hub, 'vip': vips['yeni']}), compact: true, initialTab: Phase4Screen.eliteTab, soundEnabled: false, commerce: _Commerce()))));
-    await settle(tester);
-    expect(find.byType(VipLounge), findsNothing);
-    expect(find.text('ELITE'), findsWidgets);
-    await tester.tap(find.byIcon(Icons.chevron_left_rounded));
-    await settle(tester);
-    expect(find.byType(VipLounge), findsOneWidget);
-    await tester.pumpWidget(const SizedBox());
-    await tester.pump(const Duration(seconds: 8));
-  });
-
   for (final (name, size, dpr) in const [('2400x1080', Size(873, 393), 2.0), ('kucuk', Size(800, 360), 2.0), ('dar', Size(640, 320), 2.0), ('tablet', Size(1024, 768), 1.0)]) {
     for (final who in const ['yeni', 'vip2', 'vip7', 'vip30']) {
       testWidgets('VIP $name $who', (tester) async {
@@ -145,11 +130,9 @@ void main() {
             await tester.pump(const Duration(seconds: 1));
           }
           await shot('kilitli');
-          await tester.tap(find.text('ELITE üyelik'));
+          await tester.tap(find.text('Pass açık').evaluate().isEmpty ? find.text('Okey Pass').last : find.text('Pass açık'));
           await settle(tester);
-          expect(find.text('ELITE'), findsWidgets);
           expect(find.byType(VipLounge), findsNothing);
-          await shot('elite');
         }
         await tester.pumpWidget(const SizedBox());
         await tester.pump(const Duration(seconds: 8));

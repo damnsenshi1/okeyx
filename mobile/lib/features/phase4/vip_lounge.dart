@@ -6,6 +6,7 @@ import '../../core/app_theme.dart';
 import '../../design/okx_assets.dart';
 import '../../widgets/night_ui.dart';
 import '../../widgets/okx_kit.dart';
+import 'road3d.dart';
 
 int _int(Object? v) => v is num ? v.toInt() : int.tryParse('$v') ?? 0;
 Map<String, dynamic> _map(Object? v) => v is Map ? Map<String, dynamic>.from(v) : const {};
@@ -92,7 +93,7 @@ class VipCrest extends StatelessWidget {
 /// VIP ekranı: salonda kürsü üstünde arma, sağda ayrıcalıklar ve hediyeler,
 /// altta VIP 1'den en üst seviyeye kayan yol. Bütün sayılar sunucudan gelir.
 class VipLounge extends StatefulWidget {
-  const VipLounge({super.key, required this.vip, required this.topInset, required this.edge, required this.busy, required this.onGift, required this.onDaily, required this.onStore, required this.onElite, this.eliteActive = false});
+  const VipLounge({super.key, required this.vip, required this.topInset, required this.edge, required this.busy, required this.onGift, required this.onDaily, required this.onStore, required this.onPass, this.passActive = false});
   final Map<String, dynamic> vip;
   final double topInset;
   final double edge;
@@ -100,14 +101,14 @@ class VipLounge extends StatefulWidget {
   final VoidCallback onGift;
   final VoidCallback onDaily;
   final VoidCallback onStore;
-  final VoidCallback onElite;
-  final bool eliteActive;
+  final VoidCallback onPass;
+  final bool passActive;
 
   @override
   State<VipLounge> createState() => _VipLoungeState();
 }
 
-class _VipLoungeState extends State<VipLounge> {
+class _VipLoungeState extends State<VipLounge> with SingleTickerProviderStateMixin, RoadPulse {
   static const _step = 112.0;
   int? _picked;
   ScrollController? _path;
@@ -133,7 +134,7 @@ class _VipLoungeState extends State<VipLounge> {
         final ladder = _ladder;
         final selected = (_picked ?? math.max(1, _level)).clamp(1, ladder.length);
         final row = ladder[selected - 1];
-        final pathH = (h * .235).clamp(78.0, 130.0);
+        final pathH = (h * .26).clamp(84.0, 150.0);
         // Salon görseli 1920x819; kürsünün üst merkezi (555, 425), genişliği 470.
         final scale = math.max(w / 1920, h / 819);
         final centerX = w * .245;
@@ -176,7 +177,13 @@ class _VipLoungeState extends State<VipLounge> {
             child: Center(
               child: AnimatedSwitcher(
                 duration: const Duration(milliseconds: 220),
-                child: VipCrest(key: ValueKey(selected), level: selected, height: crestH, dimmed: selected > _level),
+                child: Living3D(
+                  key: ValueKey(selected),
+                  pulse: pulse,
+                  glow: glow,
+                  quiet: selected > _level,
+                  child: VipCrest(level: selected, height: crestH, dimmed: selected > _level),
+                ),
               ),
             ),
           ),
@@ -243,7 +250,7 @@ class _VipLoungeState extends State<VipLounge> {
     return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Row(children: [
         Expanded(child: Text(reached ? 'VIP $selected ayrıcalıkların' : 'VIP $selected ayrıcalıkları', style: const TextStyle(fontFamily: OkeyXFonts.classicSerif, fontWeight: FontWeight.w700, fontSize: 18, color: Night.goldText))),
-        _EliteLink(active: widget.eliteActive, onTap: widget.onElite),
+        _PassLink(active: widget.passActive, onTap: widget.onPass),
       ]),
       const SizedBox(height: 7),
       Row(children: [
@@ -400,7 +407,7 @@ class _VipLoungeState extends State<VipLounge> {
         itemBuilder: (_, i) {
           final level = i + 1;
           final reached = level <= _level, here = level == _level, on = level == selected;
-          final crestH = height - 34;
+          final artH = height - 32;
           Color line(bool open) => open ? const Color(0xFFE7BE70) : const Color(0x40FFFFFF);
           return Semantics(
             button: true,
@@ -411,21 +418,31 @@ class _VipLoungeState extends State<VipLounge> {
               onTap: () => setState(() => _picked = level),
               child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                 SizedBox(
-                  height: crestH,
-                  child: Stack(alignment: Alignment.center, children: [
-                    Row(children: [
-                      Expanded(child: Container(height: 2.5, color: i == 0 ? Colors.transparent : line(reached))),
-                      Expanded(child: Container(height: 2.5, color: level == ladder.length ? Colors.transparent : line(level < _level))),
-                    ]),
-                    if (here || on)
-                      Container(
-                        width: crestH * 1.5,
-                        decoration: BoxDecoration(gradient: RadialGradient(colors: [(here ? Night.gold : Colors.white).withValues(alpha: here ? .55 : .22), Colors.transparent], radius: .62)),
-                      ),
-                    VipCrest(level: level, height: crestH, dimmed: !reached),
+                  height: artH,
+                  child: Stack(clipBehavior: Clip.none, alignment: Alignment.bottomCenter, children: [
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      bottom: artH * .16,
+                      child: Row(children: [
+                        Expanded(child: Container(height: 3, color: i == 0 ? Colors.transparent : line(reached))),
+                        Expanded(child: Container(height: 3, color: level == ladder.length ? Colors.transparent : line(level < _level))),
+                      ]),
+                    ),
+                    Depth3D(
+                      scroll: _path!,
+                      center: 12 + (i + .5) * _step,
+                      child: Stack(clipBehavior: Clip.none, alignment: Alignment.bottomCenter, children: [
+                        Image.asset(reached ? 'assets/okx/road/plinth_pass.webp' : 'assets/okx/road/plinth_off.webp', width: artH * 1.12, fit: BoxFit.fitWidth, filterQuality: FilterQuality.medium, errorBuilder: (_, __, ___) => const SizedBox.shrink()),
+                        Padding(
+                          padding: EdgeInsets.only(bottom: artH * .30),
+                          child: Bobbing(pulse: pulse, active: here || on, phase: i * .13, glow: here ? Night.gold : null, child: VipCrest(level: level, height: artH * .74, dimmed: !reached)),
+                        ),
+                      ]),
+                    ),
                   ]),
                 ),
-                const SizedBox(height: 2),
+                const SizedBox(height: 1),
                 Text('VIP $level', maxLines: 1, style: TextStyle(fontSize: 12, height: 1.15, fontWeight: FontWeight.w900, color: on ? Night.goldText : reached ? Night.text : const Color(0xFFC2B8AC))),
                 Text(here ? 'Buradasın' : level == 1 ? 'İlk alışveriş' : vipLira(_int(ladder[i]['spend_minor'])), maxLines: 1, style: TextStyle(fontSize: 11, height: 1.15, fontWeight: FontWeight.w800, color: here ? const Color(0xFF7FE39A) : const Color(0xFFC2B8AC))),
               ]),
@@ -437,8 +454,8 @@ class _VipLoungeState extends State<VipLounge> {
   }
 }
 
-class _EliteLink extends StatelessWidget {
-  const _EliteLink({required this.active, required this.onTap});
+class _PassLink extends StatelessWidget {
+  const _PassLink({required this.active, required this.onTap});
   final bool active;
   final VoidCallback onTap;
 
@@ -446,16 +463,16 @@ class _EliteLink extends StatelessWidget {
   Widget build(BuildContext context) => Semantics(
         button: true,
         child: Material(
-          color: const Color(0xE6281545),
-          shape: const StadiumBorder(side: BorderSide(color: Color(0xFFB48CFF), width: 1.2)),
+          color: const Color(0xE64A0D14),
+          shape: const StadiumBorder(side: BorderSide(color: Color(0xFFE7BE70), width: 1.2)),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
             onTap: onTap,
             child: Padding(
               padding: const EdgeInsets.fromLTRB(10, 6, 6, 6),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Text(active ? 'ELITE aktif' : 'ELITE üyelik', style: const TextStyle(fontSize: 12.5, height: 1.15, fontWeight: FontWeight.w900, color: Color(0xFFE6D8FF))),
-                const Icon(Icons.chevron_right_rounded, size: 17, color: Color(0xFFE6D8FF)),
+                Text(active ? 'Pass açık' : 'Okey Pass', style: const TextStyle(fontSize: 12.5, height: 1.15, fontWeight: FontWeight.w900, color: Color(0xFFFFE9C2))),
+                const Icon(Icons.chevron_right_rounded, size: 17, color: Color(0xFFFFE9C2)),
               ]),
             ),
           ),
@@ -524,7 +541,7 @@ class _VipCelebrationState extends State<VipCelebration> with SingleTickerProvid
           const ColoredBox(color: Color(0xFF0A0502)),
           Image.asset('assets/okx/vip/salon.webp', fit: BoxFit.cover, alignment: Alignment.topLeft, opacity: const AlwaysStoppedAnimation(.28), errorBuilder: (_, __, ___) => const SizedBox.shrink()),
           IgnorePointer(child: DecoratedBox(decoration: BoxDecoration(gradient: RadialGradient(center: Alignment(wide ? -.46 : 0, wide ? 0 : -.4), radius: .8, colors: [_tierGlow[vipTierIndex(level)].withValues(alpha: .38), Colors.transparent])))),
-          IgnorePointer(child: RepaintBoundary(child: CustomPaint(painter: _Confetti(_run)))),
+          IgnorePointer(child: RepaintBoundary(child: CustomPaint(painter: RoadConfetti(_run)))),
           SafeArea(
             child: Padding(
               padding: const EdgeInsets.all(14),
@@ -593,31 +610,4 @@ class _VipCelebrationState extends State<VipCelebration> with SingleTickerProvid
           ]),
         ),
       );
-}
-
-class _Confetti extends CustomPainter {
-  _Confetti(this.run) : super(repaint: run);
-  final Animation<double> run;
-  static const _colors = [Color(0xFFFFD978), Color(0xFFE7BE70), Color(0xFFC3202F), Color(0xFF1FA06F), Color(0xFFFFFDF4)];
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    if (run.value >= 1) return;
-    final rnd = math.Random(7);
-    final paint = Paint();
-    for (var i = 0; i < 70; i++) {
-      final x = rnd.nextDouble() * size.width, delay = rnd.nextDouble() * .35, speed = .75 + rnd.nextDouble() * .5, spin = rnd.nextDouble() * 9, big = 5 + rnd.nextDouble() * 5;
-      final t = ((run.value - delay) / (1 - delay)).clamp(0.0, 1.0) * speed;
-      if (t <= 0) continue;
-      canvas.save();
-      canvas.translate(x + math.sin(t * 7 + i) * 14, -14 + t * (size.height + 40));
-      canvas.rotate(spin * t);
-      paint.color = _colors[i % 5].withValues(alpha: (1 - run.value).clamp(0.0, .25) * 4);
-      canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: Offset.zero, width: big, height: big * 1.6), const Radius.circular(1.5)), paint);
-      canvas.restore();
-    }
-  }
-
-  @override
-  bool shouldRepaint(_Confetti old) => false;
 }

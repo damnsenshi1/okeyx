@@ -21,8 +21,8 @@ class OkxLobbyData {
   final String coins;
   final String diamonds;
   final int vipLevel;
-  /// ELITE üyeliği şu an açık mı (VIP seviyesinden ayrıdır).
-  final bool elite;
+  /// Bu sezonun Okey Pass'ı açık mı (VIP seviyesinden ayrıdır).
+  final bool passOpen;
   final int notifications;
   final int friendRequests;
   final int villageBadge;
@@ -45,7 +45,7 @@ class OkxLobbyData {
     required this.coins,
     required this.diamonds,
     this.vipLevel = 0,
-    this.elite = false,
+    this.passOpen = false,
     this.notifications = 0,
     this.friendRequests = 0,
     this.villageBadge = 0,
@@ -71,7 +71,7 @@ class OkxLobbyActions {
   final VoidCallback? onOperations;
   final VoidCallback onRanking;
   final VoidCallback onVip;
-  final VoidCallback? onElite;
+  final VoidCallback? onPass;
   final VoidCallback onTasks;
   final VoidCallback onEvents;
   final VoidCallback onClub;
@@ -102,7 +102,7 @@ class OkxLobbyActions {
     this.onOperations,
     required this.onRanking,
     required this.onVip,
-    this.onElite,
+    this.onPass,
     required this.onTasks,
     required this.onEvents,
     required this.onClub,
@@ -151,7 +151,7 @@ class OkxTopBar extends StatelessWidget {
                 onTap: actions.onProfile,
                 semanticLabel: 'Profilim',
                 pressedScale: .97,
-                child: _ProfileBlock(data: data, height: h, narrow: narrow, onVip: actions.onVip, onElite: actions.onElite),
+                child: _ProfileBlock(data: data, height: h, narrow: narrow, onVip: actions.onVip, onPass: actions.onPass),
               ),
             ),
             const Spacer(),
@@ -190,10 +190,10 @@ class _ProfileBlock extends StatelessWidget {
   final double height;
   final bool narrow;
   final VoidCallback onVip;
-  final VoidCallback? onElite;
-  const _ProfileBlock({required this.data, required this.height, required this.narrow, required this.onVip, this.onElite});
+  final VoidCallback? onPass;
+  const _ProfileBlock({required this.data, required this.height, required this.narrow, required this.onVip, this.onPass});
 
-  /// Avatarın altındaki VIP ve yanındaki ELITE etiketi: her biri kendi ekranını açar.
+  /// Avatarın altındaki VIP ve yanındaki PASS etiketi: her biri kendi ekranını açar.
   static Widget _tag(String text, String label, Gradient fill, Color ink, VoidCallback? onTap, EdgeInsets hit) => Semantics(
         button: true,
         label: label,
@@ -265,7 +265,7 @@ class _ProfileBlock extends StatelessWidget {
               ]),
               const SizedBox(height: 3),
               Row(mainAxisSize: MainAxisSize.min, children: [
-                if (data.elite) _tag('ELITE', 'ELITE üyelik ekranını aç', const LinearGradient(colors: [Color(0xFFDCC8FF), Color(0xFF9A6BF2)]), const Color(0xFF1F0F3D), onElite, const EdgeInsets.fromLTRB(0, 3, 6, 3)),
+                if (data.passOpen) _tag('PASS', 'Okey Pass ekranını aç', const LinearGradient(colors: [Color(0xFFFF8A6E), Color(0xFFC3202F)]), Colors.white, onPass, const EdgeInsets.fromLTRB(0, 3, 6, 3)),
                 Text('Lv ${data.level}', style: OkxText.label.copyWith(fontSize: 11)),
                 const SizedBox(width: 6),
                 Flexible(child: SizedBox(width: narrow ? 64 : 112, child: OkxXpBar(value: data.xpProgress, height: 9))),

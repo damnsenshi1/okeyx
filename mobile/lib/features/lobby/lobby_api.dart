@@ -889,6 +889,11 @@ class LobbyApiClient {
     return _post('/api/phase4/pass/claim', {'player_id': profile.userId, 'level': level, 'premium': premium}, headers: _authHeaders);
   }
 
+  Future<Map<String, dynamic>> claimPassAll() async {
+    await ensureBootstrap();
+    return _post('/api/phase4/pass/${profile.userId}/claim-all', const {}, headers: _authHeaders);
+  }
+
   /// Oyun sunucusundaki hesabı (bakiye, arkadaş, kulüp izi) kalıcı siler.
   Future<Map<String, dynamic>> deleteGameAccount() async {
     await ensureBootstrap().timeout(const Duration(seconds: 4));

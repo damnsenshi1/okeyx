@@ -65,7 +65,7 @@ void main() {
     expect(find.text('Bu mesaj silindi.'), findsOneWidget);
     expect(find.textContaining('Ali: Masa açan'), findsOneWidget);
     expect(find.text('«Okey Avcısı»'), findsOneWidget);
-    expect(find.text('ELITE'), findsWidgets);
+    expect(find.text('PASS'), findsWidgets);
     expect(find.byIcon(Icons.done_all_rounded), findsOneWidget);
   });
 

@@ -1,7 +1,7 @@
 name: okeyx_mobile
 description: OkeyX mobile-only 101 Okey client
 publish_to: none
-version: 1.1.48+402
+version: 1.1.49+403
 environment:
   sdk: '>=3.10.0 <4.0.0'
 dependencies:
@@ -51,6 +51,7 @@ flutter:
     - assets/okx/slot/
     - assets/okx/table/
     - assets/okx/vip/
+    - assets/okx/road/
     - assets/okx/scratch/
     - assets/okx/3d/coin/
     - assets/okx/3d/chest/

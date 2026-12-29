@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter/material.dart';
+import '../phase4/vip_lounge.dart' show vipTierNames, vipTierIndex;
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -47,9 +48,8 @@ class SettingsScreen extends StatefulWidget {
   final int? nextLevelXp;
   final int? gamesPlayed;
   final int? wins;
-  // Profilde ayrı gösterilir: OkeyX Elite VIP ve iki ayrı lig.
-  final int eliteLevel;
-  final String eliteTier;
+  // Profilde ayrı gösterilir: VIP ve iki ayrı lig.
+  final int vipLevel;
   final String league101;
   final String leagueDuz;
 
@@ -60,8 +60,7 @@ class SettingsScreen extends StatefulWidget {
   const SettingsScreen({
     this.onCheckName,
     this.onClaimName,
-    this.eliteLevel = 0,
-    this.eliteTier = '',
+    this.vipLevel = 0,
     this.league101 = 'Bronz',
     this.leagueDuz = 'Bronz',
     this.level,
@@ -516,8 +515,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
       ]),
       const SizedBox(height: 6),
       NightRow(
-        title: 'OkeyX Elite',
-        detail: widget.eliteLevel > 0 ? '${widget.eliteTier}, seviye ${widget.eliteLevel}' : 'Henüz Elite değilsin',
+        title: 'VIP',
+        detail: widget.vipLevel > 0 ? 'VIP ${widget.vipLevel}, ${vipTierNames[vipTierIndex(widget.vipLevel)]} kademe' : 'İlk alışverişinle açılır',
         line: false,
         trailing: Image.asset('assets/okx/ui/vip_badge.webp', height: 40, errorBuilder: (_, __, ___) => const SizedBox.shrink()),
       ),

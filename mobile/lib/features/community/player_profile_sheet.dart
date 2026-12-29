@@ -203,7 +203,7 @@ class _PlayerProfileSheetState extends State<_PlayerProfileSheet> {
                   Wrap(alignment: WrapAlignment.center, spacing: 5, runSpacing: 4, children: [
                     _pill('LV $level', gold: true),
                     if (vip > 0) _pill('VIP $vip', gold: true),
-                    if (p['elite'] == true) _pill('ELITE', color: const Color(0xFFB48CFF)),
+                    if (p['elite'] == true) _pill('PASS', color: const Color(0xFFFF7A66)),
                     if (p['bot'] == true && targetId.isEmpty) _pill('BOT'),
                   ]),
                   const SizedBox(height: 6),
