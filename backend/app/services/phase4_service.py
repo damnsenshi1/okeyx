@@ -602,6 +602,18 @@ class Phase4Service:
                     cfg.setdefault("billing_products",[]).append(deepcopy(product))
             cfg["billing_cosmetics_version"]=1
             cfg["version"]=int(cfg.get("version",1))+1
+        if int(cfg.get("billing_catalog_2026_12", 0)) < 1:
+            # Canlı mağazada Pass ve Günlük Mini kayıtlı listede olmadığından telefon
+            # onları Google'a hiç sormuyordu (sahip bildirimi 29.12.2026). Eksikler
+            # eklenir; var olanların fiyatına ve adına dokunulmaz.
+            rows={str(x.get("sku")):x for x in cfg.get("billing_products",[]) if isinstance(x,dict)}
+            for product in DEFAULT_PHASE4_CONFIG["billing_products"]:
+                if product["sku"] not in rows and product.get("enabled",True):
+                    cfg.setdefault("billing_products",[]).append(deepcopy(product))
+                elif product["sku"] in ("okeyx.pass.s1","okeyx.daily.300k"):
+                    rows[product["sku"]]["enabled"]=True
+            cfg["billing_catalog_2026_12"]=1
+            cfg["version"]=int(cfg.get("version",1))+1
         if int(cfg.get("store_cleanup_version", 0)) < 1:
             # Oyunda görünür etkisi olmayan ürünler (avatar rozetleri, unvanlar)
             # mağazadan çekilir. SATIN ALANLARIN ENVANTERİNE DOKUNULMAZ.
