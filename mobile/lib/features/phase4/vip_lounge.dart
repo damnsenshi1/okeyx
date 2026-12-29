@@ -23,11 +23,9 @@ String vipAmount(int n) {
   return okxFormat(n);
 }
 
-/// Kuruştan TL yazısı: 10000 -> "100 TL", 12050 -> "120,50 TL".
-String vipLira(int minor) {
-  final cents = minor % 100;
-  return '${okxFormat(minor ~/ 100)}${cents == 0 ? '' : ',${'$cents'.padLeft(2, '0')}'} TL';
-}
+/// Kuruşu VIP puanına çevirir. Yolda fiyat değil puan görünür (sahip kararı
+/// 30.12.2026); oranı (i) penceresi açıkça yazar.
+int vipPoints(int minor, Object? perTry) => ((minor / 100) * (perTry is num && perTry > 0 ? perTry : 10)).ceil();
 
 const vipTierNames = ['Bronz', 'Gümüş', 'Altın', 'Platin', 'Elmas', 'Efsane'];
 const _tierArt = ['bronze', 'silver', 'gold', 'platinum', 'diamond', 'legend'];
@@ -215,7 +213,7 @@ class _VipLoungeState extends State<VipLounge> with SingleTickerProviderStateMix
         ? ('İlk alışverişinle açılır', 0.0)
         : top && selected <= _level
             ? ('En üst seviyedesin', 1.0)
-            : ('VIP $goal için ${vipLira(left)} kaldı', need == 0 ? 0.0 : (spent / need).clamp(0.0, 1.0));
+            : ('VIP $goal için ${okxFormat(vipPoints(left, widget.vip['points_per_try']))} puan kaldı', need == 0 ? 0.0 : (spent / need).clamp(0.0, 1.0));
     return SizedBox(
       width: 212,
       child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -239,6 +237,36 @@ class _VipLoungeState extends State<VipLounge> with SingleTickerProviderStateMix
     );
   }
 
+  void _explain() {
+    final rate = widget.vip['points_per_try'];
+    showDialog<void>(
+      context: context,
+      builder: (d) => Dialog(
+        backgroundColor: Colors.transparent,
+        child: Container(
+          width: 420,
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF14382A), Color(0xFF07130E)]),
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: const Color(0xFFE7BE70), width: 1.5),
+          ),
+          child: SingleChildScrollView(
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Text('VIP puanı', style: TextStyle(fontFamily: OkeyXFonts.classicSerif, fontWeight: FontWeight.w800, fontSize: 22, color: Night.goldText)),
+              const SizedBox(height: 8),
+              Text('Mağaza alışverişlerin VIP puanı kazandırır: 1 TL = ${okxFormat(vipPoints(100, rate))} puan. Puanın ve seviyen silinmez, yalnız para iadesinde o alışverişin puanı düşer.', style: const TextStyle(fontSize: 15, height: 1.4, fontWeight: FontWeight.w700, color: Night.text)),
+              const SizedBox(height: 6),
+              Text('Şu an ${okxFormat(_int(widget.vip['elite_points']))} puanın var. VIP oyunda avantaj vermez; hediye, süs ve kolaylık sağlar.', style: const TextStyle(fontSize: 15, height: 1.4, fontWeight: FontWeight.w700, color: Night.text)),
+              const SizedBox(height: 12),
+              Align(alignment: Alignment.centerRight, child: SizedBox(width: 120, child: NightButton(label: 'Tamam', style: NightButtonStyle.gold, height: 40, fontSize: 15, onTap: () => Navigator.of(d).pop()))),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _panel(int selected, Map<String, dynamic> row) {
     final reached = selected <= _level;
     final waiting = _list(widget.vip['gifts_waiting']).map(_int).toList();
@@ -250,6 +278,15 @@ class _VipLoungeState extends State<VipLounge> with SingleTickerProviderStateMix
     return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Row(children: [
         Expanded(child: Text(reached ? 'VIP $selected ayrıcalıkların' : 'VIP $selected ayrıcalıkları', style: const TextStyle(fontFamily: OkeyXFonts.classicSerif, fontWeight: FontWeight.w700, fontSize: 18, color: Night.goldText))),
+        IconButton(
+          tooltip: 'VIP puanı nasıl kazanılır?',
+          visualDensity: VisualDensity.compact,
+          padding: EdgeInsets.zero,
+          constraints: const BoxConstraints.tightFor(width: 34, height: 30),
+          onPressed: _explain,
+          icon: const Icon(Icons.info_outline_rounded, size: 20, color: Night.goldText),
+        ),
+        const SizedBox(width: 4),
         _PassLink(active: widget.passActive, onTap: widget.onPass),
       ]),
       const SizedBox(height: 7),
@@ -444,7 +481,7 @@ class _VipLoungeState extends State<VipLounge> with SingleTickerProviderStateMix
                 ),
                 const SizedBox(height: 1),
                 Text('VIP $level', maxLines: 1, style: TextStyle(fontSize: 12, height: 1.15, fontWeight: FontWeight.w900, color: on ? Night.goldText : reached ? Night.text : const Color(0xFFC2B8AC))),
-                Text(here ? 'Buradasın' : level == 1 ? 'İlk alışveriş' : vipLira(_int(ladder[i]['spend_minor'])), maxLines: 1, style: TextStyle(fontSize: 11, height: 1.15, fontWeight: FontWeight.w800, color: here ? const Color(0xFF7FE39A) : const Color(0xFFC2B8AC))),
+                Text(here ? 'Buradasın' : level == 1 ? 'Başlangıç' : '${okxFormat(vipPoints(_int(ladder[i]['spend_minor']), widget.vip['points_per_try']))} puan', maxLines: 1, style: TextStyle(fontSize: 11, height: 1.15, fontWeight: FontWeight.w800, color: here ? const Color(0xFF7FE39A) : const Color(0xFFC2B8AC))),
               ]),
             ),
           );
@@ -565,7 +602,7 @@ class _VipCelebrationState extends State<VipCelebration> with SingleTickerProvid
                         child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
                           const Text('Tebrikler!', style: TextStyle(fontFamily: OkeyXFonts.classicSerif, fontWeight: FontWeight.w800, fontSize: 40, height: 1.1, color: Night.goldText)),
                           const SizedBox(height: 4),
-                          Text.rich(TextSpan(children: [TextSpan(text: need == 0 ? 'İlk alışverişini yaptın, ' : '${vipLira(need)} alışverişe ulaştın, '), strong('VIP $level'), const TextSpan(text: ' oldun.')]), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Night.text)),
+                          Text.rich(TextSpan(children: [TextSpan(text: need == 0 ? 'İlk alışverişini yaptın, ' : '${okxFormat(vipPoints(need, vip['points_per_try']))} VIP puanına ulaştın, '), strong('VIP $level'), const TextSpan(text: ' oldun.')]), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Night.text)),
                           const SizedBox(height: 12),
                           if (rows.isNotEmpty)
                             Row(children: [

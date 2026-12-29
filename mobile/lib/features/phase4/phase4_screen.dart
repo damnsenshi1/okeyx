@@ -1011,7 +1011,8 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
   Future<void> _rewardAd(String kind) => _run(() async {
         final out = await _ads.showRewarded(widget.api, rewardKind: kind);
         final code = '${out['code'] ?? ''}';
-        _toast(out['ok'] == true
+        if (const {'ad_load_failed', 'ad_show_failed', 'ad_timeout', 'ad_not_verified_yet'}.contains(code)) unawaited(widget.api.reportAdProblem(code, '${out['detail'] ?? ''}'));
+        _toast(seconds: out['ok'] == true ? 2 : 8, out['ok'] == true
             ? 'Reklam ödülü hesabına eklendi.'
             : switch (code) {
                 'ad_not_verified_yet' => 'Google reklam doğrulaması gelmedi; ödül verilmedi. Biraz sonra tekrar dene.',
@@ -1038,10 +1039,10 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
     }
   }
 
-  void _toast(String text) {
+  void _toast(String text, {int seconds = 2}) {
     if (!mounted) return;
     setState(() => _status = text);
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text), duration: const Duration(seconds: 2)));
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text), duration: Duration(seconds: seconds)));
   }
 
   Widget _card({required double width, required Widget child}) => SizedBox(width: width, child: DecoratedBox(decoration: BoxDecoration(color: Night.panel, borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0x24E7BE70))), child: Padding(padding: const EdgeInsets.all(11), child: child)));
@@ -1098,10 +1099,11 @@ class _Badge extends StatelessWidget {
 /// AdMob yükleme hatasını oyuncuya anlaşılır söyler; destek için kodu da yazar.
 String adLoadFailedMessage(String detail) {
   final code = int.tryParse(RegExp(r'code: ?(-?\d+)').firstMatch(detail)?.group(1) ?? '');
+  final said = RegExp(r'message: ?([^,]+)').firstMatch(detail)?.group(1) ?? '';
   return switch (code) {
-    3 => 'Google şu an gösterilecek reklam göndermedi (kod 3). Biraz sonra tekrar dene.',
+    3 => 'Google şu an gösterilecek reklam göndermedi (kod 3${said.isEmpty ? '' : ': $said'}). Biraz sonra tekrar dene.',
     2 => 'Reklam için internet bağlantısı kurulamadı (kod 2).',
     null => 'Şu an reklam yüklenemedi. Biraz sonra tekrar dene.',
-    _ => 'Reklam yüklenemedi (kod $code): ${RegExp(r'message: ?([^,]+)').firstMatch(detail)?.group(1) ?? ''}',
+    _ => 'Reklam yüklenemedi (kod $code): $said',
   };
 }

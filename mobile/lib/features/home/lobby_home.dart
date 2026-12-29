@@ -9,6 +9,7 @@ import '../../design/okx_assets.dart';
 import '../../design/okx_placeholders.dart';
 import '../../widgets/okx_ds.dart';
 import '../../widgets/okx_kit.dart';
+import '../../widgets/vip_plate.dart';
 
 /// Lobi ve üst bar için gerçek hesap verisi (sunucudan gelir; burada sabit
 /// değer yoktur).
@@ -193,24 +194,6 @@ class _ProfileBlock extends StatelessWidget {
   final VoidCallback? onPass;
   const _ProfileBlock({required this.data, required this.height, required this.narrow, required this.onVip, this.onPass});
 
-  /// Avatarın altındaki VIP ve yanındaki PASS etiketi: her biri kendi ekranını açar.
-  static Widget _tag(String text, String label, Gradient fill, Color ink, VoidCallback? onTap, EdgeInsets hit) => Semantics(
-        button: true,
-        label: label,
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: onTap,
-          child: Padding(
-            padding: hit,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-              decoration: BoxDecoration(borderRadius: BorderRadius.circular(99), gradient: fill, boxShadow: OkxShadows.soft),
-              child: ExcludeSemantics(child: Text(text, style: TextStyle(fontSize: 9, height: 1.1, fontWeight: FontWeight.w900, color: ink))),
-            ),
-          ),
-        ),
-      );
-
   @override
   Widget build(BuildContext context) {
     final avatar = height * .78;
@@ -224,6 +207,12 @@ class _ProfileBlock extends StatelessWidget {
             clipBehavior: Clip.none,
             alignment: Alignment.center,
             children: [
+              if (data.vipLevel > 0)
+                Positioned(
+                  left: -(avatar + 6) * .17,
+                  top: (height - (avatar + 6) * 1.34) / 2,
+                  child: VipAura(level: data.vipLevel, size: (avatar + 6) * 1.34),
+                ),
               Container(
                 width: avatar + 6,
                 height: avatar + 6,
@@ -243,8 +232,16 @@ class _ProfileBlock extends StatelessWidget {
                 ),
               if (data.vipLevel > 0)
                 Positioned(
-                  bottom: -4,
-                  child: _tag('VIP${data.vipLevel}', 'VIP ${data.vipLevel}, VIP ekranını aç', okxGoldRim, const Color(0xFF5A1405), onVip, const EdgeInsets.fromLTRB(8, 10, 8, 0)),
+                  bottom: -5,
+                  child: Semantics(
+                    button: true,
+                    label: 'VIP ekranını aç',
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: onVip,
+                      child: Padding(padding: const EdgeInsets.only(top: 8), child: VipPlate(level: data.vipLevel, height: narrow ? 15 : 17, shine: true)),
+                    ),
+                  ),
                 ),
             ],
           ),
@@ -265,11 +262,21 @@ class _ProfileBlock extends StatelessWidget {
               ]),
               const SizedBox(height: 3),
               Row(mainAxisSize: MainAxisSize.min, children: [
-                if (data.passOpen) _tag('PASS', 'Okey Pass ekranını aç', const LinearGradient(colors: [Color(0xFFFF8A6E), Color(0xFFC3202F)]), Colors.white, onPass, const EdgeInsets.fromLTRB(0, 3, 6, 3)),
+                if (data.passOpen)
+                  Semantics(
+                    button: true,
+                    label: 'Okey Pass ekranını aç',
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: onPass,
+                      child: Padding(padding: const EdgeInsets.fromLTRB(0, 2, 6, 2), child: VipPlate.pass(height: narrow ? 14 : 15, shine: true)),
+                    ),
+                  ),
                 Text('Lv ${data.level}', style: OkxText.label.copyWith(fontSize: 11)),
                 const SizedBox(width: 6),
                 Flexible(child: SizedBox(width: narrow ? 64 : 112, child: OkxXpBar(value: data.xpProgress, height: 9))),
-                if (!narrow) ...[
+                // Plaka varken puan yazısı sığmayıp '247…' diye kesiliyordu.
+                if (!narrow && !data.passOpen) ...[
                   const SizedBox(width: 6),
                   Flexible(child: Text(data.xpText, maxLines: 1, overflow: TextOverflow.ellipsis, style: OkxText.subtitle.copyWith(fontSize: 9.5))),
                 ],

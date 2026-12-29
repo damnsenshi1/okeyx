@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../core/app_theme.dart';
 import '../../widgets/okx_kit.dart';
 import '../lobby/lobby_api.dart';
+import '../../widgets/vip_plate.dart';
 
 Map<String, dynamic> _m(Object? v) => v is Map ? Map<String, dynamic>.from(v) : <String, dynamic>{};
 List<dynamic> _l(Object? v) => v is List ? v : const [];
@@ -126,11 +127,7 @@ class SlotSeat extends StatelessWidget {
               right: 0,
               bottom: -6,
               child: Center(
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-                  decoration: BoxDecoration(color: const Color(0xFF2E0E66), borderRadius: BorderRadius.circular(6), border: Border.all(color: const Color(0xFFE2B24A))),
-                  child: Text('VIP$vip', style: const TextStyle(fontSize: 8.5, fontWeight: FontWeight.w900, color: Color(0xFFFFE08A))),
-                ),
+                child: FittedBox(fit: BoxFit.scaleDown, child: VipPlate(level: vip, height: 15)),
               ),
             ),
         ]),

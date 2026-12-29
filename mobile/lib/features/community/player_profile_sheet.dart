@@ -12,6 +12,7 @@ import '../../widgets/okx_ds.dart';
 import '../../widgets/okx_kit.dart';
 import '../lobby/lobby_api.dart';
 import 'dm_screen.dart';
+import '../../widgets/vip_plate.dart';
 
 /// Profil kartına eklenebilen bağlama özel düğme (ör. masada "Hediye At", "Masadan At").
 class ProfileAction {
@@ -202,8 +203,8 @@ class _PlayerProfileSheetState extends State<_PlayerProfileSheet> {
                   const SizedBox(height: 4),
                   Wrap(alignment: WrapAlignment.center, spacing: 5, runSpacing: 4, children: [
                     _pill('LV $level', gold: true),
-                    if (vip > 0) _pill('VIP $vip', gold: true),
-                    if (p['elite'] == true) _pill('PASS', color: const Color(0xFFFF7A66)),
+                    if (vip > 0) VipPlate(level: vip, height: 22),
+                    if (p['elite'] == true) const VipPlate.pass(height: 22),
                     if (p['bot'] == true && targetId.isEmpty) _pill('BOT'),
                   ]),
                   const SizedBox(height: 6),

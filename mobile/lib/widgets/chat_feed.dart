@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 
 import '../core/app_theme.dart';
 import 'okx_kit.dart';
+import 'vip_plate.dart';
 
 /// Tek bir sohbet mesajının ekran modeli (masa, global, kulüp, izleyici, özel mesaj).
 class ChatLine {
@@ -395,11 +396,11 @@ class _ChatFeedState extends State<ChatFeed> {
                 Flexible(child: chatName(l.name, l.nameColor, size: fs - 1.5, fallback: l.mine ? OkeyXColors.mint : OkeyXColors.gold)),
                 if (l.elite) ...[
                   const SizedBox(width: 4),
-                  _tag('PASS', const Color(0xFFFF7A66), fs),
+                  VipPlate.pass(height: fs + 2),
                 ],
                 if (l.badge != null) ...[
                   const SizedBox(width: 4),
-                  _tag(l.badge!, OkeyXColors.gold, fs),
+                  if (RegExp(r'^VIP \d+$').hasMatch(l.badge!)) VipPlate(level: int.parse(l.badge!.substring(4)), height: fs + 2) else _tag(l.badge!, OkeyXColors.gold, fs),
                 ],
                 if (l.title != null) ...[
                   const SizedBox(width: 4),
