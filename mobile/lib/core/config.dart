@@ -14,7 +14,7 @@ class AppConfig {
   // AdMob (sahip, 20.12.2026): altın reklamı ve elmas reklamı ayrı birimler.
   static const admobRewardedId = String.fromEnvironment('ADMOB_REWARDED_ID', defaultValue: 'ca-app-pub-7535388691423199/7655643944');
   static const admobRewardedDiamondId = String.fromEnvironment('ADMOB_REWARDED_DIAMOND_ID', defaultValue: 'ca-app-pub-7535388691423199/3652819754');
-  static const admobInterstitialId = String.fromEnvironment('ADMOB_INTERSTITIAL_ID', defaultValue: 'ca-app-pub-3940256099942544/1033173712');
+  static const admobInterstitialId = String.fromEnvironment('ADMOB_INTERSTITIAL_ID', defaultValue: 'ca-app-pub-7535388691423199/6035459993');
   static const apiBaseUrl = String.fromEnvironment(
     'API_BASE_URL',
     defaultValue: 'https://okeyx-mp-eu.onrender.com',
