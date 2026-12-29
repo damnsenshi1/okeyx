@@ -98,7 +98,7 @@ def test_price_hint_parsing():
     assert [price_hint_to_minor(x) for x in ('₺39,90', '₺4,99', '₺349,90', '', '₺10')] == [3990, 499, 34990, 0, 1000]
 
 
-def test_elite_is_a_google_play_subscription_and_uses_google_expiry(monkeypatch):
+def test_old_elite_subscription_is_still_honoured_but_not_sold(monkeypatch):
     state = {}
     monkeypatch.setattr(P4, '_GOOGLE_CLIENT', _google(state))
     monkeypatch.setattr(settings, 'google_play_service_account_json', 'configured')
@@ -106,8 +106,7 @@ def test_elite_is_a_google_play_subscription_and_uses_google_expiry(monkeypatch)
     state['account_id'] = hashlib.sha256(b'gp-player').hexdigest()
     svc = P4._svc()
     catalog = {x['sku']: x for x in svc.hub('gp-player')['billing_products']}
-    assert catalog['okeyx.elite.monthly']['kind'] == 'subscription'
-    assert 'okeyx.elite.month' not in catalog  # legacy consumable SKU is not sold anymore
+    assert not [x for x in catalog if x.startswith('okeyx.elite.')]  # ELITE 29.12.2026'da satıştan kaldırıldı
 
     before_months = (STORE.get('gp-player').get('elite_member') or {}).get('months', 0)
     body = {'player_id': 'gp-player', 'product_id': 'okeyx.elite.monthly', 'purchase_token': 'elite-' + uuid.uuid4().hex}

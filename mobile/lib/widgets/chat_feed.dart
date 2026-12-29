@@ -395,7 +395,7 @@ class _ChatFeedState extends State<ChatFeed> {
                 Flexible(child: chatName(l.name, l.nameColor, size: fs - 1.5, fallback: l.mine ? OkeyXColors.mint : OkeyXColors.gold)),
                 if (l.elite) ...[
                   const SizedBox(width: 4),
-                  _tag('ELITE', const Color(0xFFB48CFF), fs),
+                  _tag('PASS', const Color(0xFFFF7A66), fs),
                 ],
                 if (l.badge != null) ...[
                   const SizedBox(width: 4),

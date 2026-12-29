@@ -213,6 +213,7 @@ if tap "Eğlence" "KÖY"; then
 fi
 # 17) VIP / Elite
 tap "VIP" && { sleep 5; shot vip_elite; mark vip_elite; }
+tap "Okey Pass" && { sleep 5; shot okey_pass; mark okey_pass; }
 # 18-19) Market ve Envanter
 tap "Market" && { sleep 5; shot market; mark market; }
 tap "ENVANTER" && { sleep 4; shot envanter; mark envanter; }
@@ -330,7 +331,7 @@ grep -E "OKEYX_|FlutterError|Exception|I/flutter|E/flutter|AndroidRuntime|ANR in
 
 # 27 ekranlık liste: hangisi gerçekten görüldü
 {
-  for k in acilis_splash giris ana_lobi masa_kur oda_bul oda_bekleme hazir_durumu masa_101 klasik_masa slot_ana slot_oynanis slot_kazanc kazi_kazan tas_tahmin eglence_koyu profil vip_elite market envanter arkadaslar mesajlar kulup gorevler etkinlikler ayarlar bildirimler sikayet_destek; do
+  for k in acilis_splash giris ana_lobi masa_kur oda_bul oda_bekleme hazir_durumu masa_101 klasik_masa slot_ana slot_oynanis slot_kazanc kazi_kazan tas_tahmin eglence_koyu profil vip_elite okey_pass market envanter arkadaslar mesajlar kulup gorevler etkinlikler ayarlar bildirimler sikayet_destek; do
     if grep -qx "$k" "$OUT/.isaret" 2>/dev/null; then echo "VAR  $k"; else echo "YOK  $k"; fi
   done
 } > "$OUT/ekran_listesi.txt"

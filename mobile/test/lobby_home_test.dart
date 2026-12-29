@@ -12,7 +12,7 @@ void main() {
     VoidCallback c(String n) => () => calls.add(n);
     return OkxLobbyActions(
       onProfile: c('profile'), onStore: c('store'), onGift: c('gift'), onNotifications: c('bell'), onRadio: c('radio'), onSettings: c('settings'),
-      onRanking: c('ranking'), onVip: c('vip'), onTasks: c('tasks'), onEvents: c('events'), onClub: c('club'),
+      onRanking: c('ranking'), onVip: c('vip'), onPass: c('pass'), onTasks: c('tasks'), onEvents: c('events'), onClub: c('club'),
       onPlay101: c('101'), onPlayKlasik: c('klasik'), onSlot: c('slot'), onScratch: c('scratch'), onVillage: c('village'), onPrivateTables: c('private'), onGameCenter: c('games'),
       onCreateRoom: c('create'), onFindRoom: c('find'), onHome: c('home'), onFriends: c('friends'), onMessages: c('messages'), onChat: c('chat'),
     );
@@ -20,7 +20,7 @@ void main() {
 
   const data = OkxLobbyData(
     name: 'FurkanKaya1907', level: 25, xpProgress: .42, xpText: '12.450 / 25.000', coins: '236.37M', diamonds: '99.500',
-    vipLevel: 3, notifications: 4, friendRequests: 2, villageBadge: 1, eventBadge: 1, chatPreview: 'Sohbet: 101 odası açıldı, katılmak ister misin?',
+    vipLevel: 3, passOpen: true, notifications: 4, friendRequests: 2, villageBadge: 1, eventBadge: 1, chatPreview: 'Sohbet: 101 odası açıldı, katılmak ister misin?',
   );
 
   Future<void> pump(WidgetTester tester, Size size, {Set<String>? assets}) async {
@@ -31,6 +31,13 @@ void main() {
     await tester.pumpWidget(MaterialApp(theme: buildOkeyXTheme(), home: Scaffold(body: OkxLobbyHome(data: data, actions: actions(), openRooms: 7))));
     await tester.pump(const Duration(milliseconds: 700));
   }
+
+  testWidgets('lobi: VIP etiketi VIP, PASS etiketi Pass ekranını açar', (tester) async {
+    await pump(tester, const Size(800, 360));
+    await tester.tap(find.text('VIP3'));
+    await tester.tap(find.text('PASS'));
+    expect(calls, ['vip', 'pass']);
+  });
 
   tearDown(() {
     calls.clear();

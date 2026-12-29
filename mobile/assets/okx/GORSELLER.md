@@ -55,3 +55,9 @@ konabilir (önerilen 384×384, şeffaf).
 Hâlâ tek başına yüksek çözünürlükte üretilmesi iyi olanlar: lobi manzarası
 (2400×1080), karakter (dikey, şeffaf), giriş arka planı, slot salonu arka
 planı, Eğlence Köyü ana sahnesi.
+
+## VIP ekranı (29.12.2026, sahibin görselleri)
+
+`vip/` altında: `bronze, silver, gold, platinum, diamond, legend` (rakamsız arma, 520×602; seviye numarasını uygulama yazar) ve `salon.webp` (arka plan).
+
+`road/`: VIP ve Pass yolunun 3D parçaları, `tool/render3d/road.py` ile üretilir (kürsü, altın, elmas, bilet, 24 karelik dönen Pass taşı).

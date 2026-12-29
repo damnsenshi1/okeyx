@@ -869,6 +869,11 @@ class LobbyApiClient {
     return _post('/api/phase4/vip/${profile.userId}/daily', const {}, headers: _authHeaders);
   }
 
+  Future<Map<String, dynamic>> claimVipGift() async {
+    await ensureBootstrap();
+    return _post('/api/phase4/vip/${profile.userId}/gift', const {}, headers: _authHeaders);
+  }
+
   Future<Map<String, dynamic>> claimLiveEvent(String eventId) async {
     await ensureBootstrap();
     return _post('/api/phase4/event/${profile.userId}/$eventId/claim', const {}, headers: _authHeaders);
@@ -882,6 +887,11 @@ class LobbyApiClient {
   Future<Map<String, dynamic>> claimPassLevel(int level, {bool premium = false}) async {
     await ensureBootstrap();
     return _post('/api/phase4/pass/claim', {'player_id': profile.userId, 'level': level, 'premium': premium}, headers: _authHeaders);
+  }
+
+  Future<Map<String, dynamic>> claimPassAll() async {
+    await ensureBootstrap();
+    return _post('/api/phase4/pass/${profile.userId}/claim-all', const {}, headers: _authHeaders);
   }
 
   /// Oyun sunucusundaki hesabı (bakiye, arkadaş, kulüp izi) kalıcı siler.

@@ -180,6 +180,12 @@ def phase4_vip_daily(player_id: str, x_account_token: str | None = Header(None))
     _require(player_id, x_account_token)
     return _svc().claim_vip_daily(player_id)
 
+
+@router.post("/phase4/vip/{player_id}/gift")
+def phase4_vip_gift(player_id: str, x_account_token: str | None = Header(None)):
+    _require(player_id, x_account_token)
+    return _svc().claim_vip_gifts(player_id)
+
 @router.post("/phase4/event/{player_id}/{event_id}/claim")
 def phase4_event_claim(player_id: str, event_id: str, x_account_token: str | None = Header(None)):
     _require(player_id, x_account_token)
@@ -190,6 +196,12 @@ def phase4_event_claim(player_id: str, event_id: str, x_account_token: str | Non
 def phase4_pass_task(body: PassTaskIn, x_account_token: str | None = Header(None)):
     _require(body.player_id, x_account_token)
     return _svc().claim_pass_task(body.player_id, body.task_id)
+
+
+@router.post("/phase4/pass/{player_id}/claim-all")
+def phase4_pass_claim_all(player_id: str, x_account_token: str | None = Header(None)):
+    _require(player_id, x_account_token)
+    return _svc().claim_pass_all(player_id)
 
 
 @router.post("/phase4/pass/claim")

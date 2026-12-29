@@ -1206,6 +1206,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       coins: !_walletSynced ? '…' : okxShort(_chips),
       diamonds: !_walletSynced ? '…' : okxShort(_integer(_account['diamonds'], fallback: _profile.diamonds)),
       vipLevel: _integer(_map(_phase4Hub['vip'])['level']),
+      passOpen: _map(_phase4Hub['pass'])['premium'] == true,
       notifications: _integer(_notifications['unread']),
       friendRequests: _requests.length,
       villageBadge: _funBadge,
@@ -1262,6 +1263,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         onOperations: _isStaff ? () => _go(7) : null,
         onRanking: () => _go(2),
         onVip: () => _goPhase4(2),
+        onPass: () => _goPhase4(3),
         onTasks: () => _go(2),
         onEvents: () => _go(2),
         onClub: () => _go(4),
@@ -1466,7 +1468,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       return f == null ? null : '${f['id'] ?? ''}';
     }
 
-    final elite = _map(_phase4Hub['elite_member'])['active'] == true;
+    final passOpen = _map(_phase4Hub['pass'])['premium'] == true;
     final edge = compact ? 12.0 : 20.0;
     return Padding(
       padding: EdgeInsets.fromLTRB(edge, 10, edge, 0),
@@ -1507,7 +1509,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                     avatarId: d.avatarId,
                     frameId: d.frameId,
                     subtitle: [_equippedCosmetic('title') ?? '', '${_map(_account['league'])['city'] ?? ''}'].where((x) => x.isNotEmpty && x != '—').join(' • '),
-                    membership: [if (elite) 'Elite', if (d.vipLevel > 0) 'VIP ${d.vipLevel}'].join(' • '),
+                    membership: [if (passOpen) 'Okey Pass', if (d.vipLevel > 0) 'VIP ${d.vipLevel}'].join(' • '),
                     level: d.level,
                     levelProgress: d.xpProgress,
                     levelText: left > 0 ? 'Seviye ${d.level}, sonraki seviyeye ${okxFormat(left)} puan' : 'Seviye ${d.level}',
@@ -5165,8 +5167,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
           nextLevelXp: _integer(_account['next_level_xp'], fallback: 0),
           gamesPlayed: _integer(_stats['games'], fallback: _profile.gamesPlayed),
           wins: _integer(_stats['wins'], fallback: _profile.wins),
-          eliteLevel: _integer(_map(_phase4Hub['vip'])['level']),
-          eliteTier: '${_map(_phase4Hub['vip'])['tier'] ?? ''}',
+          vipLevel: _integer(_map(_phase4Hub['vip'])['level']),
           league101: '${_map(_map(_account['mode_leagues'])['okey101'])['tier'] ?? 'Bronz'}',
           leagueDuz: '${_map(_map(_account['mode_leagues'])['duz'])['tier'] ?? 'Bronz'}',
           onProfileChanged: (profile) {

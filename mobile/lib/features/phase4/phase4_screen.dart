@@ -16,6 +16,8 @@ import '../lobby/lobby_api.dart';
 import 'ad_service.dart';
 import 'commerce_service.dart';
 import 'cosmetic_showcase.dart';
+import 'pass_road.dart';
+import 'vip_lounge.dart';
 import '../../widgets/live_character.dart';
 
 class Phase4Screen extends StatefulWidget {
@@ -23,7 +25,7 @@ class Phase4Screen extends StatefulWidget {
   final bool compact;
   final VoidCallback? onWalletChanged;
   final bool soundEnabled;
-  /// Açılışta seçili sekme: 0 mağaza, 1 envanter, 2 VIP/Elite, 3 Okey Pass.
+  /// Açılışta seçili sekme: 0 mağaza, 1 envanter, 2 VIP, 3 Okey Pass.
   final int initialTab;
   /// Tam ekran gösterimde geri düğmesi.
   final VoidCallback? onBack;
@@ -53,6 +55,8 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
   bool _busy = false;
   int _tab = 0;
   String _status = '';
+  /// Tebrik ekranı bu açılışta bir kez kendiliğinden gelir.
+  bool _celebrated = false;
   String _shelf = 'gold';
   String _otherCategory = '';
   int _cosmeticShown = 16;
@@ -76,8 +80,12 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
         unawaited(GameAudio.sfx('coin_count', enabled: widget.soundEnabled, volume: .90));
         Future<void>.delayed(const Duration(milliseconds: 120), () =>
           unawaited(GameAudio.sfx('reward', enabled: widget.soundEnabled, volume: .84)));
+        final before = _int(_map(_hub['vip'])['level']);
+        final hadPass = _map(_hub['pass'])['premium'] == true;
         await _load();
         widget.onWalletChanged?.call();
+        if (!hadPass && _map(_hub['pass'])['premium'] == true) await _celebratePass();
+        if (_int(_map(_hub['vip'])['level']) > before) unawaited(_celebrateVip());
       },
       onStatus: (message) {
         if (mounted) _toast(message);
@@ -115,6 +123,7 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
         _hub = hub;
         _loading = false;
       });
+      _maybeCelebrate();
     } catch (error, stack) {
       debugPrint('OKEYX_PHASE4_LOAD_ERROR: $error\n$stack');
       if (!mounted) return;
@@ -130,13 +139,43 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
     super.build(context);
     final wallet = _map(_hub['wallet']);
     final edge = widget.compact ? 12.0 : 20.0;
+    final vipOn = _tab == 2 && _list(_map(_hub['vip'])['ladder']).isNotEmpty;
+    final passOn = _tab == 3 && _map(_map(_hub['pass'])['free_rewards']).isNotEmpty;
+    final lounge = vipOn || passOn;
     return Stack(children: [
+      if (vipOn)
+        Positioned.fill(
+          child: VipLounge(
+            vip: _map(_hub['vip']),
+            topInset: 62,
+            edge: edge,
+            busy: _busy,
+            passActive: _map(_hub['pass'])['premium'] == true,
+            onGift: () => unawaited(_claimVipGift()),
+            onDaily: _claimVip,
+            onStore: () => _switchTab(0),
+            onPass: () => _switchTab(3),
+          ),
+        ),
+      if (passOn)
+        Positioned.fill(
+          child: PassRoad(
+            pass: _map(_hub['pass']),
+            topInset: 62,
+            edge: edge,
+            busy: _busy,
+            onOffer: () => unawaited(_offerPass()),
+            onClaim: (level, premium) => unawaited(_claimPassLevel(level, premium)),
+            onClaimAll: () => unawaited(_claimPassAll()),
+            onTasks: () => unawaited(_passTasks()),
+          ),
+        ),
       Padding(
         padding: EdgeInsets.fromLTRB(edge, 10, edge, 0),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           _header(wallet),
           const SizedBox(height: 8),
-          Expanded(
+          if (!lounge) Expanded(
             child: AnimatedSwitcher(
               duration: const Duration(milliseconds: 160),
               child: KeyedSubtree(
@@ -146,8 +185,7 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
                     : switch (_tab) {
                         0 => _store(),
                         1 => _page(_inventory()),
-                        2 => _page(_vip()),
-                        _ => _page(_pass()),
+                        _ => const Center(child: Text('Bu bölüm şu an yüklenemedi, biraz sonra tekrar dene.', style: TextStyle(fontSize: 14, color: Night.muted, fontWeight: FontWeight.w700))),
                       },
               ),
             ),
@@ -191,7 +229,7 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
         Expanded(
           flex: 5,
           child: NightHeader(
-            title: const ['Mağaza', 'Envanter', 'VIP ve Elite', 'Okey Pass'][_tab],
+            title: const ['Mağaza', 'Envanter', 'VIP', 'Okey Pass'][_tab],
             onBack: widget.onBack ?? () => unawaited(Navigator.of(context).maybePop()),
           ),
         ),
@@ -212,7 +250,37 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
   void _switchTab(int value) {
     if (_tab == value) return;
     setState(() => _tab = value);
+    _maybeCelebrate();
   }
+
+  /// Alınmamış seviye hediyesi varsa VIP sekmesi tebrik ekranıyla açılır.
+  void _maybeCelebrate() {
+    if (_celebrated || _tab != 2 || _list(_map(_hub['vip'])['gifts_waiting']).isEmpty) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(_celebrateVip());
+    });
+  }
+
+  Future<void> _celebrateVip() async {
+    final vip = _map(_hub['vip']);
+    if (_celebrated || !mounted || _list(vip['ladder']).isEmpty || _list(vip['gifts_waiting']).isEmpty) return;
+    _celebrated = true;
+    unawaited(GameAudio.sfx('win', enabled: widget.soundEnabled, volume: .8));
+    if (await showVipCelebration(context, vip) && mounted) await _claimVipGift();
+    _celebrated = _list(_map(_hub['vip'])['gifts_waiting']).isNotEmpty;
+  }
+
+  Future<void> _claimVipGift() => _run(() async {
+        final out = await widget.api.claimVipGift();
+        if (out['ok'] == true) {
+          _toast('VIP hediyen hesabında: ${vipAmount(_int(out['coins']))} altın, ${_int(out['diamonds'])} elmas.');
+          unawaited(GameAudio.sfx('coin_shower', enabled: widget.soundEnabled, volume: .8));
+        } else {
+          _toast('${out['code']}' == 'already_claimed' ? 'Bu hediyeyi zaten aldın.' : 'Hediye şu an alınamadı, biraz sonra tekrar dene.');
+        }
+        await _load();
+        widget.onWalletChanged?.call();
+      });
 
   static const _shelves = [
     ('gold', 'Altın'),
@@ -305,7 +373,7 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
             note: 'Kalan ${_offerRemaining(_int(o['ends_at']))}',
             highlight: '${o['id']}' == 'welcome_72h',
           ),
-        for (final p in standard.where((p) => !isGold(p) && !isGem(p))) _pack(p, art: p['elite_days'] != null ? OkxAssets.vipBadge : p['premium_pass'] == true ? OkxAssets.trophyArt : OkxAssets.chest),
+        for (final p in standard.where((p) => !isGold(p) && !isGem(p))) _pack(p, art: p['premium_pass'] == true ? 'assets/okx/road/pass_00.webp' : OkxAssets.chest),
       ],
     ];
     final ads = _map(_hub['ads']);
@@ -354,7 +422,7 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
     final play = _commerce.product(sku);
     final label = badge ?? '${product['value_label'] ?? ''}';
     final gold = highlight || (badge == null && label == 'AVANTAJLI');
-    final badgeText = label.contains('VIP') || label.contains('ELITE') ? label : _sentence(label);
+    final badgeText = label.contains('VIP') ? label : _sentence(label);
     return Container(
       padding: const EdgeInsets.fromLTRB(9, 8, 9, 9),
       decoration: BoxDecoration(
@@ -694,267 +762,6 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
     ]);
   }
 
-  /// AYRICALIKLAR: VIP (kalıcı, harcamaya göre seviye) ve ELITE (aylık üyelik)
-  /// iki ayrı kart. Hangisinin ne verdiği, bugün ne alındığı açıkça görünür.
-  Widget _vip() {
-    final vip = _map(_hub['vip']);
-    final elite = _map(_hub['elite_member']);
-    final level = _int(vip['level']);
-    final accent = _vipAccent(level);
-    final eliteOn = elite['active'] == true;
-    final vipCard = _privCard(
-      accent: accent,
-      icon: Icons.workspace_premium_rounded,
-      title: level > 0 ? 'VIP $level' : 'VIP',
-      badge: level > 0 ? ('${vip['tier'] ?? ''}'.isEmpty ? _vipTierName(level) : '${vip['tier']}'.toUpperCase()) : 'KALICI',
-      subtitle: level == 0
-          ? 'İlk alışverişinle VIP 1 açılır ve hiç düşmez.'
-          : _int(vip['next_threshold_points']) > 0
-              ? 'Sonraki VIP seviyesine ${_compact(_int(vip['points_to_next']))} puan'
-              : 'En üst VIP seviyesindesin.',
-      progress: (vip['progress'] is num ? (vip['progress'] as num).toDouble() : 0.0),
-      perks: const [
-        ('Günlük VIP bonusu', 'Seviyen arttıkça büyür'),
-        ('Reklamsız oyun', 'VIP 1 ve üstü'),
-        ('VIP rozeti ve isim rengi', 'Masada ve profilde'),
-        ('Kalıcı seviye', 'Toplam alışverişine göre yükselir, düşmez'),
-      ],
-      button: FilledButton.icon(
-        onPressed: level == 0 || vip['daily_claimed'] == true || _busy ? null : _claimVip,
-        icon: const Icon(Icons.card_giftcard_rounded, size: 16),
-        label: Text(level == 0 ? 'VIP 1 GEREKLİ' : vip['daily_claimed'] == true ? 'BUGÜN ALINDI' : 'GÜNLÜK VIP BONUSU', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w900)),
-      ),
-    );
-    final eliteCard = _privCard(
-      accent: const Color(0xFFB48CFF),
-      icon: Icons.diamond_rounded,
-      title: 'ELITE',
-      badge: eliteOn ? '${_int(elite['days_left'])} GÜN KALDI' : 'AYLIK ÜYELİK',
-      subtitle: eliteOn ? 'Üyeliğin aktif • ${_int(elite['months'])}. ay' : '30 günlük üyelik. VIP seviyenden bağımsızdır.',
-      progress: eliteOn ? (_int(elite['days_left']) / 30).clamp(0.0, 1.0).toDouble() : 0.0,
-      perks: [for (final p in _list(elite['perks']).map(_map)) ('${p['title']}', '${p['detail']}')],
-      button: eliteOn
-          ? FilledButton.icon(
-              style: FilledButton.styleFrom(backgroundColor: const Color(0xFFB48CFF), foregroundColor: const Color(0xFF1C1030)),
-              onPressed: elite['daily_claimed'] == true || _busy ? null : _claimElite,
-              icon: const Icon(Icons.redeem_rounded, size: 16),
-              label: Text(elite['daily_claimed'] == true ? 'BUGÜN ALINDI' : 'ELITE SANDIĞINI AÇ', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w900)),
-            )
-          : FilledButton.icon(
-              style: FilledButton.styleFrom(backgroundColor: const Color(0xFFB48CFF), foregroundColor: const Color(0xFF1C1030)),
-              onPressed: _busy ? null : () => unawaited(_purchase('${elite['sku'] ?? 'okeyx.elite.monthly'}', false)),
-              icon: const Icon(Icons.diamond_rounded, size: 16),
-              label: Text('ELITE OL • ${_commerce.product('${elite['sku'] ?? 'okeyx.elite.monthly'}')?.price ?? '30 GÜN'}', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w900)),
-            ),
-    );
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      _title('Ayrıcalıklar'),
-      LayoutBuilder(builder: (context, c) => c.maxWidth > 640
-          ? Row(crossAxisAlignment: CrossAxisAlignment.start, children: [Expanded(child: vipCard), const SizedBox(width: 10), Expanded(child: eliteCard)])
-          : Column(children: [vipCard, const SizedBox(height: 10), eliteCard])),
-      const SizedBox(height: 8),
-      const Text('VIP ve ELITE oyun kurallarında hiçbir avantaj sağlamaz; yalnız ödül, görünüm ve kolaylık verir.', style: TextStyle(fontSize: 10.5, color: Colors.white54)),
-    ]);
-  }
-
-  Widget _privCard({required Color accent, required IconData icon, required String title, required String badge, required String subtitle, required double progress, required List<(String, String)> perks, required Widget button}) => Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(20),
-          gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color.alphaBlend(accent.withValues(alpha: .20), Night.card), const Color(0xFF0A1A38), const Color(0xFF071429)]),
-          border: Border.all(color: accent.withValues(alpha: .55), width: 1.4),
-          boxShadow: [BoxShadow(color: accent.withValues(alpha: .18), blurRadius: 22)],
-        ),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [
-            TweenAnimationBuilder<double>(
-              tween: Tween(begin: .6, end: 1),
-              duration: const Duration(milliseconds: 900),
-              curve: Curves.elasticOut,
-              builder: (_, k, child) => Transform.scale(scale: k, child: child),
-              child: Container(
-                width: 52,
-                height: 52,
-                decoration: BoxDecoration(shape: BoxShape.circle, gradient: RadialGradient(colors: [accent, accent.withValues(alpha: .35)]), boxShadow: [BoxShadow(color: accent.withValues(alpha: .5), blurRadius: 16)]),
-                child: Icon(icon, color: const Color(0xFF160E2D), size: 28),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(title, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: accent, letterSpacing: 1)),
-              Text(subtitle, style: const TextStyle(fontSize: 10, color: Colors.white70)),
-            ])),
-            _Badge(badge),
-          ]),
-          const SizedBox(height: 10),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(99),
-            child: TweenAnimationBuilder<double>(
-              tween: Tween(begin: 0, end: progress.clamp(0.0, 1.0)),
-              duration: const Duration(milliseconds: 900),
-              curve: Curves.easeOutCubic,
-              builder: (_, v, __) => LinearProgressIndicator(value: v, minHeight: 7, backgroundColor: Colors.white10, valueColor: AlwaysStoppedAnimation(accent)),
-            ),
-          ),
-          const SizedBox(height: 10),
-          for (final p in perks)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 5),
-              child: Row(children: [
-                Icon(Icons.check_circle_rounded, size: 15, color: accent),
-                const SizedBox(width: 7),
-                Expanded(child: Text.rich(TextSpan(children: [
-                  TextSpan(text: p.$1, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 11)),
-                  TextSpan(text: '  ${p.$2}', style: const TextStyle(fontSize: 10, color: Colors.white54)),
-                ]))),
-              ]),
-            ),
-          const SizedBox(height: 6),
-          SizedBox(width: double.infinity, height: 40, child: button),
-        ]),
-      );
-
-  Future<void> _claimElite() => _run(() async {
-        final out = await widget.api.claimEliteDaily();
-        if (out['ok'] == true) {
-          final r = _map(out['reward']);
-          _toast('ELITE sandığı: +${_compact(_int(r['coins']))} altın • +${_compact(_int(r['salon_chips']))} salon jetonu • +${_int(r['tickets'])} bilet');
-          unawaited(GameAudio.sfx('coin_shower', enabled: widget.soundEnabled, volume: .8));
-        } else {
-          _toast('${out['code'] ?? 'Alınamadı'}' == 'already_claimed' ? 'Bugünkü ELITE sandığını aldın.' : 'ELITE üyelik gerekli.');
-        }
-        await _load();
-        widget.onWalletChanged?.call();
-      });
-
-  Widget _pass() {
-    final pass = _map(_hub['pass']);
-    final tasks = _list(pass['tasks']).map(_map).toList();
-    final level = _int(pass['level']);
-    final maxLevel = _int(pass['max_level']);
-    final premiumActive = pass['premium'] == true;
-    final claimedFree = _list(pass['claimed_free']).map(_int).toSet();
-    final claimedPremium = _list(pass['claimed_premium']).map(_int).toSet();
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Row(children: [
-        _titleWidget('${pass['title'] ?? 'OKEY PASS'}'),
-        const Spacer(),
-        _Badge(premiumActive ? 'PREMIUM AKTİF' : 'ÜCRETSİZ'),
-      ]),
-      const SizedBox(height: 7),
-      if (!premiumActive) ...[
-        Container(
-          width:double.infinity,
-          padding:const EdgeInsets.all(12),
-          decoration:BoxDecoration(gradient:const LinearGradient(colors:[Color(0xFF16305C),Color(0xFF7A561B),Color(0xFF0C1E3E)]),borderRadius:BorderRadius.circular(16),border:Border.all(color:OkeyXColors.gold.withValues(alpha:.72))),
-          child:Row(children:[
-            const Icon(Icons.workspace_premium_rounded,color:OkeyXColors.gold,size:34),const SizedBox(width:10),
-            const Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('OKEY PASS PREMIUM',style:TextStyle(fontSize:12,fontWeight:FontWeight.w900)),SizedBox(height:3),Text('Premium ödül yolunu aç • kazandığın seviyelerde iki ödülü birden topla.',maxLines:2,style:TextStyle(fontSize:10.0,color:Colors.white70))])),
-            const SizedBox(width:8),
-            FilledButton(style:FilledButton.styleFrom(backgroundColor:Night.gold,foregroundColor:Night.ink),onPressed:_busy?null:()=>_purchase('okeyx.pass.s1',false),child:Text("PASS'I AÇ\n${_commerce.product('okeyx.pass.s1')?.price ?? '₺149,90'}",textAlign:TextAlign.center,style:const TextStyle(fontSize:10.0,fontWeight:FontWeight.w900))),
-          ]),
-        ),
-        const SizedBox(height:8),
-      ] else ...[
-        Container(width:double.infinity,padding:const EdgeInsets.symmetric(horizontal:10,vertical:8),decoration:BoxDecoration(color:OkeyXColors.gold.withValues(alpha:.10),borderRadius:BorderRadius.circular(12),border:Border.all(color:OkeyXColors.gold.withValues(alpha:.32))),child:const Row(children:[Icon(Icons.verified_rounded,color:OkeyXColors.gold,size:17),SizedBox(width:7),Text('Premium ödül yolu açık',style:TextStyle(fontSize:10.5,fontWeight:FontWeight.w900))])),
-        const SizedBox(height:8),
-      ],
-      _card(width: double.infinity, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          Text('SEVİYE $level / $maxLevel', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w900)),
-          const Spacer(),
-          Text('${_int(pass['points'])} PASS XP', style: const TextStyle(fontSize: 10.5, color: OkeyXColors.gold)),
-        ]),
-        const SizedBox(height: 6),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(99),
-          child: LinearProgressIndicator(
-            value: ((_int(pass['points']) % (_int(pass['level_points']) == 0 ? 1 : _int(pass['level_points']))) / (_int(pass['level_points']) == 0 ? 1 : _int(pass['level_points']))).clamp(0.0, 1.0).toDouble(),
-            minHeight: 7,
-            backgroundColor: Colors.white10,
-            valueColor: const AlwaysStoppedAnimation(Color(0xFFB0DBC1)),
-          ),
-        ),
-      ])),
-      const SizedBox(height: 9),
-      _title('Pass görevleri'),
-      ...tasks.map((task) => Container(
-        margin: const EdgeInsets.only(bottom: 6),
-        child: _card(
-          width: double.infinity,
-          child: Row(children: [
-            Icon(task['complete'] == true ? Icons.task_alt_rounded : Icons.pending_actions_rounded, color: task['complete'] == true ? OkeyXColors.mint : Colors.white38, size: 19),
-            const SizedBox(width: 8),
-            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('${task['title']}', style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900)),
-              Text('${_int(task['progress'])}/${_int(task['target'])} • +${_int(task['points'])} Pass XP', style: const TextStyle(fontSize: 9.5, color: Colors.white54)),
-            ])),
-            FilledButton.tonal(
-              onPressed: task['complete'] == true && task['claimed'] != true && !_busy ? () => _claimPassTask('${task['id']}') : null,
-              child: Text(task['claimed'] == true ? 'ALINDI' : 'AL', style: const TextStyle(fontSize: 9.5)),
-            ),
-          ]),
-        ),
-      )),
-      const SizedBox(height: 6),
-      Row(children: [
-        _titleWidget('Sezon ödülleri'),
-        const Spacer(),
-        const Text('Ücretsiz + Premium ödül yolu', style: TextStyle(fontSize: 9.5, color: Colors.white54)),
-      ]),
-      const SizedBox(height: 6),
-      SizedBox(
-        height: 232,
-        child: ListView.separated(
-          scrollDirection: Axis.horizontal,
-          itemCount: maxLevel,
-          separatorBuilder: (_, __) => const SizedBox(width: 6),
-          itemBuilder: (_, i) {
-            final n = i + 1;
-            final free = _map(_map(pass['free_rewards'])['$n']);
-            final premium = _map(_map(pass['premium_rewards'])['$n']);
-            final unlocked = n <= level;
-            return Container(
-              width: 152,
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: unlocked ? const Color(0xE0143058) : const Color(0xB3091934),
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: unlocked ? OkeyXColors.gold.withValues(alpha: .42) : Colors.white10),
-              ),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                Row(children: [
-                  Text('LV $n', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, color: unlocked ? Colors.white : Colors.white38)),
-                  const Spacer(),
-                  Icon(unlocked ? Icons.lock_open_rounded : Icons.lock_rounded, size: 12, color: unlocked ? OkeyXColors.mint : Colors.white24),
-                ]),
-                const SizedBox(height: 6),
-                _passRewardLane(
-                  label: 'ÜCRETSİZ',
-                  reward: free,
-                  unlocked: unlocked,
-                  claimed: claimedFree.contains(n),
-                  enabled: true,
-                  onClaim: free.isEmpty || !unlocked || claimedFree.contains(n) || _busy ? null : () => _claimPassLevel(n, false),
-                ),
-                const SizedBox(height: 5),
-                _passRewardLane(
-                  label: 'PREMIUM',
-                  reward: premium,
-                  unlocked: unlocked,
-                  claimed: claimedPremium.contains(n),
-                  enabled: premiumActive,
-                  onClaim: premium.isEmpty || !unlocked || !premiumActive || claimedPremium.contains(n) || _busy ? null : () => _claimPassLevel(n, true),
-                ),
-              ]),
-            );
-          },
-        ),
-      ),
-    ]);
-  }
-
-
   Widget _gameCard(String title, IconData icon, String detail, String description, VoidCallback onPlay) => _card(
         width: double.infinity,
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -973,53 +780,6 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
         ]),
       );
 
-  Widget _passRewardLane({
-    required String label,
-    required Map<String, dynamic> reward,
-    required bool unlocked,
-    required bool claimed,
-    required bool enabled,
-    required VoidCallback? onClaim,
-  }) {
-    final hasReward = reward.isNotEmpty;
-    final locked = !unlocked || !enabled;
-    return Container(
-      padding: const EdgeInsets.all(7),
-      decoration: BoxDecoration(
-        color: label == 'PREMIUM' ? OkeyXColors.gold.withValues(alpha: .06) : Colors.white.withValues(alpha: .035),
-        borderRadius: BorderRadius.circular(9),
-        border: Border.all(color: label == 'PREMIUM' ? OkeyXColors.gold.withValues(alpha: .18) : Colors.white10),
-      ),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(label, style: TextStyle(fontSize: 10.5, color: label == 'PREMIUM' ? OkeyXColors.gold : OkeyXColors.mint, fontWeight: FontWeight.w900)),
-        const SizedBox(height: 2),
-        Row(children: [
-          Icon(_rewardIcon(reward), size: 12, color: locked ? Colors.white24 : Colors.white70),
-          const SizedBox(width: 3),
-          Expanded(child: Text(hasReward ? _rewardText(reward) : '—', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800, color: locked ? Colors.white24 : Colors.white70))),
-        ]),
-        if (hasReward) ...[
-          const SizedBox(height: 3),
-          SizedBox(
-            height: 27,
-            width: double.infinity,
-            child: TextButton(
-              onPressed: onClaim,
-              child: Text(claimed ? 'ALINDI' : !enabled ? 'PREMIUM' : unlocked ? 'AL' : 'KİLİTLİ', style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900)),
-            ),
-          ),
-        ],
-      ]),
-    );
-  }
-
-  IconData _rewardIcon(Map<String, dynamic> reward) {
-    if (reward['item'] != null) return Icons.auto_awesome_rounded;
-    if (_int(reward['diamonds']) > 0) return Icons.diamond_rounded;
-    if (_int(reward['tickets']) > 0) return Icons.confirmation_number_rounded;
-    return Icons.monetization_on_rounded;
-  }
-
   Widget _emptyState(IconData icon, String title, String subtitle) => Container(
         width: double.infinity,
         padding: const EdgeInsets.all(16),
@@ -1034,30 +794,6 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
           ])),
         ]),
       );
-
-  Color _vipAccent(int level) => level >= 200
-      ? const Color(0xFFFF8FD8)
-      : level >= 100
-          ? const Color(0xFFB0DBC1)
-          : level >= 50
-              ? const Color(0xFF7EE8FF)
-              : level >= 10
-                  ? OkeyXColors.gold
-                  : level > 0
-                      ? const Color(0xFFCF8E5B)
-                      : OkeyXColors.mint;
-
-  String _vipTierName(int level) => level >= 200
-      ? 'EFSANE'
-      : level >= 100
-          ? 'KRALİYET'
-          : level >= 50
-              ? 'ELMAS'
-              : level >= 10
-                  ? 'ALTIN'
-                  : level > 0
-                      ? 'BRONZ'
-                      : 'BAŞLANGIÇ';
 
   String _offerRemaining(int endsAtSeconds) {
     if (endsAtSeconds <= 0) return 'sınırlı';
@@ -1202,16 +938,56 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
         await _load(); widget.onWalletChanged?.call();
       });
 
+  Future<void> _offerPass() async {
+    final pass = _map(_hub['pass']);
+    final sku = '${pass['sku'] ?? 'okeyx.pass.s1'}';
+    final buy = await showPassOffer(context, pass: pass, price: _commerce.product(sku)?.price);
+    if (buy && mounted) await _purchase(sku, true);
+  }
+
+  Future<void> _celebratePass() async {
+    if (!mounted) return;
+    unawaited(GameAudio.sfx('win', enabled: widget.soundEnabled, volume: .8));
+    if (await showPassOpened(context, _map(_hub['pass'])) && mounted) await _claimPassAll();
+  }
+
+  Future<void> _passTasks() async {
+    final id = await showPassTasks(context, _list(_map(_hub['pass'])['tasks']).map(_map).toList());
+    if (id != null && mounted) await _claimPassTask(id);
+  }
+
+  Future<void> _claimPassAll() => _run(() async {
+        final out = await widget.api.claimPassAll();
+        if (out['ok'] == true) {
+          _toast('${_int(out['count'])} ödül hesabında: ${_passSum(out)}.');
+          unawaited(GameAudio.sfx('coin_shower', enabled: widget.soundEnabled, volume: .8));
+        } else {
+          _toast('Alınacak ödül kalmadı, oynadıkça yenisi açılır.');
+        }
+        await _load();
+        widget.onWalletChanged?.call();
+      });
+
+  String _passSum(Map<String, dynamic> r) {
+    final items = _list(r['items']).length + (r['item'] == null ? 0 : 1);
+    return [
+      if (_int(r['coins']) > 0) '${passCoins(_int(r['coins']))} altın',
+      if (_int(r['diamonds']) > 0) '${_int(r['diamonds'])} elmas',
+      if (_int(r['tickets']) > 0) '${_int(r['tickets'])} bilet',
+      if (items > 0) items == 1 ? 'yeni eşya (Envanter)' : '$items yeni eşya (Envanter)',
+    ].join(', ');
+  }
+
   Future<void> _claimPassTask(String id) => _run(() async {
         final out = await widget.api.claimPassTask(id);
-        _toast(out['ok'] == true ? '+${_int(out['points'])} Pass XP' : '${out['code']}');
+        _toast(out['ok'] == true ? '${_int(out['points'])} Pass puanı kazandın.' : 'Görev şu an alınamadı.');
         if (out['ok'] == true) unawaited(GameAudio.sfx('reward', enabled: widget.soundEnabled, volume: .74));
         await _load();
       });
 
   Future<void> _claimPassLevel(int level, bool premium) => _run(() async {
         final out = await widget.api.claimPassLevel(level, premium: premium);
-        _toast(out['ok'] == true ? 'Sezon ödülü alındı.' : '${out['code']}');
+        _toast(out['ok'] == true ? 'Ödül hesabında: ${_passSum(_map(out['reward']))}.' : 'Ödül şu an alınamadı, biraz sonra tekrar dene.');
         if (out['ok'] == true) { unawaited(GameAudio.sfx('coin_count', enabled: widget.soundEnabled, volume: .86)); Future<void>.delayed(const Duration(milliseconds: 120), () => unawaited(GameAudio.sfx('reward', enabled: widget.soundEnabled, volume: .80))); }
         await _load(); widget.onWalletChanged?.call();
       });
@@ -1292,7 +1068,6 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
     final voucherCount = vouchers.values.fold<int>(0, (sum, value) => sum + _int(value));
     if (voucherCount > 0) bits.add('$voucherCount Oyun Bileti');
     if (p['premium_pass'] == true) bits.add('Premium ödül yolu');
-    if (_int(p['elite_days']) > 0) bits.add('${_int(p['elite_days'])} gün üyelik');
     if (_list(p['inventory']).isNotEmpty) bits.add('${_list(p['inventory']).length} eşya');
     return bits.isEmpty ? 'Özel paket' : bits.join(' • ');
   }
