@@ -1,5 +1,4 @@
-OKEYX 1.1.46 (build 400)
+OKEYX 1.1.47 (build 401)
 
-• Aynı oyuncu adını artık iki kişi alamaz.
-• Ayarlar'da ad yazarken boşta mı görürsün, alınmışsa oyun sana öneri verir.
-• Kayıt olurken adın önceden kontrol edilir.
+• Mağazada fiyatlar gelmezse sebebi yazar, "Fiyatları yenile" ile tekrar denersin.
+• Tek bir ürün hatalı gelirse öbürlerinin fiyatı artık kaybolmaz.
