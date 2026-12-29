@@ -1004,8 +1004,10 @@ class Community:
         if m.get('player_id') in blocked:
             return None
         if m.get('deleted') and not can_mod:
-            return {**{k: m[k] for k in ('id', 'at')}, 'deleted': True, 'text': '', 'player_id': m.get('player_id'), 'name': m.get('name')}
+            return {'id': m.get('id', ''), 'at': m.get('at') or m.get('created_at') or 0, 'deleted': True, 'text': '', 'player_id': m.get('player_id'), 'name': m.get('name')}
         out = deepcopy(m)
+        # Eski kulüp mesajlarında yalnız 'created_at' vardı.
+        out.setdefault('at', m.get('created_at') or 0)
         out['online'] = live_hub.is_online(m.get('player_id', ''))
         return out
 

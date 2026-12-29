@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 import secrets
 from fastapi import APIRouter, Header, HTTPException
 import hashlib
@@ -73,6 +74,12 @@ class PassTaskIn(BaseModel):
 class AdStartIn(BaseModel):
     player_id: str
     reward_kind: str = "coins"
+
+
+class AdProblemIn(BaseModel):
+    player_id: str
+    code: str = Field(default="", max_length=40)
+    detail: str = Field(default="", max_length=600)
 
 
 class AdClaimIn(BaseModel):
@@ -306,6 +313,15 @@ def phase4_ad_transition(player_id: str, x_account_token: str | None = Header(No
 def phase4_ad_start(body: AdStartIn, x_account_token: str | None = Header(None)):
     _require(body.player_id, x_account_token)
     return _svc().start_ad_session(body.player_id, body.reward_kind)
+
+
+@router.post("/phase4/ads/problem")
+def phase4_ad_problem(body: AdProblemIn, x_account_token: str | None = Header(None)):
+    """Reklam açılmadığında Google'ın verdiği sebebi sunucu kaydına yazar; ödül vermez."""
+    _require(body.player_id, x_account_token)
+    clean = lambda text: " ".join("".join(c if c.isprintable() else " " for c in text).split())
+    logging.getLogger("okeyx").warning("ad_problem code=%s detail=%s", clean(body.code), clean(body.detail))
+    return {"ok": True}
 
 
 @router.post("/phase4/ads/claim")

@@ -1013,6 +1013,14 @@ class LobbyApiClient {
     return _post('/api/phase4/ads/start', {'player_id': profile.userId, 'reward_kind': rewardKind}, headers: _authHeaders);
   }
 
+  /// Reklam açılmazsa Google'ın sebebini sunucu kaydına bildirir (en iyi çaba).
+  Future<void> reportAdProblem(String code, String detail) async {
+    try {
+      final text = detail.length > 600 ? detail.substring(0, 600) : detail;
+      await _post('/api/phase4/ads/problem', {'player_id': profile.userId, 'code': code, 'detail': text}, headers: _authHeaders);
+    } catch (_) {}
+  }
+
   Future<Map<String, dynamic>> claimAdReward(String token) async {
     await ensureBootstrap();
     return _post('/api/phase4/ads/claim', {'player_id': profile.userId, 'token': token}, headers: _authHeaders);
