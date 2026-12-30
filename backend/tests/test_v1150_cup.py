@@ -9,7 +9,7 @@ from app.api import game as G
 from app.main import app
 from app.services import cup as mod
 from app.services.account_store import AccountStore
-from app.services.cup import Cup, maybe_drop, vip_daily_tickets, week_end
+from app.services.cup import DROP_CHANCE, Cup, maybe_drop, vip_daily_tickets, week_end
 from app.services.phase4_service import Phase4Service
 from tests.test_v130_matchmaking import _isolate, _player
 
@@ -143,7 +143,7 @@ def test_week_close_rewards_top_players_once(env):
     assert any('haftanın 1. oyuncususun' in n['title'] for n in p2['notifications'])
 
 
-def test_drops_stop_at_two_a_day(env):
+def test_drops_stop_at_one_a_week(env):
     _, cup, clock = env
     class Lucky:
         @staticmethod
@@ -152,9 +152,16 @@ def test_drops_stop_at_two_a_day(env):
         @staticmethod
         def random(): return .5
     a = cup._acc('p1')[0]
-    assert [maybe_drop(a, s, rng=Lucky) for s in ('match', 'pet', 'slot')] == [True, True, False] and a['cup_tickets'] == 2
-    clock['now'] += 86_400
+    # Bilet satılıyor: haftada en çok bir tane düşer, gün değişse de yenilenmez.
+    assert [maybe_drop(a, s, rng=Lucky) for s in ('match', 'pet', 'slot')] == [True, False, False] and a['cup_tickets'] == 1
+    clock['now'] = week_end(clock['now']) - 1
+    assert not maybe_drop(a, 'match', rng=Lucky)
+    clock['now'] += 1
     assert not maybe_drop(a, 'match', rng=Unlucky) and not maybe_drop(a, 'yok', rng=Lucky) and maybe_drop(a, 'slot', rng=Lucky)
+
+
+def test_ticket_drop_is_rare():
+    assert DROP_CHANCE['match'] <= .02 and DROP_CHANCE['pet'] <= .02 and DROP_CHANCE['slot'] <= .001
 
 
 def test_purchase_refund_and_vip_daily(env):
