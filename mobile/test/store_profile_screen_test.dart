@@ -233,6 +233,10 @@ void main() {
     });
   }
 
+  test('satılan altın yuvarlanmaz', () {
+    expect([500000, 1000000, 2250000, 1500000, 2050000].map(packCoins), ['500.000', '1 Mn', '2,25 Mn', '1,5 Mn', '2,05 Mn']);
+  });
+
   test('reklam hesabı onay beklerken teknik yazı görünmez', () {
     final text = adLoadFailedMessage('nBa(code: 3, domain: com.google.android.gms.ads, message: Account not approved yet. <https://x>, responseInfo: null)');
     expect(text, 'Reklamlar henüz açılmadı, Google onayı bekleniyor.');

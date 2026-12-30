@@ -1,7 +1,6 @@
-OKEYX 1.1.51 (build 405)
+OKEYX 1.1.52 (build 406)
 
-- Boğaz Kupası: maç başlamadan çıkarsan bilet yanmaz, hesabına geri gelir.
-- Can ve Leyla'nın arkasındaki beyazlıklar temizlendi, yüzleri tam görünür.
-- Can ve Leyla daha gerçekçi hareket eder: baş, omuz ve nefes ayrı ayrı oynar.
-- Hediye tepkisi, hediye yüzden kalktıktan sonra başlar ve daha uzun sürer.
+- Günlük paketler büyüdü: Mini 500 bin, Plus 1 milyon + 15 elmas, Mega 2,25 milyon + 40 elmas. Her biri günde bir kez alınır.
+- Okey Pass'in ya da kozmetik setin varsa mağazada "Sende var" yazar, tekrar satılmaz.
+- Reklam açılmadığında sebebi sade Türkçe yazar.
 

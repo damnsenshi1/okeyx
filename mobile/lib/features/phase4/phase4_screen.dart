@@ -1122,7 +1122,7 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
 
   String _grantText(Map<String, dynamic> p) {
     final bits = <String>[];
-    if (_int(p['coins']) > 0) bits.add('${_compact(_int(p['coins']))} altın');
+    if (_int(p['coins']) > 0) bits.add('${packCoins(_int(p['coins']))} altın');
     if (_int(p['cup_tickets']) > 0) bits.add('${_int(p['cup_tickets'])} kupa bileti');
     if (_int(p['diamonds']) > 0) bits.add('${_int(p['diamonds'])} elmas');
     final vouchers = _map(p['slot_vouchers']);
@@ -1154,6 +1154,13 @@ class _Badge extends StatelessWidget {
   const _Badge(this.text);
   @override
   Widget build(BuildContext context) => Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3), decoration: BoxDecoration(color: const Color(0xFF14284A), borderRadius: BorderRadius.circular(99), border: Border.all(color: Night.gold, width: 1.2)), child: Text(text, style: const TextStyle(fontSize: 10, color: Colors.white, fontWeight: FontWeight.w900)));
+}
+
+/// Satılan altın yuvarlanmadan yazılır: 2.250.000 → "2,25 Mn".
+String packCoins(int v) {
+  if (v < 1000000 || v % 10000 != 0) return okxFormat(v);
+  final cents = (v % 1000000 ~/ 10000).toString().padLeft(2, '0').replaceFirst(RegExp(r'0+$'), '');
+  return '${v ~/ 1000000}${cents.isEmpty ? '' : ',$cents'} Mn';
 }
 
 /// AdMob yükleme hatasını oyuncuya anlaşılır söyler; destek için kodu da yazar.
