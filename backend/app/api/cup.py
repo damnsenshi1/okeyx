@@ -16,9 +16,19 @@ class CupIn(BaseModel):
     pack_id: str = ""
 
 
+def _heal(player_id: str) -> None:
+    from app.api.game import ROOM_META, ROOMS
+    run = ((STORE.get(player_id) or {}).get("cup") or {}).get("run") or {}
+    room = ROOMS.get(run.get("room") or "")
+    seated = player_id in (ROOM_META.get(run.get("room") or "") or {}).get("player_ids", {}).values()
+    if run:
+        Cup(STORE).heal(player_id, room is not None and seated)
+
+
 @router.get("/cup/{player_id}")
 def cup_view(player_id: str, x_account_token: str | None = Header(None)):
     _require(player_id, x_account_token)
+    _heal(player_id)
     return Cup(STORE).view(player_id)
 
 

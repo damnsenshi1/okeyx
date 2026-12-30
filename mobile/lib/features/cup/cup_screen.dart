@@ -259,7 +259,7 @@ class _CupScreenState extends State<CupScreen> with SingleTickerProviderStateMix
             ? 'Bu kupada ${cupPrizeText(_int(_run['coins']), 0)} kazandın. Elensen de senindir.'
             : 'Kupan sürüyor, istediğin zaman kaldığın turdan devam edersin.'
         : _tickets > 0 || _daily
-            ? 'Bir bilet bütün kupaya yeter. Elenene kadar kazandığın senindir.'
+            ? 'Bir bilet bütün kupaya yeter. Maç başlamadan çıkarsan biletin geri gelir.'
             : 'Her gün 1 bilet bedava. Maç, dost ve slottan da bilet düşebilir.';
     return Column(mainAxisSize: MainAxisSize.min, children: [
       Row(mainAxisAlignment: MainAxisAlignment.center, children: [

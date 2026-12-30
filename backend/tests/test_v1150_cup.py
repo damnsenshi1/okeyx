@@ -86,9 +86,33 @@ def test_leaving_waiting_room_is_free_but_leaving_the_match_eliminates(env):
     _, cup, _ = env
     cup.claim_daily('p1'); cup.begin('p1')
     cup.seated('p1', 'r0'); cup.leave('p1', 'r0', playing=False)
-    assert cup.view('p1')['run']['stage'] == 0 and cup.finish_stage('p1', 'r0', 1) is None
-    cup.seated('p1', 'r1'); cup.leave('p1', 'r1', playing=True)
+    # Maç başlamadan çıkıldı: hiç girilmemiş sayılır, bilet geri gelir.
+    v = cup.view('p1')
+    assert v['run'] is None and v['tickets'] == 1 and v['totals']['runs'] == 0 and cup.finish_stage('p1', 'r0', 1) is None
+    cup.leave('p1', 'r0', playing=False)
+    assert cup.view('p1')['tickets'] == 1                              # ikinci çıkış bilet çoğaltmaz
+    cup.begin('p1'); cup.seated('p1', 'r1'); cup.leave('p1', 'r1', playing=True)
     assert cup.view('p1')['run'] is None and cup.view('p1')['last']['rank'] == 4
+
+
+def test_later_stage_waits_when_the_player_leaves_the_waiting_room(env):
+    _, cup, _ = env
+    cup.claim_daily('p1'); cup.begin('p1'); cup.seated('p1', 'r0'); cup.finish_stage('p1', 'r0', 1)
+    cup.begin('p1'); cup.seated('p1', 'r1'); cup.leave('p1', 'r1', playing=False)
+    v = cup.view('p1')
+    assert v['run']['stage'] == 1 and v['tickets'] == 0
+    cup.heal('p1', False)
+    assert cup.view('p1')['run']['stage'] == 1
+
+
+def test_orphaned_first_stage_returns_the_ticket(env):
+    _, cup, clock = env
+    cup.claim_daily('p1'); cup.begin('p1'); cup.seated('p1', 'r0')
+    cup.heal('p1', False); assert cup.view('p1')['run']                 # masaya otururken geri alınmaz
+    clock['now'] += mod.ORPHAN_SECONDS
+    cup.heal('p1', True); assert cup.view('p1')['run']                  # masa yaşıyor
+    cup.heal('p1', False)
+    assert cup.view('p1')['run'] is None and cup.view('p1')['tickets'] == 1
 
 
 def test_diamond_tickets_have_a_daily_limit(env):
@@ -231,7 +255,10 @@ def test_leaving_a_running_cup_match_ends_the_run(client):
     r = _cup(client, a).json(); rid = r['room_id']
     seat = {'seat': r['seat'], 'reconnect_token': r['reconnect_token']}
     assert client.post(f'/api/game/{rid}/leave', json=seat).json()['code'] == 'left_free'
-    r = _cup(client, a).json(); rid = r['room_id']                     # bekleme odasından çıkan hakkını korur
+    head = {'x-account-token': a[1]}
+    v = client.get(f'/api/cup/{a[0]}', headers=head).json()
+    assert v['run'] is None and v['tickets'] == 1                      # maç başlamadı: bilet geri geldi
+    r = _cup(client, a).json(); rid = r['room_id']
     _start(rid)
     room = G.ROOMS[rid]; room.intro_until_ms = 0
     assert client.post(f'/api/game/{rid}/leave', json={'seat': r['seat'], 'reconnect_token': r['reconnect_token']}).json()['ok']

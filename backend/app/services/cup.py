@@ -70,6 +70,10 @@ def store_view(a: dict[str, Any], cfg: dict[str, Any]) -> dict[str, Any]:
             "packs": [{"id": k, **v} for k, v in PACKS.items()], "gem_left": gem_left(c)}
 
 
+# Başlamış sayılmayan koşu bu kadar saniye sahipsiz kalırsa bilet geri verilir.
+ORPHAN_SECONDS = 90
+
+
 class Cup:
     def __init__(self, store):
         from .phase4_service import Phase4Service
@@ -181,6 +185,29 @@ class Cup:
             return {"ok": True, "count": pack["count"], "cup": self.view(pid)}
 
     # ───────── Koşu ─────────
+    def _undo_unplayed(self, pid: str, a: dict[str, Any], c: dict[str, Any]) -> bool:
+        """İlk maç hiç başlamadıysa kupaya girilmemiş sayılır: bilet geri döner.
+        (sahip bildirimi 30.12.2026: "girmediğim hâlde biletim yandı")"""
+        run = c.get("run")
+        if not run or int(run["stage"]) != 0:
+            return False
+        c["run"] = None
+        c["runs"] = max(0, int(c.get("runs", 0)) - 1)
+        row = self._board()["players"].get(pid)
+        if row:
+            row["runs"] = max(0, int(row.get("runs", 0)) - 1)
+        give_tickets(a, 1)
+        self.store._save()
+        return True
+
+    def heal(self, pid: str, room_alive: bool) -> None:
+        """Masası kalmamış ilk tur koşusunu geri alır (uygulama kapandı, sunucu yenilendi)."""
+        with self.store._lock:
+            a, c = self._acc(pid)
+            run = c.get("run")
+            if run and not room_alive and _now() - int(run.get("at", 0)) >= ORPHAN_SECONDS:
+                self._undo_unplayed(pid, a, c)
+
     def begin(self, pid: str) -> dict[str, Any]:
         """Süren koşunun turunu verir; koşu yoksa bir bilet harcayıp başlatır."""
         with self.store._lock:
@@ -255,12 +282,15 @@ class Cup:
             return deepcopy(result)
 
     def leave(self, pid: str, room_id: str, playing: bool) -> None:
-        """Maç sürerken kalkan elenir; bekleme odasından çıkan hakkını kaybetmez."""
+        """Maç sürerken kalkan elenir; maç başlamadan çıkan hiçbir şey kaybetmez:
+        ilk turdaysa bileti geri gelir, sonraki turdaysa turu onu bekler."""
         if playing:
             self.finish_stage(pid, room_id, 4)
             return
         with self.store._lock:
-            _, c = self._acc(pid)
+            a, c = self._acc(pid)
             if (c.get("run") or {}).get("room") == room_id:
+                if self._undo_unplayed(pid, a, c):
+                    return
                 c["run"]["room"] = None
                 self.store._save()

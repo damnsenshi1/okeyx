@@ -5,6 +5,7 @@ import 'package:okeyx_mobile/widgets/live_character.dart';
 
 // Sahip isteği 20.12.2026: karakterler hediyeye göre farklı tepki versin.
 void main() {
+  giftTimeline();
   test('hediyeler farklı tepkilere düşer', () {
     expect(giftReactionFor('punch', 'stick'), GiftReaction.hit);
     expect(giftReactionFor('bomb', 'stick'), GiftReaction.boom);
@@ -30,6 +31,28 @@ void main() {
       expect(giftReactionMotionMs(r), greaterThan(800));
       for (final v in [0.0, .3, .7, 1.0]) {
         expect(giftReactionTransform(r, v, 60, child), isA<Widget>());
+      }
+    }
+  });
+}
+
+void giftTimeline() {
+  test('asıl tepki hediye yüzü açtıktan sonra başlar', () {
+    // Yapışan hediye 560 ms'de konar, giftStuckMs durur; tepki sayacı 760'ta başlar.
+    expect(giftImpactMs('stick') + giftShockMs('stick'), greaterThanOrEqualTo(560 + giftStuckMs));
+    expect(giftImpactMs('big'), 2900);
+    expect(giftReactionAt(GiftReaction.hit, 300, 1500).$1, CharMood.surprised);
+    expect(giftReactionAt(GiftReaction.hit, 1501, 1500).$1, CharMood.hurt);
+    expect(giftReactionHoldMs, greaterThan(4000));
+  });
+  test('hareketler sonunda yerine oturur', () {
+    for (final r in GiftReaction.values) {
+      expect(giftReactionMotionMs(r), lessThan(2000));
+    }
+    for (final m in CharMood.values) {
+      for (var s = 0.0; s < 8; s += .05) {
+        final p = artPose(m, s, s, 7);
+        expect([p.lean, p.head, p.hop, p.squash, p.nod].every((x) => x.abs() < .22), isTrue, reason: '$m $s');
       }
     }
   });

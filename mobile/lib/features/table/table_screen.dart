@@ -572,10 +572,11 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
   /// düşünür, kazanan kutlar, kaybeden üzülür, açmış olan keyiflidir.
   (CharMood, PetEvent) _seatMood(int seat, Map<String, dynamic> player) {
     // Hediye tepkisi önce gelir: yumruk/domates gibi atılanlarda acıyla sarsılır,
-    // çiçek/ikram gibi güzel hediyelerde sevinir (≈2,6 sn).
+    // çiçek/ikram gibi güzel hediyelerde sevinir. Süre hediye ulaşınca başlar.
     final hit = _seatHits[seat];
-    if (hit != null && DateTime.now().millisecondsSinceEpoch - hit.$1 < _giftReactMs) {
-      return giftReactionMood(hit.$2);
+    if (hit != null) {
+      final passed = DateTime.now().millisecondsSinceEpoch - hit.$1;
+      if (passed < hit.$4 + giftReactionHoldMs) return giftReactionAt(hit.$2, passed, hit.$4);
     }
     final phase = '${_state['phase']}';
     if (phase == 'finished' && _state['started'] == true) {
@@ -1662,7 +1663,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     final hitKey = _seatHits[seat]?.$3;
     final hitKind = _seatHits[seat]?.$2 ?? GiftReaction.happy;
     // Hediyeye göre ayrı hareket: darbede sarsılma, bombada savrulma, domateste
-    // ezilme, kokuda geri çekilme, sevgide kalp atışı, kutlamada zıplayıp dönme.
+    // ezilme, kokuda geri çekilme, sevgide kalp atışı, kutlamada zıplama.
     final shaken = hitKey == null || _reducedFx
         ? core
         : TweenAnimationBuilder<double>(
@@ -3490,10 +3491,8 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
   }
 
   final List<Map<String, dynamic>> _giftQueue = <Map<String, dynamic>>[];
-  /// Koltuğa gelen son hediye: (zaman ms, atılan/kötü mü, olay kimliği).
-  /// Koltuğa gelen son hediye: (zaman ms, tepki türü, sohbet id).
-  final Map<int, (int, GiftReaction, String)> _seatHits = <int, (int, GiftReaction, String)>{};
-  static const int _giftReactMs = 3400;
+  /// Koltuğa gelen son hediye: (koltuğa ulaşma ms, tepki türü, sohbet id, şaşkınlık ms).
+  final Map<int, (int, GiftReaction, String, int)> _seatHits = <int, (int, GiftReaction, String, int)>{};
   String _lastQueuedGiftId = '';
   // Oynatılan/kuyruğa alınan her hediye ayrı ayrı izlenir: tek bir "son id"
   // işaretçisi, araya giren başka oyuncunun hediyesini atlatıyordu.
@@ -3552,9 +3551,18 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
         // Hedefli her hediye (büyükler dahil) hedefteki karakteri kendine göre tepki verdirir.
         if (def != null && toSeatRaw != null && toSeatRaw >= 0) {
           final reactSeat = toSeatRaw;
-          _seatHits[reactSeat] = (DateTime.now().millisecondsSinceEpoch, giftReactionFor(def.id, def.style), chatId);
-          Future<void>.delayed(const Duration(milliseconds: _giftReactMs + 100), () {
-            if (mounted && _seatHits[reactSeat]?.$3 == chatId) setState(() => _seatHits.remove(reactSeat));
+          final shock = giftShockMs(def.style);
+          bool mine() => mounted && _seatHits[reactSeat]?.$3 == chatId;
+          Future<void>.delayed(Duration(milliseconds: giftImpactMs(def.style, reduced: _reducedFx)), () {
+            if (!mounted) return;
+            setState(() => _seatHits[reactSeat] = (DateTime.now().millisecondsSinceEpoch, giftReactionFor(def.id, def.style), chatId, shock));
+            // Yüz açılınca asıl tepki, süre dolunca masadaki hâli.
+            Future<void>.delayed(Duration(milliseconds: shock + 20), () {
+              if (mine()) setState(() {});
+            });
+            Future<void>.delayed(Duration(milliseconds: shock + giftReactionHoldMs + 20), () {
+              if (mine()) setState(() => _seatHits.remove(reactSeat));
+            });
           });
         }
         if (def != null && def.style == 'big') {
@@ -3577,7 +3585,7 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
             Future<void>.delayed(Duration(milliseconds: _reducedFx ? 0 : 560), () {
               if (!mounted) return;
               setState(() => _stuckGifts[stickSeat] = _StuckGift(def.id, chatId));
-              Future<void>.delayed(const Duration(milliseconds: 2300), () {
+              Future<void>.delayed(const Duration(milliseconds: giftStuckMs), () {
                 if (mounted && _stuckGifts[stickSeat]?.key == chatId) setState(() => _stuckGifts.remove(stickSeat));
               });
             });
@@ -7292,8 +7300,9 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     // Bekleme odasında da hediye hedef koltuğa uçar ve karakter tepki verir
     // (sahip bildirimi 20.12.2026: su balonu AYAR düğmesine düşüyordu).
     final waitingHit = empty || seat < 0 ? null : _seatHits[seat];
-    final waitingLive = waitingHit != null && DateTime.now().millisecondsSinceEpoch - waitingHit.$1 < _giftReactMs;
-    final waitingMood = waitingLive ? giftReactionMood(waitingHit!.$2).$1 : CharMood.idle;
+    final waitingPassed = waitingHit == null ? 0 : DateTime.now().millisecondsSinceEpoch - waitingHit.$1;
+    final waitingLive = waitingHit != null && waitingPassed < waitingHit.$4 + giftReactionHoldMs;
+    final waitingMood = waitingLive ? giftReactionAt(waitingHit.$2, waitingPassed, waitingHit.$4).$1 : CharMood.idle;
     final avatarCore = (!empty && !bot) ? SizedBox(width: 66, height: 66, child: Center(child: OkxFramedAvatar(name: rawName, imageUrl: _avatarUrlOf(player), avatarId: avatarId, frameId: frameId.isEmpty ? (vip > 0 ? 'frame_vip' : null) : frameId, size: 46, online: connected)))
         // Botun canlı karakteri varsa robot simgesi yerine o görünür.
         : (!empty && isLiveCharacter(avatarId)) ? SizedBox(width: 66, height: 66, child: Center(child: OkxAvatar(name: rawName, size: 54, child: LiveCharacter(id: avatarId, size: 54, mood: waitingMood, moodKey: waitingHit?.$3, reduced: _reducedFx)))) : Container(
@@ -7316,10 +7325,10 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
     final avatar = !waitingLive || _reducedFx
         ? keyed
         : TweenAnimationBuilder<double>(
-            key: ValueKey('wait-hit-${waitingHit!.$3}'),
+            key: ValueKey('wait-hit-${waitingHit.$3}'),
             tween: Tween(begin: 0, end: 1),
-            duration: Duration(milliseconds: giftReactionMotionMs(waitingHit!.$2)),
-            builder: (context, v, child) => giftReactionTransform(waitingHit!.$2, v, 54, child!),
+            duration: Duration(milliseconds: giftReactionMotionMs(waitingHit.$2)),
+            builder: (context, v, child) => giftReactionTransform(waitingHit.$2, v, 54, child!),
             child: keyed,
           );
     final card = SizedBox(
