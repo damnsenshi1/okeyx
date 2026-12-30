@@ -21,8 +21,9 @@ STAGES = (
 PACKS = {"t1": {"count": 1, "diamonds": 25}, "t5": {"count": 5, "diamonds": 100}}
 GEM_DAILY_LIMIT = 10
 FREE_DAILY = 1
-DROP_CHANCE = {"match": .08, "pet": .10, "slot": .005}
-DROP_DAILY_LIMIT = 2
+# Bilet satılan bir ürün: düşme gerçekten nadir (sahip kararı 30.12.2026, "sürekli bilet geliyor").
+DROP_CHANCE = {"match": .015, "pet": .02, "slot": .001}
+DROP_WEEKLY_LIMIT = 1
 # Haftanın sonunda sıralamaya göre bilet ve unvan.
 WEEK_PRIZES = ((1, 1, 5, "title_bogaz_sampiyonu"), (2, 3, 3, "title_bogaz_ustasi"), (4, 10, 1, "title_bogaz_ustasi"))
 DAY = 86_400
@@ -45,13 +46,13 @@ def vip_daily_tickets(level: int) -> int:
 
 
 def maybe_drop(a: dict[str, Any], source: str, now: int | None = None, rng=random) -> bool:
-    """Maç, evcil hayvan ve slottan ara sıra bilet düşer; toplam günde en çok 2."""
-    day = _day_key(now)
+    """Maç, evcil hayvan ve slottan nadiren bilet düşer; toplam haftada en çok 1."""
+    week = week_end(int(now or _now()))
     row = a.setdefault("cup", {}).setdefault("drops", {})
-    if row.get("day") != day:
+    if row.get("week") != week:
         row.clear()
-        row.update({"day": day, "n": 0})
-    if row["n"] >= DROP_DAILY_LIMIT or rng.random() >= DROP_CHANCE.get(source, 0):
+        row.update({"week": week, "n": 0})
+    if row["n"] >= DROP_WEEKLY_LIMIT or rng.random() >= DROP_CHANCE.get(source, 0):
         return False
     row["n"] += 1
     give_tickets(a, 1)
@@ -139,7 +140,7 @@ class Cup:
                 "run": {k: run[k] for k in ("stage", "coins", "diamonds")} if run else None,
                 "last": deepcopy(c.get("last")),
                 "packs": [{"id": k, **v} for k, v in PACKS.items()], "gem_left": gem_left(c),
-                "drop_limit": DROP_DAILY_LIMIT,
+                "drop_limit": DROP_WEEKLY_LIMIT,
                 "totals": {"runs": int(c.get("runs", 0)), "finals": int(c.get("finals", 0)), "titles": int(c.get("titles", 0))},
                 "week": {
                     "ends_in": max(0, int(board["ends_at"]) - _now()),
