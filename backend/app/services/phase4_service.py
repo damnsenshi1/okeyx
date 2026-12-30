@@ -344,9 +344,9 @@ DEFAULT_PHASE4_CONFIG: dict[str, Any] = {
         {"sku":"okeyx.diamond.80","kind":"consumable","title":"80 Elmas","coins":0,"diamonds":80,"slot_vouchers":{},"price_hint":"₺49,90","first_purchase":False},
         {"sku":"okeyx.diamond.250","kind":"consumable","title":"250 Elmas","coins":0,"diamonds":250,"slot_vouchers":{},"price_hint":"₺129,90","value_label":"DAHA AVANTAJLI","first_purchase":False},
         {"sku":"okeyx.starter.1","kind":"consumable","title":"Hoş Geldin VIP Paketi","coins":300000,"diamonds":10,"slot_vouchers":{},"inventory":["frame_founder"],"price_hint":"₺9,99","first_purchase":True},
-        {"sku":"okeyx.daily.300k","kind":"consumable","title":"Günlük Mini • 300K","coins":300000,"diamonds":0,"slot_vouchers":{},"price_hint":"₺14,99","first_purchase":False,"daily_offer":True},
-        {"sku":"okeyx.daily.400k","kind":"consumable","title":"Günlük Plus • 400K","coins":400000,"diamonds":10,"slot_vouchers":{},"price_hint":"₺24,99","first_purchase":False,"daily_offer":True},
-        {"sku":"okeyx.daily.1m","kind":"consumable","title":"Günlük Mega • 1M","coins":1000000,"diamonds":20,"slot_vouchers":{},"price_hint":"₺49,99","first_purchase":False,"daily_offer":True},
+        {"sku":"okeyx.daily.300k","kind":"consumable","title":"Günlük Mini","coins":500000,"diamonds":0,"slot_vouchers":{},"price_hint":"₺19,99","first_purchase":False,"daily_offer":True},
+        {"sku":"okeyx.daily.400k","kind":"consumable","title":"Günlük Plus","coins":1000000,"diamonds":15,"slot_vouchers":{},"price_hint":"₺39,99","first_purchase":False,"daily_offer":True},
+        {"sku":"okeyx.daily.1m","kind":"consumable","title":"Günlük Mega","coins":2250000,"diamonds":40,"slot_vouchers":{},"price_hint":"₺79,99","first_purchase":False,"daily_offer":True},
         {"sku":"okeyx.elite.monthly","kind":"subscription","title":"ELITE Üyelik • 30 Gün","coins":0,"diamonds":0,"slot_vouchers":{},"elite_days":30,"price_hint":"₺129,90","value_label":"ELITE","first_purchase":False},
         {"sku":"okeyx.elite.month","kind":"consumable","title":"ELITE 30 Gün (eski fiş)","coins":0,"diamonds":0,"slot_vouchers":{},"elite_days":30,"price_hint":"₺99,90","enabled":False,"first_purchase":False},
         {"sku":"okeyx.pass.s1","kind":"consumable","title":"Okey Pass","coins":0,"diamonds":0,"slot_vouchers":{},"premium_pass":True,"price_hint":"₺99,90","first_purchase":False},
@@ -357,10 +357,10 @@ DEFAULT_PHASE4_CONFIG: dict[str, Any] = {
         {"sku":"okeyx.cosmetic.royal","kind":"non_consumable","title":"Kraliyet Kozmetik Seti","coins":0,"diamonds":0,"slot_vouchers":{},"price_hint":"₺129,90","inventory":["rack_royal","tiles_royal","cloth_royal","frame_royal"],"first_purchase":False},
     ],
     "offers": [
-        {"id":"welcome_72h","sku":"okeyx.starter.1","title":"VIP'E HOŞ GELDİN","badge":"VIP 1 • TEK SEFER","duration_seconds":72*3600,"normal_price_hint":"₺29,99","enabled":True},
-        {"id":"daily_mini","sku":"okeyx.daily.300k","title":"GÜNLÜK MİNİ","badge":"BUGÜNE ÖZEL","daily":True,"normal_price_hint":"₺29,99","enabled":True},
-        {"id":"daily_plus","sku":"okeyx.daily.400k","title":"GÜNLÜK PLUS","badge":"EN ÇOK TERCİH","daily":True,"normal_price_hint":"₺34,99","enabled":True},
-        {"id":"daily_mega","sku":"okeyx.daily.1m","title":"GÜNLÜK MEGA","badge":"EN İYİ DEĞER","daily":True,"normal_price_hint":"₺79,99","enabled":True},
+        {"id":"welcome_72h","sku":"okeyx.starter.1","title":"VIP'E HOŞ GELDİN","badge":"VIP 1 • TEK SEFER","duration_seconds":72*3600,"enabled":True},
+        {"id":"daily_mini","sku":"okeyx.daily.300k","title":"GÜNLÜK MİNİ","badge":"BUGÜNE ÖZEL","daily":True,"enabled":True},
+        {"id":"daily_plus","sku":"okeyx.daily.400k","title":"GÜNLÜK PLUS","badge":"EN ÇOK TERCİH","daily":True,"enabled":True},
+        {"id":"daily_mega","sku":"okeyx.daily.1m","title":"GÜNLÜK MEGA","badge":"EN İYİ DEĞER","daily":True,"enabled":True},
     ],
     "cosmetics": [
         {"id": "rack_classic", "category": "rack", "name": "Klasik Gri Kadife", "currency": "coins", "price": 0, "rarity": "common", "default": True},
@@ -752,6 +752,17 @@ class Phase4Service:
             hints={x["sku"]:x.get("price_hint") for x in DEFAULT_PHASE4_CONFIG["billing_products"]}
             for x in cfg.get("billing_products",[]):
                 if isinstance(x,dict) and hints.get(x.get("sku")):x["price_hint"]=hints[x["sku"]]
+            cfg["version"]=int(cfg.get("version",1))+1
+        if int(cfg.get("daily_offers_version", 0)) < 2:
+            # Günlük paketler büyüdü (sahip onayı 30.12.2026). Eski fişler kendi
+            # içeriğiyle kayıtlıdır, iade hesabı değişmez.
+            fresh={x["sku"]:x for x in DEFAULT_PHASE4_CONFIG["billing_products"] if x.get("daily_offer")}
+            for x in cfg.get("billing_products",[]):
+                if isinstance(x,dict) and x.get("sku") in fresh:
+                    for key in ("title","coins","diamonds","price_hint"):x[key]=fresh[x["sku"]][key]
+            for offer in cfg.get("offers",[]):
+                if isinstance(offer,dict):offer.pop("normal_price_hint",None)
+            cfg["daily_offers_version"]=2
             cfg["version"]=int(cfg.get("version",1))+1
         if int(cfg.get("store_cleanup_version", 0)) < 1:
             # Oyunda görünür etkisi olmayan ürünler (avatar rozetleri, unvanlar)
@@ -1241,7 +1252,14 @@ class Phase4Service:
                 elif offer.get("daily"):
                     now = int(_now())
                     ends_at = ((now // 86_400) + 1) * 86_400
-                    offers.append({**deepcopy(offer), "ends_at": ends_at})
+                    # Günlük paket günde bir kez alınır; hak sayaçla birlikte yenilenir.
+                    # Ödenmiş alım yine de her zaman teslim edilir, yalnız düğme kapanır.
+                    bought = any(
+                        r.get("player_id") == player_id and r.get("sku") == offer.get("sku") and r.get("status") == "verified"
+                        and int(r.get("created_at", 0) or 0) >= ends_at - 86_400
+                        for r in self._global()["receipts"].values()
+                    )
+                    offers.append({**deepcopy(offer), "ends_at": ends_at, "bought_today": bought})
                 else:
                     offers.append(deepcopy(offer))
             return {
