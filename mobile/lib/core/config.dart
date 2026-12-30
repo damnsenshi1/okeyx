@@ -6,7 +6,7 @@ class AppConfig {
   static const versionName = String.fromEnvironment('OKEYX_VERSION', defaultValue: '1.1.51');
   /// Gizlilik, kullanım koşulları ve hesap silme sayfalarının adresi.
   static const legalBaseUrl = String.fromEnvironment('OKEYX_LEGAL_URL', defaultValue: 'https://senshilabs.com.tr/');
-  static const buildNumber = int.fromEnvironment('OKEYX_BUILD', defaultValue: 404);
+  static const buildNumber = int.fromEnvironment('OKEYX_BUILD', defaultValue: 405);
   static const supabaseUrl = String.fromEnvironment('SUPABASE_URL');
   static const supabaseAnonKey = String.fromEnvironment('SUPABASE_ANON_KEY');
   /// Google Cloud'daki "Web application" OAuth istemci kimliği (gizli değil).
