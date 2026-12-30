@@ -346,6 +346,7 @@ def prune_rooms(now:float|None=None)->int:
         humans=[pid for pid in (m.get('player_ids') or {}).values() if pid]
         finished=bool(room is not None and getattr(room.state,'match_finished',False) and (m.get('settled') or m.get('practice')))
         if (finished and idle>=ROOM_IDLE_FINISHED) or (not humans and idle>=ROOM_IDLE_EMPTY) or idle>=ROOM_IDLE_MAX:
+            for seat in list(m.get('seat_tokens') or {}):_remember_left(m,seat)
             ROOMS.pop(rid,None);ROOM_META.pop(rid,None)
             SOCKETS.pop(rid,None);SPECTATOR_SOCKETS.pop(rid,None)
             _HUMAN_ACTED.discard(rid)
@@ -2170,7 +2171,7 @@ def _reset_seats_for_waiting(room_id:str,actor:int|None=None)->None:
             continue
         if seat in explicit and not pid:
             continue
-        m['player_ids'].pop(seat,None);m['seat_tokens'].pop(seat,None)
+        _remember_left(m,seat);m['player_ids'].pop(seat,None);m['seat_tokens'].pop(seat,None)
         p.bot=True;p.user_id=f'bot-seat-{seat}';p.name=['Sen','Deniz','Mert','Eylül'][seat]
     owner=int(m.get('owner_seat',0) or 0)
     if owner not in m['player_ids']:
@@ -2206,7 +2207,7 @@ async def manage_room(room_id:str,body:ManageRoomIn):
                 pass
         p=r.state.player(target)
         p.bot=True;p.user_id=f'bot-seat-{target}';p.name=['Sen','Deniz','Mert','Eylül'][target]
-        m['player_ids'].pop(target,None);m['seat_tokens'].pop(target,None);m.setdefault('bot_seats',set()).discard(target);m.setdefault('ready_seats',set()).discard(target);m['connected'][target]=False;m['disconnect_at'][target]=_now()
+        _remember_left(m,target);m['player_ids'].pop(target,None);m['seat_tokens'].pop(target,None);m.setdefault('bot_seats',set()).discard(target);m.setdefault('ready_seats',set()).discard(target);m['connected'][target]=False;m['disconnect_at'][target]=_now()
         _touch(room_id)
         await _broadcast(room_id)
         return {'ok':True,'code':'player_kicked','seat':target}
@@ -2366,6 +2367,15 @@ async def change_seat(room_id:str,body:SitIn):
     await _broadcast(room_id)
     return {'ok':True,'room_id':room_id,'seat':dst,'reconnect_token':token,'state':_state(room_id,dst)}
 
+RELEASED_TOKENS:dict[str,None]={}
+
+def _remember_left(m:dict,seat:int)->None:
+    """Boşalan koltuğun eski anahtarı: aynı telefon yeniden "ayrıl" derse hata değil, çıkmış sayılır."""
+    token=m.get('seat_tokens',{}).get(seat)
+    if not token:return
+    RELEASED_TOKENS[token]=None
+    while len(RELEASED_TOKENS)>5000:RELEASED_TOKENS.pop(next(iter(RELEASED_TOKENS)))
+
 def _free_seat_to_placeholder(room_id:str,seat:int)->None:
     """Gerçek oyuncunun koltuğunu bırakır: yeri boş placeholder olur (hızlı
     eşleşme yeni oyuncu ya da bot oturtabilir). Masa sahipliği devredilir."""
@@ -2376,7 +2386,7 @@ def _free_seat_to_placeholder(room_id:str,seat:int)->None:
     leaving_pid=m.get('player_ids',{}).get(seat)
     if leaving_pid:_release_match_locks(room_id,leaving_pid)
     p.bot=True;p.user_id=f'bot-seat-{seat}';p.name=['Sen','Deniz','Mert','Eylül'][seat]
-    m['player_ids'].pop(seat,None);m['seat_tokens'].pop(seat,None)
+    _remember_left(m,seat);m['player_ids'].pop(seat,None);m['seat_tokens'].pop(seat,None)
     m.setdefault('bot_seats',set()).discard(seat);m.setdefault('ready_seats',set()).discard(seat)
     m.setdefault('rematch_pending',set()).discard(seat)
     m.setdefault('connected',{})[seat]=False;m.setdefault('disconnect_at',{})[seat]=_now()
@@ -2398,9 +2408,22 @@ def _evict_seat(room_id:str,seat:int,code:str)->None:
 
 @router.post('/game/{room_id}/leave')
 async def leave_room(room_id:str,body:LeaveIn):
+    # Ayrılmak hapsedemez: oda kapanmışsa ya da koltuk çoktan boşaltılmışsa
+    # (TEKRAR OYNA süresi doldu, önceki Ayrıl cevabı yolda kayboldu) oyuncu
+    # zaten çıkmıştır. Hiçbir koltuğa dokunulmaz. Hata dönmek telefonu bekleme
+    # odasında kilitliyordu (sahip bildirimi 30.12.2026).
     r=ROOMS.get(room_id)
-    if not r:raise HTTPException(404,'room_not_found')
-    m=_auth(room_id,body.seat,body.reconnect_token)
+    if not r:
+        if body.reconnect_token in RELEASED_TOKENS:return {'ok':True,'code':'already_left'}
+        raise HTTPException(404,'room_not_found')
+    try:
+        m=_auth(room_id,body.seat,body.reconnect_token)
+    except HTTPException as exc:
+        left=body.reconnect_token in RELEASED_TOKENS
+        vacant=body.seat not in (ROOM_META.get(room_id) or {}).get('player_ids',{})
+        # Koltuk başkasındaysa ya da hesap yeni cihaza geçtiyse 401 sürer.
+        if exc.status_code!=401 or not body.reconnect_token or not (left or vacant):raise
+        return {'ok':True,'code':'already_left'}
 
     # Waiting room / finished match / pre-deal intro: free exit. Countdown
     # is still pre-game, so Turbo lock has not started from the player's POV.
@@ -2451,7 +2474,7 @@ async def leave_room(room_id:str,body:LeaveIn):
     if pid:m.setdefault('departed_ids',set()).add(pid)
     r.takeover_by_bot(body.seat,'medium')
     m.setdefault('left_seats',set()).add(int(body.seat))
-    m['player_ids'].pop(body.seat,None);m['seat_tokens'].pop(body.seat,None);m.setdefault('bot_seats',set()).discard(body.seat)
+    _remember_left(m,body.seat);m['player_ids'].pop(body.seat,None);m['seat_tokens'].pop(body.seat,None);m.setdefault('bot_seats',set()).discard(body.seat)
     m['connected'][body.seat]=False;m['disconnect_at'][body.seat]=_now()
     _announce_leave(m,leaver_name,bot=True)
     if pid:

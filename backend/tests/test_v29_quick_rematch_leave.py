@@ -78,3 +78,37 @@ def test_menu_after_finish_never_charges_or_rejoins(tmp_path, monkeypatch):
     _act(rid, m, seat['p1'], 'rematch', 'r1')
     assert 'p4' not in m['player_ids'].values()
     assert store.get('p4')['chips'] == chips_before
+
+
+def _leave(rid, seat, token):
+    return asyncio.run(game.leave_room(rid, game.LeaveIn(seat=seat, reconnect_token=token)))
+
+
+def test_leave_never_traps_a_player_whose_seat_is_gone(tmp_path, monkeypatch):
+    """Sahip bildirimi 30.12.2026: süre dolunca koltuğu boşalan oyuncu "Masa
+    oturumu yenilendi" hatasıyla bekleme odasında kilitli kalıyordu."""
+    import pytest
+    from fastapi import HTTPException
+    store, rid, m, seat = _finished_quick_table(tmp_path, monkeypatch)
+    old = dict(m['seat_tokens'])
+    assert _leave(rid, seat['p2'], old[seat['p2']])['code'] == 'left_free'
+    assert _leave(rid, seat['p2'], old[seat['p2']]) == {'ok': True, 'code': 'already_left'}   # cevap yolda kayboldu, ikinci dokunuş
+
+    _act(rid, m, seat['p1'], 'rematch', 'r1')
+    game._drop_undecided(rid)
+    assert _leave(rid, seat['p3'], old[seat['p3']])['code'] == 'already_left'
+
+    # Yerine başkası oturduysa ona dokunulmaz.
+    chips = store.get('p3')['chips']
+    m['player_ids'][seat['p3']] = 'yeni'; m['seat_tokens'][seat['p3']] = 'yeni-anahtar'
+    assert _leave(rid, seat['p3'], old[seat['p3']])['code'] == 'already_left'
+    assert m['player_ids'][seat['p3']] == 'yeni' and m['seat_tokens'][seat['p3']] == 'yeni-anahtar'
+    assert store.get('p3')['chips'] == chips
+    with pytest.raises(HTTPException):
+        _leave(rid, seat['p3'], 'uydurma')
+    with pytest.raises(HTTPException):
+        _leave('yok-boyle-oda', 0, 'uydurma')
+
+    # Oda bu arada kapandıysa da çıkış takılmaz.
+    game.ROOMS.pop(rid); game.ROOM_META.pop(rid)
+    assert _leave(rid, seat['p3'], old[seat['p3']])['code'] == 'already_left'
