@@ -1241,7 +1241,14 @@ class Phase4Service:
                 elif offer.get("daily"):
                     now = int(_now())
                     ends_at = ((now // 86_400) + 1) * 86_400
-                    offers.append({**deepcopy(offer), "ends_at": ends_at})
+                    # Günlük paket günde bir kez alınır; hak sayaçla birlikte yenilenir.
+                    # Ödenmiş alım yine de her zaman teslim edilir, yalnız düğme kapanır.
+                    bought = any(
+                        r.get("player_id") == player_id and r.get("sku") == offer.get("sku") and r.get("status") == "verified"
+                        and int(r.get("created_at", 0) or 0) >= ends_at - 86_400
+                        for r in self._global()["receipts"].values()
+                    )
+                    offers.append({**deepcopy(offer), "ends_at": ends_at, "bought_today": bought})
                 else:
                     offers.append(deepcopy(offer))
             return {

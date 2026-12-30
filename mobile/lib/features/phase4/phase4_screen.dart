@@ -381,10 +381,11 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
             bySku['${o['sku'] ?? ''}'] ?? {'sku': o['sku'], 'title': o['title']},
             art: '${o['id']}' == 'welcome_72h' ? OkxAssets.vipBadge : OkxAssets.giftArt,
             badge: '${o['badge'] ?? 'Fırsat'}',
-            note: 'Kalan ${_offerRemaining(_int(o['ends_at']))}',
+            note: o['bought_today'] == true ? 'Yenisine ${_offerRemaining(_int(o['ends_at']))}' : 'Kalan ${_offerRemaining(_int(o['ends_at']))}',
+            closed: o['bought_today'] == true ? 'Bugün alındı' : null,
             highlight: '${o['id']}' == 'welcome_72h',
           ),
-        for (final p in standard.where((p) => !isGold(p) && !isGem(p) && !isTicket(p))) _pack(p, art: p['premium_pass'] == true ? 'assets/okx/road/pass_00.webp' : OkxAssets.chest),
+        for (final p in standard.where((p) => !isGold(p) && !isGem(p) && !isTicket(p))) _pack(p, art: p['premium_pass'] == true ? 'assets/okx/road/pass_00.webp' : OkxAssets.chest, closed: _alreadyOwned(p) ? 'Sende var' : null),
       ],
     ];
     final ads = _map(_hub['ads']);
@@ -435,7 +436,17 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
     ]);
   }
 
-  Widget _pack(Map<String, dynamic> product, {required String art, String? amount, String? unit, String? badge, String? note, bool highlight = false}) {
+  /// Bu sezonun Pass'i açıksa ya da setin bütün eşyaları envanterdeyse tekrar
+  /// satılmaz (sahip bildirimi 30.12.2026: "Okey Pass zaten var, burada al diyor").
+  bool _alreadyOwned(Map<String, dynamic> product) {
+    if (product['premium_pass'] == true) return _map(_hub['pass'])['premium'] == true;
+    final items = _list(product['inventory']).map((x) => '$x').toList();
+    if (items.isEmpty) return false;
+    final owned = {for (final c in _list(_hub['cosmetics']).map(_map)) if (c['owned'] == true) '${c['id']}'};
+    return items.every(owned.contains);
+  }
+
+  Widget _pack(Map<String, dynamic> product, {required String art, String? amount, String? unit, String? badge, String? note, bool highlight = false, String? closed}) {
     final sku = '${product['sku'] ?? ''}';
     final play = _commerce.product(sku);
     final label = badge ?? '${product['value_label'] ?? ''}';
@@ -463,7 +474,7 @@ class _Phase4ScreenState extends State<Phase4Screen> with AutomaticKeepAliveClie
         // Google Play ürünü gelmediyse (ödeme henüz bağlı değil) satın alma kapalı.
         SizedBox(
           width: double.infinity,
-          child: NightButton(label: play?.price ?? 'Yakında', height: 38, style: NightButtonStyle.gold, onTap: _busy || play == null ? null : () => unawaited(_purchase(sku, product['kind'] == 'consumable'))),
+          child: NightButton(label: closed ?? play?.price ?? 'Yakında', height: 38, style: NightButtonStyle.gold, onTap: _busy || play == null || closed != null ? null : () => unawaited(_purchase(sku, product['kind'] == 'consumable'))),
         ),
       ]),
     );
@@ -1149,6 +1160,7 @@ class _Badge extends StatelessWidget {
 String adLoadFailedMessage(String detail) {
   final code = int.tryParse(RegExp(r'code: ?(-?\d+)').firstMatch(detail)?.group(1) ?? '');
   final said = RegExp(r'message: ?([^,]+)').firstMatch(detail)?.group(1) ?? '';
+  if (said.toLowerCase().contains('not approved')) return 'Reklamlar henüz açılmadı, Google onayı bekleniyor.';
   return switch (code) {
     3 => 'Google şu an gösterilecek reklam göndermedi (kod 3${said.isEmpty ? '' : ': $said'}). Biraz sonra tekrar dene.',
     2 => 'Reklam için internet bağlantısı kurulamadı (kod 2).',

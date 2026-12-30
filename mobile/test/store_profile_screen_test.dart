@@ -186,4 +186,56 @@ void main() {
       if (goldens) await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/oyuncu_$name.png'));
     });
   }
+
+  testWidgets('alınan günlük paket o gün bir daha alınamaz', (tester) async {
+    tester.view.physicalSize = const Size(1600, 720);
+    tester.view.devicePixelRatio = 2;
+    addTearDown(tester.view.reset);
+    final copy = jsonDecode(jsonEncode(hub)) as Map<String, dynamic>;
+    for (final o in copy['offers'] as List) {
+      if (o['id'] == 'daily_mini') o['bought_today'] = true;
+    }
+    final commerce = _FakeCommerce(prices);
+    await tester.pumpWidget(app(Phase4Screen(api: _FakeApi(copy), compact: true, soundEnabled: false, commerce: commerce, onBack: () {})));
+    await settle(tester);
+    await tester.tap(find.text('Fırsatlar'));
+    await settle(tester);
+    expect(find.text('Bugün alındı'), findsOneWidget);
+    await tester.tap(find.text('Bugün alındı'));
+    await settle(tester);
+    expect(commerce.bought, isEmpty);
+    expect(tester.takeException(), isNull);
+  });
+
+  for (final passOpen in [true, false]) {
+    testWidgets('Okey Pass ${passOpen ? 'açıkken satılmaz' : 'kapalıyken satılır'}', (tester) async {
+      tester.view.physicalSize = const Size(1600, 720);
+      tester.view.devicePixelRatio = 2;
+      addTearDown(tester.view.reset);
+      final copy = jsonDecode(jsonEncode(hub)) as Map<String, dynamic>;
+      copy['pass'] = {...(copy['pass'] as Map? ?? const {}), 'premium': passOpen};
+      for (final c in copy['cosmetics'] as List) {
+        c['owned'] = false;
+      }
+      final commerce = _FakeCommerce({...prices, 'okeyx.pass.s1': '₺123,45'});
+      await tester.pumpWidget(app(Phase4Screen(api: _FakeApi(copy), compact: true, soundEnabled: false, commerce: commerce, onBack: () {})));
+      await settle(tester);
+      await tester.tap(find.text('Fırsatlar'));
+      await settle(tester);
+      expect(find.text('Sende var'), passOpen ? findsOneWidget : findsNothing);
+      expect(find.text('₺123,45'), passOpen ? findsNothing : findsOneWidget);
+      if (passOpen) {
+        await tester.tap(find.text('Sende var'));
+        await settle(tester);
+        expect(commerce.bought, isEmpty);
+      }
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  test('reklam hesabı onay beklerken teknik yazı görünmez', () {
+    final text = adLoadFailedMessage('nBa(code: 3, domain: com.google.android.gms.ads, message: Account not approved yet. <https://x>, responseInfo: null)');
+    expect(text, 'Reklamlar henüz açılmadı, Google onayı bekleniyor.');
+    expect(adLoadFailedMessage('(code: 3, message: No fill., x)'), contains('kod 3'));
+  });
 }

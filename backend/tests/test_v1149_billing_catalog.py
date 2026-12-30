@@ -36,3 +36,24 @@ def test_owner_prices_everywhere(tmp_path):
     for x in cfg['billing_products']: x['price_hint'] = '₺1,00'
     got = {x['sku']: price_hint_to_minor(x['price_hint']) for x in _billing_products_view(svc._global()['config'])}
     assert got == want
+
+
+def test_daily_offer_is_bought_once_a_day(tmp_path, monkeypatch):
+    from app.services import phase4_service as mod
+    clock = {'now': 20_000 * 86_400 + 5_000}
+    monkeypatch.setattr(mod, '_now', lambda: clock['now'])
+    store = AccountStore(tmp_path / 'a.json')
+    for pid in ('p1', 'p2'): store.ensure(pid, pid)
+    svc = Phase4Service(store)
+    bought = lambda pid: {o['id']: o['bought_today'] for o in svc.hub(pid)['offers'] if o.get('daily')}
+    assert not any(bought('p1').values())
+    assert svc.grant_verified_purchase('p1', 'okeyx.daily.300k', 'r1', 1499)['ok']
+    assert bought('p1') == {'daily_mini': True, 'daily_plus': False, 'daily_mega': False}
+    assert not any(bought('p2').values())
+    # Ödemesi alınmış ikinci alım (eski uygulama) yutulmaz, teslim edilir.
+    assert svc.grant_verified_purchase('p1', 'okeyx.daily.300k', 'r2', 1499)['ok']
+    clock['now'] += 86_400
+    assert not any(bought('p1').values())
+    svc.grant_verified_purchase('p1', 'okeyx.daily.1m', 'r3', 4999)
+    svc.refund_purchase('test', 'r3')
+    assert not bought('p1')['daily_mega']                              # iade edilen hak geri açılır
