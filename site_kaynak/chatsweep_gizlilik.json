@@ -1,0 +1,34 @@
+[
+ [
+  "Kısaca",
+  "Sohbet adların, mesajların, fotoğrafların ve dosyaların telefonundan çıkmaz. SenshiLabs bunları görmez, toplamaz, saklamaz. İnternet yalnız reklam göstermek ve reklamsız sürümü satın almak için kullanılır."
+ ],
+ [
+  "Medya dosyaları",
+  "Yalnız senin seçtiğin WhatsApp klasörü okunur. Dosya adları, boyutları ve tarihleri telefonunda listelenir. Yalnız seçip onayladığın dosyalar silinir."
+ ],
+ [
+  "Erişilebilirlik hizmeti",
+  "WhatsApp sohbet listesindeki ad, tarih ve son mesaj önizlemesi, sen tarama başlattığında okunur. Bu bilgiler yalnız bellekte durur, uygulama kapanınca silinir. Kaydedilmez, reklam şirketleri dahil kimseyle paylaşılmaz."
+ ],
+ [
+  "Telefonda saklananlar",
+  "Temizlik geçmişi (tarih, adet, boyut), koruma listene yazdığın adlar ve ayarların. Uygulamayı kaldırınca silinir."
+ ],
+ [
+  "Reklamlar",
+  "Reklamları Google AdMob gösterir. Google reklam göstermek, ölçmek ve kötüye kullanımı önlemek için reklam kimliği, IP adresi, yaklaşık konum, cihaz bilgisi ve reklam etkileşimlerini işleyebilir. Reklam kimliğini Android ayarlarındaki Google, Reklamlar bölümünden silebilirsin. Ayrıntı: policies.google.com/technologies/partner-sites"
+ ],
+ [
+  "Satın alma",
+  "Ödemeyi Google Play alır. Kart bilgilerin bize gelmez; uygulama yalnız reklamsız satın alımının olup olmadığını öğrenir."
+ ],
+ [
+  "Çocuklar",
+  "ChatSweep 13 yaşından küçükler için hazırlanmamıştır."
+ ],
+ [
+  "İletişim",
+  "SenshiLabs, senshilabs.com.tr"
+ ]
+]
