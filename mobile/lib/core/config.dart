@@ -3,7 +3,7 @@ class AppConfig {
   /// Önizleme derlemesi (yalnız önizleme APK'sında true): Ayarlar'da sistem
   /// ekranlarını açan test menüsü görünür. Yayın derlemesinde kapalıdır.
   static const preview = bool.fromEnvironment('OKEYX_PREVIEW');
-  static const versionName = String.fromEnvironment('OKEYX_VERSION', defaultValue: '1.1.50');
+  static const versionName = String.fromEnvironment('OKEYX_VERSION', defaultValue: '1.1.51');
   /// Gizlilik, kullanım koşulları ve hesap silme sayfalarının adresi.
   static const legalBaseUrl = String.fromEnvironment('OKEYX_LEGAL_URL', defaultValue: 'https://senshilabs.com.tr/');
   static const buildNumber = int.fromEnvironment('OKEYX_BUILD', defaultValue: 404);

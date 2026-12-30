@@ -10,6 +10,8 @@
 // Hareketleri azalt açıkken yalnız sabit poz çizilir.
 import 'dart:async';
 import 'dart:math' as math;
+import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
@@ -198,7 +200,7 @@ class _LiveCharacterState extends State<LiveCharacter> with SingleTickerProvider
     super.didUpdateWidget(old);
     if (old.mood != widget.mood || old.moodKey != widget.moodKey) {
       _moodStart = _time.value;
-      _wake(widget.mood == CharMood.idle ? 1.2 : 4.0);
+      _wake(widget.mood == CharMood.idle ? 1.2 : 4.6);
     }
     if (old.reduced != widget.reduced) {
       if (widget.reduced) {
@@ -971,9 +973,13 @@ class _CharacterPainter extends CustomPainter {
 }
 
 
-/// Resimli karakter karesi: ruh hâline göre çizim (yumuşak geçiş), nefes,
-/// kutlamada zıplama, darbede sarsılma + parlama, şaşkınlıkta sıçrama.
-class _ArtCharacterFrame extends StatelessWidget {
+/// Çözülmüş karakter çizimleri: ifade değişirken boş kare görünmez.
+final Map<String, ui.Image> _artImages = {};
+final Set<String> _artLoading = {};
+
+/// Resimli karakter karesi. Çizim tek parça kaymaz: ağın alt sırası (gövde)
+/// yerinde durur, omuz ve baş kendi payı kadar eğilir, göğüs nefes alır.
+class _ArtCharacterFrame extends StatefulWidget {
   final String id;
   final CharMood mood;
   final double t;
@@ -984,55 +990,181 @@ class _ArtCharacterFrame extends StatelessWidget {
   const _ArtCharacterFrame({required this.id, required this.mood, required this.t, required this.since, required this.seed, required this.still, required this.size});
 
   @override
-  Widget build(BuildContext context) {
-    final ph = (seed % 100) / 100 * math.pi * 2;
-    final breath = still ? 0.0 : math.sin(t * 2 * math.pi / 3.4 + ph);
-    var dx = 0.0, dy = -breath * size * .012, rot = 0.0, scale = 1.0 + breath * .008;
-    switch (mood) {
-      case CharMood.celebrate:
-        dy -= still ? 0 : (math.sin(since * math.pi * 2 * 1.5)).abs() * size * .07;
-        rot = still ? 0 : math.sin(since * 6) * .05;
-      case CharMood.hurt:
-        final decay = (1 - since / 1.3).clamp(0.0, 1.0);
-        dx = still ? 0 : math.sin(since * 42) * size * .06 * decay;
-        rot = still ? 0 : math.sin(since * 30) * .08 * decay;
-      case CharMood.surprised:
-        dy -= size * .05 * (1 - (since / .45).clamp(0.0, 1.0));
-        scale += .05 * (1 - (since / .45).clamp(0.0, 1.0));
-      case CharMood.love:
-      case CharMood.happy:
-        rot = still ? 0 : math.sin(t * 2.2) * .035;
-      case CharMood.think:
-        rot = .03;
-      case CharMood.sad:
-        dy += size * .03;
-      case CharMood.idle:
-        rot = still ? 0 : math.sin(t * .8 + ph) * .02;
+  State<_ArtCharacterFrame> createState() => _ArtCharacterFrameState();
+}
+
+class _ArtCharacterFrameState extends State<_ArtCharacterFrame> {
+  late CharMood _shown = widget.mood;
+  CharMood? _from;
+  double _changedAt = -9;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Yalnız görünen ifade hemen, tepkide en çok kullanılanlar ardından yüklenir.
+    for (final m in {widget.mood, CharMood.idle, CharMood.surprised, CharMood.happy, CharMood.hurt, CharMood.love}) {
+      _load(artCharacterAsset(widget.id, m));
     }
-    final bg = switch (mood) {
+  }
+
+  void _load(String asset) {
+    if (_artImages.containsKey(asset) || !_artLoading.add(asset)) return;
+    final stream = AssetImage(asset).resolve(createLocalImageConfiguration(context));
+    late final ImageStreamListener listener;
+    listener = ImageStreamListener((info, _) {
+      _artImages[asset] = info.image;
+      stream.removeListener(listener);
+      if (mounted) setState(() {});
+    }, onError: (_, _) {
+      _artLoading.remove(asset);
+      stream.removeListener(listener);
+    });
+    stream.addListener(listener);
+  }
+
+  @override
+  void didUpdateWidget(covariant _ArtCharacterFrame old) {
+    super.didUpdateWidget(old);
+    if (old.mood != widget.mood || old.id != widget.id) {
+      _load(artCharacterAsset(widget.id, widget.mood));
+      _from = _shown;
+      _shown = widget.mood;
+      _changedAt = widget.t;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bg = switch (widget.mood) {
       CharMood.celebrate || CharMood.happy || CharMood.love => const [Color(0xFF8A2B4E), Color(0xFF2A0F2E)],
       CharMood.hurt => const [Color(0xFF8A2020), Color(0xFF2A0808)],
       CharMood.sad => const [Color(0xFF2F4A7A), Color(0xFF0E1630)],
       _ => const [Color(0xFF1F6B4F), Color(0xFF0A2A1E)],
     };
-    final flash = mood == CharMood.hurt ? (1 - since / .3).clamp(0.0, 1.0) : 0.0;
-    return Stack(fit: StackFit.expand, children: [
-      DecoratedBox(decoration: BoxDecoration(gradient: RadialGradient(center: const Alignment(0, -.3), radius: .95, colors: bg))),
-      Transform.translate(
-        offset: Offset(dx, dy + size * .04),
-        child: Transform.rotate(
-          angle: rot,
-          child: Transform.scale(
-            scale: scale * 1.08,
-            alignment: Alignment.bottomCenter,
-            child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 220),
-              child: Image.asset(artCharacterAsset(id, mood), key: ValueKey(mood), fit: BoxFit.cover, alignment: Alignment.topCenter, filterQuality: FilterQuality.medium, gaplessPlayback: true, cacheWidth: (size * 3).round()),
-            ),
-          ),
+    final now = _artImages[artCharacterAsset(widget.id, _shown)];
+    final before = _from == null ? null : _artImages[artCharacterAsset(widget.id, _from!)];
+    final fade = widget.still ? 1.0 : ((widget.t - _changedAt) / .16).clamp(0.0, 1.0);
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 300),
+      decoration: BoxDecoration(gradient: RadialGradient(center: const Alignment(0, -.3), radius: .95, colors: bg)),
+      child: CustomPaint(
+        painter: _ArtPainter(
+          image: now ?? before ?? _artImages[artCharacterAsset(widget.id, CharMood.idle)],
+          // Yeni ifade eskisinin ÜSTÜNE açılır; arada karakter saydamlaşmaz.
+          under: now != null && fade < 1 ? before : null,
+          fade: now == null ? 1 : Curves.easeOut.transform(fade),
+          pose: artPose(widget.mood, widget.t, widget.since, widget.seed, still: widget.still),
         ),
       ),
-      if (flash > 0) ColoredBox(color: Colors.white.withValues(alpha: .45 * flash)),
-    ]);
+    );
   }
+}
+
+/// Bir andaki duruş. Uzunluklar karakter boyunun oranıdır.
+class ArtPose {
+  final double lean, head, hop, squash, breath, nod;
+  const ArtPose({this.lean = 0, this.head = 0, this.hop = 0, this.squash = 0, this.breath = 0, this.nod = 0});
+}
+
+/// Sönümlü yay: darbeden sonra gidip gelerek durulur.
+double _spring(double t, {double freq = 2.2, double damp = 3.2}) => t < 0 ? 0 : math.exp(-damp * t) * math.sin(t * freq * 2 * math.pi);
+
+ArtPose artPose(CharMood mood, double t, double since, int seed, {bool still = false}) {
+  if (still) return const ArtPose();
+  final ph = (seed % 100) / 100 * math.pi * 2;
+  final breath = math.sin(t * 2 * math.pi / 3.6 + ph);
+  // Birbirine denk gelmeyen iki yavaş salınım: kurulmuş oyuncak gibi tekrar etmez.
+  final sway = math.sin(t * .83 + ph) * .6 + math.sin(t * 1.37 + ph * 2) * .4;
+  final enter = Curves.easeOutCubic.transform((since / .45).clamp(0.0, 1.0));
+  switch (mood) {
+    case CharMood.idle:
+      return ArtPose(breath: breath, lean: sway * .012, head: sway * .030);
+    case CharMood.think:
+      return ArtPose(breath: breath, lean: .012 * enter, head: (.055 + math.sin(t * .9) * .015) * enter, nod: -.010 * enter);
+    case CharMood.happy:
+      return ArtPose(breath: breath, lean: math.sin(since * 2.3) * .018, head: math.sin(since * 2.3 + .5) * .055, hop: .025 * math.max(0, _spring(since, freq: 1.4, damp: 2.4)));
+    case CharMood.love:
+      return ArtPose(breath: breath, lean: math.sin(since * 1.5) * .022, head: .045 * enter + math.sin(since * 1.5 + .6) * .035);
+    case CharMood.celebrate:
+      // Kahkaha: omuzlar titrer, ara ara soluklanır.
+      final laugh = math.max(0.0, math.sin(since * 1.9 + .6));
+      return ArtPose(breath: breath, hop: .020 * laugh * (1 + math.sin(since * 17)) / 2, squash: .018 * laugh * math.sin(since * 17), lean: math.sin(since * 1.1) * .016, head: -.035 * enter + math.sin(since * 1.9) * .03, nod: -.012 * enter);
+    case CharMood.surprised:
+      // Geri irkilir, sonra yavaşça toparlanır.
+      final jolt = math.exp(-1.6 * since);
+      return ArtPose(breath: breath * .5 + math.sin(t * 5) * .35 * jolt, lean: -.050 * enter * (.35 + .65 * jolt), head: -.045 * enter * jolt + _spring(since, freq: 1.8) * .03, hop: .035 * math.max(0, _spring(since, freq: 1.3, damp: 4)), squash: -.025 * jolt * enter);
+    case CharMood.hurt:
+      // Darbe yana savurur; ardından öfkeyle dikilir ve burnundan solur.
+      final anger = ((since - .7) / .6).clamp(0.0, 1.0);
+      return ArtPose(breath: breath * (1 - anger) + math.sin(since * 5.2) * 1.25 * anger, lean: _spring(since, freq: 1.7, damp: 3) * .11, head: _spring(since - .05, freq: 1.7, damp: 2.6) * .20 + math.sin(since * 5.2) * .008 * anger, squash: .035 * math.max(0, _spring(since, freq: 1.7, damp: 5)), nod: .014 * anger);
+    case CharMood.sad:
+      // Omuzlar düşer, iç çeker.
+      final sigh = math.max(0.0, math.sin(since * 1.25 - .4));
+      return ArtPose(breath: sigh * 1.3, lean: .010 * enter, head: (.050 + math.sin(since * .8) * .012) * enter, squash: .022 * enter - .012 * sigh, nod: .020 * enter);
+  }
+}
+
+class _ArtPainter extends CustomPainter {
+  final ui.Image? image, under;
+  final double fade;
+  final ArtPose pose;
+  const _ArtPainter({required this.image, required this.under, required this.fade, required this.pose});
+
+  static const _cols = 6, _rows = 12;
+  static final Uint16List _indices = () {
+    final out = <int>[];
+    for (var y = 0; y < _rows; y++) {
+      for (var x = 0; x < _cols; x++) {
+        final a = y * (_cols + 1) + x, b = a + _cols + 1;
+        out.addAll([a, a + 1, b, a + 1, b + 1, b]);
+      }
+    }
+    return Uint16List.fromList(out);
+  }();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (under != null) _draw(canvas, size, under!, 1);
+    if (image != null) _draw(canvas, size, image!, under == null ? 1 : fade);
+  }
+
+  void _draw(Canvas canvas, Size size, ui.Image img, double opacity) {
+    // Yüzün tamamı ve omuzlar daireye sığar.
+    final h = size.height * 1.36, w = h * img.width / img.height;
+    final left = (size.width - w) / 2, top = size.height * .07 - pose.hop * h;
+    final positions = Float32List((_cols + 1) * (_rows + 1) * 2), uv = Float32List(positions.length);
+    final neck = Offset(size.width / 2, top + h * .56);
+    var k = 0;
+    for (var y = 0; y <= _rows; y++) {
+      final v = y / _rows;
+      // 0: gövde altı (sabit), 1: baş tepesi.
+      final up = 1 - v;
+      final bend = up * up * (3 - 2 * up);
+      final inHead = ((.60 - v) / .16).clamp(0.0, 1.0);
+      final turn = inHead * inHead * (3 - 2 * inHead) * pose.head;
+      final chest = math.exp(-math.pow((v - .78) / .16, 2)) * pose.breath * .010;
+      final c = math.cos(turn), s = math.sin(turn);
+      for (var x = 0; x <= _cols; x++) {
+        final u = x / _cols;
+        var px = left + w * (u + (u - .5) * (chest + pose.squash * .6));
+        var py = top + h * (v - pose.breath * .006 * bend + pose.squash * up + pose.nod * bend);
+        final dx = px - neck.dx, dy = py - neck.dy;
+        px = neck.dx + dx * c - dy * s + pose.lean * bend * h;
+        py = neck.dy + dx * s + dy * c;
+        positions[k] = px;
+        positions[k + 1] = py;
+        uv[k] = u * img.width;
+        uv[k + 1] = v * img.height;
+        k += 2;
+      }
+    }
+    final paint = Paint()
+      ..isAntiAlias = true
+      ..color = Color.fromRGBO(0, 0, 0, opacity)
+      ..shader = ui.ImageShader(img, TileMode.decal, TileMode.decal, Matrix4.identity().storage, filterQuality: FilterQuality.medium);
+    canvas.drawVertices(ui.Vertices.raw(ui.VertexMode.triangles, positions, textureCoordinates: uv, indices: _indices), BlendMode.srcOver, paint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _ArtPainter old) => old.image != image || old.under != under || old.fade != fade || old.pose != pose;
 }

@@ -23,7 +23,7 @@ enum GiftReaction {
   love,
   /// Çay, kahve, simit, lokum…: keyifle zıplar.
   happy,
-  /// Taç, kupa, para yağmuru, havai fişek, davul-zurna: zıplayıp döner.
+  /// Taç, kupa, para yağmuru, havai fişek, davul-zurna: sevinçle zıplar.
   celebrate,
   /// Hayalet, ejderha: irkilip geri sıçrar.
   scared,
@@ -94,6 +94,28 @@ GiftReaction giftReactionFor(String id, String style) =>
       GiftReaction.scared => (CharMood.surprised, PetEvent.surprised),
     };
 
+/// Tepkinin zaman çizgisi (sahip isteği 30.12.2026: "hediye tepkilerini
+/// kapatıyor, hediyeden sonra ya da daha uzun olsun, daha gerçekçi olsun").
+///   vuruş  → hediye koltuğa ulaşır, avatar o an sarsılır
+///   şaşkın → hediye yüzü örterken
+///   asıl   → yüz açılınca, [giftReactionHoldMs] boyunca
+const int giftReactionHoldMs = 4300;
+
+/// Hediye atıldıktan kaç ms sonra koltuğa ulaşır. Büyük hediye ekranı kaplar,
+/// tepki gösteri bitince başlar.
+int giftImpactMs(String style, {bool reduced = false}) => reduced ? 0 : style == 'big' ? 2900 : 760;
+
+/// Yapışan hediyenin yüzde kaldığı süre.
+const int giftStuckMs = 1700;
+
+/// Şaşkınlık anı: yapışan hediyede yüz açılana kadar sürer.
+int giftShockMs(String style) => style == 'stick' ? giftStuckMs - 200 : 650;
+
+(CharMood, PetEvent) giftReactionAt(GiftReaction r, int elapsedMs, int shockMs) {
+  final main = giftReactionMood(r);
+  return elapsedMs < shockMs && r != GiftReaction.happy ? (CharMood.surprised, main.$2) : main;
+}
+
 int giftReactionMotionMs(GiftReaction r) => switch (r) {
       GiftReaction.boom => 1400,
       GiftReaction.celebrate => 1500,
@@ -109,13 +131,14 @@ Widget giftReactionTransform(GiftReaction r, double v, double size, Widget child
   switch (r) {
     case GiftReaction.hit:
       return Transform.translate(
-        offset: Offset(math.sin(v * 44) * size * .08 * d, 0),
-        child: Transform.rotate(angle: math.sin(v * 30) * .10 * d, child: Transform.scale(scale: 1 - .08 * bell, child: child)),
+        // Tek savruluş ve yaylanarak dönüş.
+        offset: Offset(math.sin(v * 15) * size * .17 * d * d, 0),
+        child: Transform.rotate(angle: math.sin(v * 15) * .17 * d * d, child: Transform.scale(scale: 1 - .05 * bell, child: child)),
       );
     case GiftReaction.boom:
       return Transform.translate(
-        offset: Offset(math.sin(v * 52) * size * .11 * d, math.cos(v * 38) * size * .06 * d),
-        child: Transform.rotate(angle: math.sin(v * 9) * .35 * d, child: Transform.scale(scale: 1 + .16 * math.sin(v * math.pi * 3) * d, child: child)),
+        offset: Offset(math.sin(v * 20) * size * .14 * d * d, -math.sin(v * 13).abs() * size * .12 * d * d),
+        child: Transform.rotate(angle: math.sin(v * 11) * .26 * d, child: Transform.scale(scale: 1 + .16 * math.sin(v * math.pi * 3) * d, child: child)),
       );
     case GiftReaction.splat:
       // Ezilme: önce yassılaşır, sonra yaylanarak toparlanır.
@@ -146,8 +169,8 @@ Widget giftReactionTransform(GiftReaction r, double v, double size, Widget child
       );
     case GiftReaction.celebrate:
       return Transform.translate(
-        offset: Offset(0, -size * .22 * bell),
-        child: Transform.rotate(angle: v < .6 ? (v / .6) * 2 * math.pi : 0, child: Transform.scale(scale: 1 + .12 * bell, child: child)),
+        offset: Offset(0, -size * .16 * math.sin(v * math.pi * 3).abs() * d),
+        child: Transform.rotate(angle: math.sin(v * math.pi * 3) * .10 * d, child: Transform.scale(scale: 1 + .08 * bell, child: child)),
       );
     case GiftReaction.scared:
       return Transform.translate(
