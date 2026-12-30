@@ -7755,6 +7755,11 @@ class _TableScreenState extends State<TableScreen> with WidgetsBindingObserver {
       await widget.onClose?.call();
       if (mounted) Navigator.of(context).pop('lobby');
     } catch (error) {
+      // Koltuk zaten boşaltılmışsa oyuncu bekleme odasında kilitli kalmaz.
+      if (leaveErrorMeansAlreadyLeft('$error')) {
+        await _closeTable('lobby');
+        return;
+      }
       if (mounted) setState(() => _error = _friendlyCode('$error'));
     } finally {
       if (mounted) setState(() => _busy = false);
