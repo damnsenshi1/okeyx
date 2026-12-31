@@ -29,7 +29,7 @@ def test_every_offer_points_to_a_product():
 def test_owner_prices_everywhere(tmp_path):
     from app.services.google_play import price_hint_to_minor
     want = {'okeyx.gold.50000': 3990, 'okeyx.gold.180000': 7990, 'okeyx.gold.500000': 17990, 'okeyx.gold.1200000': 44990, 'okeyx.gold.3000000': 99990,
-            'okeyx.diamond.80': 4990, 'okeyx.diamond.250': 12990, 'okeyx.starter.1': 999, 'okeyx.daily.300k': 1999, 'okeyx.daily.400k': 3999, 'okeyx.daily.1m': 7999,
+            'okeyx.diamond.80': 4990, 'okeyx.diamond.250': 12990, 'okeyx.diamond.600': 27990, 'okeyx.starter.1': 999, 'okeyx.daily.300k': 1999, 'okeyx.daily.400k': 3999, 'okeyx.daily.1m': 7999,
             'okeyx.pass.s1': 9990, 'okeyx.ticket.3': 2990, 'okeyx.ticket.10': 7990, 'okeyx.ticket.25': 16990, 'okeyx.cosmetic.obsidian': 7990, 'okeyx.cosmetic.royal': 12990}
     svc = Phase4Service(AccountStore(tmp_path / 'a.json'))
     cfg = svc._global()['config']; cfg.pop('billing_catalog_2026_12')
@@ -76,3 +76,32 @@ def test_live_daily_offers_grow_once(tmp_path):
     # Bir kez çalışır: panelden sonradan yapılan değişiklik ezilmez.
     next(x for x in svc._global()['config']['billing_products'] if x['sku'] == 'okeyx.daily.1m')['coins'] = 5
     assert next(x for x in svc.hub('p1')['billing_products'] if x['sku'] == 'okeyx.daily.1m')['coins'] == 5
+
+
+def test_live_store_value_update_once(tmp_path):
+    store = AccountStore(tmp_path / 'a.json'); store.ensure('p1', 'p1')
+    svc = Phase4Service(store)
+    cfg = svc._global()['config']; cfg.pop('store_value_version')
+    cfg['billing_products'] = [x for x in cfg['billing_products'] if x['sku'] != 'okeyx.diamond.600']
+    rows = {x['sku']: x for x in cfg['billing_products']}
+    rows['okeyx.gold.3000000'].update(coins=40_000_000, title='40.000.000 Altın')
+    rows['okeyx.gold.180000']['value_label'] = 'POPÜLER'
+    rows['okeyx.ticket.10']['value_label'] = 'Sahibin yazısı'
+    next(o for o in cfg['offers'] if o['id'] == 'daily_plus')['badge'] = 'EN ÇOK TERCİH'
+    hub = svc.hub('p1')
+    shown = {x['sku']: x for x in hub['billing_products']}
+    assert (shown['okeyx.gold.3000000']['coins'], shown['okeyx.gold.3000000']['title']) == (50_000_000, '50.000.000 Altın')
+    assert shown['okeyx.gold.180000']['value_label'] == 'DAHA ÇOK ALTIN' and shown['okeyx.ticket.10']['value_label'] == 'Sahibin yazısı'
+    assert [x['sku'] for x in hub['billing_products'] if x['sku'].startswith('okeyx.diamond.')] == ['okeyx.diamond.80', 'okeyx.diamond.250', 'okeyx.diamond.600']
+    assert next(o for o in hub['offers'] if o['id'] == 'daily_plus')['badge'] == 'GÜNÜN FIRSATI'
+    a = store.get('p1'); chips, gems = a['chips'], a['diamonds']
+    out = svc.grant_verified_purchase('p1', 'okeyx.diamond.600', 'r1', 27990)
+    assert out['receipt']['grant']['diamonds'] == 600 and store.get('p1')['diamonds'] >= gems + 600
+    svc.grant_verified_purchase('p1', 'okeyx.diamond.600', 'r1', 27990)      # aynı sipariş iki kez işlenmez
+    assert store.get('p1')['diamonds'] < gems + 1200
+    chips = store.get('p1')['chips']
+    assert svc.grant_verified_purchase('p1', 'okeyx.gold.3000000', 'r2', 99990)['receipt']['grant']['coins'] == 50_000_000
+    assert store.get('p1')['chips'] >= chips + 50_000_000
+    # Bir kez çalışır: panelden sonradan yapılan değişiklik ezilmez.
+    next(x for x in svc._global()['config']['billing_products'] if x['sku'] == 'okeyx.gold.3000000')['coins'] = 40_000_000
+    assert next(x for x in svc.hub('p1')['billing_products'] if x['sku'] == 'okeyx.gold.3000000')['coins'] == 40_000_000
