@@ -311,3 +311,42 @@ def test_nobody_hosts_a_cup_table(client):
     c = _player('kupa9'); q = client.post('/api/lobby/quick', json=_body(c, entry_fee=5000)).json()
     assert q['state']['owner_seat'] == q['seat']
     assert client.post(f"/api/game/{q['room_id']}/manage", json={'seat': q['seat'], 'reconnect_token': q['reconnect_token'], 'action': 'add_bot', 'target_seat': (q['seat'] + 1) % 4}).json()['ok']
+
+
+def test_cup_matches_get_longer_and_total_score_decides(client):
+    a = _player('kupa10'); _tickets(a, 1)
+    head = {'x-account-token': a[1]}
+    assert [s['hands'] for s in client.get(f'/api/cup/{a[0]}', headers=head).json()['stages']] == [1, 2, 3]
+    paid = {0: 50_000, 1: 150_000, 2: 750_000}
+    for stage, hands in enumerate((1, 2, 3)):
+        r = _cup(client, a).json(); rid, seat = r['room_id'], r['seat']
+        assert r['state']['cup']['stage'] == stage and r['state']['max_rounds'] == hands
+        _start(rid); room = G.ROOMS[rid]; before = G.STORE.get(a[0])['chips']
+        for hand in range(1, hands + 1):
+            st = room.state
+            assert st.round_index == hand
+            # İlk elleri kaybedip son elde toplamda birinci olur.
+            last = hand == hands
+            st.round_scores = {s: (0 if last else 90) if s == seat else (400 if last else 50) for s in range(4)}
+            st.phase = 'finished'
+            for s, v in st.round_scores.items(): st.total_scores[s] = st.total_scores.get(s, 0) + v
+            st.match_finished = last
+            G._settle_if_finished(rid)
+            if not last:
+                assert G.STORE.get(a[0])['chips'] == before                # el arasında ödül ve eleme yok
+                assert not G._state(rid, seat)['cup']['result'] and Cup(G.STORE).view(a[0])['run']['stage'] == stage
+                assert room.new_hand().ok
+        res = G._state(rid, seat)['cup']['result']
+        assert res['passed'] and res['rank'] == 1 and G.STORE.get(a[0])['chips'] == before + paid[stage]
+        assert client.post(f'/api/game/{rid}/leave', json={'seat': seat, 'reconnect_token': r['reconnect_token']}).json()['ok']
+    v = Cup(G.STORE).view(a[0])
+    assert v['run'] is None and v['totals']['titles'] == 1
+
+
+def test_leaving_between_hands_eliminates(client):
+    a = _player('kupa11'); _tickets(a, 1)
+    c = Cup(G.STORE); c.begin(a[0]); c._acc(a[0])[1]['run'].update(stage=1)
+    r = _cup(client, a).json(); rid = r['room_id']; _start(rid)
+    room = G.ROOMS[rid]; room.intro_until_ms = 0; room.state.phase = 'finished'
+    assert client.post(f'/api/game/{rid}/leave', json={'seat': r['seat'], 'reconnect_token': r['reconnect_token']}).json()['ok']
+    v = c.view(a[0]); assert v['run'] is None and v['last']['passed'] is False

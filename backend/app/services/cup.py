@@ -13,10 +13,11 @@ from typing import Any
 
 from .account_store import _day_key, _now
 
+# hands: maçın el sayısı; geçenler ellerin toplam puanına göre belirlenir (sahip kararı 31.12.2026).
 STAGES = (
-    {"id": "quarter", "name": "Çeyrek final", "pass": 2, "coins": 50_000, "diamonds": 0, "bot": "medium"},
-    {"id": "semi", "name": "Yarı final", "pass": 2, "coins": 150_000, "diamonds": 0, "bot": "medium"},
-    {"id": "final", "name": "Final", "pass": 1, "coins": 750_000, "diamonds": 10, "bot": "hard"},
+    {"id": "quarter", "name": "Çeyrek final", "pass": 2, "hands": 1, "coins": 50_000, "diamonds": 0, "bot": "medium"},
+    {"id": "semi", "name": "Yarı final", "pass": 2, "hands": 2, "coins": 150_000, "diamonds": 0, "bot": "medium"},
+    {"id": "final", "name": "Final", "pass": 1, "hands": 3, "coins": 750_000, "diamonds": 10, "bot": "hard"},
 )
 PACKS = {"t1": {"count": 1, "diamonds": 25}, "t5": {"count": 5, "diamonds": 100}}
 GEM_DAILY_LIMIT = 10
@@ -136,7 +137,7 @@ class Cup:
             return {
                 "ok": True, "enabled": self.enabled(), "tickets": int(a["cup_tickets"]),
                 "diamonds": int(a["diamonds"]), "daily_ready": c.get("daily") != _day_key(), "daily_tickets": FREE_DAILY,
-                "stages": [{k: s[k] for k in ("id", "name", "pass", "coins", "diamonds")} for s in STAGES],
+                "stages": [{k: s[k] for k in ("id", "name", "pass", "hands", "coins", "diamonds")} for s in STAGES],
                 "run": {k: run[k] for k in ("stage", "coins", "diamonds")} if run else None,
                 "last": deepcopy(c.get("last")),
                 "packs": [{"id": k, **v} for k, v in PACKS.items()], "gem_left": gem_left(c),

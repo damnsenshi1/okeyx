@@ -1826,7 +1826,7 @@ async def cup_room(body:JoinRoomIn):
     if found is None:
         r=new_room(
             room_name=f"Boğaz Kupası • {stage['name']}",waiting=True,turbo=False,variant='non_fold',team_mode='solo',
-            entry_fee=0,max_rounds=1,assisted=True,random_starter=True,intro_seconds=MATCH_INTRO_SECONDS,
+            entry_fee=0,max_rounds=stage['hands'],assisted=True,random_starter=True,intro_seconds=MATCH_INTRO_SECONDS,
         )
         rid=r.state.room_id;seat=0
         m=_ensure_meta(rid);m['legacy']=False;m['quick_match']=True;m['canak_enabled']=False;m['bot_level']=stage['bot']
