@@ -15,8 +15,8 @@ from .account_store import _day_key, _now
 
 # hands: maçın el sayısı; geçenler ellerin toplam puanına göre belirlenir (sahip kararı 31.12.2026).
 STAGES = (
-    {"id": "quarter", "name": "Çeyrek final", "pass": 2, "hands": 1, "coins": 50_000, "diamonds": 0, "bot": "medium"},
-    {"id": "semi", "name": "Yarı final", "pass": 2, "hands": 2, "coins": 150_000, "diamonds": 0, "bot": "medium"},
+    {"id": "quarter", "name": "Çeyrek final", "pass": 2, "hands": 1, "coins": 50_000, "diamonds": 0, "bot": "hard"},
+    {"id": "semi", "name": "Yarı final", "pass": 2, "hands": 2, "coins": 150_000, "diamonds": 0, "bot": "hard"},
     {"id": "final", "name": "Final", "pass": 1, "hands": 3, "coins": 750_000, "diamonds": 10, "bot": "hard"},
 )
 PACKS = {"t1": {"count": 1, "diamonds": 25}, "t5": {"count": 5, "diamonds": 100}}

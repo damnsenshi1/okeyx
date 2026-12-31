@@ -350,3 +350,12 @@ def test_leaving_between_hands_eliminates(client):
     room = G.ROOMS[rid]; room.intro_until_ms = 0; room.state.phase = 'finished'
     assert client.post(f'/api/game/{rid}/leave', json={'seat': r['seat'], 'reconnect_token': r['reconnect_token']}).json()['ok']
     v = c.view(a[0]); assert v['run'] is None and v['last']['passed'] is False
+
+
+def test_every_cup_stage_fills_with_hard_bots(client):
+    for stage in range(3):
+        a = _player(f'kupa12{stage}'); _tickets(a, 1)
+        c = Cup(G.STORE); c.begin(a[0]); c._acc(a[0])[1]['run'].update(stage=stage)
+        r = _cup(client, a).json(); _start(r['room_id'])
+        bots = [p for p in G.ROOMS[r['room_id']].state.players.values() if p.bot]
+        assert len(bots) == 3 and {p.bot_level for p in bots} == {'hard'}
