@@ -36,7 +36,7 @@ def test_skipped_levels_are_all_paid_once(tmp_path):
     out = svc.claim_vip_gifts('p1')
     assert out['ok'] and out['levels'] == [1, 2, 3, 4, 5] and out['items'] == ['frame_gold', 'rack_walnut', 'cloth_antrasit_izgara', 'avatar_kahveci', 'frame_crystal']
     assert out['coins'] == 10_250_000 and out['diamonds'] == 205
-    assert a['chips'] == chips + 40_000_000 + 10_250_000 and a['diamonds'] == gems + 205 and 'frame_crystal' in a['inventory']
+    assert a['chips'] == chips + 50_000_000 + 10_250_000 and a['diamonds'] == gems + 205 and 'frame_crystal' in a['inventory']
     assert svc.claim_vip_gifts('p1')['code'] == 'already_claimed'
     assert svc.claim_vip_daily('p1')['coins'] == 30_000
 

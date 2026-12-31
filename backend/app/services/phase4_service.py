@@ -337,12 +337,13 @@ DEFAULT_PHASE4_CONFIG: dict[str, Any] = {
     },
     "billing_products": [
         {"sku":"okeyx.gold.50000","kind":"consumable","title":"750.000 Altın","coins":750000,"diamonds":0,"slot_vouchers":{},"price_hint":"₺39,90","value_label":"BAŞLANGIÇ","first_purchase":False},
-        {"sku":"okeyx.gold.180000","kind":"consumable","title":"2.000.000 Altın","coins":2000000,"diamonds":0,"slot_vouchers":{},"price_hint":"₺79,90","value_label":"POPÜLER","first_purchase":False},
+        {"sku":"okeyx.gold.180000","kind":"consumable","title":"2.000.000 Altın","coins":2000000,"diamonds":0,"slot_vouchers":{},"price_hint":"₺79,90","value_label":"DAHA ÇOK ALTIN","first_purchase":False},
         {"sku":"okeyx.gold.500000","kind":"consumable","title":"5.000.000 Altın","coins":5000000,"diamonds":0,"slot_vouchers":{},"price_hint":"₺179,90","value_label":"AVANTAJLI","first_purchase":False},
         {"sku":"okeyx.gold.1200000","kind":"consumable","title":"15.000.000 Altın","coins":15000000,"diamonds":0,"slot_vouchers":{},"price_hint":"₺449,90","value_label":"SÜPER DEĞER","first_purchase":False},
-        {"sku":"okeyx.gold.3000000","kind":"consumable","title":"40.000.000 Altın","coins":40000000,"diamonds":0,"slot_vouchers":{},"price_hint":"₺999,90","value_label":"EN İYİ DEĞER","first_purchase":False},
+        {"sku":"okeyx.gold.3000000","kind":"consumable","title":"50.000.000 Altın","coins":50000000,"diamonds":0,"slot_vouchers":{},"price_hint":"₺999,90","value_label":"EN İYİ DEĞER","first_purchase":False},
         {"sku":"okeyx.diamond.80","kind":"consumable","title":"80 Elmas","coins":0,"diamonds":80,"slot_vouchers":{},"price_hint":"₺49,90","first_purchase":False},
         {"sku":"okeyx.diamond.250","kind":"consumable","title":"250 Elmas","coins":0,"diamonds":250,"slot_vouchers":{},"price_hint":"₺129,90","value_label":"DAHA AVANTAJLI","first_purchase":False},
+        {"sku":"okeyx.diamond.600","kind":"consumable","title":"600 Elmas","coins":0,"diamonds":600,"slot_vouchers":{},"price_hint":"₺279,90","value_label":"EN İYİ DEĞER","first_purchase":False},
         {"sku":"okeyx.starter.1","kind":"consumable","title":"Hoş Geldin VIP Paketi","coins":300000,"diamonds":10,"slot_vouchers":{},"inventory":["frame_founder"],"price_hint":"₺9,99","first_purchase":True},
         {"sku":"okeyx.daily.300k","kind":"consumable","title":"Günlük Mini","coins":500000,"diamonds":0,"slot_vouchers":{},"price_hint":"₺19,99","first_purchase":False,"daily_offer":True},
         {"sku":"okeyx.daily.400k","kind":"consumable","title":"Günlük Plus","coins":1000000,"diamonds":15,"slot_vouchers":{},"price_hint":"₺39,99","first_purchase":False,"daily_offer":True},
@@ -351,7 +352,7 @@ DEFAULT_PHASE4_CONFIG: dict[str, Any] = {
         {"sku":"okeyx.elite.month","kind":"consumable","title":"ELITE 30 Gün (eski fiş)","coins":0,"diamonds":0,"slot_vouchers":{},"elite_days":30,"price_hint":"₺99,90","enabled":False,"first_purchase":False},
         {"sku":"okeyx.pass.s1","kind":"consumable","title":"Okey Pass","coins":0,"diamonds":0,"slot_vouchers":{},"premium_pass":True,"price_hint":"₺99,90","first_purchase":False},
         {"sku":"okeyx.ticket.3","kind":"consumable","title":"3 Kupa Bileti","coins":0,"diamonds":0,"cup_tickets":3,"slot_vouchers":{},"price_hint":"₺29,90","first_purchase":False},
-        {"sku":"okeyx.ticket.10","kind":"consumable","title":"10 Kupa Bileti","coins":0,"diamonds":0,"cup_tickets":10,"slot_vouchers":{},"price_hint":"₺79,90","value_label":"POPÜLER","first_purchase":False},
+        {"sku":"okeyx.ticket.10","kind":"consumable","title":"10 Kupa Bileti","coins":0,"diamonds":0,"cup_tickets":10,"slot_vouchers":{},"price_hint":"₺79,90","value_label":"DAHA UYGUN","first_purchase":False},
         {"sku":"okeyx.ticket.25","kind":"consumable","title":"25 Kupa Bileti","coins":0,"diamonds":0,"cup_tickets":25,"slot_vouchers":{},"price_hint":"₺169,90","value_label":"AVANTAJLI","first_purchase":False},
         {"sku":"okeyx.cosmetic.obsidian","kind":"non_consumable","title":"Obsidyen Kozmetik Seti","coins":0,"diamonds":0,"slot_vouchers":{},"price_hint":"₺79,90","inventory":["rack_obsidian","tiles_obsidian","cloth_obsidian"],"first_purchase":False},
         {"sku":"okeyx.cosmetic.royal","kind":"non_consumable","title":"Kraliyet Kozmetik Seti","coins":0,"diamonds":0,"slot_vouchers":{},"price_hint":"₺129,90","inventory":["rack_royal","tiles_royal","cloth_royal","frame_royal"],"first_purchase":False},
@@ -359,7 +360,7 @@ DEFAULT_PHASE4_CONFIG: dict[str, Any] = {
     "offers": [
         {"id":"welcome_72h","sku":"okeyx.starter.1","title":"VIP'E HOŞ GELDİN","badge":"VIP 1 • TEK SEFER","duration_seconds":72*3600,"enabled":True},
         {"id":"daily_mini","sku":"okeyx.daily.300k","title":"GÜNLÜK MİNİ","badge":"BUGÜNE ÖZEL","daily":True,"enabled":True},
-        {"id":"daily_plus","sku":"okeyx.daily.400k","title":"GÜNLÜK PLUS","badge":"EN ÇOK TERCİH","daily":True,"enabled":True},
+        {"id":"daily_plus","sku":"okeyx.daily.400k","title":"GÜNLÜK PLUS","badge":"GÜNÜN FIRSATI","daily":True,"enabled":True},
         {"id":"daily_mega","sku":"okeyx.daily.1m","title":"GÜNLÜK MEGA","badge":"EN İYİ DEĞER","daily":True,"enabled":True},
     ],
     "cosmetics": [
@@ -817,6 +818,21 @@ class Phase4Service:
             cfg["cosmetics"]=list(cfg.get("cosmetics",[]))+[deepcopy(x) for x in DEFAULT_PHASE4_CONFIG["cosmetics"] if str(x.get("id")).startswith("title_bogaz_") and x["id"] not in have]
             cfg.setdefault("cup",{"enabled":True})
             cfg["cup_version"]=1
+            cfg["version"]=int(cfg.get("version",1))+1
+        if int(cfg.get("store_value_version", 0)) < 1:
+            # Sahip onayı 31.12.2026: en büyük altın paketi 50 milyon (5 milyonluk
+            # turbo masanın alt sınırı), 600 elmas paketi, satışa dayanmayan
+            # "popüler" yazıları kalkar. Panelden değiştirilmiş değer ezilmez.
+            rows={str(x.get("sku")):x for x in cfg.get("billing_products",[]) if isinstance(x,dict)}
+            big=rows.get("okeyx.gold.3000000")
+            if big and big.get("coins")==40_000_000:big["coins"],big["title"]=50_000_000,"50.000.000 Altın"
+            for sku,label in (("okeyx.gold.180000","DAHA ÇOK ALTIN"),("okeyx.ticket.10","DAHA UYGUN")):
+                if sku in rows and rows[sku].get("value_label")=="POPÜLER":rows[sku]["value_label"]=label
+            for offer in cfg.get("offers",[]):
+                if isinstance(offer,dict) and offer.get("badge")=="EN ÇOK TERCİH":offer["badge"]="GÜNÜN FIRSATI"
+            if "okeyx.diamond.600" not in rows:
+                cfg.setdefault("billing_products",[]).append(deepcopy(next(x for x in DEFAULT_PHASE4_CONFIG["billing_products"] if x["sku"]=="okeyx.diamond.600")))
+            cfg["store_value_version"]=1
             cfg["version"]=int(cfg.get("version",1))+1
         root.setdefault("receipts", {})
         root.setdefault("refund_events", [])
