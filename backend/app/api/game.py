@@ -586,6 +586,8 @@ def _state(room_id:str,viewer:int)->dict:
     # Başkası TEKRAR OYNA dedi, bu oyuncu henüz seçmedi: istemci seçimi açıkça sorar.
     state['rematch_waiting_choice']=int(viewer) in m.setdefault('rematch_pending',set())
     state['practice']=bool(m.get('practice',False))
+    # Kupada masa sahibi yoktur: bot çağırma, oyuncu çıkarma ve koltuk değiştirme görünmez.
+    if m.get('cup'):state['owner_seat']=-1
     if m.get('cup'):state['cup']={**m['cup'],'result':(m.get('cup_results') or {}).get(int(viewer))}
     if (m.get('ticket_drops') or {}).get(int(viewer)):state['cup_ticket_drop']=1
     state['spectator_count']=len(m.setdefault('spectators',{}))
@@ -2188,6 +2190,7 @@ async def manage_room(room_id:str,body:ManageRoomIn):
     r=ROOMS.get(room_id)
     if not r:raise HTTPException(404,'room_not_found')
     m=_auth(room_id,body.seat,body.reconnect_token)
+    if m.get('cup'):raise HTTPException(403,'cup_table')
     if int(m.get('owner_seat',0))!=int(body.seat):raise HTTPException(403,'host_only')
     action=(body.action or '').strip().lower()
     if action=='kick':
@@ -2340,6 +2343,7 @@ async def change_seat(room_id:str,body:SitIn):
     r=ROOMS.get(room_id)
     if not r:raise HTTPException(404,'room_not_found')
     m=_auth(room_id,body.seat,body.reconnect_token)
+    if m.get('cup'):raise HTTPException(403,'cup_table')
     if r.state.phase!='waiting' or r.state.started:raise HTTPException(409,'seat_change_waiting_only')
     src,dst=int(body.seat),int(body.to_seat)
     if src==dst:return {'ok':True,'room_id':room_id,'seat':src,'reconnect_token':body.reconnect_token,'state':_state(room_id,src)}

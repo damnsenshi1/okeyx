@@ -1,4 +1,5 @@
 from __future__ import annotations
+from uuid import uuid4
 from dataclasses import dataclass
 from app.domain.models import TableState, Meld, MeldType
 from app.domain.rules import Rules101, RuleError
@@ -91,6 +92,11 @@ class GameService:
             cand=[list(x) for j,x in enumerate(resolved) if j!=gi]
             if acceptable(cand):return cand
         return None
+
+    def _new_meld_id(self,seat:int,kind:str)->str:
+        """Kimlik her elde ve her açılışta yenidir: telefon perin yerini kimliğiyle
+        hatırlar, aynı ad tekrar gelirse yeni perler önceki elin yerine gidiyordu."""
+        return f'{seat}-{kind}-{len(self.state.melds)}-{uuid4().hex[:8]}'
 
     def _begin_table_transaction(self,p):
         """Masaya yapılan ilk hamleden önce tam tur fotoğrafını bir kez al."""
@@ -254,7 +260,7 @@ class GameService:
             # Masa üstü daima mantıklı okunur: 9-7-8 gibi dağınık açılmaz.
             # Gerçek okey de temsil ettiği eksik pozisyona yerleşir.
             ordered=self.rules.canonical_meld_order(g,kind)
-            mid=f'{seat}-series-{len(self.state.melds)}'
+            mid=self._new_meld_id(seat,'series')
             self.state.melds.append(Meld(mid,seat,kind,ordered));created.append(mid)
         self._clear_left_if_used(p,used)
         self._remember_open_batch(p,created,[t for g in resolved for t in g],prev)
@@ -297,7 +303,7 @@ class GameService:
         p.hand=[t for t in p.hand if t.id not in used]
         created=[]
         for g in resolved:
-            mid=f'{seat}-pair-{len(self.state.melds)}'
+            mid=self._new_meld_id(seat,'pair')
             self.state.melds.append(Meld(mid,seat,MeldType.PAIR,list(g)));created.append(mid)
         self._clear_left_if_used(p,used)
         self._remember_open_batch(p,created,[t for g in resolved for t in g],prev)
@@ -582,7 +588,7 @@ class GameService:
         self._begin_table_transaction(p)
         p.hand=[t for t in p.hand if t.id not in {tile.id,mate.id}]
         self.state.melds.append(Meld(
-            f'{seat}-pair-layoff-{len(self.state.melds)}',
+            self._new_meld_id(seat,'pair-layoff'),
             seat,MeldType.PAIR,[tile,mate]
         ))
         self._clear_left_if_used(p,{tile.id,mate.id})

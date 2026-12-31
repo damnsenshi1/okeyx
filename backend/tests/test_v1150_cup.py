@@ -204,6 +204,8 @@ def client(monkeypatch):
     monkeypatch.setitem(mod.DROP_CHANCE, 'match', 0)
     _isolate()
     with TestClient(app) as c:
+        # Önceki koşudan diske kaydedilmiş bekleyen kupa masaları eşleşmeye karışmasın.
+        for rid in list(G.ROOMS): G.ROOMS.pop(rid, None); G.ROOM_META.pop(rid, None)
         yield c
     _isolate()
 
@@ -289,3 +291,23 @@ def test_last_week_champion_carries_a_cup_at_the_table(client):
     assert r['state']['players'][r['seat']]['cup_champion'] is True
     G.STORE._data['phase4']['cup']['previous']['ends_at'] -= 8 * 86_400
     assert G._state(r['room_id'], r['seat'])['players'][r['seat']]['cup_champion'] is False
+
+
+def test_nobody_hosts_a_cup_table(client):
+    a, b = _player('kupa7'), _player('kupa8'); _tickets(a, 1); _tickets(b, 1)
+    ra, rb = _cup(client, a).json(), _cup(client, b).json(); rid = ra['room_id']
+    # Telefon masa sahibi görmez: bot çağırma, çıkarma ve koltuk menüsü açılmaz.
+    assert ra['state']['owner_seat'] == -1 and rb['state']['owner_seat'] == -1
+    me = {'seat': ra['seat'], 'reconnect_token': ra['reconnect_token']}
+    free = next(s for s in range(4) if s not in (ra['seat'], rb['seat']))
+    for body in ({'action': 'add_bot', 'target_seat': free, 'bot_level': 'easy'}, {'action': 'kick', 'target_seat': rb['seat']}, {'action': 'settings', 'rounds': 1}):
+        out = client.post(f'/api/game/{rid}/manage', json={**me, **body})
+        assert (out.status_code, out.json()['detail']) == (403, 'cup_table')
+    out = client.post(f'/api/game/{rid}/sit', json={**me, 'to_seat': free})
+    assert (out.status_code, out.json()['detail']) == (403, 'cup_table')
+    assert G._human_count(rid) == 2 and G._bot_count(rid) == 0
+    _start(rid)                                                        # boş koltuklar yine süre dolunca botla dolar
+    # Normal hızlı oyunda düzen aynı kalır.
+    c = _player('kupa9'); q = client.post('/api/lobby/quick', json=_body(c, entry_fee=5000)).json()
+    assert q['state']['owner_seat'] == q['seat']
+    assert client.post(f"/api/game/{q['room_id']}/manage", json={'seat': q['seat'], 'reconnect_token': q['reconnect_token'], 'action': 'add_bot', 'target_seat': (q['seat'] + 1) % 4}).json()['ok']
